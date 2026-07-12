@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"name": "dao-of-ink",
+			"path": "."
+		},
+		{
+			"name": "client",
+			"path": "apps/client"
+		},
+		{
+			"name": "server",
+			"path": "apps/server"
+		},
+	],
+	"settings": {
+		"explorer.fileNesting.expand": false
+	}
+}

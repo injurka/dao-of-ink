@@ -1,0 +1,184 @@
+[
+  {
+    "id": "dao",
+    "symbol": "道",
+    "pinyin": "dào",
+    "translation": "way, path, principle",
+    "radicals": [
+      "辶",
+      "首"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mo",
+    "symbol": "墨",
+    "pinyin": "mò",
+    "translation": "ink",
+    "radicals": [
+      "土",
+      "黑"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "bi",
+    "symbol": "笔",
+    "pinyin": "bǐ",
+    "translation": "pen, brush, writing tool",
+    "radicals": [
+      "⺮",
+      "毛"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "zhi",
+    "symbol": "纸",
+    "pinyin": "zhǐ",
+    "translation": "paper",
+    "radicals": [
+      "纟",
+      "氏"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "yan",
+    "symbol": "砚",
+    "pinyin": "yàn",
+    "translation": "inkstone",
+    "radicals": [
+      "石",
+      "见"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mu",
+    "symbol": "木",
+    "pinyin": "mù",
+    "translation": "tree",
+    "radicals": [
+      "木"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mu_eye",
+    "symbol": "目",
+    "pinyin": "mù",
+    "translation": "eye",
+    "radicals": [
+      "目"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "xin",
+    "symbol": "心",
+    "pinyin": "xīn",
+    "translation": "heart",
+    "radicals": [
+      "心"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "xiang_mutual",
+    "symbol": "相",
+    "pinyin": "xiāng",
+    "translation": "appearance, mutual",
+    "radicals": [
+      "木",
+      "目"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "water",
+    "symbol": "水",
+    "pinyin": "shuǐ",
+    "translation": "water",
+    "radicals": [
+      "水"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "tai",
+    "symbol": "台",
+    "pinyin": "tái",
+    "translation": "platform, desk",
+    "radicals": [
+      "台"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mao",
+    "symbol": "毛",
+    "pinyin": "máo",
+    "translation": "hair, feather",
+    "radicals": [
+      "毛"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "xiang_think",
+    "symbol": "想",
+    "pinyin": "xiǎng",
+    "translation": "to think",
+    "radicals": [
+      "相",
+      "心"
+    ],
+    "grammaticalTag": "verb"
+  },
+  {
+    "id": "mo_shui",
+    "symbol": "墨水",
+    "pinyin": "mò shuǐ",
+    "translation": "ink water",
+    "radicals": [
+      "墨",
+      "水"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mao_bi",
+    "symbol": "毛笔",
+    "pinyin": "máo bǐ",
+    "translation": "writing brush",
+    "radicals": [
+      "毛",
+      "笔"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mo_shui_bi",
+    "symbol": "墨水笔",
+    "pinyin": "mò shuǐ bǐ",
+    "translation": "fountain pen",
+    "radicals": [
+      "墨",
+      "水",
+      "笔"
+    ],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "yan_tai",
+    "symbol": "砚台",
+    "pinyin": "yàn tái",
+    "translation": "inkstone",
+    "radicals": [
+      "砚",
+      "台"
+    ],
+    "grammaticalTag": "noun"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "dao",
+    "symbol": "道",
+    "pinyin": "dào",
+    "translation": "way, path, principle",
+    "radicals": ["辶", "首"],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "mo",
+    "symbol": "墨",
+    "pinyin": "mò",
+    "translation": "ink",
+    "radicals": ["土", "黑"],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "bi",
+    "symbol": "笔",
+    "pinyin": "bǐ",
+    "translation": "pen, brush, writing tool",
+    "radicals": ["⺮", "毛"],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "zhi",
+    "symbol": "纸",
+    "pinyin": "zhǐ",
+    "translation": "paper",
+    "radicals": ["纟", "氏"],
+    "grammaticalTag": "noun"
+  },
+  {
+    "id": "yan",
+    "symbol": "砚",
+    "pinyin": "yàn",
+    "translation": "inkstone",
+    "radicals": ["石", "见"],
+    "grammaticalTag": "noun"
+  }
+]
