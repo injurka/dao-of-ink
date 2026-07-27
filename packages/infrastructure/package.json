@@ -1,0 +1,15 @@
+{
+  "name": "@dao-of-ink/infrastructure",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "lint": "eslint . --fix --pass-on-no-patterns",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@dao-of-ink/domain": "workspace:*",
+    "birpc": "^4.0.0",
+    "dexie": "^4.4.4"
+  }
+}

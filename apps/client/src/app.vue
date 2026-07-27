@@ -1,146 +1,44 @@
 <script setup lang="ts">
-const navItems = [
-  { path: '/shop', label: 'Лавка', icon: '🛍' },
-  { path: '/craft', label: 'Верстак', icon: '🛠' },
-  { path: '/research', label: 'Исследования', icon: '📖' },
-  { path: '/archive', label: 'Архив', icon: '🗄' },
-]
+import { onMounted } from 'vue'
+import CalligraphyTest from '~/components/calligraphy-test.vue'
+import GameScene from '~/scene/game-scene.vue'
+import { useInventoryStore } from '~/stores/inventory.store'
+import { useUiStore } from '~/stores/ui.store'
+import CraftingWindow from '~/ui/crafting-window.vue'
+import InventoryWindow from '~/ui/inventory-window.vue'
+
+const inventoryStore = useInventoryStore()
+const uiStore = useUiStore()
+
+onMounted(() => {
+  inventoryStore.load()
+})
 </script>
 
 <template>
-  <div class="game-layout">
-    <!-- Боковая навигация -->
-    <nav class="side-nav">
-      <div class="nav-brand">
-        <span class="brand-char">道</span>
-      </div>
-      <div class="nav-tabs">
-        <RouterLink
-          v-for="item in navItems"
-          :key="item.path"
-          :to="item.path"
-          class="nav-tab"
-          active-class="nav-tab--active"
-        >
-          <span class="tab-icon">{{ item.icon }}</span>
-          <span class="tab-label">{{ item.label }}</span>
-        </RouterLink>
-      </div>
-    </nav>
+  <div class="game-container relative w-screen h-screen overflow-hidden">
+    <!-- Слой 1: 3D сцена всегда на фоне -->
+    <GameScene class="absolute inset-0 z-0" />
 
-    <main class="main-content">
-      <RouterView v-slot="{ Component }">
-        <Transition
-          name="fade"
-          mode="out-in"
-        >
-          <KeepAlive>
-            <component :is="Component" />
-          </KeepAlive>
-        </Transition>
-      </RouterView>
-    </main>
+    <!-- Слой 2: HTML/CSS Интерфейсы поверх сцены -->
+    <div class="ui-layer absolute inset-0 z-10 pointer-events-none">
+      <InventoryWindow v-if="uiStore.isInventoryOpen" />
+      <CraftingWindow v-if="uiStore.isCraftingOpen" />
+
+      <!-- Временные кнопки для старого интерфейса, чтобы не потерять функционал -->
+      <div class="absolute top-4 right-4 pointer-events-auto flex gap-4">
+        <div class="bg-white/80 p-4 rounded-lg shadow-lg">
+          <CalligraphyTest character="水" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
-<style scoped lang="scss">
-.game-layout {
-  display: flex;
-  height: 100vh;
-  background: var(--bg-primary-color);
-  color: var(--fg-primary-color);
+<style>
+body {
+  margin: 0;
+  padding: 0;
   overflow: hidden;
-}
-
-.side-nav {
-  display: flex;
-  flex-direction: column;
-  width: 80px;
-  background: var(--bg-inverted-color);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  flex-shrink: 0;
-  padding: 12px 0;
-  gap: 8px;
-  align-items: center;
-}
-
-.nav-brand {
-  padding: 10px 0 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.brand-char {
-  font-size: 2rem;
-  color: var(--fg-inverted-color);
-  opacity: 0.9;
-  line-height: 1;
-}
-
-.nav-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 8px 8px 0;
-}
-
-.nav-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: rgba(244, 236, 216, 0.5);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-  text-decoration: none;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--fg-inverted-color);
-  }
-
-  &--active {
-    background: rgba(209, 143, 82, 0.2);
-    border-color: rgba(209, 143, 82, 0.3);
-    color: #d18f52;
-  }
-}
-
-.tab-icon {
-  font-size: 1.3rem;
-  line-height: 1;
-}
-
-.tab-label {
-  font-size: 0.55rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-align: center;
-  line-height: 1.2;
-}
-
-/* Main */
-.main-content {
-  flex-grow: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 </style>

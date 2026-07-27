@@ -24,6 +24,7 @@ dist-ssr
 *.sw?
 *.venv
 .env
+.turbo
 src_prompt.md
 ./db/*
 ORIGINAL_REQUEST.md

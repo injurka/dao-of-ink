@@ -1,27 +1,31 @@
 ---
 name: project-architecture
-description: Структура проекта. Применяется всегда для всех файлов.
+description: Структура проекта Dao of Ink. Применяется всегда для всех файлов в монорепозитории.
 ---
 
-# Архитектура Монорепозитория (Bun Workspaces)
+# Архитектура Dao of Ink (Monorepo Clean Architecture)
 
-Этот проект — монорепозиторий. Код разделен на независимые пакеты в папке `apps/`. 
-Ты ОБЯЗАТЕЛЬНО должен учитывать контекст пакета, в котором редактируешь файл. Смешивание сред ЗАПРЕЩЕНО.
+Проект использует подход Clean Architecture, Domain-Driven Design (DDD) и разбит на изолированные пакеты через Bun Workspaces и Turborepo.
 
-## Пакеты (Workspaces)
+## 1. Базовые принципы
+- **Kebab-case:** Все файлы и папки должны именоваться в kebab-case (например, `trade-service.ts`, `scroll-mesh.vue`).
+- **Строгая направленность зависимостей:** `apps/client` -> `packages/infrastructure` -> `packages/domain`. 
+- Папка `domain` НЕ ДОЛЖНА знать про Vue, UI, Dexie, IndexedDB, Web Workers или любую другую внешнюю библиотеку. Это чистый TypeScript.
+- **DIP (Dependency Inversion):** Внешние зависимости реализуются через интерфейсы (например, интерфейс хранилища лежит в `domain`, а его реализация `dexie-save-repository` в `infrastructure`).
 
-### 1. `apps/client` (Frontend)
-- **Стек:** Vue 3 (Composition API), Vite.
-- **Среда:** Браузер.
-- **Правило:** Здесь ЗАПРЕЩЕНО использовать Bun API (например, `Bun.serve`, `Bun.file`), обращаться к базе данных напрямую или использовать пакеты Node.js (fs, path). Все запросы к серверу идут только через API-клиент.
+## 2. Структура монорепозитория
+- `packages/domain`: Ядро игры. Содержит Bounded Contexts (alchemy, economy, grammar). Сущности, Value Objects, и бизнес-логику (сервисы).
+- `packages/infrastructure`: Техническая реализация. БД (Dexie.js), Web Workers (birpc для RPC-вызовов).
+- `packages/data`: Статические файлы баланса и JSON конфигурации (например, уровни, цены, tier).
+- `apps/client`: Frontend слой. Написан на Vue 3 (Composition API), использует TresJS (Three.js) для 3D графики, Pinia для сторов и TailwindCSS для стилей.
 
-### 2. `apps/server` (Backend)
-- **Стек:** Bun, TypeScript.
-- **Среда:** Сервер (Bun runtime).
-- **Правило:** Здесь НЕТ браузерных API (`window`, `document`, `localStorage`). Вся работа с файловой системой и сетью должна использовать нативные API Bun, где это возможно. Никакого Vue/UI кода.
+## 3. Взаимодействие слоев
+UI компоненты из Vue вызывают действия в Pinia. Pinia, в свою очередь, обращается либо напрямую к Domain, либо к тяжелой логике через RPC воркеры в Infrastructure. Результат сохраняется через репозитории в Dexie.
 
-# Обязательные действия (Вместо хуков)
-
-1. Перед завершением работы и написанием ответа ВСЕГДА запускай команду `bun run lint:fix`.
-2. После этого ВСЕГДА запускай команду `bun run typecheck`.
-3. Если есть ошибки типов или линтера — исправь их самостоятельно.
+## 4. Обязательная документация по слоям (CRITICAL)
+Если ты собираешься вносить изменения в любой из слоев пакета (`domain`, `infrastructure` или `data`), ты **ОБЯЗАН** предварительно прочитать (через инструмент чтения файлов) локальный `readme.md` этого слоя:
+- Для изменения логики ядра: читай `packages/domain/readme.md`
+- Для изменения БД, Workers или Сети: читай `packages/infrastructure/readme.md`
+- Для изменения баланса и DTO: читай `packages/data/readme.md`
+- Для работы с UI, компонентами Vue и 3D-сценой: читай `apps/client/readme.md`
+Это гарантирует, что архитектура не будет случайно нарушена.

@@ -1,0 +1,13 @@
+{
+  "name": "@dao-of-ink/data",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "lint": "eslint . --fix --pass-on-no-patterns",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "typescript": "6.0.3"
+  }
+}

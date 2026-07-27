@@ -25,5 +25,5 @@ post-merge:
     # Делаем `bun i` автоматически после `git pull`,
     # НО только если обновились зависимости (package.json или bun.lock)
     install:
-      glob: "**/package.json|bun.lock"
+      glob: "{**/package.json,bun.lock}"
       run: bun i

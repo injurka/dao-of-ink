@@ -1,16 +1,24 @@
 {
 	"folders": [
 		{
-			"name": "dao-of-ink",
+			"name": "dao-of-ink (root)",
 			"path": "."
 		},
 		{
-			"name": "client",
-			"path": "apps/client"
+			"name": "📦 data",
+			"path": "packages/data"
 		},
 		{
-			"name": "server",
-			"path": "apps/server"
+			"name": "🧠 domain",
+			"path": "packages/domain"
+		},
+		{
+			"name": "⚙️ infrastructure",
+			"path": "packages/infrastructure"
+		},
+		{
+			"name": "♦️ client",
+			"path": "apps/client"
 		},
 	],
 	"settings": {

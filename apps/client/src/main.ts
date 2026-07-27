@@ -1,26 +1,11 @@
-import { addCollection } from '@iconify/vue'
+import Tres from '@tresjs/core'
+import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import router from '~/shared/router'
-import app from './app.vue'
+import App from './app.vue'
 
-import '~/assets/scss/global.scss'
-import '~/assets/scss/normalize.scss'
+import 'virtual:uno.css'
 
-document.documentElement.setAttribute('data-theme', 'light')
-
-// 1. Создаем экземпляр приложения
-const vueApp = createApp(app)
-
-// 2. Создаем и подключаем Pinia
-const pinia = createPinia()
-vueApp.use(pinia)
-
-// Подключаем Vue Router
-vueApp.use(router)
-
-// 3. Монтируем приложение
-vueApp.mount('#app')
-
-import('~/assets/icons-bundle.json').then((module) => {
-  addCollection(module.default)
-})
+const app = createApp(App)
+app.use(createPinia())
+app.use(Tres)
+app.mount('#app')
