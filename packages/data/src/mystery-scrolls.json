@@ -1,19 +1,131 @@
 [
   {
+    "id": "scroll-lin",
+    "targetCharacterId": "C-lin",
+    "char": "林",
+    "title": "Свиток Леса",
+    "pinyin": "lin2",
+    "translation": "Лес",
+    "tier": 1,
+    "anchors": [
+      { "q": 0, "r": -2, "char": "木" },
+      { "q": -2, "r": 2, "char": "木" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Два ствола, выросшие из единого корня, дают начало лесному покрову.",
+    "difficulty": "Легкий"
+  },
+  {
     "id": "scroll-sen",
     "targetCharacterId": "C-sen",
-    "price": {
-      "copper": 30
-    },
-    "requiredHsk": 2,
+    "char": "森",
+    "title": "Свиток Чащи",
+    "pinyin": "sen1",
+    "translation": "Тайга / Чаща",
+    "tier": 2,
     "anchors": [
-      "R-mu",
-      "C-lin"
+      { "q": 0, "r": -2, "char": "木" },
+      { "q": -2, "r": 2, "char": "林" },
+      { "q": 2, "r": 0, "char": "木" }
     ],
-    "gridSize": {
-      "rows": 3,
-      "cols": 3
-    },
-    "hintText": "Шепот свитков говорит о густой чаще, где деревья стоят плечом к плечу..."
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Шепот свитков говорит о густой чаще, где деревья стоят плечом к плечу...",
+    "difficulty": "Средний"
+  },
+  {
+    "id": "scroll-xiang",
+    "targetCharacterId": "C-xiang",
+    "char": "相",
+    "title": "Свиток Взаимности",
+    "pinyin": "xiang1",
+    "translation": "Взаимность",
+    "tier": 1,
+    "anchors": [
+      { "q": 0, "r": -2, "char": "木" },
+      { "q": 2, "r": 0, "char": "目" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Око мудреца, взирающее на дуб, рождает созерцание и гармонию.",
+    "difficulty": "Легкий"
+  },
+  {
+    "id": "scroll-ji",
+    "targetCharacterId": "C-ji",
+    "char": "吉",
+    "title": "Свиток Удачи",
+    "pinyin": "ji2",
+    "translation": "Удача",
+    "tier": 1,
+    "anchors": [
+      { "q": 0, "r": -2, "char": "士" },
+      { "q": 2, "r": 0, "char": "口" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Мудрое слово из уст ученого мужа приносит знамение удачи.",
+    "difficulty": "Легкий"
+  },
+  {
+    "id": "scroll-fen",
+    "targetCharacterId": "C-fen",
+    "char": "焚",
+    "title": "Свиток Пламени",
+    "pinyin": "fen2",
+    "translation": "Сжигать",
+    "tier": 2,
+    "anchors": [
+      { "q": -2, "r": 2, "char": "林" },
+      { "q": 2, "r": 0, "char": "火" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Огонь, охватывающий густую чащу, разгорается с небывалой силой.",
+    "difficulty": "Средний"
+  },
+  {
+    "id": "scroll-think",
+    "targetCharacterId": "C-xiang-think",
+    "char": "想",
+    "title": "Свиток Мысли",
+    "pinyin": "xiang3",
+    "translation": "Думать / Желать",
+    "tier": 2,
+    "anchors": [
+      { "q": 0, "r": -2, "char": "相" },
+      { "q": -2, "r": 2, "char": "心" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Образ, взращенный в глубине человеческого сердца, рождает помысел.",
+    "difficulty": "Средний"
+  },
+  {
+    "id": "scroll-zhe",
+    "targetCharacterId": "C-zhe",
+    "char": "喆",
+    "title": "Свиток Мудрости",
+    "pinyin": "zhe2",
+    "translation": "Мудрость",
+    "tier": 2,
+    "anchors": [
+      { "q": -2, "r": 2, "char": "吉" },
+      { "q": 2, "r": 0, "char": "吉" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Соединение двух знамений удачи образует знак глубокой мудрости.",
+    "difficulty": "Сложный"
+  },
+  {
+    "id": "scroll-xi",
+    "targetCharacterId": "C-xi",
+    "char": "囍",
+    "title": "Свиток Счастья",
+    "pinyin": "xi3",
+    "translation": "Двойное счастье",
+    "tier": 3,
+    "anchors": [
+      { "q": 0, "r": -2, "char": "喆" },
+      { "q": -2, "r": 2, "char": "喆" }
+    ],
+    "targetPos": { "q": 0, "r": 0 },
+    "hintText": "Вершина постижения Дао: слившиеся воедино потоки высшей мудрости.",
+    "difficulty": "Легендарный"
   }
 ]

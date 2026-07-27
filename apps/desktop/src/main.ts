@@ -2,7 +2,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { app, BrowserWindow, shell } from 'electron'
 
-// Enable WebGL hardware acceleration & GPU rasterization flags for 3D/TresJS performance
+app.commandLine.appendSwitch('log-level', '3')
 app.commandLine.appendSwitch('ignore-gpu-blocklist')
 app.commandLine.appendSwitch('enable-gpu-rasterization')
 app.commandLine.appendSwitch('enable-zero-copy')

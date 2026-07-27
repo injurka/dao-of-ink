@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUiStore } from '~/02.shared/stores/ui.store'
-
+import KitCursor from '~/01.kit/kit-cursor/kit-cursor.vue'
 import GameScene from '~/03.scene/game-scene.vue'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
@@ -14,6 +14,9 @@ onMounted(() => {
 
 <template>
   <div class="game-container relative w-screen h-screen overflow-hidden bg-black text-white">
+    <!-- Custom Ink Cursor (Dot + Ring Outline) -->
+    <KitCursor />
+
     <!-- Sliding Screens Container -->
     <div
       class="flex h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
@@ -73,10 +76,19 @@ body {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  cursor: none !important;
 }
 
-.no-select {
-  user-select: none;
-  -webkit-touch-callout: none;
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  cursor: text !important;
 }
 </style>

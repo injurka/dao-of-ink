@@ -15,11 +15,15 @@ declare module 'vue' {
     CraftingWindow: typeof import('./src/05.widgets/crafting-window/ui/crafting-window.vue')['default']
     HexCell: typeof import('./src/05.widgets/research-board/ui/hex-cell.vue')['default']
     InventoryWindow: typeof import('./src/05.widgets/inventory-window/ui/inventory-window.vue')['default']
+    KitCursor: typeof import('./src/01.kit/kit-cursor/kit-cursor.vue')['default']
     KitIconBtn: typeof import('./src/01.kit/kit-icon-btn/ui/kit-icon-btn.vue')['default']
     QiShaderMesh: typeof import('./src/06.screens/scroll/ui/qi-shader-mesh.vue')['default']
     ResearchBoard: typeof import('./src/05.widgets/research-board/ui/research-board.vue')['default']
     ScreenNavigation: typeof import('./src/05.widgets/screen-navigation/ui/screen-navigation.vue')['default']
     ScrollBackground: typeof import('./src/06.screens/scroll/ui/scroll-background.vue')['default']
     ScrollDesktop: typeof import('./src/06.screens/scroll/ui/scroll-desktop.vue')['default']
+    ScrollDragPreview: typeof import('./src/06.screens/scroll/ui/partials/scroll-drag-preview.vue')['default']
+    ScrollHeader: typeof import('./src/06.screens/scroll/ui/partials/scroll-header.vue')['default']
+    ScrollSidebar: typeof import('./src/06.screens/scroll/ui/partials/scroll-sidebar.vue')['default']
   }
 }

@@ -8,6 +8,9 @@
     "paths": {
       "~/*": [
         "./src/*"
+      ],
+      "~public/*": [
+        "./public/*"
       ]
     },
     "resolveJsonModule": true,

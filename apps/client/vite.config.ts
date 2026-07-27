@@ -1,18 +1,17 @@
+import fs from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { templateCompilerOptions } from '@tresjs/core'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
+
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
-
-import fs from 'node:fs'
-import path from 'node:path'
 import { defineConfig } from 'vite'
 
 function relativePathsPlugin() {
   return {
     name: 'relative-paths-plugin',
-    writeBundle() {
+    closeBundle() {
       const htmlPath = fileURLToPath(new URL('./dist/index.html', import.meta.url))
       if (fs.existsSync(htmlPath)) {
         let content = fs.readFileSync(htmlPath, 'utf-8')
@@ -58,6 +57,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '~': fileURLToPath(new URL('./src', import.meta.url)),
+      '~public': fileURLToPath(new URL('./public', import.meta.url)),
     },
   },
 })

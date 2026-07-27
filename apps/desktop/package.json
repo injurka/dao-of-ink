@@ -46,7 +46,8 @@
     },
     "deb": {
       "packageName": "dao-of-ink",
-      "artifactName": "dao-of-ink_${version}_${arch}.${ext}"
+      "artifactName": "dao-of-ink_${version}_${arch}.${ext}",
+      "maintainer": "Dao of Ink Team <dev@daoofink.com>"
     },
     "win": {
       "target": [

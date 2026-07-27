@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { ScreenName } from '~/02.shared/stores/ui.store'
+import gameImage from '~public/icons/screen-game.jpg'
+import scrollImage from '~public/icons/screen-scroll.jpg'
+import { useWheelNavigation } from '~/02.shared/composables/use-wheel-navigation'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 
 interface ScreenConfig {
@@ -17,17 +20,19 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
     id: 'game',
     title: 'Алхимия',
     subtitle: 'Лаборатория',
-    image: '/icons/screen-game.jpg',
+    image: gameImage,
     icon: 'i-mdi-flask-round-bottom',
   },
   scroll: {
     id: 'scroll',
     title: 'Свитки',
     subtitle: 'Постижение',
-    image: '/icons/screen-scroll.jpg',
+    image: scrollImage,
     icon: 'i-mdi-script-text',
   },
 }
+
+useWheelNavigation()
 </script>
 
 <template>

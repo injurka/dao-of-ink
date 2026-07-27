@@ -1,12 +1,16 @@
+import { mysteryScrolls, type MysteryScrollData } from '@dao-of-ink/data'
 import type { GridConnection, PuzzleNode } from '../types'
 
 export const useResearchStore = defineStore('research', () => {
   const hexSize = ref(38)
+  const activeScroll = ref<MysteryScrollData | null>(null)
   const activeWord = ref<string | null>(null)
   const activeGrid = ref<PuzzleNode[]>([])
   const gridConnections = ref<GridConnection[]>([])
   const selectedTablet = ref<string | null>('火')
   const isFinished = ref(false)
+  const completedScrollIds = ref<string[]>([])
+  const hoveredNodeId = ref<string | null>(null)
 
   // Hex direction neighbors
   const hexDirections = [
@@ -18,8 +22,9 @@ export const useResearchStore = defineStore('research', () => {
     [0, 1],
   ]
 
-  function initGrid() {
-    activeWord.value = 'Секрет'
+  function loadScroll(scroll: MysteryScrollData) {
+    activeScroll.value = scroll
+    activeWord.value = `${scroll.title} 「${scroll.char}」`
     isFinished.value = false
     const grid: PuzzleNode[] = []
 
@@ -27,23 +32,20 @@ export const useResearchStore = defineStore('research', () => {
     for (let q = -radius; q <= radius; q++) {
       for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
         let type: 'empty' | 'anchor' | 'target' = 'empty'
-        let char
+        let char: string | undefined
 
-        if (q === 0 && r === 0) {
+        // Check if target
+        if (q === scroll.targetPos.q && r === scroll.targetPos.r) {
           type = 'target'
           char = '?'
         }
-        else if (q === 0 && r === -2) {
-          type = 'anchor'
-          char = '水'
-        }
-        else if (q === -2 && r === 2) {
-          type = 'anchor'
-          char = '木'
-        }
-        else if (q === 2 && r === 0) {
-          type = 'anchor'
-          char = '火'
+        else {
+          // Check if anchor
+          const anchor = scroll.anchors.find(a => a.q === q && a.r === r)
+          if (anchor) {
+            type = 'anchor'
+            char = anchor.char
+          }
         }
 
         grid.push({
@@ -60,7 +62,15 @@ export const useResearchStore = defineStore('research', () => {
     updateConnections()
   }
 
+  function initGrid() {
+    const defaultScroll = mysteryScrolls[0]
+    if (defaultScroll) {
+      loadScroll(defaultScroll)
+    }
+  }
+
   function clearGrid() {
+    activeScroll.value = null
     activeWord.value = null
     activeGrid.value = []
     gridConnections.value = []
@@ -120,26 +130,40 @@ export const useResearchStore = defineStore('research', () => {
   }
 
   function checkWin() {
-    // Basic mock check: if user placed enough items to form some connections
-    if (gridConnections.value.length >= 3) {
+    // Basic puzzle check: user formed at least N connections to activate target
+    const target = activeGrid.value.find(n => n.type === 'target')
+    if (!target || isFinished.value) return
+
+    const requiredConnections = Math.max(2, (activeScroll.value?.anchors.length || 2))
+    if (gridConnections.value.length >= requiredConnections) {
       isFinished.value = true
-      const target = activeGrid.value.find(n => n.type === 'target')
-      if (target) {
-        target.character = 'Огонь!'
+      if (activeScroll.value) {
+        target.character = activeScroll.value.char
+        if (!completedScrollIds.value.includes(activeScroll.value.id)) {
+          completedScrollIds.value.push(activeScroll.value.id)
+        }
+      }
+      else {
+        target.character = '★'
       }
     }
   }
 
   return {
     hexSize,
+    activeScroll,
     activeWord,
     activeGrid,
     gridConnections,
     selectedTablet,
     isFinished,
+    completedScrollIds,
+    hoveredNodeId,
+    loadScroll,
     initGrid,
     clearGrid,
     handleNodeDrop,
     handleNodeClick,
   }
 })
+

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useLoop } from '@tresjs/core'
 import { shallowRef } from 'vue'
-import vertexShader from '../shaders/qi-shader.vert?raw'
 import fragmentShader from '../shaders/qi-shader.frag?raw'
+import vertexShader from '../shaders/qi-shader.vert?raw'
 
 const { onBeforeRender } = useLoop()
 

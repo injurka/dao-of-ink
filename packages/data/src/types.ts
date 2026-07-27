@@ -23,3 +23,24 @@ export interface FormulaData {
   color: string
   exampleChars: string[]
 }
+
+export interface MysteryScrollAnchor {
+  q: number
+  r: number
+  char: string
+}
+
+export interface MysteryScrollData {
+  id: string
+  targetCharacterId: string
+  char: string
+  title: string
+  pinyin: string
+  translation: string
+  tier: number
+  anchors: MysteryScrollAnchor[]
+  targetPos: { q: number; r: number }
+  hintText: string
+  difficulty: 'Легкий' | 'Средний' | 'Сложный' | 'Легендарный'
+}
+
