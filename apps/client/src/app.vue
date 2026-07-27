@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import CalligraphyTest from '~/components/calligraphy-test.vue'
-import GameScene from '~/scene/game-scene.vue'
-import { useInventoryStore } from '~/stores/inventory.store'
-import { useUiStore } from '~/stores/ui.store'
-import CraftingWindow from '~/ui/crafting-window.vue'
-import InventoryWindow from '~/ui/inventory-window.vue'
+import { useUiStore } from '~/02.shared/stores/ui.store'
+
+import GameScene from '~/03.scene/game-scene.vue'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
 const inventoryStore = useInventoryStore()
 const uiStore = useUiStore()
@@ -16,29 +13,70 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="game-container relative w-screen h-screen overflow-hidden">
-    <!-- Слой 1: 3D сцена всегда на фоне -->
-    <GameScene class="absolute inset-0 z-0" />
+  <div class="game-container relative w-screen h-screen overflow-hidden bg-black text-white">
+    <!-- Sliding Screens Container -->
+    <div
+      class="flex h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
+      :style="{ transform: `translateX(-${uiStore.currentScreenIndex * 100}vw)` }"
+    >
+      <!-- Screen 0: Main Game Scene -->
+      <div class="w-screen h-screen flex-shrink-0 relative">
+        <!-- Слой 1: 3D сцена всегда на фоне -->
+        <GameScene class="absolute inset-0 z-0" />
 
-    <!-- Слой 2: HTML/CSS Интерфейсы поверх сцены -->
-    <div class="ui-layer absolute inset-0 z-10 pointer-events-none">
-      <InventoryWindow v-if="uiStore.isInventoryOpen" />
-      <CraftingWindow v-if="uiStore.isCraftingOpen" />
-
-      <!-- Временные кнопки для старого интерфейса, чтобы не потерять функционал -->
-      <div class="absolute top-4 right-4 pointer-events-auto flex gap-4">
-        <div class="bg-white/80 p-4 rounded-lg shadow-lg">
-          <CalligraphyTest character="水" />
+        <!-- Слой 2: HTML/CSS Интерфейсы поверх сцены -->
+        <div class="ui-layer absolute inset-0 z-10 pointer-events-none">
+          <InventoryWindow v-if="uiStore.isInventoryOpen" />
+          <CraftingWindow v-if="uiStore.isCraftingOpen" />
         </div>
       </div>
+
+      <!-- Screen 1: Scroll Comprehension -->
+      <div class="w-screen h-screen flex-shrink-0 relative">
+        <ScrollDesktop class="absolute inset-0 z-10" />
+      </div>
     </div>
+
+    <!-- Global UI: Screen Navigation -->
+    <ScreenNavigation />
   </div>
 </template>
 
 <style>
+html {
+  padding: 0;
+  margin: 0;
+  border: none;
+  font-size: 17px;
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  border: none;
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+
+  font-family:
+    'Maple Mono CN',
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.no-select {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 </style>

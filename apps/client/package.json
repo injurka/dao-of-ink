@@ -6,7 +6,7 @@
   "scripts": {
     "--------------------------------<      DEV       >--------------------------------": "",
     "dev": "vite",
-    "build": "vue-tsc && vite build",
+    "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "--------------------------------< LINT & FORMAT >---------------------------------": "",
     "lint": "eslint . --fix --pass-on-no-patterns",
@@ -33,6 +33,8 @@
     "@vitejs/plugin-vue": "^6.0.8",
     "typescript": "6.0.3",
     "unocss": "^66.7.5",
+    "unplugin-auto-import": "^21.0.0",
+    "unplugin-vue-components": "^32.1.0",
     "vite": "^8.1.5",
     "vue-tsc": "^3.3.8"
   }

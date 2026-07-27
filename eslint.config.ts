@@ -12,6 +12,8 @@ export default antfu({
     '**/*.md',
     'auto-imports.d.ts',
     'bun.lock',
+    '**/dist-electron/**',
+    '**/release/**',
   ],
   rules: {
     'vue/max-attributes-per-line': ['error', {

@@ -1,0 +1,62 @@
+{
+  "name": "@dao-of-ink/desktop",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dao of Ink - Dark Fantasy Alchemical Cultivation Game",
+  "homepage": "https://github.com/injurka/dao-of-ink",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "--------------------------------<      DEV       >--------------------------------": "",
+    "dev": "bun run build:main && cross-env NODE_ENV=development VITE_DEV_SERVER_URL=http://localhost:5173 electron .",
+    "build:main": "esbuild src/main.ts src/preload.ts --outdir=dist-electron --out-extension:.js=.cjs --platform=node --bundle --format=cjs --external:electron",
+    "build": "bun run build:main && bun run --cwd ../client build && electron-builder",
+    "--------------------------------< LINT & FORMAT >---------------------------------": "",
+    "lint": "eslint . --fix --pass-on-no-patterns",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@dao-of-ink/client": "workspace:*"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.1",
+    "typescript": "6.0.3"
+  },
+  "build": {
+    "appId": "com.daoofink.app",
+    "productName": "Dao of Ink",
+    "executableName": "dao-of-ink",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "../client/dist/**/*"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game"
+    },
+    "deb": {
+      "packageName": "dao-of-ink",
+      "artifactName": "dao-of-ink_${version}_${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    }
+  }
+}

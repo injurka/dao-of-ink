@@ -9,7 +9,11 @@
   "scripts": {
     "--------------------------------<      DEV       >--------------------------------": "",
     "dev": "turbo run dev",
+    "dev:client": "turbo run dev --filter=@dao-of-ink/client",
+    "dev:desktop": "turbo run dev --filter=@dao-of-ink/desktop",
     "build": "turbo run build",
+    "build:client": "turbo run build --filter=@dao-of-ink/client",
+    "build:desktop": "turbo run build --filter=@dao-of-ink/desktop",
     "-----------------------------< TEST, LINT & FORMAT >------------------------------": "",
     "test": "turbo run test",
     "lint": "turbo run lint",
