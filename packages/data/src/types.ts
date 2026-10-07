@@ -24,6 +24,13 @@ export interface FormulaData {
   exampleChars: string[]
 }
 
+export interface CharacterStrokesData {
+  id: string
+  char: string
+  /** Эталонные срединные линии штрихов (medians из hanzi-writer-data, координаты 0..1024) */
+  medians: [number, number][][]
+}
+
 export interface MysteryScrollAnchor {
   q: number
   r: number
@@ -39,8 +46,7 @@ export interface MysteryScrollData {
   translation: string
   tier: number
   anchors: MysteryScrollAnchor[]
-  targetPos: { q: number; r: number }
+  targetPos: { q: number, r: number }
   hintText: string
   difficulty: 'Легкий' | 'Средний' | 'Сложный' | 'Легендарный'
 }
-

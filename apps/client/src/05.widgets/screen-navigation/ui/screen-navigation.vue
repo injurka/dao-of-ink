@@ -1,7 +1,6 @@
 <script setup lang="ts">
+import { publicAsset } from '~/02.shared/lib/public-asset'
 import type { ScreenName } from '~/02.shared/stores/ui.store'
-import gameImage from '~public/icons/screen-game.jpg'
-import scrollImage from '~public/icons/screen-scroll.jpg'
 import { useWheelNavigation } from '~/02.shared/composables/use-wheel-navigation'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 
@@ -9,7 +8,7 @@ interface ScreenConfig {
   id: ScreenName
   title: string
   subtitle: string
-  image: string
+  image?: string
   icon: string
 }
 
@@ -20,14 +19,20 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
     id: 'game',
     title: 'Алхимия',
     subtitle: 'Лаборатория',
-    image: gameImage,
+    image: publicAsset('icons/screen-game.jpg'),
     icon: 'i-mdi-flask-round-bottom',
+  },
+  writing: {
+    id: 'writing',
+    title: 'Каллиграфия',
+    subtitle: 'Написание',
+    icon: 'i-mdi-brush',
   },
   scroll: {
     id: 'scroll',
     title: 'Свитки',
     subtitle: 'Постижение',
-    image: scrollImage,
+    image: publicAsset('icons/screen-scroll.jpg'),
     icon: 'i-mdi-script-text',
   },
 }
@@ -71,10 +76,17 @@ useWheelNavigation()
           ]"
         >
           <img
+            v-if="screenConfigs[screen]?.image"
             :src="screenConfigs[screen]?.image"
             :alt="screenConfigs[screen]?.title"
             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-115"
           >
+          <div
+            v-else
+            class="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-900/50 to-slate-900"
+          >
+            <div class="text-amber-200/80 text-base" :class="screenConfigs[screen]?.icon" />
+          </div>
         </div>
 
         <!-- Section Title -->

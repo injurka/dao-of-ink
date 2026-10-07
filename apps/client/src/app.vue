@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useUiStore } from '~/02.shared/stores/ui.store'
 import KitCursor from '~/01.kit/kit-cursor/kit-cursor.vue'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import GameScene from '~/03.scene/game-scene.vue'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
@@ -34,7 +34,12 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Screen 1: Scroll Comprehension -->
+      <!-- Screen 1: Writing Practice -->
+      <div class="w-screen h-screen flex-shrink-0 relative">
+        <WritingDesktop class="absolute inset-0 z-10" />
+      </div>
+
+      <!-- Screen 2: Scroll Comprehension -->
       <div class="w-screen h-screen flex-shrink-0 relative">
         <ScrollDesktop class="absolute inset-0 z-10" />
       </div>

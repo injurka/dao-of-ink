@@ -1,6 +1,7 @@
-import type { CharacterData, FormulaData, MysteryScrollData } from './types'
+import type { CharacterData, CharacterStrokesData, FormulaData, MysteryScrollData } from './types'
 import formulasData from './formulas.json'
 import mysteryScrollsData from './mystery-scrolls.json'
+import strokeDataJson from './strokes/stroke-data.json'
 import tier0Data from './tier/tier0.json'
 import tier1Data from './tier/tier1.json'
 import tier2Data from './tier/tier2.json'
@@ -14,6 +15,6 @@ export const tier2 = tier2Data as CharacterData[]
 export const tier3 = tier3Data as CharacterData[]
 export const formulas = formulasData as FormulaData[]
 export const mysteryScrolls = mysteryScrollsData as MysteryScrollData[]
+export const strokeData = strokeDataJson as CharacterStrokesData[]
 
 export const allCharacters: CharacterData[] = [...tier0, ...tier1, ...tier2, ...tier3]
-

@@ -8,8 +8,9 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@dao-of-ink/data": "workspace:*",
     "@dao-of-ink/domain": "workspace:*",
-    "birpc": "^4.0.0",
-    "dexie": "^4.4.4"
+    "birpc": "^4.2.0",
+    "dexie": "^4.4.6"
   }
 }

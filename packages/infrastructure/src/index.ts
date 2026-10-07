@@ -5,3 +5,4 @@ export * from './database/inventory-repository'
 // Export worker types for RPC (but not the worker instances themselves to avoid Vite bundling issues)
 export type { WorkerAPI as AlchemyWorkerAPI } from './workers/alchemy-worker'
 export type { CraftWorkerAPI } from './workers/craft-worker'
+export type { WritingWorkerAPI } from './workers/writing-worker'

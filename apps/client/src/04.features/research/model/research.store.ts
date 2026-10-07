@@ -1,5 +1,6 @@
-import { mysteryScrolls, type MysteryScrollData } from '@dao-of-ink/data'
+import type { MysteryScrollData } from '@dao-of-ink/data'
 import type { GridConnection, PuzzleNode } from '../types'
+import { mysteryScrolls } from '@dao-of-ink/data'
 
 export const useResearchStore = defineStore('research', () => {
   const hexSize = ref(38)
@@ -132,7 +133,8 @@ export const useResearchStore = defineStore('research', () => {
   function checkWin() {
     // Basic puzzle check: user formed at least N connections to activate target
     const target = activeGrid.value.find(n => n.type === 'target')
-    if (!target || isFinished.value) return
+    if (!target || isFinished.value)
+      return
 
     const requiredConnections = Math.max(2, (activeScroll.value?.anchors.length || 2))
     if (gridConnections.value.length >= requiredConnections) {
@@ -166,4 +168,3 @@ export const useResearchStore = defineStore('research', () => {
     handleNodeClick,
   }
 })
-

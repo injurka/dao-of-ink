@@ -25,5 +25,6 @@ declare module 'vue' {
     ScrollDragPreview: typeof import('./src/06.screens/scroll/ui/partials/scroll-drag-preview.vue')['default']
     ScrollHeader: typeof import('./src/06.screens/scroll/ui/partials/scroll-header.vue')['default']
     ScrollSidebar: typeof import('./src/06.screens/scroll/ui/partials/scroll-sidebar.vue')['default']
+    WritingDesktop: typeof import('./src/06.screens/writing/ui/writing-desktop.vue')['default']
   }
 }

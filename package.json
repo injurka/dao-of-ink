@@ -1,7 +1,7 @@
 {
   "name": "dao-of-ink",
   "private": true,
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.2",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -20,8 +20,8 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "9.2.0",
-    "eslint": "^10.7.0",
+    "@antfu/eslint-config": "9.5.1",
+    "eslint": "^10.12.0",
     "eslint-plugin-format": "2.0.1",
     "eslint-plugin-vue-setup-order": "^1.1.1",
     "turbo": "latest",

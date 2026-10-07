@@ -1,11 +1,11 @@
-export type ScreenName = 'game' | 'scroll'
+export type ScreenName = 'game' | 'writing' | 'scroll'
 
 export const useUiStore = defineStore('ui', () => {
   const isInventoryOpen = ref(false)
   const isCraftingOpen = ref(false)
   const currentScreen = ref<ScreenName>('game')
 
-  const screens: ScreenName[] = ['game', 'scroll']
+  const screens: ScreenName[] = ['game', 'writing', 'scroll']
 
   const currentScreenIndex = computed(() => screens.indexOf(currentScreen.value))
 
