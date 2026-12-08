@@ -16,7 +16,7 @@ withDefaults(defineProps<{
   >
     <div class="flex items-center gap-2.5">
       <span
-        class="hidden h-px w-8 bg-gradient-to-r from-transparent to-amber-200/80 sm:block"
+        class="section-header-ornament hidden h-px w-8 bg-gradient-to-r from-transparent to-amber-200/80 sm:block"
         aria-hidden="true"
       />
       <span
@@ -30,7 +30,7 @@ withDefaults(defineProps<{
         {{ title }}
       </h1>
       <span
-        class="hidden h-px w-8 bg-gradient-to-l from-transparent to-amber-200/80 sm:block"
+        class="section-header-ornament hidden h-px w-8 bg-gradient-to-l from-transparent to-amber-200/80 sm:block"
         aria-hidden="true"
       />
     </div>
@@ -46,7 +46,7 @@ withDefaults(defineProps<{
 <style scoped>
 @media (max-width: 640px) and (min-height: 541px) {
   .section-header {
-    padding-top: 3.25rem;
+    padding-top: var(--hud-safe-top);
   }
 }
 
@@ -58,8 +58,11 @@ withDefaults(defineProps<{
 
 @media (max-height: 540px) {
   .section-header {
-    padding-top: 0.3rem;
-    padding-bottom: 0.15rem;
+    padding: 0.3rem 0.25rem 0.15rem;
+  }
+
+  .section-header-ornament {
+    display: none;
   }
 
   .section-header-seal {
@@ -76,6 +79,12 @@ withDefaults(defineProps<{
 
   .section-header-subtitle {
     display: none;
+  }
+}
+
+@media (max-width: 559px) and (max-height: 540px) {
+  .section-header {
+    padding-top: var(--hud-safe-top);
   }
 }
 </style>

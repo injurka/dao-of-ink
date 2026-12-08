@@ -12,12 +12,6 @@ export interface QiFogPalette {
 }
 
 export const QI_FOG_PALETTES = {
-  amber: {
-    deep: [0.015, 0.0075, 0.0],
-    dark: [0.1125, 0.0375, 0.0],
-    mid: [0.45, 0.15, 0.0],
-    highlight: [0.75, 0.45, 0.075],
-  },
   azure: {
     deep: [0.0, 0.008, 0.025],
     dark: [0.012, 0.055, 0.16],
@@ -29,6 +23,12 @@ export const QI_FOG_PALETTES = {
     dark: [0.14, 0.032, 0.012],
     mid: [0.48, 0.11, 0.035],
     highlight: [0.82, 0.32, 0.06],
+  },
+  sage: {
+    deep: [0.035, 0.055, 0.042],
+    dark: [0.13, 0.18, 0.145],
+    mid: [0.34, 0.41, 0.34],
+    highlight: [0.61, 0.67, 0.57],
   },
 } as const satisfies Record<string, QiFogPalette>
 

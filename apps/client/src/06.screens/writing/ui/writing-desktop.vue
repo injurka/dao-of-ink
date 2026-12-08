@@ -1,26 +1,34 @@
 <script setup lang="ts">
 import type { DrawnStroke } from '@dao-of-ink/domain'
+import type { CompendiumFilter } from './writing-compendium.vue'
 import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import type { WritingDebugBridge } from '~/04.features/dev-tools/model/dev-tools.store'
-import { strokeData } from '@dao-of-ink/data'
-import { mediansToScreenStrokes } from '@dao-of-ink/domain'
+import { allCharacters, strokeData } from '@dao-of-ink/data'
+import { getSrsMasteryLabel, mediansToScreenStrokes } from '@dao-of-ink/domain'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import KitWorkbenchLayout from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
+import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useDevToolsStore } from '~/04.features/dev-tools/model/dev-tools.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import { useInkCanvas } from '../lib/use-ink-canvas'
+import WritingActionBar from './writing-action-bar.vue'
 import WritingBackground from './writing-background.vue'
 import WritingCompendium from './writing-compendium.vue'
+import WritingPromptBar from './writing-prompt-bar.vue'
 
 const uiStore = useUiStore()
 const devToolsStore = useDevToolsStore()
+const inventoryStore = useInventoryStore()
+const onboarding = useOnboardingStore()
 const writingStore = useWritingStore()
 const vfx = useVfx()
-const { isCompact, isShortLandscape } = useViewportLayout()
+const { isCompact, isShortLandscape, isNarrow } = useViewportLayout()
 const {
   containerRef,
   canvasRef,
@@ -56,53 +64,82 @@ const {
 
 const selectedCharacterId = ref<string | null>(null)
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
+const compendiumFilter = ref<CompendiumFilter>('all')
+const compendiumScrollTop = ref(0)
 const frameFeedback = ref<'idle' | 'success' | 'miss'>('idle')
 const outcomeTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const feedbackTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const clearDelayTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
+const catalogById = new Map(allCharacters.map(item => [item.id, item]))
 const debugBridge: WritingDebugBridge = {
   getStrokes: () => serializeStrokes(),
   getCanvasSize: () => canvasSize.value,
   getDpr: () => dpr.value,
-  getSelectedCharacterId: () => selectedCharacterId.value,
+  getSelectedCharacterId: getActiveGuideCharacterId,
   runInspect,
   injectStrokes: handleInjectStrokes,
 }
 
+const isSrsMode = computed(() => writingStore.mode === 'srs')
+const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const mainContainerClass = computed(() => {
   if (isShortLandscape.value)
-    return 'max-w-[38rem]'
+    return 'max-w-none'
 
   if (isCompact.value)
-    return 'max-w-[29rem]'
+    return 'max-w-[28rem]'
 
-  return 'max-w-[35rem]'
+  return 'max-w-[32rem]'
 })
 const isWritingDebugActive = computed(() => {
   return import.meta.env.DEV && devToolsStore.isOpen && devToolsStore.activeSection === 'writing-debug'
 })
+const srsCharacter = computed(() => writingStore.activeSrsCharacter)
+const srsMasteryLabel = computed(() => getSrsMasteryLabel(writingStore.activeSrsCard))
+const selectedFreeCharacter = computed(() => {
+  const id = selectedCharacterId.value
+
+  if (!id || !writingStore.unlockedStrokes.some(stroke => stroke.id === id))
+    return null
+
+  return catalogById.get(id) ?? null
+})
+const activeGuideCharacterId = computed(() => isSrsMode.value ? null : selectedFreeCharacter.value?.id ?? null)
 const hasMatchingStrokeCount = computed(() => {
   if (strokes.value.length === 0)
     return true
 
   const tolerance = writingStore.debugOptions.strokeTolerance
 
-  return strokeData.some(item => Math.abs(item.medians.length - strokes.value.length) <= tolerance)
+  return writingStore.unlockedStrokes.some(item => Math.abs(item.medians.length - strokes.value.length) <= tolerance)
 })
-const selectedCharGlyph = computed(() => {
-  if (!selectedCharacterId.value)
-    return null
+const isSuccessOutcome = computed(() => {
+  const status = writingStore.lastOutcome?.status
 
-  return strokeData.find(item => item.id === selectedCharacterId.value)?.char ?? null
+  return status === 'memory' || status === 'free'
 })
 const outcomeFailureMessage = computed(() => {
   const outcome = writingStore.lastOutcome
 
-  if (!outcome || outcome.status !== 'not-found')
+  if (!outcome || isSuccessOutcome.value)
     return ''
 
+  const inkSuffix = outcome.inkSpent > 0 ? ` (−${outcome.inkSpent} туши)` : ''
+
+  if (outcome.status === 'insufficient-ink')
+    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Купите тушь у монаха в Лавке.`
+
+  if (outcome.status === 'unknown-char')
+    return `Этот знак ещё не открыт — изучайте новые знаки в алхимии и свитках${inkSuffix}.`
+
+  if (outcome.status === 'wrong-char') {
+    const drawn = outcome.char ? `«${outcome.char}»` : 'другой знак'
+
+    return `Получился ${drawn}, но нужен другой иероглиф${inkSuffix}.`
+  }
+
   if (outcome.reason === 'no-stroke-count-match')
-    return `В базе нет знаков из ${outcome.inputStrokeCount} черт.`
+    return `Среди открытых знаков нет варианта из ${outcome.inputStrokeCount} черт${inkSuffix}.`
 
   if (outcome.reason === 'ambiguous' && outcome.candidates.length >= 2)
     return `Неоднозначно: похоже на ${outcome.candidates[0].char} и ${outcome.candidates[1].char}. Уточните пропорции.`
@@ -112,7 +149,22 @@ const outcomeFailureMessage = computed(() => {
 
   return 'Не удалось распознать иероглиф. Попробуйте вывести черты точнее.'
 })
+const canSubmitCanvas = computed(() => {
+  if (strokes.value.length === 0 || writingStore.isRecognizing || isDrawing.value)
+    return false
 
+  if (isSrsMode.value && !srsCharacter.value)
+    return false
+
+  return writingStore.canAffordInk
+})
+
+watch(() => uiStore.currentScreen, (screen, previousScreen) => {
+  if (previousScreen === 'writing' && screen !== 'writing' && isSrsMode.value) {
+    writingStore.renewMemoryChallenge()
+    resetPracticeCanvas()
+  }
+}, { flush: 'sync' })
 watch(() => writingStore.lastOutcome, (outcome) => {
   clearTimeout(outcomeTimer.value)
 
@@ -120,15 +172,40 @@ watch(() => writingStore.lastOutcome, (outcome) => {
     outcomeTimer.value = setTimeout(() => writingStore.clearOutcome(), 6500)
   }
 })
-watch(selectedCharacterId, (id) => {
+watch(isSrsMode, (srs) => {
+  if (srs && activeDrawer.value === 'right')
+    activeDrawer.value = null
+})
+watch(selectedFreeCharacter, (character) => {
+  if (!character)
+    selectedCharacterId.value = null
+})
+watch([() => onboarding.step, () => uiStore.currentScreen, () => writingStore.unlockedStrokes], ([step, screen, unlocked]) => {
+  if (step === 'write' && unlocked.some(item => item.id === 'C-lin')) {
+    if (selectedCharacterId.value !== 'C-lin')
+      selectedCharacterId.value = 'C-lin'
+
+    if (screen === 'writing')
+      showGuide.value = true
+  }
+}, { immediate: true })
+watch(activeGuideCharacterId, (id) => {
   const entry = id ? strokeData.find(item => item.id === id) : undefined
   guideStrokes.value = entry ? mediansToScreenStrokes(entry.medians) : null
-})
+
+  if (isSrsMode.value)
+    showGuide.value = false
+}, { immediate: true })
 watch([() => strokes.value.length, isWritingDebugActive], ([count, active]) => {
+  writingStore.setHasDraftStrokes(count > 0)
+
   if (active && devToolsStore.liveInspect && count > 0)
     void runInspect(false)
-})
+}, { immediate: true })
 
+function getActiveGuideCharacterId(): string | null {
+  return activeGuideCharacterId.value
+}
 function serializeStrokes(): DrawnStroke[] {
   return strokes.value.map(stroke => stroke.map(p => ({ x: p.x, y: p.y })))
 }
@@ -188,7 +265,31 @@ function handleClear() {
     })
   }
 }
+function handleModeChange(nextMode: 'srs' | 'free') {
+  if (writingStore.mode === nextMode)
+    return
+
+  writingStore.setMode(nextMode)
+  resetPracticeCanvas()
+  playUiSound('select')
+}
+function handleSkipSrs() {
+  writingStore.skipSrsTarget()
+  resetPracticeCanvas()
+  playUiSound('select')
+}
+function resetPracticeCanvas() {
+  clearTimeout(clearDelayTimer.value)
+  clearTimeout(feedbackTimer.value)
+  frameFeedback.value = 'idle'
+  clear()
+}
 function handleSelectCharacter(id: string | null) {
+  if (id && isSrsMode.value) {
+    writingStore.setMode('free')
+    resetPracticeCanvas()
+  }
+
   selectedCharacterId.value = id
 
   if (id) {
@@ -205,14 +306,22 @@ function handleInjectStrokes(nextStrokes: DrawnStroke[]) {
 function toggleCompendium() {
   activeDrawer.value = activeDrawer.value === 'right' ? null : 'right'
 }
+function goToShop() {
+  playUiSound('select')
+  uiStore.setScreen('shop')
+}
 async function create() {
-  if (strokes.value.length === 0 || writingStore.isRecognizing || isDrawing.value)
+  if (!canSubmitCanvas.value)
     return
 
-  const outcome = await writingStore.recognize(serializeStrokes())
+  const outcome = await writingStore.recognize(serializeStrokes(), activeGuideCharacterId.value)
+
+  if (!outcome)
+    return
+
   const center = getElementCenter(containerRef.value)
 
-  if (outcome.status !== 'not-found') {
+  if (outcome.status === 'memory' || outcome.status === 'free') {
     playUiSound('place')
     triggerFrameFeedback('success', 720)
 
@@ -221,11 +330,14 @@ async function create() {
         ?? getElementCenter('[data-writing-compendium]')
         ?? getElementCenter('.writing-top-pill')
 
+      const repPart = outcome.reputationEarned > 0 ? ` · +${outcome.reputationEarned} Дао` : ''
+      const label = `+${outcome.tabletsEarned} табл.${repPart}`
+
       vfx.calligraphyComplete({
         x: center.x,
         y: center.y,
         char: outcome.char,
-        label: outcome.translation ? `${outcome.translation} · +1` : '+1 в инвентарь',
+        label,
         scorePercent: outcome.score !== undefined ? Math.round(outcome.score * 100) : undefined,
         target,
       })
@@ -313,6 +425,8 @@ onBeforeUnmount(() => {
   <KitWorkbenchLayout
     v-model:active-drawer="activeDrawer"
     :compact="isCompact"
+    :docked-right="isShortLandscape"
+    :split-drawer="isSplitDrawer"
     :main-class="mainContainerClass"
     drawer-backdrop-label="Закрыть прописи"
     class="writing-desktop bg-[#07152e] text-stone-200"
@@ -322,19 +436,71 @@ onBeforeUnmount(() => {
     </template>
 
     <template #header>
-      <KitSectionHeader
-        seal="书"
-        title="Каллиграфия"
-        subtitle="Выведите иероглиф тушью на рисовой бумаге — и он пополнит ваш инвентарь"
-        placement="flow"
-      />
+      <div class="flex flex-col items-center gap-1.5">
+        <KitSectionHeader
+          v-if="!isShortLandscape || !onboarding.isMemoryWritingUnlocked"
+          seal="书"
+          title="Каллиграфия"
+          :subtitle="isSrsMode
+            ? 'Утренняя практика по памяти — закрепляйте знаки за повышенную награду'
+            : 'Свободное письмо тушью и прописи для пополнения полок'"
+          placement="flow"
+        />
+
+        <div
+          v-if="onboarding.isMemoryWritingUnlocked"
+          class="inline-flex rounded-full border border-amber-200/20 bg-[#211b14]/92 p-0.5 shadow-lg backdrop-blur"
+          role="group"
+          aria-label="Режим каллиграфии"
+        >
+          <button
+            type="button"
+            data-coach="writing-mode-memory"
+            :aria-pressed="isSrsMode"
+            class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
+            :class="isSrsMode ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            @click="handleModeChange('srs')"
+          >
+            <span
+              class="i-mdi-brain text-sm"
+              :class="isSrsMode ? 'text-amber-300' : 'text-stone-400'"
+              aria-hidden="true"
+            />
+            <span>Память</span>
+            <span
+              v-if="writingStore.dueCharacterIds.length > 0"
+              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400/28 px-1 font-mono text-[10px] font-bold leading-none text-amber-100"
+            >
+              {{ writingStore.dueCharacterIds.length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            :aria-pressed="!isSrsMode"
+            class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
+            :class="!isSrsMode ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            @click="handleModeChange('free')"
+          >
+            <span
+              class="i-mdi-brush-variant text-sm"
+              :class="!isSrsMode ? 'text-amber-300' : 'text-stone-400'"
+              aria-hidden="true"
+            />
+            <span>Свободно</span>
+          </button>
+        </div>
+      </div>
     </template>
 
     <template #actions>
       <button
-        v-if="isCompact"
+        v-if="isCompact && !isSrsMode && !isShortLandscape"
         type="button"
-        class="writing-top-pill inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 bg-[#211b14]/90 px-3 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur transition-colors hover:border-amber-200/45"
+        class="writing-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition-colors"
+        :class="activeDrawer === 'right'
+          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
+          : 'border-amber-200/20 bg-[#211b14]/90 text-amber-100 hover:border-amber-200/45'"
         :aria-expanded="activeDrawer === 'right'"
         aria-controls="writing-compendium-panel"
         @click="toggleCompendium"
@@ -344,94 +510,112 @@ onBeforeUnmount(() => {
       </button>
     </template>
 
+    <template #docked-left>
+      <div
+        class="writing-side-rail inline-flex flex-col items-center gap-1 rounded-2xl border border-amber-200/18 bg-[#18130e]/84 p-1.5 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md"
+        role="toolbar"
+        aria-orientation="vertical"
+        aria-label="Инструменты холста"
+      >
+        <button
+          type="button"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-amber-200/25 hover:bg-white/6 hover:text-amber-100 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
+          aria-label="Назад"
+          aria-keyshortcuts="Control+Z Meta+Z"
+          title="Отменить последний штрих (Ctrl+Z)"
+          :disabled="strokes.length === 0"
+          @click="handleUndo"
+        >
+          <span class="i-mdi-undo text-base" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-rose-400/35 hover:bg-rose-950/40 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
+          aria-label="Стереть"
+          aria-keyshortcuts="Escape"
+          title="Стереть все штрихи (Esc)"
+          :disabled="strokes.length === 0"
+          @click="handleClear"
+        >
+          <span class="i-mdi-eraser text-base" aria-hidden="true" />
+        </button>
+
+        <span class="my-0.5 h-px w-5 bg-white/10" aria-hidden="true" />
+
+        <button
+          type="button"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-all active:scale-95"
+          :class="showGrid
+            ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
+            : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
+          title="Показать или скрыть сетку 米字格"
+          aria-label="Сетка"
+          :aria-pressed="showGrid"
+          @click="showGrid = !showGrid"
+        >
+          <span class="i-mdi-grid text-base" aria-hidden="true" />
+        </button>
+
+        <button
+          v-if="Boolean(activeGuideCharacterId)"
+          type="button"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-all active:scale-95"
+          :class="showGuide
+            ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
+            : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
+          title="Показать или скрыть трафарет знака"
+          aria-label="Трафарет"
+          :aria-pressed="showGuide"
+          @click="showGuide = !showGuide"
+        >
+          <span
+            class="text-base"
+            :class="showGuide ? 'i-mdi-eye-outline' : 'i-mdi-eye-off-outline'"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    </template>
+
     <section
       aria-label="Стол каллиграфии"
-      class="writing-desk-card flex h-full w-full flex-col overflow-hidden rounded-2xl border border-amber-200/22 bg-[#161210]/86 shadow-[0_24px_60px_rgba(3,8,20,0.7)] backdrop-blur-md"
+      class="writing-desk flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 sm:gap-3.5"
+      :class="{ 'is-docked-landscape': isShortLandscape }"
     >
-      <!-- Desk Header Bar -->
-      <div class="writing-desk-header flex shrink-0 items-center justify-between gap-2 border-b border-amber-200/10 bg-gradient-to-b from-[#281e15]/85 to-transparent px-4 py-2.5">
-        <div class="writing-desk-state flex min-w-0 items-center gap-2">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
-            :class="strokes.length === 0
-              ? 'border-white/12 bg-black/25 text-stone-300'
-              : hasMatchingStrokeCount
-                ? 'border-amber-400/40 bg-amber-400/12 text-amber-100'
-                : 'border-rose-400/45 bg-rose-500/15 text-rose-200'"
-          >
-            <span class="i-mdi-draw-pen text-sm" aria-hidden="true" />
-            <span>Штрихов:</span>
-            <strong class="font-mono">{{ strokes.length }}</strong>
-          </span>
+      <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
+      <WritingPromptBar
+        v-if="!isShortLandscape"
+        class="writing-prompt-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
+        :is-srs-mode="isSrsMode"
+        :srs-character="srsCharacter"
+        :srs-mastery-label="srsMasteryLabel"
+        :due-count="writingStore.dueCharacterIds.length"
+        :selected-free-character="selectedFreeCharacter"
+        :waive-ink="onboarding.isWritingFreeInk"
+        :show-shop-cta="onboarding.step === 'sell'"
+        @skip-srs="handleSkipSrs"
+        @go-to-shop="goToShop"
+        @switch-to-free="handleModeChange('free')"
+        @clear-selection="handleSelectCharacter(null)"
+      />
 
-          <span
-            v-if="selectedCharGlyph"
-            class="writing-sample inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-300/10 py-0.5 pl-2.5 pr-1 text-xs text-amber-100"
-            title="Образец"
-          >
-            <span class="writing-sample-label text-stone-400">Образец:</span>
-            <strong class="text-sm leading-none">{{ selectedCharGlyph }}</strong>
-            <button
-              type="button"
-              class="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full text-amber-200/75 transition-colors hover:bg-amber-200/20 hover:text-amber-50"
-              aria-label="Снять выбор образца"
-              title="Снять выбор образца"
-              @click="handleSelectCharacter(null)"
-            >
-              <span class="i-mdi-close text-xs" aria-hidden="true" />
-            </button>
-          </span>
-        </div>
-
-        <div class="writing-guide-controls flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
-            :class="showGrid
-              ? 'border-amber-300/35 bg-amber-300/12 text-amber-100'
-              : 'border-white/10 bg-black/25 text-stone-400 hover:text-stone-200'"
-            title="Показать или скрыть сетку 米字格"
-            aria-label="Сетка"
-            :aria-pressed="showGrid"
-            @click="showGrid = !showGrid"
-          >
-            <span class="i-mdi-grid text-sm" aria-hidden="true" />
-            <span class="writing-tool-label">Сетка</span>
-          </button>
-
-          <button
-            v-if="selectedCharacterId"
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
-            :class="showGuide
-              ? 'border-amber-300/35 bg-amber-300/12 text-amber-100'
-              : 'border-white/10 bg-black/25 text-stone-400 hover:text-stone-200'"
-            title="Показать или скрыть трафарет выбранного знака"
-            aria-label="Трафарет"
-            :aria-pressed="showGuide"
-            @click="showGuide = !showGuide"
-          >
-            <span class="i-mdi-eye-outline text-sm" aria-hidden="true" />
-            <span class="writing-tool-label">Трафарет</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Fluid Square Rice-Paper Canvas Area -->
-      <div class="writing-canvas-stage flex min-h-0 flex-1 items-center justify-center p-3 sm:p-4">
+      <!-- Hero Square Rice-Paper Sheet -->
+      <div class="writing-canvas-stage flex shrink-0 items-center justify-center">
         <div
-          class="writing-frame relative flex aspect-square items-center justify-center rounded-xl border bg-gradient-to-b from-[#302116] via-[#221710] to-[#17100b] p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,220,160,0.12)] transition-[border-color,box-shadow] duration-200"
+          data-coach="writing-canvas"
+          class="writing-frame pointer-events-auto relative flex aspect-square items-center justify-center rounded-2xl border bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,220,160,0.16)] transition-[border-color,box-shadow] duration-200"
           :class="frameFeedback === 'success'
-            ? 'writing-frame-success border-amber-300/80 shadow-[0_0_42px_rgba(246,196,91,0.42),0_14px_40px_rgba(0,0,0,0.65)]'
+            ? 'writing-frame-success border-amber-300/80 shadow-[0_0_42px_rgba(246,196,91,0.42),0_22px_54px_rgba(0,0,0,0.72)]'
             : frameFeedback === 'miss'
-              ? 'writing-frame-miss border-rose-500/75 shadow-[0_0_32px_rgba(225,75,60,0.34),0_14px_40px_rgba(0,0,0,0.65)]'
+              ? 'writing-frame-miss border-rose-500/75 shadow-[0_0_32px_rgba(225,75,60,0.34),0_22px_54px_rgba(0,0,0,0.72)]'
               : isDrawing
-                ? 'border-amber-300/45 shadow-[0_0_26px_rgba(246,196,91,0.18),0_14px_40px_rgba(0,0,0,0.65)]'
-                : 'border-amber-300/20'"
+                ? 'border-amber-300/45 shadow-[0_0_26px_rgba(246,196,91,0.18),0_22px_54px_rgba(0,0,0,0.72)]'
+                : 'border-amber-300/24'"
         >
           <div
             ref="containerRef"
-            class="h-full w-full overflow-hidden rounded-md shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"
+            class="relative h-full w-full overflow-hidden rounded-lg shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"
           >
             <canvas
               ref="canvasRef"
@@ -441,62 +625,152 @@ onBeforeUnmount(() => {
               @pointerup="onPointerUp"
               @pointercancel="onPointerUp"
             />
+
+            <!-- Floating Stroke Count Chip in Canvas Corner -->
+            <span
+              class="pointer-events-none absolute right-3 top-3 inline-flex h-5 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none shadow-sm backdrop-blur-sm transition-colors"
+              :class="strokes.length === 0
+                ? 'border-[#5c3a1d]/30 bg-[#23170d]/55 text-[#f7e7c8]/80'
+                : hasMatchingStrokeCount
+                  ? 'border-amber-400/50 bg-[#23170d]/78 text-amber-100'
+                  : 'border-rose-400/60 bg-rose-950/80 text-rose-100'"
+              aria-label="Количество штрихов"
+            >
+              <span class="i-mdi-draw-pen shrink-0 text-xs" aria-hidden="true" />
+              <strong class="translate-y-[0.5px] font-mono leading-none">{{ strokes.length }}</strong>
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- Desk Footer Action Bar -->
-      <div class="writing-controls grid shrink-0 gap-1.5 border-t border-white/8 bg-black/25 px-3.5 py-2.5">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-[#231c16] px-3 py-2 text-xs font-medium text-stone-200 transition-all hover:border-amber-200/35 hover:bg-[#2d231a] hover:text-amber-100 active:scale-95 disabled:pointer-events-none disabled:opacity-45"
-          aria-label="Назад"
-          aria-keyshortcuts="Control+Z Meta+Z"
-          title="Отменить последний штрих"
-          :disabled="strokes.length === 0"
-          @click="handleUndo"
-        >
-          <span class="i-mdi-undo text-base" aria-hidden="true" />
-          <span class="writing-tool-label">Назад</span>
-          <kbd class="writing-kbd hidden rounded border border-white/12 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-stone-400">Ctrl+Z</kbd>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-[#231c16] px-3 py-2 text-xs font-medium text-stone-200 transition-all hover:border-rose-400/40 hover:bg-rose-950/35 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-45"
-          aria-label="Стереть"
-          aria-keyshortcuts="Escape"
-          title="Стереть все штрихи"
-          :disabled="strokes.length === 0"
-          @click="handleClear"
-        >
-          <span class="i-mdi-eraser text-base" aria-hidden="true" />
-          <span class="writing-tool-label">Стереть</span>
-          <kbd class="writing-kbd hidden rounded border border-white/12 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-stone-400">Esc</kbd>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-xl border border-amber-400/55 bg-gradient-to-b from-amber-500/28 to-amber-700/22 px-4 py-2 text-sm font-semibold text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.16)] transition-all hover:border-amber-300/85 hover:from-amber-400/38 hover:to-amber-600/30 active:scale-95 disabled:pointer-events-none disabled:opacity-50 sm:px-5"
-          :disabled="strokes.length === 0 || writingStore.isRecognizing || isDrawing"
-          aria-keyshortcuts="Enter"
-          @click="create"
-        >
-          <span
-            class="text-base"
-            :class="writingStore.isRecognizing ? 'i-mdi-loading animate-spin' : 'i-mdi-brush'"
-            aria-hidden="true"
-          />
-          <span>{{ writingStore.isRecognizing ? 'Создаём…' : 'Создать' }}</span>
-          <kbd class="writing-kbd hidden rounded border border-amber-200/25 bg-black/25 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/80" aria-hidden="true">Enter</kbd>
-        </button>
-      </div>
+      <!-- Separate Floating Controls Dock (hidden in mobile landscape where tools sit left & CTA sits right) -->
+      <WritingActionBar
+        v-if="!isShortLandscape"
+        class="writing-actions-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
+        :is-srs-mode="isSrsMode"
+        :stroke-count="strokes.length"
+        :show-grid="showGrid"
+        :show-guide="showGuide"
+        :has-guide="Boolean(activeGuideCharacterId)"
+        :can-afford-ink="writingStore.canAffordInk"
+        :can-submit="canSubmitCanvas"
+        :is-recognizing="writingStore.isRecognizing"
+        :ink-cost="writingStore.currentInkCost"
+        :ink-stock="inventoryStore.ink"
+        :can-go-to-shop="uiStore.isScreenAvailable('shop')"
+        @undo="handleUndo"
+        @clear="handleClear"
+        @toggle-grid="showGrid = !showGrid"
+        @toggle-guide="showGuide = !showGuide"
+        @go-to-shop="goToShop"
+        @submit="create"
+      />
     </section>
 
-    <template #right>
+    <template #docked-right>
+      <!-- SRS Mode: vertically centered prompt + primary seal button -->
+      <div v-if="isSrsMode" class="flex h-full w-full flex-col justify-center gap-2.5">
+        <WritingPromptBar
+          :is-srs-mode="true"
+          :srs-character="srsCharacter"
+          :srs-mastery-label="srsMasteryLabel"
+          :due-count="writingStore.dueCharacterIds.length"
+          :selected-free-character="null"
+          :waive-ink="onboarding.isWritingFreeInk"
+          :show-shop-cta="onboarding.step === 'sell'"
+          @skip-srs="handleSkipSrs"
+          @go-to-shop="goToShop"
+          @switch-to-free="handleModeChange('free')"
+          @clear-selection="handleSelectCharacter(null)"
+        />
+        <WritingActionBar
+          :is-srs-mode="true"
+          :stroke-count="strokes.length"
+          :show-grid="showGrid"
+          :show-guide="showGuide"
+          :has-guide="Boolean(activeGuideCharacterId)"
+          :can-afford-ink="writingStore.canAffordInk"
+          :can-submit="canSubmitCanvas"
+          :is-recognizing="writingStore.isRecognizing"
+          :ink-cost="writingStore.currentInkCost"
+          :ink-stock="inventoryStore.ink"
+          :can-go-to-shop="uiStore.isScreenAvailable('shop')"
+          hide-tools
+          @undo="handleUndo"
+          @clear="handleClear"
+          @toggle-grid="showGrid = !showGrid"
+          @toggle-guide="showGuide = !showGuide"
+          @go-to-shop="goToShop"
+          @submit="create"
+        />
+      </div>
+
+      <!-- Free Mode: unified panel with optional selected char header + Compendium + pinned Create CTA footer -->
+      <div v-else class="game-side-panel">
+        <WritingPromptBar
+          v-if="selectedFreeCharacter || onboarding.step === 'sell'"
+          :is-srs-mode="false"
+          :srs-character="null"
+          :srs-mastery-label="srsMasteryLabel"
+          :due-count="writingStore.dueCharacterIds.length"
+          :selected-free-character="selectedFreeCharacter"
+          :waive-ink="onboarding.isWritingFreeInk"
+          :show-shop-cta="onboarding.step === 'sell'"
+          embedded
+          @skip-srs="handleSkipSrs"
+          @go-to-shop="goToShop"
+          @switch-to-free="handleModeChange('free')"
+          @clear-selection="handleSelectCharacter(null)"
+        />
+
+        <WritingCompendium
+          id="writing-compendium-panel"
+          v-model:filter="compendiumFilter"
+          v-model:scroll-top="compendiumScrollTop"
+          :mode="writingStore.mode"
+          :selected-id="selectedFreeCharacter?.id ?? null"
+          :srs-target-id="writingStore.activeSrsTargetId"
+          :due-ids="writingStore.dueCharacterIds"
+          :current-stroke-count="strokes.length"
+          :last-outcome="writingStore.lastOutcome"
+          embedded
+          @select="handleSelectCharacter"
+        />
+
+        <div class="shrink-0 border-t border-white/8 bg-black/32 p-1.5">
+          <WritingActionBar
+            :is-srs-mode="false"
+            :stroke-count="strokes.length"
+            :show-grid="showGrid"
+            :show-guide="showGuide"
+            :has-guide="Boolean(activeGuideCharacterId)"
+            :can-afford-ink="writingStore.canAffordInk"
+            :can-submit="canSubmitCanvas"
+            :is-recognizing="writingStore.isRecognizing"
+            :ink-cost="writingStore.currentInkCost"
+            :ink-stock="inventoryStore.ink"
+            :can-go-to-shop="uiStore.isScreenAvailable('shop')"
+            hide-tools
+            @undo="handleUndo"
+            @clear="handleClear"
+            @toggle-grid="showGrid = !showGrid"
+            @toggle-guide="showGuide = !showGuide"
+            @go-to-shop="goToShop"
+            @submit="create"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="!isSrsMode" #right>
       <WritingCompendium
         id="writing-compendium-panel"
-        :selected-id="selectedCharacterId"
+        v-model:filter="compendiumFilter"
+        v-model:scroll-top="compendiumScrollTop"
+        :mode="writingStore.mode"
+        :selected-id="selectedFreeCharacter?.id ?? null"
+        :srs-target-id="writingStore.activeSrsTargetId"
+        :due-ids="writingStore.dueCharacterIds"
         :current-stroke-count="strokes.length"
         :last-outcome="writingStore.lastOutcome"
         @select="handleSelectCharacter"
@@ -504,7 +778,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #overlays>
-      <!-- Zero-layout-shift floating feedback toast (miss hints everywhere + success toast on compact) -->
+      <!-- Zero-layout-shift floating feedback toast -->
       <Transition
         enter-active-class="transition-all duration-200 ease-out"
         enter-from-class="opacity-0 translate-y-2"
@@ -512,21 +786,35 @@ onBeforeUnmount(() => {
         leave-to-class="opacity-0 translate-y-2"
       >
         <div
-          v-if="writingStore.lastOutcome && (writingStore.lastOutcome.status === 'not-found' || isCompact)"
+          v-if="writingStore.lastOutcome"
           class="pointer-events-none absolute bottom-[calc(var(--nav-safe-bottom)+0.5rem)] left-1/2 z-30 inline-flex w-max max-w-[92%] -translate-x-1/2 items-center gap-2.5 rounded-xl border px-4 py-2 shadow-2xl backdrop-blur-md"
-          :class="writingStore.lastOutcome.status === 'not-found'
+          :class="!isSuccessOutcome
             ? 'border-rose-500/45 bg-rose-950/90 text-rose-100'
             : 'border-emerald-500/45 bg-[#17130f]/95 text-amber-100'"
           role="status"
         >
-          <template v-if="writingStore.lastOutcome.status !== 'not-found'">
+          <template v-if="isSuccessOutcome">
             <span class="text-2xl leading-none">{{ writingStore.lastOutcome.char }}</span>
             <div class="text-xs">
               <div class="font-semibold text-amber-200">
-                {{ writingStore.lastOutcome.translation }}
+                {{ formatPinyin(writingStore.lastOutcome.pinyin ?? '') }}
+                <span v-if="writingStore.lastOutcome.status === 'memory'" class="ml-1 text-emerald-300">
+                  · По памяти!
+                </span>
               </div>
               <div class="text-emerald-300">
-                +1 в инвентарь
+                +{{ writingStore.lastOutcome.tabletsEarned }} табл.
+                <template v-if="writingStore.lastOutcome.reputationEarned > 0">
+                  · +{{ writingStore.lastOutcome.reputationEarned }} Дао
+                </template>
+                <span class="text-stone-400">
+                  {{ writingStore.lastOutcome.inkSpent > 0 ? `· −${writingStore.lastOutcome.inkSpent} туши` : '· без расхода туши' }}
+                </span>
+                <template v-if="writingStore.lastOutcome.nextIntervalDays">
+                  <span class="text-sky-300">
+                    · повтор через {{ writingStore.lastOutcome.nextIntervalDays }} дн.
+                  </span>
+                </template>
               </div>
             </div>
           </template>
@@ -541,17 +829,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.writing-desk-card {
-  container: writing-desk / inline-size;
-}
-
-.writing-canvas-stage {
+.writing-desk {
   container-type: size;
 }
 
 .writing-frame {
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+  width: min(100cqw, max(12rem, calc(100cqh - 8.75rem)), 28rem);
+  height: min(100cqw, max(12rem, calc(100cqh - 8.75rem)), 28rem);
 }
 
 .writing-frame-success {
@@ -600,129 +884,35 @@ onBeforeUnmount(() => {
   }
 }
 
-.writing-controls {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr);
-}
-
-.writing-controls button {
-  justify-content: center;
-  min-width: 0;
-  min-height: 2.35rem;
-  padding-inline: 0.375rem;
-  white-space: nowrap;
-}
-
-@container writing-desk (max-width: 28rem) {
-  .writing-sample-label {
-    display: none;
-  }
-}
-
-@container writing-desk (max-width: 20rem) {
-  .writing-tool-label {
-    display: none;
-  }
-}
-
-@media (hover: hover) and (min-height: 541px) {
-  @container writing-desk (min-width: 30rem) {
-    .writing-controls .writing-kbd {
-      display: inline;
-    }
-  }
-}
-
 @media (max-height: 540px) {
-  .writing-top-pill {
+  .writing-top-pill,
+  .writing-mode-toggle {
     padding: 0.25rem 0.65rem;
     font-size: 0.7rem;
-  }
-
-  .writing-kbd {
-    display: none !important;
-  }
-
-  .writing-desk-header {
-    padding: 0.375rem 0.625rem;
-  }
-
-  .writing-canvas-stage {
-    padding: 0.5rem;
   }
 
   .writing-frame {
     padding: 0.375rem;
   }
-
-  .writing-controls {
-    padding: 0.375rem 0.625rem;
-  }
-
-  .writing-controls button {
-    font-size: 0.7rem;
-  }
 }
 
 @media (max-height: 540px) and (min-width: 560px) {
-  .writing-desk-card {
-    display: grid;
-    grid-template-areas:
-      'paper tools'
-      'paper actions';
-    grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 38%, 15.5rem);
-    grid-template-rows: auto minmax(0, 1fr);
+  .writing-desk.is-docked-landscape {
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
   }
 
-  .writing-canvas-stage {
-    grid-area: paper;
+  .writing-desk.is-docked-landscape .writing-canvas-stage {
+    width: 100%;
+    height: 100%;
   }
 
-  .writing-desk-header {
-    grid-area: tools;
-    flex-wrap: wrap;
-    border-left: 1px solid #ffffff14;
-  }
-
-  .writing-sample-label {
-    display: none;
-  }
-
-  .writing-desk-state {
-    flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-
-  .writing-desk-state > span {
-    padding-inline: 0.4rem;
-    font-size: 0.7rem;
-  }
-
-  .writing-guide-controls {
-    flex-shrink: 1;
-    flex-wrap: wrap;
-  }
-
-  .writing-guide-controls button {
-    padding-inline: 0.4rem;
-    font-size: 0.7rem;
-  }
-
-  .writing-controls {
-    grid-area: actions;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: end;
-    border-top: 0;
-    border-left: 1px solid #ffffff14;
-  }
-
-  .writing-controls button:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-height: 540px) and (min-width: 560px) and (max-width: 680px) {
-  .writing-desk-header .writing-tool-label {
-    display: none;
+  .writing-desk.is-docked-landscape .writing-frame {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
   }
 }
 </style>

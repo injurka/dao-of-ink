@@ -112,24 +112,16 @@ graph LR
     classDef rootNode fill:#1a1a1a,stroke:#d4af37,stroke-width:3px,color:#fff,font-size:16px;
     classDef groupNode fill:#3E2723,stroke:#d4af37,stroke-width:1px,color:#FFF8DC,font-size:13px;
 
-    Root(("<b>Трактат Дао</b><br/>(9 Ветвей)")):::rootNode
+    Root(("Трактат Дао<br/>(5 ветвей)")):::rootNode
 
     %% Определения узлов с ID из radical-group.json
     TG_nature["<b>⛰️ Природа и стихии</b> (TG-nature)<br/><i>Первичные силы мироздания: небесные светила,<br/>ландшафты, погодные явления, вода, огонь и земля.</i>"]:::groupNode
     
     TG_human["<b>👤 Человек и тело</b> (TG-human)<br/><i>Средоточие смертной жизни. Люди, их статусы,<br/>позы, органы чувств и плоть.</i>"]:::groupNode
     
-    TG_flora["<b>🎋 Флора и земледелие</b> (TG-flora)<br/><i>Энергия роста и процветания.<br/>Деревья, травы, злаки и поля.</i>"]:::groupNode
+    TG_flora["<b>🎋 Живая природа</b> (TG-flora)<br/><i>Всё, что растёт из земли и дышит: деревья и чащи,<br/>травы и злаки, звери, птицы и рыбы.</i>"]:::groupNode
     
-    TG_fauna["<b>🐅 Животный мир</b> (TG-fauna)<br/><i>Существа, населяющие землю, воду и небеса.<br/>От домашнего скота до диких хищников.</i>"]:::groupNode
-    
-    TG_architecture["<b>⛩️ Архитектура и пространство</b> (TG-architecture)<br/><i>Укрытия и границы, созданные руками человека.<br/>Крыши, стены, врата, алтари и пути.</i>"]:::groupNode
-    
-    TG_tools["<b>🪓 Орудия труда и оружие</b> (TG-tools)<br/><i>Инструменты ремесленников и воинов.<br/>Ножи, копья, топоры и луки.</i>"]:::groupNode
-    
-    TG_life["<b>🏺 Быт, утварь и пища</b> (TG-life)<br/><i>Основа повседневного выживания. Сосуды<br/>для вина, чаши, котлы, пища и очаг.</i>"]:::groupNode
-    
-    TG_fabric["<b>👘 Одежда, ткани и цвета</b> (TG-fabric)<br/><i>Всё, что согревает и украшает. Шелковые нити,<br/>ткани, традиционные одеяния, нефрит.</i>"]:::groupNode
+    TG_home["<b>⛩️ Дом, быт и ремёсла</b> (TG-home)<br/><i>Жилище и очаг: врата и кров, пища и утварь,<br/>ткани и книжное слово.</i>"]:::groupNode
     
     TG_abstract["<b>☯️ Абстракции, дух и действия</b> (TG-abstract)<br/><i>Тонкие материи и концепции. Речь, звук,<br/>ритуалы гадания, числа, болезни и движение.</i>"]:::groupNode
 
@@ -137,11 +129,7 @@ graph LR
     Root --> TG_nature
     Root --> TG_human
     Root --> TG_flora
-    Root --> TG_fauna
-    Root --> TG_architecture
-    Root --> TG_tools
-    Root --> TG_life
-    Root --> TG_fabric
+    Root --> TG_home
     Root --> TG_abstract
 ```
 

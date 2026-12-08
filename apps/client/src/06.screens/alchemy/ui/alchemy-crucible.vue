@@ -1,88 +1,73 @@
 <script setup lang="ts">
 import type { AlchemyMode } from '@dao-of-ink/domain'
-import { allCharacters } from '@dao-of-ink/data'
+import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
+import { alchemyGlyph } from '../lib/alchemy-formula'
+import { useAlchemyRitual } from '../lib/use-alchemy-ritual'
+import AlchemyAssemblyPlan from './alchemy-assembly-plan.vue'
+import AlchemySynthesisSteps from './alchemy-synthesis-steps.vue'
 
-const props = defineProps<{
+interface Props {
   isDragging: boolean
   isOverDropzone: boolean
+  docked?: boolean
+  isDrawerOpen?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  docked: false,
+  isDrawerOpen: false,
+})
+const emit = defineEmits<{
+  fused: []
 }>()
+defineExpose({
+  fuse: handleFuse,
+  clear: handleClear,
+  repeat: handleRepeat,
+})
 
 const uiStore = useUiStore()
 const alchemy = useAlchemyStore()
+const onboarding = useOnboardingStore()
 const vfx = useVfx()
+const { frame: ritualFrame, play: playRitual } = useAlchemyRitual(() => uiStore.currentScreen === 'game')
 
 const isFusionBursting = ref(false)
 const isRejectShaking = ref(false)
 const burstTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const rejectTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-const charById = new Map(allCharacters.map(c => [c.id, c]))
-
 const modeTabs: { id: AlchemyMode, label: string, icon: string, hint: string }[] = [
   { id: 'experiment', label: 'Эксперимент', icon: 'i-mdi-flask-outline', hint: 'Свободное скрещивание 2–8 знаков и поиск новых открытий' },
-  { id: 'assembly', label: 'Сборка', icon: 'i-mdi-puzzle-outline', hint: 'Быстрая сборка по известным рецептам с подсветкой слотов' },
-  { id: 'composition', label: 'Композиции', icon: 'i-mdi-sitemap-outline', hint: 'Многоступенчатое слияние сложных знаков за один ритуал' },
+  { id: 'assembly', label: 'Сборка', icon: 'i-mdi-puzzle-outline', hint: 'Создавайте знаки по открытым рецептам' },
 ]
 
-const analysis = computed(() => alchemy.tableAnalysis)
-
-const isReadyToFuse = computed(() => {
-  const status = analysis.value?.status
-
-  return status === 'exact-known'
-    || status === 'exact-unknown'
-    || status === 'composite-known'
-    || status === 'composite-unknown'
-})
-
-const ringAccentColor = computed(() => {
-  if (props.isOverDropzone)
-    return '#fbbf24'
-
-  const status = analysis.value?.status
-
-  if (status === 'exact-unknown' || status === 'composite-unknown')
-    return '#e1523d'
-
-  if (status === 'exact-known' || status === 'composite-known')
-    return '#f59e0b'
-
-  if (status === 'partial-match')
-    return '#d97706'
-
-  if (status === 'discordant')
-    return '#b91c1c'
-
-  return '#9a7445'
-})
+const isPlannedChain = computed(() => alchemy.isAssemblyPlanOnTable && alchemy.assemblyPlan?.isComposite)
+const ringAccentColor = computed(() => props.isOverDropzone ? '#fbbf24' : '#9a7445')
+const hasDockedStatus = computed(() =>
+  props.docked && (Boolean(alchemy.lastOutcome) || (alchemy.mode === 'assembly' && Boolean(alchemy.assemblyPlan))))
 
 const guidedGhostSlots = computed(() => {
-  if (alchemy.mode === 'experiment' || alchemy.tableSlots.length > 0)
+  const plan = alchemy.assemblyPlan
+
+  if (!plan?.feasible || alchemy.tableSlots.length > 0)
     return []
 
-  const recipe = alchemy.selectedRecipe
-
-  if (!recipe || !recipe.isUnlocked)
-    return []
-
-  const plan = alchemy.mode === 'composition' ? recipe.compositePlan : recipe.directPlan
-  const ids = plan.ingredients.length > 0 ? plan.ingredients : recipe.character.components
-
-  return ids.map((id, index) => ({
+  return plan.ingredients.map((id, index) => ({
     key: `ghost-${id}-${index}`,
-    id,
-    char: charById.get(id)?.char ?? '?',
-    translation: charById.get(id)?.translation ?? '',
+    char: alchemyGlyph(id),
   }))
 })
 
 const orbitalSlots = computed(() => {
-  const items = alchemy.tableSlots
+  const items = ritualFrame.value?.slots ?? alchemy.tableSlots
   const count = items.length
 
   if (count === 0)
@@ -130,12 +115,10 @@ watch(() => alchemy.tableSlots.length, (next, prev) => {
   const center = getElementCenter('[data-alchemy-dropzone]')
 
   if (center) {
-    const status = analysis.value?.status
-    const tone = status === 'exact-unknown' || status === 'composite-unknown' ? 'crimson' : 'gold'
     vfx.alchemyPlace({
       x: center.x,
       y: center.y,
-      tone,
+      tone: 'gold',
       scale: 0.88,
     })
   }
@@ -164,7 +147,6 @@ watch(() => alchemy.lastOutcome?.timestamp, (ts) => {
         x: center.x,
         y: center.y,
         char: outcome.result.char,
-        translation: outcome.result.translation,
         isDiscovery: outcome.isNewDiscovery,
         isComposite: outcome.isComposite,
         stepCount: outcome.steps?.length ?? 1,
@@ -182,10 +164,6 @@ watch(() => alchemy.lastOutcome?.timestamp, (ts) => {
       vfx.alchemyReject({ x: center.x, y: center.y })
   }
 })
-
-function charOf(id: string): string {
-  return charById.get(id)?.char ?? id
-}
 
 function handleRemove(uid: string) {
   alchemy.removeFromTable(uid)
@@ -212,14 +190,13 @@ function handleClear() {
 }
 
 async function handleFillGuided() {
-  const recipe = alchemy.selectedRecipe
+  const plan = alchemy.assemblyPlan
 
-  if (!recipe)
+  if (!plan?.feasible)
     return
 
-  const preferComposite = alchemy.mode === 'composition'
-  const res = await alchemy.loadRecipeToTable(recipe.character.id, preferComposite)
-  playUiSound(res.ok ? 'place' : 'remove')
+  const filled = await alchemy.loadRecipeToTable(plan.target.id)
+  playUiSound(filled ? 'place' : 'remove')
 }
 
 async function handleRepeat() {
@@ -227,12 +204,17 @@ async function handleRepeat() {
   playUiSound(ok ? 'place' : 'remove')
 }
 
-async function handleFuse() {
-  if (alchemy.tableSlots.length < 2 || alchemy.isCrafting)
-    return
+function dismissOutcome() {
+  alchemy.lastOutcome = null
+}
 
-  const outcome = await alchemy.fuse()
-  playUiSound(outcome.status === 'crafted' ? 'place' : 'remove')
+async function handleFuse() {
+  const outcome = await alchemy.fuse(playRitual)
+
+  if (outcome) {
+    playUiSound(outcome.status === 'crafted' ? 'place' : 'remove')
+    emit('fused')
+  }
 }
 
 onBeforeUnmount(() => {
@@ -242,11 +224,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section aria-label="Алхимический стол слияния" class="crucible-layout flex h-full min-h-0 w-full flex-col items-center justify-center">
+  <section
+    aria-label="Алхимический стол слияния"
+    class="crucible-layout flex h-full min-h-0 w-full flex-col items-center justify-center"
+    :class="{ 'is-docked': docked, 'is-drawer-open': isDrawerOpen }"
+  >
     <!-- Altar Column -->
-    <div class="crucible-altar-col flex min-h-0 min-w-0 w-full flex-1 flex-col items-center justify-center">
+    <div class="crucible-altar-col relative flex min-h-0 min-w-0 w-full flex-1 flex-col items-center justify-center">
       <!-- Mode Tabs (desktop position above circle; hidden here on short landscape where they move into side panel) -->
-      <div class="crucible-modes-top mb-4 flex w-full max-w-[440px] shrink-0 flex-col items-center">
+      <div class="crucible-modes-top pointer-events-auto mb-4 flex w-full max-w-[440px] shrink-0 flex-col items-center">
         <div class="flex w-full gap-1 rounded-2xl border border-amber-200/18 bg-[#18130e]/90 p-1 shadow-lg backdrop-blur" role="tablist" aria-label="Режимы алхимии">
           <button
             v-for="tab in modeTabs"
@@ -258,6 +244,7 @@ onBeforeUnmount(() => {
             :class="alchemy.mode === tab.id
               ? 'bg-gradient-to-b from-amber-400/22 to-amber-700/18 text-amber-100 shadow-[inset_0_1px_0_rgba(255,232,180,0.2)]'
               : 'text-stone-400 hover:text-stone-200'"
+            :disabled="alchemy.isCrafting"
             @click="alchemy.setMode(tab.id)"
           >
             <span :class="tab.icon" class="text-sm" aria-hidden="true" />
@@ -273,15 +260,14 @@ onBeforeUnmount(() => {
       <div class="crucible-board grid min-h-0 w-full flex-1 place-items-center">
         <div
           data-alchemy-dropzone
-          class="crucible-frame relative flex aspect-square items-center justify-center rounded-full border-2 transition-[transform,border-color,box-shadow] duration-300"
+          data-coach="alchemy-dropzone"
+          class="crucible-frame pointer-events-auto relative flex aspect-square items-center justify-center rounded-full border-2 transition-[transform,border-color,box-shadow] duration-300"
           :class="[
             isRejectShaking
               ? 'crucible-reject border-rose-500/80 shadow-[0_0_40px_rgba(225,75,60,0.42)]'
               : isOverDropzone
                 ? 'scale-[1.02] border-amber-300/80 shadow-[0_0_55px_rgba(251,191,36,0.38)]'
-                : isReadyToFuse
-                  ? 'border-amber-400/55 shadow-[0_0_45px_rgba(245,158,11,0.24)]'
-                  : 'border-amber-800/60 shadow-[0_24px_60px_rgba(0,0,0,0.75)]',
+                : 'border-amber-800/60 shadow-[0_24px_60px_rgba(0,0,0,0.75)]',
           ]"
         >
           <!-- Aged Parchment Inner Altar -->
@@ -298,24 +284,6 @@ onBeforeUnmount(() => {
                 stroke-dasharray="2.5 2"
                 opacity="0.6"
                 class="crucible-spin-slow"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="35"
-                fill="none"
-                :stroke="ringAccentColor"
-                stroke-width="0.55"
-                opacity="0.45"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="17.5"
-                fill="none"
-                :stroke="ringAccentColor"
-                stroke-width="0.9"
-                :opacity="isReadyToFuse ? 0.9 : 0.45"
               />
 
               <line
@@ -348,9 +316,9 @@ onBeforeUnmount(() => {
                   x2="50"
                   y2="50"
                   :stroke="ringAccentColor"
-                  :stroke-width="isReadyToFuse ? 1.4 : 0.85"
-                  :stroke-dasharray="isReadyToFuse ? 'none' : '2 2'"
-                  :opacity="isReadyToFuse ? 0.85 : 0.55"
+                  :stroke-width="ritualFrame ? 1.4 : 0.85"
+                  :stroke-dasharray="ritualFrame ? 'none' : '2 2'"
+                  opacity="0.55"
                 />
               </g>
             </svg>
@@ -384,7 +352,7 @@ onBeforeUnmount(() => {
               type="button"
               class="placed-tablet group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-xl border border-amber-500/75 bg-gradient-to-b from-[#3a2617] to-[#23160d] text-[#f8ead0] shadow-[0_8px_20px_rgba(24,14,6,0.55)] transition-all hover:scale-105 hover:border-rose-400/80"
               :style="{ left: `${item.x}%`, top: `${item.y}%` }"
-              :title="`${item.slot.char} (${item.slot.translation}) — нажмите, чтобы убрать`"
+              :title="`${item.slot.char} (${formatPinyin(item.slot.pinyin)}) — нажмите, чтобы убрать`"
               :disabled="alchemy.isCrafting"
               @click="handleRemove(item.slot.uid)"
             >
@@ -399,24 +367,13 @@ onBeforeUnmount(() => {
             <!-- Central Seal Core -->
             <div
               class="crucible-core pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 text-center transition-all duration-300"
-              :class="[
-                isReadyToFuse && !analysis?.isKnown
-                  ? 'border-[#b93829] bg-[#b93829]/15 text-[#8a1f14] shadow-[0_0_24px_rgba(185,56,41,0.32)]'
-                  : isReadyToFuse
-                    ? 'border-amber-600/80 bg-amber-500/18 text-[#422009] shadow-[0_0_24px_rgba(245,158,11,0.3)]'
-                    : isOverDropzone
-                      ? 'border-amber-500/80 bg-amber-400/20 text-[#422009]'
-                      : 'border-amber-900/35 bg-[#efe2c6]/75 text-[#694221]',
-              ]"
+              :class="ritualFrame || isOverDropzone
+                ? 'border-amber-600/80 bg-amber-500/18 text-[#422009]'
+                : 'border-amber-900/35 bg-[#efe2c6]/75 text-[#694221]'"
             >
-              <template v-if="isReadyToFuse && analysis?.match">
-                <span class="crucible-core-glyph font-semibold leading-none">
-                  {{ analysis.isKnown ? analysis.match.char : '？' }}
-                </span>
-                <span class="mt-0.5 max-w-[78px] truncate text-[10px] font-semibold">
-                  {{ analysis.isKnown ? analysis.match.translation : 'Открытие!' }}
-                </span>
-              </template>
+              <span v-if="ritualFrame" :key="ritualFrame.index" class="crucible-core-glyph ritual-glyph font-semibold leading-none">
+                {{ ritualFrame.step.output.char }}
+              </span>
               <template v-else-if="isOverDropzone">
                 <span class="i-mdi-plus-circle-outline text-xl text-amber-800" aria-hidden="true" />
                 <span class="mt-0.5 text-[10px] font-semibold">Поместить</span>
@@ -428,37 +385,96 @@ onBeforeUnmount(() => {
               <template v-else>
                 <span class="font-mono text-base font-semibold">{{ alchemy.tableSlots.length }}</span>
                 <span class="text-[9px] font-medium opacity-80">
-                  {{ analysis?.status === 'partial-match' ? 'Ещё знак…' : 'В круге' }}
+                  В круге
                 </span>
               </template>
             </div>
           </div>
-
-          <!-- Floating Multi-Step Synthesis Chain Pill (zero layout shift!) -->
-          <Transition
-            enter-active-class="transition-all duration-200 ease-out"
-            enter-from-class="opacity-0 translate-y-1 scale-95"
-            leave-active-class="transition-all duration-150 ease-in"
-            leave-to-class="opacity-0 translate-y-1 scale-95"
-          >
-            <div
-              v-if="analysis && analysis.steps.length > 1"
-              class="pointer-events-none absolute -bottom-2.5 left-1/2 z-20 flex max-w-[96%] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-amber-400/45 bg-[#19130d]/95 px-2 py-1 font-mono text-[10px] text-amber-100 shadow-lg backdrop-blur"
-            >
-              <template v-for="(step, idx) in analysis.steps" :key="idx">
-                <span>
-                  {{ step.inputs.map(charOf).join('+') }}→<strong class="text-amber-300">{{ idx === analysis.steps.length - 1 && !analysis.isKnown ? '？' : step.output.char }}</strong>
-                </span>
-                <span v-if="idx < analysis.steps.length - 1" class="text-amber-500">➔</span>
-              </template>
-            </div>
-          </Transition>
         </div>
       </div>
+
+      <!-- Docked Mobile-Landscape Floating Outcome / Assembly Banner (zero layout jump) -->
+      <Transition
+        enter-active-class="transition-all duration-180 ease-out"
+        enter-from-class="opacity-0 translate-y-1.5"
+        leave-active-class="transition-all duration-140 ease-in"
+        leave-to-class="opacity-0 translate-y-1.5"
+      >
+        <div
+          v-if="hasDockedStatus"
+          class="pointer-events-auto absolute inset-x-0 bottom-1 z-20 mx-auto w-full max-w-[23rem] px-1"
+        >
+          <div
+            v-if="alchemy.lastOutcome"
+            :key="alchemy.lastOutcome.timestamp"
+            role="status"
+            class="flex w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.72)] backdrop-blur-md"
+            :class="alchemy.lastOutcome.status === 'crafted'
+              ? 'border-amber-400/55 bg-[#201710]/96 text-amber-50'
+              : 'border-rose-500/45 bg-rose-950/92 text-rose-100'"
+          >
+            <div v-if="alchemy.lastOutcome.status === 'crafted' && alchemy.lastOutcome.result" class="flex min-w-0 flex-1 items-center gap-2">
+              <div class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/45 bg-black/35 text-xl text-amber-100">
+                {{ alchemy.lastOutcome.result.char }}
+                <span
+                  v-if="alchemy.lastOutcome.isNewDiscovery"
+                  class="absolute -right-1 -top-1 rounded bg-[#b93829] px-1 py-0.25 text-[7px] font-bold tracking-wider text-amber-50"
+                >
+                  NEW
+                </span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="truncate text-xs font-semibold text-amber-100">
+                    {{ alchemy.lastOutcome.result.translation }}
+                  </span>
+                  <span class="shrink-0 font-mono text-[10px] text-amber-200/90" lang="zh-Latn-pinyin">
+                    {{ formatPinyin(alchemy.lastOutcome.result.pinyin) }}
+                  </span>
+                  <KitSpeakBtn :text="alchemy.lastOutcome.result.char" size="xs" />
+                  <span class="ml-auto shrink-0 font-mono text-[10px] text-emerald-300">+1</span>
+                </div>
+                <AlchemySynthesisSteps v-if="alchemy.lastOutcome.steps" class="mt-0.5" :steps="alchemy.lastOutcome.steps" />
+              </div>
+              <button
+                v-if="onboarding.step === 'write' && alchemy.lastOutcome.result.id === 'C-lin'"
+                type="button"
+                data-coach="go-to-writing"
+                class="shrink-0 rounded-lg border border-amber-300/45 bg-amber-300/18 px-2 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-300/28"
+                @click="uiStore.setScreen('writing')"
+              >
+                Кисть →
+              </button>
+            </div>
+            <div v-else class="flex min-w-0 flex-1 items-center gap-2">
+              <span class="i-mdi-smoke-detector-variant-alert shrink-0 text-base text-rose-300" aria-hidden="true" />
+              <p class="m-0 line-clamp-2 text-[11px] leading-snug">
+                {{ alchemy.lastOutcome.message }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-stone-400 transition-colors hover:bg-white/10 hover:text-amber-100"
+              aria-label="Скрыть уведомление"
+              @click="dismissOutcome"
+            >
+              <span class="i-mdi-close text-xs" aria-hidden="true" />
+            </button>
+          </div>
+
+          <AlchemyAssemblyPlan
+            v-else-if="alchemy.mode === 'assembly'"
+            :plan="alchemy.assemblyPlan"
+            :is-on-table="alchemy.isAssemblyPlanOnTable"
+            :disabled="alchemy.isCrafting"
+            @fill="handleFillGuided"
+          />
+        </div>
+      </Transition>
     </div>
 
-    <!-- Controls & Fixed-Height Status Column (stacks below on desktop, sits beside circle on short landscape) -->
-    <div class="crucible-controls-col flex min-w-0 w-full max-w-[440px] shrink-0 flex-col">
+    <!-- Controls & Fixed-Height Status Column (stacks below on desktop, sits beside circle on short landscape; omitted in docked mobile landscape where actions live in right panel footer) -->
+    <div v-if="!docked" class="crucible-controls-col pointer-events-auto flex min-w-0 w-full max-w-[440px] shrink-0 flex-col">
       <!-- Mode Tabs (compact side position shown ONLY in short landscape) -->
       <div class="crucible-modes-side mb-2 hidden w-full gap-1 rounded-xl border border-amber-200/18 bg-[#18130e]/90 p-1 shadow-lg" role="tablist" aria-label="Режимы алхимии">
         <button
@@ -471,6 +487,7 @@ onBeforeUnmount(() => {
           :class="alchemy.mode === tab.id
             ? 'bg-gradient-to-b from-amber-400/22 to-amber-700/18 text-amber-100'
             : 'text-stone-400 hover:text-stone-200'"
+          :disabled="alchemy.isCrafting"
           @click="alchemy.setMode(tab.id)"
         >
           <span :class="tab.icon" class="crucible-mode-icon text-xs" aria-hidden="true" />
@@ -479,7 +496,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Fixed-Height Status / Outcome Slot (NEVER shifts layout!) -->
-      <div class="crucible-status-slot relative mt-4 h-[74px] w-full shrink-0">
+      <div class="crucible-status-slot relative mt-4 h-[6rem] w-full shrink-0 overflow-y-auto">
         <Transition
           enter-active-class="transition-opacity duration-150 ease-out"
           enter-from-class="opacity-0"
@@ -491,7 +508,7 @@ onBeforeUnmount(() => {
             v-if="alchemy.lastOutcome"
             :key="alchemy.lastOutcome.timestamp"
             role="status"
-            class="flex h-full w-full items-center overflow-hidden rounded-xl border px-3 py-2 shadow-lg"
+            class="flex min-h-full w-full items-center rounded-xl border px-3 py-2 shadow-lg"
             :class="alchemy.lastOutcome.status === 'crafted'
               ? 'border-amber-400/45 bg-gradient-to-r from-[#241b12]/95 to-[#1a140f]/95 text-amber-50'
               : 'border-rose-500/35 bg-rose-950/45 text-rose-100'"
@@ -508,15 +525,29 @@ onBeforeUnmount(() => {
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="truncate text-xs font-semibold text-amber-200">
-                    {{ alchemy.lastOutcome.result.translation }} · {{ formatPinyin(alchemy.lastOutcome.result.pinyin) }}
-                  </span>
+                  <div class="flex min-w-0 items-center gap-1.5">
+                    <span class="truncate text-xs font-semibold text-amber-100">
+                      {{ alchemy.lastOutcome.result.translation }}
+                    </span>
+                    <span class="shrink-0 font-mono text-[11px] text-amber-200/90" lang="zh-Latn-pinyin">
+                      {{ formatPinyin(alchemy.lastOutcome.result.pinyin) }}
+                    </span>
+                    <KitSpeakBtn :text="alchemy.lastOutcome.result.char" size="xs" />
+                  </div>
                   <span class="shrink-0 font-mono text-[10px] text-emerald-300">+1</span>
                 </div>
-                <p v-if="alchemy.lastOutcome.result.etymology" class="m-0 mt-0.5 line-clamp-2 text-[11px] leading-snug text-stone-300">
-                  {{ alchemy.lastOutcome.result.etymology }}
-                </p>
+                <AlchemySynthesisSteps v-if="alchemy.lastOutcome.steps" class="mt-0.5" :steps="alchemy.lastOutcome.steps" />
+                <DictionaryLink :character-id="alchemy.lastOutcome.result.id" class="mt-1 text-amber-200" />
               </div>
+              <button
+                v-if="onboarding.step === 'write' && alchemy.lastOutcome.result.id === 'C-lin'"
+                type="button"
+                data-coach="go-to-writing"
+                class="shrink-0 rounded-lg border border-amber-300/45 bg-amber-300/18 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-300/28"
+                @click="uiStore.setScreen('writing')"
+              >
+                Написать кистью →
+              </button>
             </div>
             <div v-else class="flex min-w-0 w-full items-center gap-2.5">
               <span class="i-mdi-smoke-detector-variant-alert shrink-0 text-lg text-rose-300" aria-hidden="true" />
@@ -526,45 +557,44 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div
+          <AlchemyAssemblyPlan
+            v-else-if="alchemy.mode === 'assembly'"
+            key="assembly"
+            :plan="alchemy.assemblyPlan"
+            :is-on-table="alchemy.isAssemblyPlanOnTable"
+            :disabled="alchemy.isCrafting"
+            @fill="handleFillGuided"
+          />
+
+          <p
             v-else
-            key="hint"
-            class="flex h-full w-full items-center justify-between gap-2.5 rounded-xl border border-white/8 bg-[#18130e]/75 px-3.5 py-2 text-xs text-stone-300"
+            key="experiment"
+            class="m-0 flex min-h-full items-center rounded-xl border border-white/8 bg-[#18130e]/75 px-3.5 py-2 text-xs leading-snug text-stone-300"
           >
-            <span class="line-clamp-2 leading-snug">{{ analysis?.hint ?? 'Перетащите 2 или более табличек в алхимический круг.' }}</span>
-            <button
-              v-if="guidedGhostSlots.length > 0"
-              type="button"
-              class="shrink-0 rounded-lg border border-amber-300/40 bg-amber-300/12 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-300/22"
-              @click="handleFillGuided"
-            >
-              Заполнить
-            </button>
-          </div>
+            Положите в круг от 2 до 8 табличек и нажмите «Соединить».
+          </p>
         </Transition>
       </div>
 
       <!-- Action Bar -->
-      <div class="crucible-actions mt-3 flex w-full flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
+      <div class="crucible-actions mt-3 flex w-full items-center justify-between gap-2">
+        <div class="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#1c1712]/90 px-3 py-2 text-xs font-medium text-stone-200 transition hover:border-rose-400/40 hover:bg-rose-950/35 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#1c1712]/90 px-3 py-2 text-xs font-medium text-stone-200 transition hover:border-rose-400/40 hover:bg-rose-950/35 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
             :disabled="alchemy.tableSlots.length === 0 || alchemy.isCrafting"
             aria-label="Очистить"
             title="Очистить стол"
-            aria-keyshortcuts="Escape"
             @click="handleClear"
           >
             <span class="i-mdi-broom text-base" aria-hidden="true" />
             <span class="crucible-clear-label">Очистить</span>
-            <kbd class="crucible-kbd hidden rounded border border-white/12 bg-black/30 px-1 py-0.5 font-mono text-[10px] text-stone-400" aria-hidden="true">Esc</kbd>
           </button>
 
           <button
             v-if="alchemy.lastCraftedIngredients.length >= 2 && alchemy.tableSlots.length === 0"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#1c1712]/90 px-2.5 py-2 text-xs font-medium text-amber-200/90 transition hover:border-amber-300/40 hover:bg-[#2a2016] active:scale-95"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#1c1712]/90 px-2.5 py-2 text-xs font-medium text-amber-200/90 transition hover:border-amber-300/40 hover:bg-[#2a2016] active:scale-95"
             :disabled="alchemy.isCrafting"
             aria-label="Повторить"
             @click="handleRepeat"
@@ -576,12 +606,10 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-35 sm:px-5 sm:py-2.5"
-          :class="isReadyToFuse && !analysis?.isKnown
-            ? 'border-[#d64a38] bg-gradient-to-b from-[#b93829]/85 to-[#842217]/90 text-amber-50 shadow-[0_0_24px_rgba(185,56,41,0.4)] hover:brightness-110'
-            : 'border-amber-400/55 bg-gradient-to-b from-amber-500/28 to-amber-700/22 text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.2)] hover:border-amber-300/85 hover:from-amber-400/38 hover:to-amber-600/30'"
+          data-coach="alchemy-fuse"
+          class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-35 sm:px-5 sm:py-2.5 border-amber-400/55 bg-gradient-to-b from-amber-500/28 to-amber-700/22 text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.2)] hover:border-amber-300/85 hover:from-amber-500/38 hover:to-amber-600/30"
           :disabled="alchemy.tableSlots.length < 2 || alchemy.isCrafting"
-          aria-keyshortcuts="Enter"
+          :aria-label="isPlannedChain && !alchemy.isCrafting ? 'Соединить за один ритуал' : undefined"
           @click="handleFuse"
         >
           <span
@@ -589,8 +617,8 @@ onBeforeUnmount(() => {
             :class="alchemy.isCrafting ? 'i-mdi-loading animate-spin' : 'i-mdi-creation'"
             aria-hidden="true"
           />
-          <span>{{ alchemy.isCrafting ? 'Слияние…' : isReadyToFuse && !analysis?.isKnown ? 'Открыть знак' : 'Соединить' }}</span>
-          <kbd class="crucible-kbd hidden rounded border border-white/20 bg-black/25 px-1.5 py-0.5 font-mono text-[10px] text-amber-100/80" aria-hidden="true">Enter</kbd>
+          <span v-if="alchemy.isCrafting">Слияние…</span>
+          <span v-else>Соединить<span v-if="isPlannedChain" class="crucible-fuse-detail"> за один ритуал</span></span>
         </button>
       </div>
     </div>
@@ -655,6 +683,10 @@ onBeforeUnmount(() => {
   font-size: clamp(1.05rem, min(11cqw, 11cqh), 2.25rem);
 }
 
+.ritual-glyph {
+  animation: tablet-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .crucible-spin-slow {
   transform-origin: 50px 50px;
   animation: crucible-rotate 42s linear infinite;
@@ -662,6 +694,13 @@ onBeforeUnmount(() => {
 
 .fusion-burst > div {
   animation: fusion-expand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@container crucible-controls (max-width: 22rem) {
+  .crucible-repeat-label,
+  .crucible-fuse-detail {
+    display: none;
+  }
 }
 
 @container crucible-controls (max-width: 15rem) {
@@ -673,7 +712,7 @@ onBeforeUnmount(() => {
 @media (max-height: 540px) {
   .crucible-status-slot {
     margin-top: 0.25rem;
-    height: 3.75rem;
+    height: 4.5rem;
   }
 
   .crucible-actions {
@@ -719,11 +758,41 @@ onBeforeUnmount(() => {
   .crucible-status-slot {
     margin-top: 0;
   }
-}
 
-@media (hover: hover) and (min-width: 800px) and (min-height: 541px) {
-  .crucible-kbd {
-    display: inline;
+  .crucible-layout.is-docked,
+  .crucible-layout.is-drawer-open {
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .crucible-layout.is-docked .crucible-altar-col,
+  .crucible-layout.is-drawer-open .crucible-altar-col {
+    height: auto;
+  }
+
+  .crucible-layout.is-docked .crucible-modes-side,
+  .crucible-layout.is-docked .crucible-status-slot,
+  .crucible-layout.is-drawer-open .crucible-modes-side,
+  .crucible-layout.is-drawer-open .crucible-status-slot {
+    display: none;
+  }
+
+  .crucible-layout.is-docked .crucible-controls-col,
+  .crucible-layout.is-drawer-open .crucible-controls-col {
+    width: 100%;
+    max-width: 20rem;
+  }
+
+  .crucible-layout.is-docked .crucible-actions,
+  .crucible-layout.is-drawer-open .crucible-actions {
+    margin-top: 0;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .crucible-layout.is-docked .crucible-actions button {
+    min-height: 2.15rem;
+    padding: 0.3rem 0.75rem;
   }
 }
 
@@ -781,6 +850,7 @@ onBeforeUnmount(() => {
   .crucible-spin-slow,
   .fusion-burst > div,
   .placed-tablet,
+  .ritual-glyph,
   .crucible-reject {
     animation: none;
   }

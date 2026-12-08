@@ -9,9 +9,9 @@
   },
   "dependencies": {
     "@dao-of-ink/data": "workspace:*",
-    "typescript": "6.0.3"
+    "typescript": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.2"
+    "@types/bun": "catalog:"
   }
 }

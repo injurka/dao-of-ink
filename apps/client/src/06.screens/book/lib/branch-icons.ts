@@ -1,0 +1,12 @@
+const branchIcons: Record<string, string> = {
+  mountain_sun: 'i-mdi-terrain',
+  person: 'i-mdi-account-outline',
+  bamboo_leaf: 'i-mdi-sprout-outline',
+  roof: 'i-mdi-temple-buddhist-outline',
+  yin_yang: 'i-mdi-yin-yang',
+}
+
+/** Класс иконки по ключу `icon` из radical-group.json. */
+export function getBranchIconClass(icon: string): string {
+  return branchIcons[icon] ?? 'i-mdi-book-open-variant'
+}

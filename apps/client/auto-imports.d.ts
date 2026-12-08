@@ -70,6 +70,7 @@ declare global {
   const triggerRef: typeof import('vue').triggerRef
   const unref: typeof import('vue').unref
   const useAlchemyStore: typeof import('./src/04.features/alchemy/model/alchemy.store').useAlchemyStore
+  const useAmuletStore: typeof import('./src/04.features/amulet/model/amulet.store').useAmuletStore
   const useAttrs: typeof import('vue').useAttrs
   const useCssModule: typeof import('vue').useCssModule
   const useCssVars: typeof import('vue').useCssVars
@@ -78,6 +79,7 @@ declare global {
   const useId: typeof import('vue').useId
   const useInventoryStore: typeof import('./src/04.features/inventory/model/inventory.store').useInventoryStore
   const useModel: typeof import('vue').useModel
+  const useOnboardingStore: typeof import('./src/04.features/onboarding/model/onboarding.store').useOnboardingStore
   const useResearchStore: typeof import('./src/04.features/research/model/research.store').useResearchStore
   const useShopStore: typeof import('./src/04.features/shop/model/shop.store').useShopStore
   const useSlots: typeof import('vue').useSlots
@@ -101,6 +103,9 @@ declare global {
   export type { AlchemyTableSlot, AlchemyOutcome, AlchemyJournalEntry } from './src/04.features/alchemy/model/alchemy.store'
   import('./src/04.features/alchemy/model/alchemy.store')
   // @ts-ignore
+  export type { AmuletSlotItem } from './src/04.features/amulet/model/amulet.store'
+  import('./src/04.features/amulet/model/amulet.store')
+  // @ts-ignore
   export type { DevSectionId, DevSectionDefinition, WritingDebugBridge } from './src/04.features/dev-tools/model/dev-tools.store'
   import('./src/04.features/dev-tools/model/dev-tools.store')
   // @ts-ignore
@@ -110,10 +115,16 @@ declare global {
   export type { CharacterFilter, GameStateToolsState, GameStateToolsStats, GameStateCharacterState, GameStateInventoryPort, GameStateToolsDependencies, GameStateTools } from './src/04.features/dev-tools/model/use-game-state-tools'
   import('./src/04.features/dev-tools/model/use-game-state-tools')
   // @ts-ignore
+  export type { WritingOutcomeRecordInput } from './src/04.features/inventory/model/inventory.store'
+  import('./src/04.features/inventory/model/inventory.store')
+  // @ts-ignore
+  export type { MysteryScrollStatus } from './src/04.features/research/model/research.store'
+  import('./src/04.features/research/model/research.store')
+  // @ts-ignore
   export type { ShopSection, ShopDealFeedback, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
   import('./src/04.features/shop/model/shop.store')
   // @ts-ignore
-  export type { WritingOutcome, WritingDebugEntry } from './src/04.features/writing/model/writing.store'
+  export type { WritingOutcomeStatus, WritingOutcome, WritingDebugEntry } from './src/04.features/writing/model/writing.store'
   import('./src/04.features/writing/model/writing.store')
 }
 
@@ -184,6 +195,7 @@ declare module 'vue' {
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
     readonly unref: UnwrapRef<typeof import('vue')['unref']>
     readonly useAlchemyStore: UnwrapRef<typeof import('./src/04.features/alchemy/model/alchemy.store')['useAlchemyStore']>
+    readonly useAmuletStore: UnwrapRef<typeof import('./src/04.features/amulet/model/amulet.store')['useAmuletStore']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
     readonly useCssModule: UnwrapRef<typeof import('vue')['useCssModule']>
     readonly useCssVars: UnwrapRef<typeof import('vue')['useCssVars']>
@@ -192,6 +204,7 @@ declare module 'vue' {
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
     readonly useInventoryStore: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['useInventoryStore']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
+    readonly useOnboardingStore: UnwrapRef<typeof import('./src/04.features/onboarding/model/onboarding.store')['useOnboardingStore']>
     readonly useResearchStore: UnwrapRef<typeof import('./src/04.features/research/model/research.store')['useResearchStore']>
     readonly useShopStore: UnwrapRef<typeof import('./src/04.features/shop/model/shop.store')['useShopStore']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>

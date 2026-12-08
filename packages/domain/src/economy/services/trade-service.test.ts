@@ -1,7 +1,9 @@
 import { allCharacters, customers, merchantOffers, shopOrders } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
+import { createCraftedAmulet, validateAmuletSentence } from '../../grammar/services/grammar-service'
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
 import {
+  evaluateCustomerAmuletOffer,
   evaluateCustomerOffer,
   generateDailyVisitors,
   getShopRank,
@@ -42,34 +44,27 @@ describe('Shop TradeService', () => {
     expect(creative.copperReward).toBeGreaterThan(0)
   })
 
-  it('generates deterministic daily visitors starting with Farmer Li on Day 1, includes wandering merchant, and adds VIPs at higher reputation', () => {
-    const day1A = generateDailyVisitors(
-      1,
-      0,
-      customers,
-      merchantOffers,
-    )
-    const day1B = generateDailyVisitors(
-      1,
-      0,
-      customers,
-      merchantOffers,
-    )
+  it('introduces trading on day 1 with the scripted forest request and gifts a new scroll on day 2', () => {
+    expect(generateDailyVisitors(0, 0)).toEqual([])
 
-    const visitorId = (v: typeof day1A[number]) => v.type === 'customer' ? v.customer.id : v.merchant.id
-    expect(day1A.map(visitorId)).toEqual(day1B.map(visitorId))
-    expect(day1A.length).toBe(5)
-    expect(day1A[0].type).toBe('customer')
+    const day1 = generateDailyVisitors(1, 0)
+    expect(day1.map(v => v.type === 'customer' ? v.customer.id : v.merchant.id)).toEqual(['NPC-farmer-day1'])
 
-    if (day1A[0].type === 'customer')
-      expect(day1A[0].customer.id).toBe('NPC-farmer-01')
+    const day1Customer = day1[0].type === 'customer' ? day1[0].customer : null
+    expect(day1Customer).not.toBeNull()
+    const lin = allCharacters.find(c => c.id === 'C-lin')!
+    const mu = allCharacters.find(c => c.id === 'R-mu')!
+    const shui = allCharacters.find(c => c.id === 'R-shui')!
+    expect(evaluateCustomerOffer(day1Customer!, lin).accepted).toBe(true)
+    expect(evaluateCustomerOffer(day1Customer!, mu).accepted).toBe(false)
+    expect(evaluateCustomerOffer(day1Customer!, shui).accepted).toBe(false)
 
-    const merchantEntry = day1A.find(v => v.type === 'merchant')
-    expect(merchantEntry).toBeDefined()
+    const day2 = generateDailyVisitors(2, 6)
+    expect(day2.filter(v => v.type === 'customer').map(v => v.customer.id)).toEqual(['NPC-carpenter-01', 'NPC-farmer-01'])
+    expect(day2.find(v => v.type === 'merchant')?.merchant.offerIds).toEqual(['M-ink-small', 'M-scroll-sen-gift', 'M-bundle-elements'])
+  })
 
-    if (merchantEntry?.type === 'merchant')
-      expect(merchantEntry.merchant.offerIds.length).toBeGreaterThanOrEqual(3)
-
+  it('generates deterministic daily visitors with a merchant and VIPs at higher reputation', () => {
     const day3HighRep = generateDailyVisitors(
       3,
       40,
@@ -79,6 +74,13 @@ describe('Shop TradeService', () => {
     expect(day3HighRep.length).toBe(5)
     expect(day3HighRep.some(v => v.type === 'customer' && v.customer.kind === 'special')).toBe(true)
     expect(day3HighRep.some(v => v.type === 'merchant')).toBe(true)
+    const visitorId = (v: typeof day3HighRep[number]) => v.type === 'customer' ? v.customer.id : v.merchant.id
+    expect(day3HighRep.map(visitorId)).toEqual(generateDailyVisitors(
+      3,
+      40,
+      customers,
+      merchantOffers,
+    ).map(visitorId))
     expect(new Set(day3HighRep.map(visitorId)).size).toBe(day3HighRep.length)
   })
 
@@ -125,6 +127,41 @@ describe('Shop TradeService', () => {
     expect(smallInk.remainingStock).toBe(0)
     expect(smallInk.canBuy).toBe(false)
     expect(bundle.canBuy).toBe(true)
+
+    const withOwnedScroll = listMerchantOffers(
+      50,
+      0,
+      {},
+      merchantOffers,
+      ['scroll-lin'],
+      [],
+    )
+    const linScroll = withOwnedScroll.find(o => o.offer.id === 'M-scroll-lin')!
+    const jiScroll = withOwnedScroll.find(o => o.offer.id === 'M-scroll-ji')!
+
+    expect(linScroll.isOwned).toBe(true)
+    expect(linScroll.remainingStock).toBe(0)
+    expect(linScroll.canBuy).toBe(false)
+    expect(jiScroll.isOwned).toBe(false)
+    expect(jiScroll.canBuy).toBe(true)
+  })
+
+  it('includes an unowned mystery scroll in the wandering merchant daily selection when available', () => {
+    const visitors = generateDailyVisitors(
+      3,
+      0,
+      customers,
+      merchantOffers,
+      ['scroll-lin'],
+      [],
+    )
+    const merchant = visitors.find(v => v.type === 'merchant')
+    expect(merchant).toBeDefined()
+
+    if (merchant?.type === 'merchant') {
+      expect(merchant.merchant.offerIds).toContain('M-scroll-ji')
+      expect(merchant.merchant.offerIds).not.toContain('M-scroll-lin')
+    }
   })
 
   it('atomically consumes and credits inventory stocks', () => {
@@ -135,5 +172,45 @@ describe('Shop TradeService', () => {
 
     const credited = creditCharacters(base, [{ characterId: 'R-tu', quantity: 2 }, { characterId: 'R-mu', quantity: 1 }])
     expect(credited).toEqual({ 'R-mu': 3, 'R-huo': 1, 'R-tu': 2 })
+  })
+
+  it('evaluates amulet orders with ×2 reward bonus when crafted without a stencil and tracks owned formulas', () => {
+    const teaMaster = customers.find(c => c.id === 'NPC-amulet-tea')!
+    const withStencilValidation = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], 'F-svo', allCharacters)
+    const freehandValidation = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], null, allCharacters)
+
+    const stencilAmulet = createCraftedAmulet(
+      withStencilValidation,
+      ['R-wo', 'R-ai', 'R-cha'],
+      1,
+      'AMU-1',
+    )!
+    const freehandAmulet = createCraftedAmulet(
+      freehandValidation,
+      ['R-wo', 'R-ai', 'R-cha'],
+      1,
+      'AMU-2',
+    )!
+
+    const normalEval = evaluateCustomerAmuletOffer(teaMaster, stencilAmulet)
+    expect(normalEval.accepted).toBe(true)
+    expect(normalEval.copperReward).toBe(teaMaster.reward.copper)
+
+    const masteryEval = evaluateCustomerAmuletOffer(teaMaster, freehandAmulet)
+    expect(masteryEval.accepted).toBe(true)
+    expect(masteryEval.verdict).toBe('perfect')
+    expect(masteryEval.copperReward).toBe(teaMaster.reward.copper * 2)
+
+    const offers = listMerchantOffers(
+      100,
+      10,
+      {},
+      merchantOffers,
+      [],
+      [],
+      ['F-svo'],
+    )
+    expect(offers.find(o => o.offer.id === 'M-formula-svo')?.isOwned).toBe(true)
+    expect(offers.find(o => o.offer.id === 'M-formula-negation')?.canBuy).toBe(true)
   })
 })

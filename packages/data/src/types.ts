@@ -10,7 +10,8 @@ export interface CharacterData {
   themeGroupId: string
   etymology: string
   partOfSpeech: string[]
-  hskLevel: number
+  /** Уровень HSK слова (1–6); 0 — служебный ключ; null — знак вне экзаменационной лексики. */
+  hskLevel: number | null
   strokeCount: number
 }
 
@@ -50,6 +51,13 @@ export interface MysteryScrollData {
   hintText: string
 }
 
+export interface RadicalGroupData {
+  id: string
+  name: string
+  icon: string
+  description: string
+}
+
 export interface MeaningTagData {
   id: string
   name: string
@@ -62,13 +70,16 @@ export interface CustomerRewardData {
   reputation: number
 }
 
-export type CustomerKind = 'regular' | 'special'
+export type CustomerKind = 'regular' | 'special' | 'story'
+
+export type CustomerRequestKind = 'character' | 'amulet'
 
 export interface CustomerData {
   id: string
   name: string
   role: string
   kind: CustomerKind
+  requestKind?: CustomerRequestKind
   icon: string
   minReputation: number
   dialogue: string
@@ -78,10 +89,12 @@ export interface CustomerData {
   requiredMeaningTags: string[]
   acceptedItemIds: string[]
   preferredItemIds: string[]
+  requiredFormulaId?: string
+  requiredCharacterIds?: string[]
   reward: CustomerRewardData
 }
 
-export type MerchantOfferKind = 'ink' | 'character' | 'bundle'
+export type MerchantOfferKind = 'ink' | 'character' | 'bundle' | 'scroll' | 'formula'
 
 export interface MerchantOfferData {
   id: string
@@ -93,6 +106,8 @@ export interface MerchantOfferData {
   minReputation: number
   stockPerDay: number
   inkAmount?: number
+  scrollId?: string
+  formulaId?: string
   items?: { characterId: string, quantity: number }[]
 }
 

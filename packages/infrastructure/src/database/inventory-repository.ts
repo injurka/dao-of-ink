@@ -22,7 +22,15 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
           ...state,
           reputation: state.reputation ?? initialInventory.reputation,
           day: state.day ?? initialInventory.day,
+          tutorialStep: state.tutorialStep ?? 'done',
+          discoveredScreens: state.discoveredScreens ?? ['book', 'scroll'],
+          seenHints: state.seenHints ?? [],
           completedOrderIds: state.completedOrderIds ?? [],
+          srsProgress: state.srsProgress ?? {},
+          ownedScrollIds: state.ownedScrollIds ?? [...initialInventory.ownedScrollIds],
+          completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
+          ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
+          craftedAmulets: state.craftedAmulets ?? [],
         }
       }
 
@@ -33,9 +41,17 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
         coins: initialInventory.coins,
         reputation: initialInventory.reputation,
         day: initialInventory.day,
+        tutorialStep: initialInventory.tutorialStep,
+        discoveredScreens: [...initialInventory.discoveredScreens],
+        seenHints: [...initialInventory.seenHints],
         completedOrderIds: [],
         unlockedCharacters: Object.keys(initialInventory.quantities),
         quantities: { ...initialInventory.quantities },
+        srsProgress: {},
+        ownedScrollIds: [...initialInventory.ownedScrollIds],
+        completedScrollIds: [...initialInventory.completedScrollIds],
+        ownedFormulaIds: [...initialInventory.ownedFormulaIds],
+        craftedAmulets: [],
       }
 
       await db.gameState.add(defaultState)

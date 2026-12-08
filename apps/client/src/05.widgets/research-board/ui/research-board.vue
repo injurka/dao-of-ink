@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { GridConnection, PuzzleNode } from '~/04.features/research/types'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import HexCell from './hex-cell.vue'
 
 interface Props {
@@ -14,6 +17,8 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ requestSymbol: [node: PuzzleNode] }>()
 
 const scrollStore = useResearchStore()
+const uiStore = useUiStore()
+const vfx = useVfx()
 
 const viewportRef = ref<HTMLDivElement | null>(null)
 const boardWidth = 620
@@ -22,6 +27,17 @@ const boardScale = ref(1)
 let resizeObserver: ResizeObserver | undefined
 
 const boardStyle = computed(() => ({ transform: `scale(${boardScale.value})` }))
+const hasMoreReadyScrolls = computed(() => {
+  return scrollStore.readyScrolls.some(scroll => scroll.id !== scrollStore.activeScroll?.id)
+})
+const unlockedRecipeFormula = computed(() => {
+  if (!scrollStore.activeTargetChar || scrollStore.activeTargetComponents.length === 0)
+    return null
+
+  const parts = scrollStore.activeTargetComponents.map(item => `${item.char} (${formatPinyin(item.pinyin)})`).join(' + ')
+
+  return `${parts} → ${scrollStore.activeTargetChar.char}`
+})
 
 function updateBoardScale() {
   const viewport = viewportRef.value
@@ -73,8 +89,31 @@ function onNodeClick(node: PuzzleNode) {
 
   const action = scrollStore.handleNodeClick(node)
 
-  if (action)
+  if (action) {
     playUiSound(action)
+
+    if (action === 'place') {
+      const center = getElementCenter(`[data-node-id="${node.id}"]`)
+
+      if (center) {
+        vfx.alchemyPlace({
+          x: center.x,
+          y: center.y,
+          tone: 'jade',
+          scale: 0.68,
+        })
+      }
+    }
+  }
+}
+
+function goToShop() {
+  playUiSound('select')
+  uiStore.setScreen('shop')
+}
+function goToAlchemy() {
+  playUiSound('select')
+  uiStore.setScreen('game')
 }
 
 onMounted(() => {
@@ -91,7 +130,7 @@ onUnmounted(() => resizeObserver?.disconnect())
 <template>
   <div class="board-viewport">
     <div ref="viewportRef" class="board-stage">
-      <div class="research-board-container" :style="boardStyle">
+      <div class="research-board-container pointer-events-auto" :style="boardStyle">
         <div class="research-board-frame" aria-hidden="true" />
 
         <template v-if="scrollStore.activeWord">
@@ -131,13 +170,26 @@ onUnmounted(() => resizeObserver?.disconnect())
             <span class="i-mdi-yin-yang inline-block " aria-hidden="true" />
           </div>
           <h2 class="empty-title">
-            Магический стол пустует
+            {{ scrollStore.studyableScrolls.length > 0 ? 'Стол постижения ждёт свиток' : 'Нет новых свитков для постижения' }}
           </h2>
           <p class="empty-subtitle">
-            Нажмите "Развернуть свиток" чтобы открыть сетку и начать исследование тайных символов.
+            {{ scrollStore.studyableScrolls.length > 0
+              ? 'Разверните приобретённый свиток, чтобы соединить ключи и открыть новый рецепт.'
+              : 'Загляните к Странствующему монаху в Лавке, чтобы приобрести новые Загадочные Свитки.' }}
           </p>
-          <button class="start-btn" @click="scrollStore.initGrid">
+          <button
+            v-if="scrollStore.studyableScrolls.length > 0"
+            class="start-btn"
+            @click="scrollStore.initGrid"
+          >
             Развернуть свиток
+          </button>
+          <button
+            v-else
+            class="start-btn"
+            @click="goToShop"
+          >
+            К монаху в Лавку
           </button>
         </div>
       </div>
@@ -146,7 +198,7 @@ onUnmounted(() => resizeObserver?.disconnect())
     <Transition name="victory">
       <section
         v-if="scrollStore.isFinished"
-        class="victory-panel"
+        class="victory-panel pointer-events-auto"
         aria-live="polite"
       >
         <div class="victory-card">
@@ -155,20 +207,32 @@ onUnmounted(() => resizeObserver?.disconnect())
           </div>
           <div class="victory-copy">
             <div class="victory-heading">
-              <span class="victory-title">Свиток постигнут</span>
-              <span class="victory-char">{{ scrollStore.activeTargetChar?.char }}</span>
-              <span class="victory-desc">
-                {{ scrollStore.activeTargetChar?.translation }}
-                <span class="victory-pinyin">[{{ formatPinyin(scrollStore.activeTargetChar?.pinyin ?? '') }}]</span>
+              <span class="victory-title">
+                {{ scrollStore.lastCompletionWasFirstTime ? 'Свиток постигнут · +3 Дао' : 'Свиток постигнут' }}
               </span>
+              <span class="victory-char">{{ scrollStore.activeTargetChar?.char }}</span>
+              <span class="victory-pinyin" lang="zh-Latn-pinyin">{{ formatPinyin(scrollStore.activeTargetChar?.pinyin ?? '') }}</span>
             </div>
-            <p v-if="scrollStore.activeTargetChar?.etymology" class="victory-etymology">
-              {{ scrollStore.activeTargetChar?.etymology }}
+            <p v-if="unlockedRecipeFormula" class="victory-recipe">
+              Рецепт открыт в Книге Алхимии: {{ unlockedRecipeFormula }}
             </p>
+            <DictionaryLink v-if="scrollStore.activeTargetChar" :character-id="scrollStore.activeTargetChar.id" class="mt-1 text-amber-200" />
           </div>
-          <button class="next-btn" @click="scrollStore.loadRandomScroll()">
+          <button
+            v-if="hasMoreReadyScrolls"
+            class="next-btn"
+            @click="scrollStore.loadRandomScroll()"
+          >
             Следующий свиток
             <span class="i-mdi-arrow-right inline-block btn-icon" aria-hidden="true" />
+          </button>
+          <button
+            v-else
+            class="next-btn"
+            @click="goToAlchemy"
+          >
+            В Алхимию
+            <span class="i-mdi-flask-round-bottom inline-block btn-icon" aria-hidden="true" />
           </button>
         </div>
       </section>
@@ -397,13 +461,6 @@ onUnmounted(() => resizeObserver?.disconnect())
     line-height: 1;
   }
 
-  .victory-desc {
-    min-width: 0;
-    color: #513a27;
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-
   .victory-pinyin {
     margin-left: 3px;
     white-space: nowrap;
@@ -411,12 +468,11 @@ onUnmounted(() => resizeObserver?.disconnect())
     font-weight: 500;
   }
 
-  .victory-etymology {
-    margin: 2px 0 0;
-    color: #765b3f;
-    font-size: 0.68rem;
-    font-style: italic;
-    line-height: 1.25;
+  .victory-recipe {
+    margin: 3px 0 0;
+    color: #5b3117;
+    font-size: 0.7rem;
+    font-weight: 600;
   }
 
   .next-btn {

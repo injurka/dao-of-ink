@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import { buildTreatiseOverview } from '@dao-of-ink/domain'
+import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
+import { playUiSound } from '~/02.shared/lib/ui-sound'
+import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useShopStore } from '~/04.features/shop/model/shop.store'
+import bookBg from '../assets/book-bg.png'
+import { writableCharacterIds } from '../lib/writable-characters'
+import BookDictionaryTab from './book-dictionary-tab.vue'
+import BookFormulasTab from './book-formulas-tab.vue'
+import BookTreatiseTab from './book-treatise-tab.vue'
+
+type BookTab = 'treatise' | 'dictionary' | 'formulas'
+
+const uiStore = useUiStore()
+const inventory = useInventoryStore()
+const onboarding = useOnboardingStore()
+const shop = useShopStore()
+
+const activeTab = ref<BookTab>('treatise')
+const selectedCharacterId = ref<string | null>(null)
+
+const overview = computed(() => buildTreatiseOverview({
+  unlockedCharacters: inventory.unlockedCharacters,
+  srsProgress: inventory.srsProgress,
+  completedScrollIds: inventory.completedScrollIds,
+  currentDay: inventory.day,
+  writableCharacterIds,
+}))
+
+const overallPercent = computed(() => Math.round(overview.value.overallProgress * 100))
+
+watch(() => uiStore.dictionaryLookup, (lookup) => {
+  if (lookup) {
+    selectedCharacterId.value = lookup.characterId
+    activeTab.value = 'dictionary'
+  }
+}, { immediate: true })
+
+watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
+  if (!unlocked && activeTab.value === 'formulas')
+    activeTab.value = 'treatise'
+}, { immediate: true })
+
+function setTab(tab: BookTab) {
+  if (activeTab.value === tab)
+    return
+
+  activeTab.value = tab
+  playUiSound('select')
+}
+
+function handleInspectCharacter(characterId: string) {
+  selectedCharacterId.value = characterId
+  activeTab.value = 'dictionary'
+  playUiSound('select')
+}
+
+function handleSelectCharacter(characterId: string) {
+  selectedCharacterId.value = characterId
+}
+
+function goToScrolls() {
+  playUiSound('select')
+  uiStore.setScreen('scroll')
+}
+
+function returnToActivity() {
+  playUiSound('select')
+  uiStore.returnFromDictionary()
+}
+</script>
+
+<template>
+  <div class="book-desktop relative flex h-full w-full flex-col overflow-hidden bg-[#120d09] text-stone-100">
+    <!-- Atmospheric Background -->
+    <div
+      class="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <img
+        :src="bookBg"
+        alt=""
+        class="h-full w-full object-cover object-center select-none"
+      >
+      <div
+        class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,115,45,0.16),transparent_60%),linear-gradient(180deg,rgba(14,10,7,0.58)_0%,rgba(14,10,7,0.34)_35%,rgba(12,8,5,0.68)_100%)]"
+      />
+    </div>
+
+    <div class="book-shell relative z-10 mx-auto flex min-h-0 w-full max-w-[74rem] flex-1 flex-col gap-3 px-3 sm:px-5">
+      <div class="shrink-0">
+        <KitSectionHeader
+          seal="道"
+          title="Книга Дао"
+          subtitle="Утраченный Небесный Трактат, этимологический словарь и библиотека формул"
+          placement="flow"
+        />
+      </div>
+
+      <!-- Main Book Folio Card -->
+      <section
+        aria-label="Книга Дао"
+        class="game-panel-surface flex min-h-0 flex-1 flex-col bg-[#18130e]/84"
+      >
+        <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
+        <header class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
+          <div class="flex w-full rounded-xl border border-amber-200/15 bg-black/35 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Разделы Книги Дао">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'treatise'"
+              :aria-label="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0 ? `Небесный Трактат, знаков к повторению: ${overview.dueCount}` : 'Небесный Трактат'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'treatise'
+                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
+                : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('treatise')"
+            >
+              <span class="i-mdi-book-open-page-variant-outline shrink-0 text-sm" aria-hidden="true" />
+              <span class="truncate"><span class="hidden sm:inline">Небесный </span>Трактат</span>
+              <span
+                v-if="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0"
+                class="shrink-0 rounded-full bg-amber-400/25 px-1.5 py-0.25 font-mono text-[10px] font-semibold text-amber-200"
+                aria-hidden="true"
+              >
+                {{ overview.dueCount }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'dictionary'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'dictionary'
+                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
+                : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('dictionary')"
+            >
+              <span class="i-mdi-translate shrink-0 text-sm" aria-hidden="true" />
+              <span class="truncate">Словарь</span>
+              <span class="shrink-0 rounded-full bg-black/35 px-1.5 py-0.25 font-mono text-[10px] text-amber-200">
+                {{ overview.unlockedCount }}
+              </span>
+            </button>
+
+            <button
+              v-if="onboarding.isAmuletUnlocked"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'formulas'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'formulas'
+                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
+                : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('formulas')"
+            >
+              <span class="i-mdi-auto-fix shrink-0 text-sm" aria-hidden="true" />
+              <span class="truncate">Формулы</span>
+            </button>
+          </div>
+
+          <!-- Global Treatise Completion Indicator -->
+          <button
+            v-if="uiStore.dictionaryLookup"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 px-2.5 py-1 text-xs text-amber-100 hover:bg-amber-200/12"
+            @click="returnToActivity"
+          >
+            <span class="i-mdi-arrow-left text-sm" aria-hidden="true" />
+            К занятию
+          </button>
+          <div v-else class="flex w-full items-center justify-between gap-3 text-xs sm:w-auto sm:justify-end">
+            <div class="hidden items-center gap-1.5 text-stone-300 md:flex">
+              <span class="i-mdi-yin-yang text-sm text-sky-300" aria-hidden="true" />
+              <span>{{ shop.rank.title }}</span>
+            </div>
+            <div class="flex flex-1 items-center gap-2 rounded-xl border border-amber-200/15 bg-black/30 px-3 py-1 sm:flex-initial">
+              <span class="text-[11px] text-stone-400">Трактат:</span>
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10 sm:w-20 sm:flex-initial">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300"
+                  :style="{ width: `${overallPercent}%` }"
+                />
+              </div>
+              <span class="shrink-0 font-mono text-[11px] font-semibold text-amber-200">
+                {{ overview.unlockedCount }}/{{ overview.totalCharacters }} ({{ overallPercent }}%)
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Active Tab Content -->
+        <BookTreatiseTab
+          v-if="activeTab === 'treatise'"
+          :overview="overview"
+          @inspect-character="handleInspectCharacter"
+          @go-to-scrolls="goToScrolls"
+        />
+
+        <BookDictionaryTab
+          v-else-if="activeTab === 'dictionary'"
+          :selected-character-id="selectedCharacterId"
+          @select-character="handleSelectCharacter"
+        />
+
+        <BookFormulasTab v-else />
+      </section>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.book-shell {
+  padding-top: var(--hud-safe-top);
+  padding-bottom: calc(var(--nav-safe-bottom, 4.75rem) + 0.5rem);
+}
+
+@media (max-height: 540px) {
+  .book-shell {
+    gap: 0.35rem;
+  }
+
+  .book-toolbar {
+    padding: 0.4rem 0.75rem;
+  }
+}
+</style>

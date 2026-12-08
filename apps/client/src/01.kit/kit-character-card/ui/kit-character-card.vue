@@ -1,0 +1,112 @@
+<script setup lang="ts">
+interface Props {
+  char: string
+  pinyin: string
+  layout?: 'row' | 'tile'
+  material?: 'wood' | 'practice' | 'jade' | 'paper'
+  selected?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  layout: 'row',
+  material: 'wood',
+  selected: undefined,
+})
+</script>
+
+<template>
+  <button
+    type="button"
+    class="character-card relative flex min-w-0 items-center gap-2 rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55"
+    :class="[`character-card--${props.material}`, { 'character-card--tile': props.layout === 'tile' }]"
+    :aria-pressed="props.selected"
+  >
+    <span class="character-card-glyph grid size-9 shrink-0 place-items-center rounded-lg border text-xl leading-none" lang="zh-Hans">{{ props.char }}</span>
+    <span class="min-w-0">
+      <span class="block break-words font-mono text-xs font-medium text-amber-200" lang="zh-Latn-pinyin">{{ props.pinyin }}</span>
+      <span v-if="$slots.default" class="character-card-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-stone-400">
+        <slot />
+      </span>
+    </span>
+  </button>
+</template>
+
+<style scoped>
+.character-card {
+  --card-accent: #dfab67;
+  --glyph-fill: #2b2117;
+  --glyph-ink: #fff0cb;
+  border-color: #ffffff19;
+  background-color: #ffffff06;
+  outline-color: var(--card-accent);
+}
+
+.character-card:enabled:hover,
+.character-card[aria-pressed='true'],
+.character-card[data-current] {
+  border-color: color-mix(in srgb, var(--card-accent) 60%, transparent);
+  background-color: color-mix(in srgb, var(--card-accent) 13%, transparent);
+}
+
+.character-card-glyph {
+  border-color: color-mix(in srgb, var(--card-accent) 27%, transparent);
+  background-color: var(--glyph-fill);
+  color: var(--glyph-ink);
+}
+
+.character-card--tile {
+  min-height: 5rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  background-image: linear-gradient(145deg, #79492035, #38231250);
+  box-shadow: inset 0 1px #e6bd7510;
+}
+
+.character-card--tile .character-card-glyph {
+  width: auto;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  font-size: 1.8rem;
+}
+
+.character-card--tile .character-card-meta {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+}
+
+.character-card--practice {
+  --card-accent: #a4cae5;
+  --glyph-fill: #1e2732;
+}
+
+.character-card--practice .character-card-glyph {
+  background-image:
+    linear-gradient(90deg, transparent 49%, #a4cae530 50%, transparent 51%),
+    linear-gradient(transparent 49%, #a4cae530 50%, transparent 51%);
+}
+
+.character-card--jade {
+  --card-accent: #a1d6bb;
+  --glyph-fill: #19332a;
+}
+
+.character-card--jade .character-card-glyph {
+  border-radius: 0.7rem 0.35rem;
+}
+
+.character-card--paper {
+  --glyph-fill: #ead7ac;
+  --glyph-ink: #392116;
+}
+
+@media (max-height: 540px) {
+  .character-card--tile {
+    min-height: 4.1rem;
+  }
+}
+</style>

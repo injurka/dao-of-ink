@@ -1,0 +1,23 @@
+{
+  "name": "@dao-of-ink/postcss-hover",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    ".": "./hover-capability.ts"
+  },
+  "main": "hover-capability.ts",
+  "scripts": {
+    "lint": "eslint . --fix",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "postcss": "^8.5.28",
+    "postcss-selector-parser": "^7.1.4"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

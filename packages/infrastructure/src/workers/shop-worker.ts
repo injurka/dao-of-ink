@@ -1,4 +1,5 @@
 import type {
+  CraftedAmulet,
   MerchantOfferOverview,
   OfferEvaluation,
   ShopOrderOverview,
@@ -6,6 +7,7 @@ import type {
   ShopVisitor,
 } from '@dao-of-ink/domain'
 import {
+  appraiseAmuletOfferById,
   appraiseOfferById,
   generateDailyVisitors,
   getShopRank,
@@ -15,20 +17,52 @@ import {
 import { createBirpc } from 'birpc'
 
 export interface ShopWorkerAPI {
-  generateVisitors: (day: number, reputation: number) => ShopVisitor[]
+  generateVisitors: (
+    day: number,
+    reputation: number,
+    ownedScrollIds?: string[],
+    completedScrollIds?: string[],
+    ownedFormulaIds?: string[],
+  ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
+  appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
   getRank: (reputation: number) => ShopRankInfo
   listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[]) => ShopOrderOverview[]
-  listMerchant: (coins: number, reputation: number, boughtToday: Record<string, number>) => MerchantOfferOverview[]
+  listMerchant: (
+    coins: number,
+    reputation: number,
+    boughtToday: Record<string, number>,
+    ownedScrollIds?: string[],
+    completedScrollIds?: string[],
+    ownedFormulaIds?: string[],
+  ) => MerchantOfferOverview[]
 }
 
 const workerApi: ShopWorkerAPI = {
-  generateVisitors(day: number, reputation: number) {
-    return generateDailyVisitors(day, reputation)
+  generateVisitors(
+    day: number,
+    reputation: number,
+    ownedScrollIds: string[] = [],
+    completedScrollIds: string[] = [],
+    ownedFormulaIds: string[] = [],
+  ) {
+    return generateDailyVisitors(
+      day,
+      reputation,
+      undefined,
+      undefined,
+      ownedScrollIds,
+      completedScrollIds,
+      ownedFormulaIds,
+    )
   },
 
   appraiseOffer(customerId: string, characterId: string) {
     return appraiseOfferById(customerId, characterId)
+  },
+
+  appraiseAmuletOffer(customerId: string, amulet: CraftedAmulet) {
+    return appraiseAmuletOfferById(customerId, amulet)
   },
 
   getRank(reputation: number) {
@@ -39,8 +73,23 @@ const workerApi: ShopWorkerAPI = {
     return listShopOrders(stock, reputation, completedOrderIds)
   },
 
-  listMerchant(coins: number, reputation: number, boughtToday: Record<string, number>) {
-    return listMerchantOffers(coins, reputation, boughtToday)
+  listMerchant(
+    coins: number,
+    reputation: number,
+    boughtToday: Record<string, number>,
+    ownedScrollIds: string[] = [],
+    completedScrollIds: string[] = [],
+    ownedFormulaIds: string[] = [],
+  ) {
+    return listMerchantOffers(
+      coins,
+      reputation,
+      boughtToday,
+      undefined,
+      ownedScrollIds,
+      completedScrollIds,
+      ownedFormulaIds,
+    )
   },
 }
 

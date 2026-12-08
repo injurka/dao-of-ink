@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { meaningTags } from '@dao-of-ink/data'
+import { getSpellFormulaById } from '@dao-of-ink/domain'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import ShopDaySummary from './shop-day-summary.vue'
 import ShopMerchant from './shop-merchant.vue'
 
@@ -10,6 +13,7 @@ defineProps<{
   isOverScales: boolean
 }>()
 
+const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
 const isStampBursting = ref(false)
@@ -28,7 +32,14 @@ const tagLabels: Record<string, string> = {
   vision: 'Зрение',
   perception: 'Внимательность',
   wisdom: 'Мудрость',
+  tea: 'Чай',
 }
+
+const requiredFormulaLabel = computed(() => {
+  const id = shop.currentVisitor?.requiredFormulaId
+
+  return id ? getSpellFormulaById(id)?.title ?? id : null
+})
 
 watch(() => shop.lastFeedback?.timestamp, (ts) => {
   if (!ts)
@@ -60,7 +71,7 @@ function tagLabel(id: string): string {
 }
 
 function handleClearScales() {
-  if (!shop.counterTabletId)
+  if (!shop.hasCounterOffering)
     return
 
   shop.clearCounter()
@@ -90,7 +101,7 @@ onBeforeUnmount(() => {
 <template>
   <ShopDaySummary v-if="shop.isDayComplete" />
 
-  <div v-else-if="shop.currentMerchant || shop.currentVisitor" class="parchment-scroll-wrap relative flex w-full flex-col">
+  <div v-else-if="shop.currentMerchant || shop.currentVisitor" class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
     <!-- Wandering Monk visiting right at the same counter! -->
     <ShopMerchant v-if="shop.currentMerchant" />
 
@@ -131,6 +142,12 @@ onBeforeUnmount(() => {
             >
               Особый гость
             </span>
+            <span
+              v-if="shop.currentVisitor.requestKind === 'amulet'"
+              class="rounded border border-[#5f2b78]/50 bg-[#5f2b78] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#f8ebff]"
+            >
+              Заказ на амулет
+            </span>
           </div>
           <p class="m-0 text-[11px] font-medium text-[#754822]">
             {{ shop.currentVisitor.role }}
@@ -150,6 +167,12 @@ onBeforeUnmount(() => {
       <!-- Semantic Hint Tags -->
       <div class="scroll-tags relative z-10 mt-2 flex flex-wrap gap-1">
         <span
+          v-if="requiredFormulaLabel"
+          class="rounded border border-[#6e3a88]/55 bg-[#e6d1f0]/80 px-2 py-0.5 text-[10px] font-bold text-[#4a1e63]"
+        >
+          ✦ {{ requiredFormulaLabel }}
+        </span>
+        <span
           v-for="tag in shop.currentVisitor.requiredMeaningTags"
           :key="tag"
           class="rounded border border-[#b78e58]/60 bg-[#e9d5aa]/75 px-2 py-0.5 text-[10px] font-semibold text-[#633816]"
@@ -166,7 +189,7 @@ onBeforeUnmount(() => {
           class="relative flex min-h-[68px] items-center justify-center rounded-lg border-2 border-dashed px-3 py-1.5 transition-all"
           :class="isOverScales
             ? 'border-[#c97a16] bg-[#fff4d2]/90 shadow-[0_0_18px_rgba(245,180,55,0.45)]'
-            : shop.counterTablet
+            : shop.hasCounterOffering
               ? 'border-[#8a511e] bg-[#fbf1da]/95'
               : 'border-[#a57b45]/65 bg-[#f4e5c3]/65'"
         >
@@ -179,21 +202,26 @@ onBeforeUnmount(() => {
           </div>
 
           <button
-            v-if="shop.counterTablet"
+            v-if="shop.counterAmulet"
             type="button"
             class="group flex items-center gap-2.5 text-left"
-            title="Нажмите, чтобы убрать талисман"
+            title="Нажмите, чтобы убрать амулет"
             @click="handleClearScales"
           >
-            <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[#7b4a22] bg-gradient-to-b from-[#fff7e2] to-[#ecd5a4] text-2xl font-bold text-[#2b1507] shadow-sm">
-              {{ shop.counterTablet.char }}
+            <span class="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-md border-2 border-[#8c271b] bg-gradient-to-b from-[#fff5dc] to-[#ead09c] px-2 text-lg font-bold tracking-wider text-[#3a1608] shadow-sm">
+              {{ shop.counterAmulet.text }}
             </span>
             <div class="min-w-0">
-              <div class="truncate text-xs font-bold text-[#351a08]">
-                {{ shop.counterTablet.translation }}
+              <div class="flex items-center gap-1.5">
+                <span class="truncate text-xs font-bold text-[#351a08]">
+                  {{ shop.counterAmulet.formulaTitle }}
+                </span>
+                <span v-if="shop.counterAmulet.withoutStencil" class="rounded bg-[#b93324] px-1 py-0.25 font-mono text-[9px] font-bold text-[#fff2d6]">
+                  ×2
+                </span>
               </div>
-              <div class="text-[11px] font-medium text-[#774820]">
-                {{ formatPinyin(shop.counterTablet.pinyin) }}
+              <div class="truncate text-[11px] font-medium text-[#774820]">
+                {{ formatPinyin(shop.counterAmulet.pinyin) }}
               </div>
               <div class="text-[10px] text-[#9b3d2c] group-hover:underline">
                 Убрать с прилавка
@@ -201,11 +229,28 @@ onBeforeUnmount(() => {
             </div>
           </button>
 
+          <div v-else-if="shop.counterTablet" class="flex flex-wrap items-center justify-center gap-2.5 text-[#774820]">
+            <button type="button" class="group flex items-center gap-2.5 text-left" @click="handleClearScales">
+              <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[#7b4a22] bg-gradient-to-b from-[#fff7e2] to-[#ecd5a4] text-2xl font-bold text-[#2b1507] shadow-sm" lang="zh-Hans">
+                {{ shop.counterTablet.char }}
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs font-medium" lang="zh-Latn-pinyin">{{ formatPinyin(shop.counterTablet.pinyin) }}</span>
+                <span class="block text-[10px] text-[#9b3d2c] group-hover:underline">Убрать с прилавка</span>
+              </span>
+            </button>
+            <DictionaryLink :character-id="shop.counterTablet.id" />
+          </div>
+
           <div v-else class="flex items-center gap-2 text-center text-[#784b24]">
             <span class="i-mdi-card-plus-outline text-xl text-[#9a622a]" aria-hidden="true" />
             <div class="text-left">
               <div class="text-[11px] font-bold">
-                {{ isOverScales ? 'Отпустите талисман!' : 'Положите талисман' }}
+                {{ isOverScales
+                  ? 'Отпустите талисман!'
+                  : shop.currentVisitor.requestKind === 'amulet'
+                    ? 'Выберите амулет справа (вкладка «Амулеты»)'
+                    : 'Положите талисман' }}
               </div>
               <div class="text-[10px] opacity-80">
                 Тяните справа или на лист прилавка
@@ -238,8 +283,12 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Tactile Carved Buttons (Image 2 exact contrast: dark walnut Reject + bright golden Accept!) -->
-      <div class="scroll-actions relative z-10 mt-3 grid grid-cols-2 gap-2.5">
+      <div
+        class="scroll-actions relative z-10 mt-3 grid gap-2.5"
+        :class="onboarding.isTutorialActive ? 'grid-cols-1' : 'grid-cols-2'"
+      >
         <button
+          v-if="!onboarding.isTutorialActive"
           type="button"
           class="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#391c0a] bg-gradient-to-b from-[#6a3c1f] to-[#4a2611] px-3 py-2 text-xs font-bold text-[#f7e6c4] shadow-[inset_0_1px_0_rgba(255,214,158,0.25),0_3px_6px_rgba(0,0,0,0.3)] transition hover:brightness-110 active:scale-95 disabled:opacity-50"
           :disabled="shop.isBusy"
@@ -251,12 +300,13 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
+          data-coach="shop-deliver"
           class="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#8c5418] bg-gradient-to-b from-[#fae29c] via-[#f1c866] to-[#d99d36] px-3 py-2 text-xs font-extrabold text-[#361b07] shadow-[inset_0_1px_0_rgba(255,250,225,0.85),0_4px_12px_rgba(180,115,24,0.38)] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-          :disabled="!shop.counterTablet || shop.isBusy"
+          :disabled="!shop.hasCounterOffering || shop.isBusy"
           @click="handleDeliver"
         >
           <span class="i-mdi-check-bold text-sm" aria-hidden="true" />
-          <span>Передать знак</span>
+          <span>{{ shop.counterAmulet ? 'Передать амулет' : 'Передать знак' }}</span>
         </button>
       </div>
     </article>

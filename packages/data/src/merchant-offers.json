@@ -101,5 +101,170 @@
     "items": [
       { "characterId": "C-ji", "quantity": 1 }
     ]
+  },
+  {
+    "id": "M-scroll-lin",
+    "kind": "scroll",
+    "title": "Свиток Леса",
+    "subtitle": "Загадочный свиток (Ур. 1) — откроет тайну знака «Лес» на столе постижения",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 18,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "scrollId": "scroll-lin"
+  },
+  {
+    "id": "M-scroll-ji",
+    "kind": "scroll",
+    "title": "Свиток Удачи",
+    "subtitle": "Загадочный свиток (Ур. 1) — мудрое слово из уст учёного мужа",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 22,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "scrollId": "scroll-ji"
+  },
+  {
+    "id": "M-scroll-xiang",
+    "kind": "scroll",
+    "title": "Свиток Взаимности",
+    "subtitle": "Загадочный свиток (Ур. 1) — созерцание гармонии Дерева и Глаза",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 24,
+    "minReputation": 5,
+    "stockPerDay": 1,
+    "scrollId": "scroll-xiang"
+  },
+  {
+    "id": "M-scroll-sen-gift",
+    "kind": "scroll",
+    "title": "Свиток Чащи",
+    "subtitle": "Дар монаха на начало пути — откроет на столе постижения новый знак густой чащи",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 0,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "scrollId": "scroll-sen"
+  },
+  {
+    "id": "M-scroll-sen",
+    "kind": "scroll",
+    "title": "Свиток Чащи",
+    "subtitle": "Загадочный свиток (Ур. 2) — шёпот древнего непроходимого леса",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 30,
+    "minReputation": 10,
+    "stockPerDay": 1,
+    "scrollId": "scroll-sen"
+  },
+  {
+    "id": "M-scroll-fen",
+    "kind": "scroll",
+    "title": "Свиток Пламени",
+    "subtitle": "Загадочный свиток (Ур. 2) — огонь, охватывающий густую чащу",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 34,
+    "minReputation": 15,
+    "stockPerDay": 1,
+    "scrollId": "scroll-fen"
+  },
+  {
+    "id": "M-scroll-think",
+    "kind": "scroll",
+    "title": "Свиток Мысли",
+    "subtitle": "Загадочный свиток (Ур. 2) — образ, взращённый в глубине сердца",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 36,
+    "minReputation": 20,
+    "stockPerDay": 1,
+    "scrollId": "scroll-think"
+  },
+  {
+    "id": "M-scroll-zhe",
+    "kind": "scroll",
+    "title": "Свиток Мудрости",
+    "subtitle": "Загадочный свиток (Ур. 2) — двойное знамение глубокой мудрости",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 42,
+    "minReputation": 30,
+    "stockPerDay": 1,
+    "scrollId": "scroll-zhe"
+  },
+  {
+    "id": "M-scroll-xi",
+    "kind": "scroll",
+    "title": "Свиток Счастья",
+    "subtitle": "Загадочный свиток (Ур. 3) — вершина постижения Дао",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 65,
+    "minReputation": 50,
+    "stockPerDay": 1,
+    "scrollId": "scroll-xi"
+  },
+  {
+    "id": "M-formula-svo",
+    "kind": "formula",
+    "title": "Формула действия (SVO)",
+    "subtitle": "Трафарет амулетов: Сущность → Действие → Объект",
+    "icon": "i-mdi-auto-fix",
+    "priceCopper": 15,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-svo"
+  },
+  {
+    "id": "M-formula-negation",
+    "kind": "formula",
+    "title": "Формула Отрицания",
+    "subtitle": "Трафарет амулетов: Сущность → 不/没 → Действие (→ Объект)",
+    "icon": "i-mdi-auto-fix",
+    "priceCopper": 24,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-negation"
+  },
+  {
+    "id": "M-formula-time",
+    "kind": "formula",
+    "title": "Формула Времени",
+    "subtitle": "Трафарет амулетов: Когда → Сущность → Действие (→ Объект)",
+    "icon": "i-mdi-auto-fix",
+    "priceCopper": 30,
+    "minReputation": 5,
+    "stockPerDay": 1,
+    "formulaId": "F-time"
+  },
+  {
+    "id": "M-bundle-hsk1-speech",
+    "kind": "bundle",
+    "title": "Свиток речи HSK 1",
+    "subtitle": "По 2 таблички: 我 (Я), 爱 (Любить), 茶 (Чай), 喝 (Пить)",
+    "icon": "i-mdi-package-variant-closed",
+    "priceCopper": 18,
+    "minReputation": 0,
+    "stockPerDay": 2,
+    "items": [
+      { "characterId": "R-wo", "quantity": 2 },
+      { "characterId": "R-ai", "quantity": 2 },
+      { "characterId": "R-cha", "quantity": 2 },
+      { "characterId": "R-he", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "M-bundle-hsk1-life",
+    "kind": "bundle",
+    "title": "Набор быта и пути",
+    "subtitle": "По 2 таблички: 今 (Сегодня), 没 (Нет), 买 (Покупать), 家 (Дом), 马 (Лошадь)",
+    "icon": "i-mdi-package-variant-closed",
+    "priceCopper": 22,
+    "minReputation": 0,
+    "stockPerDay": 2,
+    "items": [
+      { "characterId": "R-jin-now", "quantity": 2 },
+      { "characterId": "R-mei", "quantity": 2 },
+      { "characterId": "R-mai", "quantity": 2 },
+      { "characterId": "R-jia", "quantity": 2 },
+      { "characterId": "R-ma", "quantity": 2 }
+    ]
   }
 ]

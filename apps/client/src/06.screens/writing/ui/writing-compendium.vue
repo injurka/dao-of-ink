@@ -1,48 +1,74 @@
 <script setup lang="ts">
+import type { WritingPracticeMode } from '@dao-of-ink/domain'
 import type { WritingOutcome } from '~/04.features/writing/model/writing.store'
-import { allCharacters, strokeData } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data'
+import { getSrsMasteryLabel } from '@dao-of-ink/domain'
+import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
+import KitSegmentedControl from '~/01.kit/kit-segmented-control/ui/kit-segmented-control.vue'
+import KitSegmentedOption from '~/01.kit/kit-segmented-control/ui/kit-segmented-option.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 
 interface CompendiumEntry {
   id: string
   char: string
   pinyin: string
-  translation: string
   tier: number
   strokeCount: number
   quantity: number
+  isDue: boolean
+  masteryLabel: string
+  masked: boolean
 }
 
-const props = defineProps<{
+export type CompendiumFilter = 'all' | 'tier0' | 'matching'
+
+interface Props {
+  mode: WritingPracticeMode
   selectedId: string | null
+  srsTargetId: string | null
+  dueIds: string[]
   currentStrokeCount: number
   lastOutcome: WritingOutcome | null
-}>()
+  embedded?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  embedded: false,
+})
 
 const emit = defineEmits<{
   (event: 'select', id: string | null): void
 }>()
+const activeFilter = defineModel<CompendiumFilter>('filter', { required: true })
+const scrollTop = defineModel<number>('scrollTop', { required: true })
 
 const inventoryStore = useInventoryStore()
-
-const activeFilter = ref<'all' | 'matching' | 'tier0'>('all')
+const writingStore = useWritingStore()
 
 const catalogMap = new Map(allCharacters.map(c => [c.id, c]))
 
+const dueSet = computed(() => new Set(props.dueIds))
+
 const entries = computed<CompendiumEntry[]>(() => {
-  return strokeData.map((stroke) => {
+  return writingStore.unlockedStrokes.map((stroke) => {
     const info = catalogMap.get(stroke.id)
+    const card = inventoryStore.srsProgress[stroke.id]
+    const isDue = dueSet.value.has(stroke.id)
+    const masked = props.mode === 'srs' && props.srsTargetId === stroke.id
 
     return {
       id: stroke.id,
       char: stroke.char,
       pinyin: info ? formatPinyin(info.pinyin) : '',
-      translation: info?.translation ?? '',
       tier: info?.tier ?? 0,
       strokeCount: stroke.medians.length,
       quantity: inventoryStore.quantity(stroke.id),
+      isDue,
+      masteryLabel: getSrsMasteryLabel(card),
+      masked,
     }
   })
 })
@@ -54,18 +80,31 @@ const matchingStrokeCount = computed(() => {
   return entries.value.filter(entry => entry.strokeCount === props.currentStrokeCount).length
 })
 
+const displayedFilter = computed(() =>
+  activeFilter.value === 'matching' && props.currentStrokeCount === 0 ? 'all' : activeFilter.value)
+
 const filteredEntries = computed(() => {
-  if (activeFilter.value === 'tier0')
+  if (displayedFilter.value === 'tier0')
     return entries.value.filter(entry => entry.tier === 0)
 
-  if (activeFilter.value === 'matching' && props.currentStrokeCount > 0)
+  if (displayedFilter.value === 'matching')
     return entries.value.filter(entry => entry.strokeCount === props.currentStrokeCount)
 
   return entries.value
 })
 
 function toggleSelection(id: string) {
-  emit('select', props.selectedId === id ? null : id)
+  emit('select', props.selectedId === id && props.mode === 'free' ? null : id)
+}
+
+function restoreScroll(element: HTMLElement | null) {
+  if (element)
+    element.scrollTop = scrollTop.value
+}
+
+function rememberScroll(event: Event) {
+  if (event.currentTarget instanceof HTMLElement)
+    scrollTop.value = event.currentTarget.scrollTop
 }
 </script>
 
@@ -73,17 +112,17 @@ function toggleSelection(id: string) {
   <aside
     aria-label="Справочник иероглифов для каллиграфии"
     data-writing-compendium
-    class="game-side-panel"
+    :class="embedded ? 'flex min-h-0 flex-1 flex-col' : 'game-side-panel'"
   >
     <!-- Header -->
     <div class="compendium-header game-side-panel-header">
       <div class="flex items-center justify-between gap-2">
-        <div>
+        <div class="min-w-0">
           <h2 class="m-0 text-sm font-semibold tracking-wide text-amber-100">
             Прописи знаков
           </h2>
           <p class="compendium-subtitle m-0 mt-0.5 text-[11px] text-stone-400">
-            Доступно для письма: {{ entries.length }} иероглифов
+            {{ mode === 'srs' ? `К повторению сегодня: ${dueIds.length}` : `Открытые прописи: ${entries.length}` }}
           </p>
         </div>
 
@@ -99,98 +138,96 @@ function toggleSelection(id: string) {
             :class="matchingStrokeCount > 0 ? 'i-mdi-check-circle-outline' : 'i-mdi-alert-circle-outline'"
             aria-hidden="true"
           />
-          {{ matchingStrokeCount > 0 ? `Подходят: ${matchingStrokeCount}` : `Нет знаков (${currentStrokeCount})` }}
+          {{ matchingStrokeCount > 0 ? `Подходят: ${matchingStrokeCount}` : `Нет (${currentStrokeCount})` }}
         </span>
       </div>
 
-      <!-- Filter Pills -->
-      <div class="mt-3 flex gap-1 rounded-xl border border-white/8 bg-black/25 p-1" role="group" aria-label="Фильтр прописей">
-        <button
-          type="button"
-          class="flex-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors"
-          :class="activeFilter === 'all' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+      <KitSegmentedControl class="mt-3 grid grid-cols-3 text-[11px]" aria-label="Фильтр прописей">
+        <KitSegmentedOption
+          :selected="displayedFilter === 'all'"
           @click="activeFilter = 'all'"
         >
-          Все ({{ entries.length }})
-        </button>
-        <button
-          type="button"
-          class="flex-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors"
-          :class="activeFilter === 'tier0' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+          Все
+        </KitSegmentedOption>
+        <KitSegmentedOption
+          :selected="displayedFilter === 'tier0'"
           @click="activeFilter = 'tier0'"
         >
           Ключи
-        </button>
-        <button
-          type="button"
-          class="flex-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors disabled:opacity-35"
+        </KitSegmentedOption>
+        <KitSegmentedOption
+          :selected="displayedFilter === 'matching'"
           :disabled="currentStrokeCount === 0"
-          :class="activeFilter === 'matching' && currentStrokeCount > 0 ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
           @click="activeFilter = 'matching'"
         >
-          {{ currentStrokeCount > 0 ? `${currentStrokeCount} черт` : 'По чертам' }}
-        </button>
-      </div>
+          {{ currentStrokeCount > 0 ? `${currentStrokeCount} черт` : 'Черты' }}
+        </KitSegmentedOption>
+      </KitSegmentedControl>
     </div>
 
-    <!-- Character List -->
-    <KitScrollbar variant="ink" class="min-h-0 flex-1">
-      <div class="grid grid-cols-2 gap-2 p-3">
-        <button
+    <!-- Character List (spacious single-column cards) -->
+    <KitScrollbar
+      variant="ink"
+      class="min-h-0 flex-1"
+      @ready="restoreScroll"
+      @scroll="rememberScroll"
+    >
+      <div class="flex flex-col gap-2 p-3">
+        <KitCharacterCard
           v-for="entry in filteredEntries"
           :key="entry.id"
-          :data-compendium-char="entry.char"
-          type="button"
-          class="group flex items-center gap-2.5 rounded-xl border p-2 text-left transition-all"
-          :class="[
-            lastOutcome && lastOutcome.status !== 'not-found' && lastOutcome.char === entry.char
-              ? 'border-emerald-400/75 bg-emerald-400/16 shadow-[0_0_18px_rgba(52,211,153,0.28)]'
-              : selectedId === entry.id
-                ? 'border-amber-400/60 bg-amber-400/14 shadow-[0_0_16px_rgba(245,158,11,0.14)]'
-                : currentStrokeCount > 0 && entry.strokeCount === currentStrokeCount
-                  ? 'border-amber-300/35 bg-amber-300/7 hover:border-amber-300/55'
-                  : 'border-white/8 bg-white/[0.025] hover:border-amber-200/30 hover:bg-white/[0.05]',
-          ]"
+          material="practice"
+          :char="entry.masked ? '？' : entry.char"
+          :pinyin="entry.pinyin"
+          :selected="mode === 'free' ? selectedId === entry.id : undefined"
+          :data-current="entry.masked || undefined"
+          :data-compendium-char="entry.masked ? undefined : entry.char"
+          class="min-h-12"
+          :class="{
+            'ring-1 ring-emerald-400/65': lastOutcome && ['memory', 'free'].includes(lastOutcome.status) && lastOutcome.char === entry.char,
+            'ring-1 ring-amber-300/30': !entry.masked && currentStrokeCount > 0 && entry.strokeCount === currentStrokeCount,
+          }"
           @click="toggleSelection(entry.id)"
         >
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-2xl leading-none transition-colors"
-            :class="selectedId === entry.id
-              ? 'border-amber-300/40 bg-[#2a2117] text-amber-100'
-              : 'border-white/8 bg-black/30 text-stone-100 group-hover:text-amber-100'"
+          <span v-if="!entry.masked" class="whitespace-nowrap">{{ entry.strokeCount }} черт</span>
+          <span
+            class="whitespace-nowrap rounded-md px-1.5 py-0.25 font-medium"
+            :class="entry.isDue ? 'bg-sky-400/15 text-sky-200' : 'bg-white/8 text-stone-300'"
           >
-            {{ entry.char }}
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-1">
-              <span class="truncate text-xs font-medium text-amber-200/90">
-                {{ entry.pinyin }}
-              </span>
-              <span v-if="entry.quantity > 0" class="shrink-0 font-mono text-[10px] text-emerald-300/90">
-                ×{{ entry.quantity }}
-              </span>
-            </div>
-            <div class="truncate text-[11px] text-stone-300/85">
-              {{ entry.translation }}
-            </div>
-            <div class="mt-0.5 text-[10px] text-stone-500">
-              {{ entry.strokeCount }} черт
-            </div>
-          </div>
-        </button>
+            {{ entry.isDue ? 'Повтор' : entry.masteryLabel }}
+          </span>
+          <span v-if="!entry.masked && entry.quantity > 0" class="whitespace-nowrap font-mono text-emerald-300">
+            ×{{ entry.quantity }}
+          </span>
+        </KitCharacterCard>
 
         <div
           v-if="filteredEntries.length === 0"
-          class="col-span-2 rounded-xl border border-dashed border-white/10 bg-black/20 px-4 py-6 text-center text-xs text-stone-400"
+          class="rounded-xl border border-dashed border-white/10 bg-black/20 px-4 py-6 text-center text-xs text-stone-400"
         >
-          Нет эталонов с {{ currentStrokeCount }} чертами.
+          <template v-if="!inventoryStore.isLoaded">
+            Открываем прописи…
+          </template>
+          <template v-else-if="entries.length === 0">
+            Открытые знаки появятся здесь, когда для них доступны трафареты.
+          </template>
+          <template v-else-if="displayedFilter === 'tier0'">
+            Пока нет открытых ключей с трафаретом.
+          </template>
+          <template v-else>
+            Среди открытых знаков нет образцов с таким числом черт.
+          </template>
         </div>
       </div>
     </KitScrollbar>
 
     <!-- Footer Tip -->
-    <div class="compendium-footer shrink-0 truncate border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] text-stone-400">
-      {{ selectedId ? 'Повторное нажатие на знак снимает трафарет.' : 'Нажмите на иероглиф, чтобы включить трафарет.' }}
+    <div v-if="filteredEntries.length" class="compendium-footer shrink-0 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] leading-snug text-stone-400">
+      {{ mode === 'srs'
+        ? 'Нажмите на знак, чтобы потренировать его с трафаретом.'
+        : selectedId
+          ? 'Повторное нажатие на знак снимает трафарет.'
+          : 'Нажмите на знак для выбора образца и трафарета.' }}
     </div>
   </aside>
 </template>

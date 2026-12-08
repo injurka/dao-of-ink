@@ -1,7 +1,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import { allCharacters } from '@dao-of-ink/data'
 
-export type AlchemyMode = 'experiment' | 'assembly' | 'composition'
+export type AlchemyMode = 'experiment' | 'assembly'
 
 export interface SynthesisStep {
   inputs: string[]

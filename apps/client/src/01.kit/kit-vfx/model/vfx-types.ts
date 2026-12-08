@@ -50,6 +50,19 @@ export interface ScrollMasteryPayload extends VfxPoint {
   label?: string
 }
 
+export type DragVfxTone = 'gold' | 'jade' | 'paper'
+
+export interface DragTrailPayload extends VfxPoint {
+  tone?: DragVfxTone
+  boosted?: boolean
+}
+
+export interface DragBurstPayload extends VfxPoint {
+  char?: string
+  tone?: DragVfxTone
+  outcome: 'place' | 'miss'
+}
+
 export interface VfxController {
   calligraphyStroke: (payload: CalligraphyStrokePayload) => void
   calligraphyComplete: (payload: CalligraphyCompletePayload) => void
@@ -60,4 +73,6 @@ export interface VfxController {
   shopSale: (payload: ShopSalePayload) => void
   shopPurchase: (payload: ShopPurchasePayload) => void
   scrollMastery: (payload: ScrollMasteryPayload) => void
+  dragTrail: (payload: DragTrailPayload) => void
+  dragBurst: (payload: DragBurstPayload) => void
 }

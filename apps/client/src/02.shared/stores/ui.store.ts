@@ -1,37 +1,80 @@
-export type ScreenName = 'shop' | 'game' | 'writing' | 'scroll'
+export type ScreenName = 'shop' | 'game' | 'writing' | 'scroll' | 'book'
+
+interface DictionaryLookup {
+  characterId: string
+  returnScreen: ScreenName
+}
 
 export const useUiStore = defineStore('ui', () => {
-  const currentScreen = ref<ScreenName>('shop')
+  const screens: ScreenName[] = ['shop', 'game', 'writing', 'scroll', 'book']
 
-  const screens: ScreenName[] = ['shop', 'game', 'writing', 'scroll']
+  const currentScreen = ref<ScreenName>('game')
+  const availableScreens = ref<ScreenName[]>([...screens])
+  const dictionaryLookup = shallowRef<DictionaryLookup | null>(null)
 
   const currentScreenIndex = computed(() => screens.indexOf(currentScreen.value))
 
-  function setScreen(screen: ScreenName) {
+  function isScreenAvailable(screen: ScreenName) {
+    return availableScreens.value.includes(screen)
+  }
+
+  function setScreen(screen: ScreenName, options?: { force?: boolean }) {
+    if (!options?.force && !availableScreens.value.includes(screen))
+      return
+
+    if (screen !== 'book')
+      dictionaryLookup.value = null
+
     currentScreen.value = screen
   }
 
-  function nextScreen() {
-    const idx = currentScreenIndex.value
+  function setAvailableScreens(next: readonly ScreenName[]) {
+    const filtered = screens.filter(screen => next.includes(screen))
+    availableScreens.value = filtered.length > 0 ? filtered : ['game']
 
-    if (idx < screens.length - 1) {
-      currentScreen.value = screens[idx + 1]
+    if (!availableScreens.value.includes(currentScreen.value)) {
+      dictionaryLookup.value = null
+      currentScreen.value = availableScreens.value[0]
     }
   }
 
-  function prevScreen() {
-    const idx = currentScreenIndex.value
+  function openDictionary(characterId: string) {
+    dictionaryLookup.value = { characterId, returnScreen: currentScreen.value }
+    setScreen('book', { force: true })
+  }
 
-    if (idx > 0) {
-      currentScreen.value = screens[idx - 1]
-    }
+  function returnFromDictionary() {
+    if (dictionaryLookup.value)
+      setScreen(dictionaryLookup.value.returnScreen)
+  }
+
+  function nextScreen() {
+    const visible = availableScreens.value
+    const idx = visible.indexOf(currentScreen.value)
+
+    if (idx !== -1 && idx < visible.length - 1)
+      setScreen(visible[idx + 1])
+  }
+
+  function prevScreen() {
+    const visible = availableScreens.value
+    const idx = visible.indexOf(currentScreen.value)
+
+    if (idx > 0)
+      setScreen(visible[idx - 1])
   }
 
   return {
     currentScreen,
+    availableScreens,
+    dictionaryLookup,
     screens,
     currentScreenIndex,
+    isScreenAvailable,
+    setAvailableScreens,
     setScreen,
+    openDictionary,
+    returnFromDictionary,
     nextScreen,
     prevScreen,
   }

@@ -1,5 +1,5 @@
 import antfu from '@antfu/eslint-config'
-import vueSetupOrder from 'eslint-plugin-vue-setup-order'
+import { vueSetupOrderPlugin } from './tools/eslint/vue-setup-order'
 
 export default antfu({
   vue: true,
@@ -54,7 +54,7 @@ export default antfu({
 }, {
   files: ['**/*.vue'],
   plugins: {
-    'vue-setup-order': vueSetupOrder,
+    'vue-setup-order': vueSetupOrderPlugin,
   },
   rules: {
     'vue-setup-order/order': ['error', {

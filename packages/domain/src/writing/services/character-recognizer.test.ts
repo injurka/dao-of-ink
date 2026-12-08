@@ -152,17 +152,17 @@ describe('CharacterRecognizer', () => {
   })
 
   it('should report no-stroke-count-match and normalized input diagnostics for unsupported stroke counts', () => {
-    const twoStrokes: DrawnStroke[] = [
-      [{ x: 200, y: 60 }, { x: 100, y: 340 }],
-      [{ x: 200, y: 160 }, { x: 300, y: 340 }],
-    ]
-    const result = recognizeCharacter(twoStrokes, strokeData)
+    const unsupportedStrokes: DrawnStroke[] = Array.from({ length: 17 }, (_, idx) => [
+      { x: 60 + idx * 14, y: 60 },
+      { x: 60 + idx * 14, y: 340 },
+    ])
+    const result = recognizeCharacter(unsupportedStrokes, strokeData)
 
     expect(result.found).toBe(false)
     expect(result.reason).toBe('no-stroke-count-match')
-    expect(result.diagnostics.inputStrokeCount).toBe(2)
+    expect(result.diagnostics.inputStrokeCount).toBe(17)
     expect(result.diagnostics.eligibleCount).toBe(0)
-    expect(result.diagnostics.normalizedInput).toHaveLength(2)
+    expect(result.diagnostics.normalizedInput).toHaveLength(17)
   })
 
   it('should return ranked candidates with distance breakdown for UI hints and debugging', () => {

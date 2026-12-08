@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WRITING_ECONOMY } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -8,6 +9,8 @@ const inventory = useInventoryStore()
 const shop = useShopStore()
 
 const netCopper = computed(() => shop.dayStats.copperEarned - shop.dayStats.copperSpent)
+const isFirstDaySummary = computed(() => inventory.day === 1)
+const willRefillMorningInk = computed(() => inventory.day > 0 && inventory.ink < WRITING_ECONOMY.morningInkFloor)
 
 async function handleNextDay() {
   playUiSound('place')
@@ -30,10 +33,12 @@ async function handleNextDay() {
     <header class="flex items-start justify-between gap-2 border-b border-[#b78e58]/60 pb-2">
       <div>
         <h3 class="m-0 text-base font-extrabold text-[#351a08]">
-          Итоги дня {{ inventory.day }}
+          {{ isFirstDaySummary ? 'Первая смена завершена' : `Итоги дня ${inventory.day}` }}
         </h3>
         <p class="day-summary-sub m-0 text-[11px] font-medium text-[#754822]">
-          Фонари зажглись над деревней — подведите счёт перед новым рассветом.
+          {{ isFirstDaySummary
+            ? 'Вы собрали, написали и продали свой первый знак. С утра откроется повторение по памяти и придут новые гости.'
+            : 'Фонари зажглись над деревней — подведите счёт перед новым рассветом.' }}
         </p>
       </div>
       <div class="rounded-lg border border-[#b78e58]/70 bg-[#ebd5a7] px-2.5 py-1 text-right">
@@ -106,6 +111,14 @@ async function handleNextDay() {
         </div>
       </KitScrollbar>
     </div>
+
+    <p
+      v-if="willRefillMorningInk"
+      class="m-0 flex items-center justify-center gap-1.5 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1 text-[11px] font-medium text-[#5a3214]"
+    >
+      <span class="i-mdi-water-outline text-sm text-[#8c4f0a]" aria-hidden="true" />
+      <span>На рассвете запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
+    </p>
 
     <button
       type="button"

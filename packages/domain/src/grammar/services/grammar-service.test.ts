@@ -1,0 +1,59 @@
+import { allCharacters } from '@dao-of-ink/data'
+import { describe, expect, it } from 'bun:test'
+import { createCraftedAmulet, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
+
+describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
+  it('validates SVO, Negation, and Time formulas accurately with stencils', () => {
+    const svo = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], 'F-svo', allCharacters)
+    expect(svo.valid).toBe(true)
+    expect(svo.text).toBe('我爱茶')
+    expect(svo.withoutStencil).toBe(false)
+    expect(svo.estimatedCopperValue).toBe(SPELL_FORMULAS[0].baseValueCopper)
+
+    const negShort = validateAmuletSentence(['R-wo', 'R-bu', 'R-he'], 'F-negation', allCharacters)
+    expect(negShort.valid).toBe(true)
+    expect(negShort.text).toBe('我不喝')
+
+    const negFull = validateAmuletSentence(['R-wo', 'R-bu', 'R-he', 'R-shui'], 'F-negation', allCharacters)
+    expect(negFull.valid).toBe(true)
+    expect(negFull.text).toBe('我不喝水')
+
+    const timeFull = validateAmuletSentence(['R-jin-now', 'R-wo', 'R-kan', 'R-shu'], 'F-time', allCharacters)
+    expect(timeFull.valid).toBe(true)
+    expect(timeFull.text).toBe('今我看书')
+  })
+
+  it('rejects broken word order with specific slot diagnostics', () => {
+    // Объект перед глаголом (我茶爱) нарушает SVO
+    const wrongOrder = validateAmuletSentence(['R-wo', 'R-cha', 'R-ai'], 'F-svo', allCharacters)
+    expect(wrongOrder.valid).toBe(false)
+    expect(wrongOrder.slotDiagnostics[1].valid).toBe(false)
+    expect(wrongOrder.slotDiagnostics[2].valid).toBe(false)
+    expect(wrongOrder.sageFeedback).toContain('слоте 2')
+
+    // Не-отрицание в слоте отрицания
+    const badNeg = validateAmuletSentence(['R-wo', 'R-ai', 'R-he'], 'F-negation', allCharacters)
+    expect(badNeg.valid).toBe(false)
+    expect(badNeg.slotDiagnostics[1].valid).toBe(false)
+  })
+
+  it('grants ×2 mastery value bonus when crafting a valid sentence without a stencil', () => {
+    const withStencil = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], 'F-svo', allCharacters)
+    const freehand = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], null, allCharacters)
+
+    expect(freehand.valid).toBe(true)
+    expect(freehand.withoutStencil).toBe(true)
+    expect(freehand.matchedFormula?.id).toBe('F-svo')
+    expect(freehand.estimatedCopperValue).toBe(withStencil.estimatedCopperValue * 2)
+
+    const amulet = createCraftedAmulet(
+      freehand,
+      ['R-wo', 'R-ai', 'R-cha'],
+      2,
+      'AMU-1',
+    )
+    expect(amulet).not.toBeNull()
+    expect(amulet?.withoutStencil).toBe(true)
+    expect(amulet?.text).toBe('我爱茶')
+  })
+})

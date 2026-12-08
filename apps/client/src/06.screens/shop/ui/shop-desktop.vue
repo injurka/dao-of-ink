@@ -1,26 +1,30 @@
 <script setup lang="ts">
+import type { CharacterData } from '@dao-of-ink/data'
 import type { ShopSection } from '~/04.features/shop/model/shop.store'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
-import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useCardDrag } from '~/02.shared/composables/use-card-drag'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import shopBgDay from '../assets/shop-bg-day.jpg'
 import shopBgDusk from '../assets/shop-bg-dusk.jpg'
 import shopCounterFgDay from '../assets/shop-counter-fg-day.webp'
 import shopCounterFgDusk from '../assets/shop-counter-fg-dusk.webp'
 import { getCustomerSprite, MERCHANT_SPRITE } from '../lib/npc-portraits'
-import { useShopDrag } from '../lib/use-shop-drag'
 import ShopCounter from './shop-counter.vue'
 import ShopOrderBoard from './shop-order-board.vue'
 import ShopShelf from './shop-shelf.vue'
 
 const uiStore = useUiStore()
+const onboarding = useOnboardingStore()
 const shop = useShopStore()
 const vfx = useVfx()
-const drag = useShopDrag({
-  onDropOnScales: item => shop.placeOnCounter(item.id),
+const drag = useCardDrag<CharacterData>({
+  vfxTone: 'paper',
+  resolveTarget: (x, y) => document.elementFromPoint(x, y)?.closest('[data-shop-scales]'),
+  onDrop: item => shop.placeOnCounter(item.id),
 })
 
 const isShelfDrawerOpen = ref(false)
@@ -29,6 +33,10 @@ const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
   { id: 'counter', label: 'Прилавок', icon: 'i-mdi-storefront-outline' },
   { id: 'orders', label: 'Заказы', icon: 'i-mdi-clipboard-text-outline' },
 ]
+
+const visibleSectionTabs = computed(() => onboarding.isTutorialActive
+  ? sectionTabs.filter(tab => tab.id === 'counter')
+  : sectionTabs)
 
 const isDuskAtmosphere = computed(() => {
   if (shop.isDayComplete)
@@ -77,6 +85,11 @@ const activeCharacterSprite = computed(() => {
 
   return null
 })
+
+watch(() => onboarding.isTutorialActive, (active) => {
+  if (active && shop.activeSection !== 'counter')
+    shop.setSection('counter')
+}, { immediate: true })
 
 watch(() => shop.counterTabletId, (id) => {
   if (!id || uiStore.currentScreen !== 'shop')
@@ -153,7 +166,7 @@ function handleKeydown(event: KeyboardEvent) {
       return
     }
 
-    if (shop.counterTabletId) {
+    if (shop.hasCounterOffering) {
       event.preventDefault()
       shop.clearCounter()
       playUiSound('remove')
@@ -162,7 +175,7 @@ function handleKeydown(event: KeyboardEvent) {
     return
   }
 
-  if (event.key === 'Enter' && !event.repeat && shop.activeSection === 'counter' && shop.counterTabletId) {
+  if (event.key === 'Enter' && !event.repeat && shop.activeSection === 'counter' && shop.hasCounterOffering && !(target instanceof HTMLButtonElement)) {
     event.preventDefault()
     void shop.deliverOffer().then(feedback => feedback && playUiSound(feedback.kind === 'sale' ? 'place' : 'remove'))
 
@@ -172,7 +185,7 @@ function handleKeydown(event: KeyboardEvent) {
   if (!event.ctrlKey && !event.metaKey && !event.altKey) {
     if (event.key === '1')
       selectSection('counter')
-    else if (event.key === '2')
+    else if (event.key === '2' && !onboarding.isTutorialActive)
       selectSection('orders')
   }
 }
@@ -254,47 +267,54 @@ onBeforeUnmount(() => {
       >
     </div>
 
-    <!-- LAYER 5: Unified Section Header -->
-    <KitSectionHeader
-      seal="坊"
-      title="Лавка"
-      :subtitle="headerSubtitle"
-      placement="flow"
-    />
+    <!-- LAYER 5: Unified Section Header + Landscape Centered Tabs -->
+    <div
+      class="shop-topbar relative z-30 flex shrink-0 flex-col items-center"
+      :class="{ 'has-section-tabs': visibleSectionTabs.length > 1 }"
+    >
+      <KitSectionHeader
+        class="shop-section-header"
+        seal="坊"
+        title="Лавка"
+        :subtitle="headerSubtitle"
+        placement="flow"
+      />
 
-    <!-- Top-left Carved Wood Section Switcher (Прилавок / Заказы) below global ResourceHud -->
-    <div class="shop-hud-left absolute left-3 top-[3.125rem] z-30 flex flex-col items-start gap-1.5">
-      <div class="shop-hud-tabs flex items-center gap-1 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/90 p-1 shadow-lg backdrop-blur-sm" role="tablist" aria-label="Разделы лавки">
-        <button
-          v-for="tab in sectionTabs"
-          :key="tab.id"
-          type="button"
-          role="tab"
-          :aria-selected="shop.activeSection === tab.id"
-          class="relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all"
-          :class="shop.activeSection === tab.id
-            ? 'bg-gradient-to-b from-[#fae29c] to-[#dfa63f] text-[#351a08] shadow-sm'
-            : 'text-[#e3c699] hover:bg-white/8 hover:text-amber-100'"
-          @click="selectSection(tab.id)"
-        >
-          <span :class="tab.icon" class="text-xs" aria-hidden="true" />
-          <span>{{ tab.label }}</span>
-          <span
-            v-if="tab.id === 'orders' && shop.claimableOrdersCount > 0"
-            class="rounded-full bg-[#b93324] px-1.5 py-0.25 font-mono text-[9px] font-bold text-amber-50"
+      <!-- Carved Wood Section Switcher (Прилавок / Заказы): inline in short landscape, top-left below ResourceHud otherwise -->
+      <div class="shop-hud-left absolute z-30 flex flex-col items-start gap-1.5">
+        <div class="shop-hud-tabs flex items-center gap-1 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/90 p-1 shadow-lg backdrop-blur-sm" role="tablist" aria-label="Разделы лавки">
+          <button
+            v-for="tab in visibleSectionTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="shop.activeSection === tab.id"
+            class="relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all"
+            :class="shop.activeSection === tab.id
+              ? 'bg-gradient-to-b from-[#fae29c] to-[#dfa63f] text-[#351a08] shadow-sm'
+              : 'text-[#e3c699] hover:bg-white/8 hover:text-amber-100'"
+            @click="selectSection(tab.id)"
           >
-            {{ shop.claimableOrdersCount }}
-          </span>
-        </button>
+            <span :class="tab.icon" class="text-xs" aria-hidden="true" />
+            <span>{{ tab.label }}</span>
+            <span
+              v-if="tab.id === 'orders' && shop.claimableOrdersCount > 0"
+              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b93324] px-1 font-mono text-[9px] font-bold leading-none text-amber-50"
+            >
+              {{ shop.claimableOrdersCount }}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6] md:hidden"
-          @click="isShelfDrawerOpen = !isShelfDrawerOpen"
-        >
-          <span class="i-mdi-cards-outline text-xs" aria-hidden="true" />
-          <span>Предметы</span>
-        </button>
+          <button
+            type="button"
+            data-coach="shop-shelf-toggle"
+            class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6] md:hidden"
+            @click="isShelfDrawerOpen = !isShelfDrawerOpen"
+          >
+            <span class="i-mdi-cards-outline text-xs" aria-hidden="true" />
+            <span>Предметы</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -310,13 +330,13 @@ onBeforeUnmount(() => {
       <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) OR Notice Board -->
       <div
         class="shop-center-slot flex min-h-0 min-w-0 flex-1 flex-col justify-center"
-        :class="shop.activeSection === 'counter' ? 'max-w-[520px]' : 'h-[min(64vh,510px)] max-w-[640px]'"
+        :class="shop.activeSection === 'counter' ? (shop.currentMerchant ? 'max-h-full max-w-[580px]' : 'max-h-full max-w-[520px]') : 'h-[min(64vh,510px)] max-w-[640px]'"
       >
-        <ShopCounter v-if="shop.activeSection === 'counter'" :is-over-scales="drag.isOverScales.value" />
+        <ShopCounter v-if="shop.activeSection === 'counter'" :is-over-scales="drag.isOverTarget.value" />
         <ShopOrderBoard v-else />
       </div>
 
-      <div class="shop-rack-slot hidden h-[min(100%,64dvh,30rem)] w-[clamp(12.5rem,24%,18rem)] shrink-0 md:flex">
+      <div class="shop-rack-slot hidden h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0 md:flex">
         <ShopShelf @pointerdown-tablet="drag.onPointerDown" />
       </div>
     </div>
@@ -328,35 +348,32 @@ onBeforeUnmount(() => {
       leave-active-class="transition-opacity duration-150 ease-in"
       leave-to-class="opacity-0"
     >
-      <div v-if="isShelfDrawerOpen" class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end p-2.5 pb-[var(--nav-safe-bottom)] md:hidden">
+      <div v-show="isShelfDrawerOpen" class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)] md:hidden">
         <button
           type="button"
           aria-label="Закрыть полку предметов"
           class="absolute inset-0 h-full w-full bg-black/60 backdrop-blur-[2px]"
           @click="isShelfDrawerOpen = false"
         />
-        <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),21rem)] flex-col">
+        <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),25rem)] flex-col">
           <ShopShelf @pointerdown-tablet="drag.onPointerDown" @picked="isShelfDrawerOpen = false" />
         </div>
       </div>
     </Transition>
 
-    <!-- Floating Paper Talisman Preview during Drag-and-Drop -->
-    <Teleport to="body">
-      <div
-        v-if="drag.isDragging.value && drag.dragItem.value"
-        class="pointer-events-none fixed z-[110] flex h-18 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-lg border-2 border-[#ffd56b] bg-gradient-to-b from-[#fff6de] to-[#edd39d] text-[#2b1507] shadow-[0_14px_30px_rgba(0,0,0,0.6),0_0_22px_rgba(255,213,107,0.6)]"
-        :style="{
-          left: `${drag.dragPos.x}px`,
-          top: `${drag.dragPos.y}px`,
-          transform: `rotate(${drag.dragRotation.value}deg) scale(${drag.isOverScales.value ? 1.1 : 0.98})`,
-        }"
-      >
-        <span class="pointer-events-none absolute inset-[3px] rounded border border-[#b48b54]/55" aria-hidden="true" />
-        <span class="text-3xl font-bold leading-none">{{ drag.dragItem.value.char }}</span>
-        <span class="mt-0.5 text-[9px] font-semibold text-[#754822]">{{ formatPinyin(drag.dragItem.value.pinyin) }}</span>
-      </div>
-    </Teleport>
+    <KitCharacterDragPreview
+      variant="paper"
+      :active="drag.isDragging.value"
+      :char="drag.dragItem.value?.char ?? null"
+      :pinyin="drag.dragItem.value?.pinyin"
+      :x="drag.dragPos.x"
+      :y="drag.dragPos.y"
+      :rotation="drag.dragRotation.value"
+      :tilt-x="drag.dragTiltX.value"
+      :tilt-y="drag.dragTiltY.value"
+      :scale="drag.dragScale.value"
+      :is-over-target="drag.isOverTarget.value"
+    />
   </div>
 </template>
 
@@ -446,6 +463,11 @@ onBeforeUnmount(() => {
   }
 }
 
+.shop-hud-left {
+  top: var(--hud-safe-top);
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
 @media (max-width: 640px) and (min-height: 541px) {
   .shop-hud-left {
     position: relative;
@@ -456,12 +478,39 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-height: 540px) {
-  .shop-hud-left {
-    top: max(34px, calc(env(safe-area-inset-top, 0px) + 28px));
-    left: max(8px, env(safe-area-inset-left, 0px));
+@media (max-height: 540px) and (min-width: 560px) {
+  .shop-topbar {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--hud-safe-top);
   }
 
+  .shop-topbar.has-section-tabs .shop-section-header {
+    display: none;
+  }
+
+  .shop-hud-left {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 560px) and (max-width: 767px) {
+  .shop-topbar .shop-section-header {
+    display: none;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 768px) {
+  .shop-topbar:not(.has-section-tabs) .shop-hud-left {
+    display: none;
+  }
+}
+
+@media (max-height: 540px) {
   .shop-hud-tabs {
     padding: 2px;
   }
@@ -499,7 +548,7 @@ onBeforeUnmount(() => {
 
   .shop-rack-slot {
     height: 100%;
-    width: clamp(11.5rem, 25%, 14rem);
+    width: clamp(13.5rem, 30%, 17.5rem);
   }
 }
 

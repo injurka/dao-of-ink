@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
+import { hoverCapabilityPostcss } from '@dao-of-ink/postcss-hover'
 import { templateCompilerOptions } from '@tresjs/core'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
@@ -59,5 +60,8 @@ export default defineConfig({
       '~': fileURLToPath(new URL('./src', import.meta.url)),
       '~public': fileURLToPath(new URL('./public', import.meta.url)),
     },
+  },
+  css: {
+    postcss: hoverCapabilityPostcss,
   },
 })

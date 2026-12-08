@@ -3,6 +3,9 @@ import type {
   AlchemyFusionPayload,
   CalligraphyCompletePayload,
   CalligraphyStrokePayload,
+  DragBurstPayload,
+  DragTrailPayload,
+  DragVfxTone,
   InkMistPayload,
   QiRipplePayload,
   ScrollMasteryPayload,
@@ -104,6 +107,36 @@ interface SpawnParticleOptions {
 
 const MAX_PARTICLES_PER_LAYER = 260
 
+const DRAG_TONE_CONFIG: Record<DragVfxTone, {
+  colors: readonly [number, number, number]
+  ring: number
+  glyph: number
+  stroke: number
+  placeTone: 'gold' | 'jade'
+}> = {
+  gold: {
+    colors: [0xF5B942, 0xE89B3C, 0xFFD984],
+    ring: 0xF5BE4F,
+    glyph: 0xFFE5A3,
+    stroke: 0x3D1F0A,
+    placeTone: 'gold',
+  },
+  jade: {
+    colors: [0x7CE6B8, 0xE8B456, 0xA8F2CF],
+    ring: 0x6AD9A8,
+    glyph: 0xD9FFF0,
+    stroke: 0x102920,
+    placeTone: 'jade',
+  },
+  paper: {
+    colors: [0xFFD56B, 0xF5B942, 0xFFF0BE],
+    ring: 0xFFD56B,
+    glyph: 0xFFF4D1,
+    stroke: 0x422108,
+    placeTone: 'gold',
+  },
+}
+
 function clamp01(value: number): number {
   if (value <= 0)
     return 0
@@ -169,6 +202,7 @@ export class VfxEngine implements VfxController {
   private normalDirty = false
   private additiveDirty = false
   private lastStrokeFxTime = 0
+  private lastDragTrailTime = 0
   private boundsArea = new Rectangle(
     0,
     0,
@@ -1035,6 +1069,118 @@ export class VfxEngine implements VfxController {
     this.wake()
   }
 
+  public dragTrail(payload: DragTrailPayload): void {
+    if (!this.ready() || this.prefersReducedMotion)
+      return
+
+    const now = performance.now()
+    const minInterval = payload.boosted ? 24 : 36
+
+    if (now - this.lastDragTrailTime < minInterval)
+      return
+
+    this.lastDragTrailTime = now
+
+    const tone = DRAG_TONE_CONFIG[payload.tone ?? 'gold']
+    const count = payload.boosted ? 2 : 1
+
+    for (let i = 0; i < count; i++) {
+      const useStar = payload.boosted && i === 0 && Math.random() < 0.45
+      const tint = tone.colors[Math.floor(Math.random() * tone.colors.length)]
+
+      this.spawnParticle({
+        layer: 'add',
+        frame: useStar ? 'star' : 'orb',
+        x: payload.x + randomRange(-24, 24),
+        y: payload.y + randomRange(-24, 24),
+        vx: randomRange(-22, 22),
+        vy: randomRange(10, 34),
+        gravity: -8,
+        drag: 0.94,
+        life: randomRange(0.36, 0.58),
+        startScale: useStar ? randomRange(0.18, 0.28) : randomRange(0.15, 0.24),
+        endScale: 0.02,
+        alpha: payload.boosted ? 0.82 : 0.65,
+        tint,
+        vr: useStar ? randomRange(-2.5, 2.5) : 0,
+      })
+    }
+
+    this.wake()
+  }
+
+  public dragBurst(payload: DragBurstPayload): void {
+    if (!this.ready())
+      return
+
+    const tone = DRAG_TONE_CONFIG[payload.tone ?? 'gold']
+
+    if (payload.outcome === 'place') {
+      this.alchemyPlace({
+        x: payload.x,
+        y: payload.y,
+        tone: tone.placeTone,
+        scale: 0.78,
+      })
+
+      return
+    }
+
+    this.spawnRing({
+      x: payload.x,
+      y: payload.y,
+      tint: tone.ring,
+      startScale: 0.12,
+      endScale: 0.76,
+      life: 0.44,
+      peakAlpha: 0.68,
+      spin: 0.85,
+    })
+
+    if (payload.char) {
+      this.spawnBanner({
+        x: payload.x,
+        y: payload.y - 6,
+        glyph: payload.char,
+        glyphColor: tone.glyph,
+        strokeColor: tone.stroke,
+        captionColor: tone.glyph,
+        life: 0.62,
+        rise: 28,
+        peakScale: 0.82,
+        glyphFontSize: 30,
+      })
+    }
+
+    if (!this.prefersReducedMotion) {
+      for (let i = 0; i < 18; i++) {
+        const angle = randomRange(0, Math.PI * 2)
+        const speed = randomRange(55, 165)
+        const tint = tone.colors[i % tone.colors.length]
+        const isStar = i % 4 === 0
+
+        this.spawnParticle({
+          layer: 'add',
+          frame: isStar ? 'star' : 'orb',
+          x: payload.x,
+          y: payload.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 12,
+          gravity: 110,
+          drag: 0.92,
+          life: randomRange(0.35, 0.62),
+          startScale: isStar ? randomRange(0.2, 0.3) : randomRange(0.16, 0.26),
+          endScale: 0.02,
+          alpha: 0.88,
+          tint,
+          vr: isStar ? randomRange(-3, 3) : 0,
+        })
+      }
+    }
+
+    this.wake()
+  }
+
   // ─────────────────────────────────────────────────────────────
   // Internal Pooling & Render Loop
   // ─────────────────────────────────────────────────────────────
@@ -1230,7 +1376,7 @@ export class VfxEngine implements VfxController {
     x: number
     y: number
     glyph: string
-    caption: string
+    caption?: string
     glyphColor: number
     strokeColor: number
     captionColor: number
@@ -1297,8 +1443,9 @@ export class VfxEngine implements VfxController {
 
     node.caption.style.fill = options.captionColor
     node.caption.y = Math.round(fontSize * 0.66)
+    node.caption.visible = Boolean(options.caption)
 
-    if (node.caption.text !== options.caption)
+    if (options.caption && node.caption.text !== options.caption)
       node.caption.text = options.caption
 
     const delay = options.delay ?? 0

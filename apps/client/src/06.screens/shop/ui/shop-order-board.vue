@@ -102,9 +102,9 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
                 :class="item.isCompleted || req.satisfied
                   ? 'border-[#2f7548]/60 bg-[#d9f0dc] text-[#1c4b2d]'
                   : 'border-[#a57b45]/70 bg-[#efe0bf] text-[#553113]'"
-                :title="charInfo(req.characterId) ? `${charInfo(req.characterId)!.translation} (${formatPinyin(charInfo(req.characterId)!.pinyin)})` : req.characterId"
               >
                 <span class="text-sm leading-none">{{ charInfo(req.characterId)?.char ?? req.characterId }}</span>
+                <span class="font-mono text-[10px]" lang="zh-Latn-pinyin">{{ formatPinyin(charInfo(req.characterId)?.pinyin ?? '') }}</span>
                 <span class="font-mono text-[10px]">{{ Math.min(req.available, req.required) }}/{{ req.required }}</span>
               </span>
             </div>

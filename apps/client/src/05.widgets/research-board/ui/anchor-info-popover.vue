@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PuzzleNode } from '~/04.features/research/types'
 import { allCharacters } from '@dao-of-ink/data'
+import { formatHskLevel } from '@dao-of-ink/domain'
 import { computed, onMounted, onUnmounted, useId, useTemplateRef, watch } from 'vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useResearchStore } from '~/04.features/research/model/research.store'
@@ -116,11 +117,8 @@ onUnmounted(() => window.removeEventListener('resize', close))
       <div class="identity">
         <span class="symbol" aria-hidden="true">{{ node.character }}</span>
         <div class="meaning">
-          <p v-if="character" class="pronunciation">
-            {{ formatPinyin(character.pinyin) }}
-          </p>
-          <h3 :id="`${id}-title`">
-            {{ character?.translation || `Символ ${node.character}` }}
+          <h3 :id="`${id}-title`" class="pronunciation">
+            {{ character ? formatPinyin(character.pinyin) : `Символ ${node.character}` }}
           </h3>
           <p v-if="character" class="word-kind">
             {{ character.isStandaloneWord ? 'Самостоятельное слово' : 'Компонент иероглифа' }}
@@ -129,7 +127,7 @@ onUnmounted(() => window.removeEventListener('resize', close))
       </div>
       <div v-if="character" class="facts" aria-label="Сведения об иероглифе">
         <span>{{ character.strokeCount }} черт</span>
-        <span v-if="character.hskLevel">HSK {{ character.hskLevel }}</span>
+        <span v-if="character.hskLevel !== 0">{{ formatHskLevel(character.hskLevel) }}</span>
         <span>Уровень {{ character.tier }}</span>
       </div>
     </div>

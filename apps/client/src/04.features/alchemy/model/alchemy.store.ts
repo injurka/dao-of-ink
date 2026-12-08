@@ -2,8 +2,9 @@ import type { CharacterData } from '@dao-of-ink/data'
 import type {
   AlchemyMode,
   AlchemyRecipeOverview,
+  SynthesisPlan,
+  SynthesisResult,
   SynthesisStep,
-  TableAnalysis,
 } from '@dao-of-ink/domain'
 import type { AlchemyWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters } from '@dao-of-ink/data'
@@ -11,6 +12,7 @@ import { countCharacters } from '@dao-of-ink/domain'
 import AlchemyWorker from '@dao-of-ink/infrastructure/src/workers/alchemy-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 
 export interface AlchemyTableSlot {
   uid: string
@@ -49,9 +51,17 @@ function formatTime(date: Date): string {
   return date.toTimeString().slice(0, 8)
 }
 
+function matchesIngredients(plan: SynthesisPlan, ids: string[]): boolean {
+  const counts = countCharacters(ids)
+
+  return plan.ingredients.length === ids.length
+    && Object.entries(countCharacters(plan.ingredients)).every(([id, count]) => counts[id] === count)
+}
+
 export const useAlchemyStore = defineStore('alchemy', () => {
   const worker = new AlchemyWorker()
   const inventory = useInventoryStore()
+  const onboarding = useOnboardingStore()
   const catalogById = new Map(allCharacters.map(c => [c.id, c]))
 
   const rpc = createBirpc<AlchemyWorkerAPI>({}, {
@@ -68,7 +78,7 @@ export const useAlchemyStore = defineStore('alchemy', () => {
   const mode = ref<AlchemyMode>('experiment')
   const tableSlots = ref<AlchemyTableSlot[]>([])
   const selectedRecipeId = ref<string | null>(null)
-  const tableAnalysis = ref<TableAnalysis | null>(null)
+  const loadedPlan = shallowRef<SynthesisPlan | null>(null)
   const recipes = ref<AlchemyRecipeOverview[]>([])
   const lastOutcome = ref<AlchemyOutcome | null>(null)
   const journal = ref<AlchemyJournalEntry[]>([])
@@ -77,7 +87,7 @@ export const useAlchemyStore = defineStore('alchemy', () => {
 
   let slotSeq = 0
   let journalSeq = 0
-  let analysisRevision = 0
+  let recipeLoadRevision = 0
   let recipesRevision = 0
   let sessionRevision = 0
 
@@ -88,9 +98,29 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     return recipes.value.find(r => r.character.id === selectedRecipeId.value) ?? null
   })
 
+  const assemblyPlan = computed(() => {
+    const recipe = selectedRecipe.value
+
+    if (mode.value !== 'assembly' || !recipe?.isUnlocked)
+      return null
+
+    if (loadedPlan.value?.target.id === recipe.character.id
+      && matchesIngredients(loadedPlan.value, tableSlots.value.map(slot => slot.id))) {
+      return loadedPlan.value
+    }
+
+    return recipe.compositePlan
+  })
+
+  const isAssemblyPlanOnTable = computed(() => {
+    const plan = assemblyPlan.value
+
+    return !!plan?.feasible && matchesIngredients(plan, tableSlots.value.map(slot => slot.id))
+  })
+
   const availableCharacters = computed(() => inventory.entries.filter(item => item.available > 0))
 
-  function availableForAlchemy(): Record<string, number> {
+  const availableForAlchemy = computed<Record<string, number>>((previous) => {
     const map: Record<string, number> = {}
 
     for (const item of allCharacters) {
@@ -100,8 +130,14 @@ export const useAlchemyStore = defineStore('alchemy', () => {
         map[item.id] = free
     }
 
+    // Reservations for this table do not change what the planner can use.
+    if (previous && Object.keys(previous).length === Object.keys(map).length
+      && Object.entries(map).every(([id, count]) => previous[id] === count)) {
+      return previous
+    }
+
     return map
-  }
+  })
 
   function syncReservation() {
     if (tableSlots.value.length === 0) {
@@ -114,22 +150,10 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     inventory.reserve(RESERVATION_OWNER, needed)
   }
 
-  async function refreshAnalysis() {
-    const currentRev = ++analysisRevision
-    const ids = tableSlots.value.map(slot => slot.id)
-    const unlocked = [...inventory.unlockedCharacters]
-    const analysis = await rpc.analyzeTable(ids, unlocked)
-
-    if (currentRev !== analysisRevision)
-      return
-
-    tableAnalysis.value = analysis
-  }
-
   async function refreshRecipes() {
     const currentRev = ++recipesRevision
     const unlocked = [...inventory.unlockedCharacters]
-    const available = availableForAlchemy()
+    const available = availableForAlchemy.value
     const overview = await rpc.listRecipes(unlocked, available)
 
     if (currentRev !== recipesRevision)
@@ -161,37 +185,29 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     syncReservation()
   }
 
-  watch(() => [inventory.quantities, inventory.unlockedCharacters, inventory.isLoaded], () => {
+  watch(() => [inventory.quantities, inventory.isLoaded], () => {
     if (!inventory.isLoaded)
       return
 
     reconcileTableWithInventory()
-    void refreshRecipes()
-    void refreshAnalysis()
   }, { deep: true, immediate: true })
+
+  watch([availableForAlchemy, () => [...inventory.unlockedCharacters], () => inventory.isLoaded], () => {
+    if (inventory.isLoaded)
+      void refreshRecipes()
+  }, { immediate: true })
 
   watch(() => tableSlots.value.map(s => s.id).join(','), () => {
     syncReservation()
-    void refreshAnalysis()
   }, { immediate: true })
 
   function setMode(nextMode: AlchemyMode) {
-    mode.value = nextMode
-    lastOutcome.value = null
-
-    if (nextMode !== 'experiment' && !selectedRecipeId.value) {
-      const firstUnlocked = recipes.value.find(r => r.isUnlocked)
-
-      if (firstUnlocked)
-        selectedRecipeId.value = firstUnlocked.character.id
-    }
-  }
-
-  function selectRecipe(id: string | null) {
-    if (id && !recipes.value.some(r => r.character.id === id && r.isUnlocked))
+    if (isCrafting.value || mode.value === nextMode)
       return
 
-    selectedRecipeId.value = id
+    recipeLoadRevision++
+    mode.value = nextMode
+    lastOutcome.value = null
   }
 
   function addToTable(id: string): boolean {
@@ -206,6 +222,7 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     if (inventory.availableQuantity(id) <= 0)
       return false
 
+    recipeLoadRevision++
     slotSeq += 1
     tableSlots.value = [
       ...tableSlots.value,
@@ -227,6 +244,7 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     if (isCrafting.value)
       return
 
+    recipeLoadRevision++
     tableSlots.value = tableSlots.value.filter(slot => slot.uid !== uid)
     lastOutcome.value = null
   }
@@ -235,6 +253,12 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     if (isCrafting.value)
       return
 
+    resetTable()
+  }
+
+  function resetTable() {
+    recipeLoadRevision++
+    loadedPlan.value = null
     tableSlots.value = []
     inventory.release(RESERVATION_OWNER)
     lastOutcome.value = null
@@ -242,41 +266,29 @@ export const useAlchemyStore = defineStore('alchemy', () => {
 
   function resetSession() {
     sessionRevision++
-    clearTable()
+    resetTable()
     mode.value = 'experiment'
     selectedRecipeId.value = null
     journal.value = []
     lastCraftedIngredients.value = []
   }
 
-  async function loadRecipeToTable(targetId: string, preferComposite = false): Promise<{ ok: boolean, message?: string }> {
-    if (isCrafting.value)
-      return { ok: false, message: 'Слияние уже выполняется' }
+  async function loadRecipeToTable(targetId: string): Promise<boolean> {
+    if (isCrafting.value || !recipes.value.some(recipe => recipe.character.id === targetId && recipe.isUnlocked))
+      return false
 
-    const request = sessionRevision
+    setMode('assembly')
+    selectedRecipeId.value = targetId
+    lastOutcome.value = null
+    const request = ++recipeLoadRevision
     await inventory.load()
-    const available = availableForAlchemy()
-    const plan = await rpc.planSynthesis(targetId, available, preferComposite)
+    const plan = await rpc.planSynthesis(targetId, availableForAlchemy.value, true)
 
-    if (request !== sessionRevision)
-      return { ok: false }
+    if (request !== recipeLoadRevision || isCrafting.value || !plan?.feasible)
+      return false
 
-    if (!plan)
-      return { ok: false, message: 'Рецепт не найден' }
-
-    if (!plan.feasible) {
-      const missingText = Object.entries(plan.missing)
-        .map(([id, count]) => `${catalogById.get(id)?.char ?? id} ×${count}`)
-        .join(', ')
-
-      lastOutcome.value = {
-        status: 'failed',
-        message: `Не хватает табличек для синтеза: ${missingText}. Пополните запас в каллиграфии.`,
-        timestamp: Date.now(),
-      }
-
-      return { ok: false, message: lastOutcome.value.message }
-    }
+    if (!inventory.reserve(RESERVATION_OWNER, countCharacters(plan.ingredients)))
+      return false
 
     const nextSlots: AlchemyTableSlot[] = []
 
@@ -298,34 +310,37 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     }
 
     tableSlots.value = nextSlots
-    selectedRecipeId.value = targetId
-    lastOutcome.value = null
+    loadedPlan.value = plan
 
-    return { ok: true }
+    return true
   }
 
-  async function fuse(): Promise<AlchemyOutcome> {
-    if (isCrafting.value) {
-      return {
-        status: 'failed',
-        message: 'Крафт уже выполняется',
-        timestamp: Date.now(),
-      }
-    }
+  async function fuse(presentIntermediateSteps: (steps: SynthesisStep[], slots: AlchemyTableSlot[]) => Promise<void>): Promise<AlchemyOutcome | undefined> {
+    if (isCrafting.value || tableSlots.value.length < 2)
+      return
 
+    const session = sessionRevision
+    const slots = tableSlots.value
+    const plan = isAssemblyPlanOnTable.value ? assemblyPlan.value : null
     isCrafting.value = true
+    lastOutcome.value = null
 
     try {
       await inventory.load()
 
-      const ingredients = tableSlots.value.map(slot => slot.id)
+      const ingredients = slots.map(slot => slot.id)
       const wasUnlockedBefore = new Set(inventory.unlockedCharacters)
-      const result = await rpc.synthesize(ingredients)
+      const result: SynthesisResult = plan
+        ? { success: true, result: plan.target, steps: plan.steps, isComposite: plan.isComposite }
+        : await rpc.synthesize(ingredients)
+
+      if (session !== sessionRevision)
+        return
 
       if (!result.success) {
         const failedOutcome: AlchemyOutcome = {
           status: 'failed',
-          message: result.error,
+          message: mode.value === 'experiment' ? 'Знаки не соединились.' : result.error,
           timestamp: Date.now(),
         }
 
@@ -334,7 +349,16 @@ export const useAlchemyStore = defineStore('alchemy', () => {
         return failedOutcome
       }
 
+      if (result.isComposite)
+        await presentIntermediateSteps(result.steps.slice(0, -1), slots)
+
+      if (session !== sessionRevision)
+        return
+
       const exchanged = await inventory.exchange(ingredients, result.result.id, RESERVATION_OWNER)
+
+      if (session !== sessionRevision)
+        return
 
       if (!exchanged) {
         const failedOutcome: AlchemyOutcome = {
@@ -379,8 +403,7 @@ export const useAlchemyStore = defineStore('alchemy', () => {
       }
 
       lastOutcome.value = successOutcome
-      void refreshRecipes()
-      void refreshAnalysis()
+      await onboarding.onCharacterCrafted(result.result.id)
 
       return successOutcome
     }
@@ -415,7 +438,8 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     tableSlots,
     selectedRecipeId,
     selectedRecipe,
-    tableAnalysis,
+    assemblyPlan,
+    isAssemblyPlanOnTable,
     recipes,
     availableCharacters,
     lastOutcome,
@@ -423,7 +447,6 @@ export const useAlchemyStore = defineStore('alchemy', () => {
     isCrafting,
     lastCraftedIngredients,
     setMode,
-    selectRecipe,
     addToTable,
     removeFromTable,
     clearTable,

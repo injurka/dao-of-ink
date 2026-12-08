@@ -1,0 +1,380 @@
+<div id="dao-character-panels" class="viz-dotted-background">
+  <div class="dao-demo" data-scene="alchemy">
+    <nav class="dao-scenes" aria-label="Экраны Dao of Ink">
+      <button type="button" data-scene-button="shop" aria-pressed="false">Лавка</button>
+      <button type="button" data-scene-button="alchemy" aria-pressed="true">Алхимия</button>
+      <button type="button" data-scene-button="writing" aria-pressed="false">Каллиграфия</button>
+      <button type="button" data-scene-button="scroll" aria-pressed="false">Постижение</button>
+      <button type="button" data-scene-button="book" aria-pressed="false">Книга Дао</button>
+    </nav>
+
+    <div class="dao-desk">
+      <section class="dao-panel" aria-labelledby="dao-panel-heading">
+        <header class="dao-panel-head">
+          <h2 id="dao-panel-heading">Полка табличек</h2>
+          <label class="dao-search" aria-label="Поиск по знаку или пиньиню">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input type="search" placeholder="Знак или пиньинь">
+          </label>
+          <div class="dao-filters" aria-label="Фильтры знаков" role="group"></div>
+        </header>
+        <ul class="dao-entries" aria-label="Иероглифы"></ul>
+        <p class="dao-empty" hidden>Знаки не найдены</p>
+      </section>
+
+      <section class="dao-detail" aria-labelledby="dao-detail-heading">
+        <header><h2 id="dao-detail-heading">Круг алхимии</h2></header>
+        <div class="dao-detail-body" aria-live="polite">
+          <div class="dao-inscription">
+            <span class="dao-sample" lang="zh-Hans"></span>
+            <span class="dao-reading" lang="zh-Latn-pinyin"></span>
+          </div>
+          <div class="dao-book-entry" hidden>
+            <h3 class="dao-meaning"></h3>
+            <p class="dao-etymology"></p>
+          </div>
+        </div>
+        <footer class="dao-detail-actions">
+          <button type="button" class="dao-lookup"><i data-lucide="book-open" aria-hidden="true"></i><span>В словарь</span></button>
+          <button type="button" class="dao-audio" hidden><i data-lucide="volume-2" aria-hidden="true"></i><span>Произнести</span></button>
+          <button type="button" class="dao-return" hidden><i data-lucide="arrow-left" aria-hidden="true"></i><span>К занятию</span></button>
+          <p class="dao-audio-status" role="status" hidden></p>
+        </footer>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style>
+  #dao-character-panels { padding: clamp(6px, 2vw, 22px); }
+  #dao-character-panels .dao-demo {
+    --ink: #1b1511;
+    --paper: #fff0cb;
+    --muted: #c5b7a4;
+    --brass: #e2ba79;
+    --stock: #85d9b8;
+    --line: #ffffff19;
+    --accent: #e9b46b;
+    --glow: #915729;
+    color: var(--paper);
+    color-scheme: dark;
+    font: 14px/1.45 "Trebuchet MS", system-ui, sans-serif;
+    background: radial-gradient(ellipse at 68% 42%, color-mix(in srgb, var(--glow) 58%, #1c120f), #1c120f 76%);
+    border: 1px solid #6f5639;
+    border-radius: 22px;
+    overflow: hidden;
+  }
+  #dao-character-panels [data-scene="shop"] { --glow: #75472c; --accent: #e9b777; }
+  #dao-character-panels [data-scene="writing"] { --glow: #2d507b; --accent: #a4cae5; }
+  #dao-character-panels [data-scene="scroll"] { --glow: #315d50; --accent: #a1d6bb; }
+  #dao-character-panels [data-scene="book"] { --glow: #77402e; --accent: #e8ad89; }
+  #dao-character-panels [hidden] { display: none !important; }
+  #dao-character-panels h2, #dao-character-panels h3, #dao-character-panels p { margin: 0; }
+  #dao-character-panels h2 { font: 600 clamp(17px, 3vw, 23px)/1.2 Georgia, serif; letter-spacing: .014em; }
+  #dao-character-panels button { color: inherit; font: inherit; cursor: pointer; }
+  #dao-character-panels button:focus-visible, #dao-character-panels input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #dao-character-panels .dao-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px clamp(8px, 2vw, 18px);
+    background: #17120fee;
+    border-bottom: 1px solid var(--line);
+  }
+  #dao-character-panels .dao-scenes button, #dao-character-panels .dao-filters button {
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 6px 9px;
+    background: transparent;
+    color: var(--muted);
+  }
+  #dao-character-panels .dao-scenes button[aria-pressed="true"], #dao-character-panels .dao-filters button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    color: var(--paper);
+  }
+  #dao-character-panels .dao-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(8px, 2vw, 18px);
+    padding: clamp(8px, 2.5vw, 22px);
+  }
+  #dao-character-panels .dao-panel, #dao-character-panels .dao-detail {
+    min-width: 0;
+    border: 1px solid #a68a513d;
+    border-radius: 15px;
+    background: linear-gradient(160deg, #261d15, var(--ink) 60%);
+    box-shadow: 0 10px 24px #100a0760;
+  }
+  #dao-character-panels .dao-panel-head, #dao-character-panels .dao-detail header {
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  #dao-character-panels .dao-search {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #140f0c;
+    color: var(--muted);
+  }
+  #dao-character-panels .dao-search:focus-within { border-color: var(--accent); }
+  #dao-character-panels .dao-search input { min-width: 0; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--paper); font: inherit; }
+  #dao-character-panels .dao-search input::placeholder { color: var(--muted); }
+  #dao-character-panels .dao-filters { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; font-size: 13px; }
+  #dao-character-panels .dao-entries { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 12px; list-style: none; }
+  #dao-character-panels [data-scene="writing"] .dao-entries,
+  #dao-character-panels [data-scene="scroll"] .dao-entries,
+  #dao-character-panels [data-scene="book"] .dao-entries { grid-template-columns: minmax(0, 1fr); }
+  #dao-character-panels .dao-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    text-align: left;
+    background: #ffffff06;
+  }
+  #dao-character-panels .dao-entry[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 15%, var(--ink)); border-color: var(--accent); }
+  #dao-character-panels .dao-entry:hover { border-color: var(--accent); }
+  #dao-character-panels .dao-glyph, #dao-character-panels .dao-sample {
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex: none;
+    width: 42px;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    border: 1px solid #e6bd7525;
+    background: linear-gradient(150deg, #35291b, #251c14);
+    color: #fff1d2;
+    font: 500 25px/1 "Noto Serif CJK SC", "Songti SC", "Microsoft YaHei", serif;
+  }
+  #dao-character-panels .dao-caption { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  #dao-character-panels .dao-reading { color: var(--brass); font: 500 14px/1.25 ui-monospace, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  #dao-character-panels .dao-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; color: var(--muted); font-size: 12px; }
+  #dao-character-panels .dao-stock { color: var(--stock); font-variant-numeric: tabular-nums; }
+  #dao-character-panels .dao-review { color: var(--accent); }
+  #dao-character-panels [data-scene="alchemy"] .dao-entry {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 3px;
+    position: relative;
+    padding: 12px 4px 10px;
+    min-height: 88px;
+    background-image: repeating-linear-gradient(3deg, #ffffff00 0px 6px, #ffffff04 7px, #ffffff00 9px), linear-gradient(145deg, #79492030, #38231250);
+  }
+  #dao-character-panels [data-scene="alchemy"] .dao-glyph { width: 46px; border: 0; background: transparent; font-size: 34px; }
+  #dao-character-panels [data-scene="alchemy"] .dao-meta { position: absolute; top: 5px; right: 7px; }
+  #dao-character-panels [data-scene="writing"] .dao-glyph {
+    background: linear-gradient(90deg, transparent 49%, #a4cae530 50%, transparent 51%), linear-gradient(transparent 49%, #a4cae530 50%, transparent 51%), #1e2732;
+    border-color: #a4cae535;
+  }
+  #dao-character-panels [data-scene="scroll"] .dao-glyph { background: #19332a; border-color: #a1d6bb41; border-radius: 12px 7px; }
+  #dao-character-panels [data-scene="book"] .dao-glyph { background: #ead7ac; color: #392116; border-color: #b2875a; }
+  #dao-character-panels .dao-empty { padding: 0 14px 14px; color: var(--muted); }
+  #dao-character-panels .dao-detail-body { display: grid; justify-items: center; gap: 18px; padding: 20px 14px; text-align: center; }
+  #dao-character-panels .dao-inscription { display: grid; min-width: 0; justify-items: center; gap: 10px; }
+  #dao-character-panels .dao-sample { width: 74px; font-size: 43px; border-color: var(--accent); }
+  #dao-character-panels [data-scene="alchemy"] .dao-inscription { padding: 16px 21px; border: 1px solid #db9a4559; border-radius: 50%; box-shadow: 0 0 0 5px #db9a4511; }
+  #dao-character-panels [data-scene="writing"] .dao-sample { background: linear-gradient(90deg, transparent 49%, #a4cae538 50%, transparent 51%), linear-gradient(transparent 49%, #a4cae538 50%, transparent 51%), #1e2732; }
+  #dao-character-panels [data-scene="scroll"] .dao-sample { border-radius: 24px 12px; background: #19332a; }
+  #dao-character-panels .dao-book-entry { display: grid; gap: 5px; max-width: 28ch; }
+  #dao-character-panels [data-scene="book"] .dao-detail-body { background: #ead7ac; color: #392116; }
+  #dao-character-panels [data-scene="book"] .dao-sample { background: #503029; color: #ffebc4; border-color: #b2875a; }
+  #dao-character-panels [data-scene="book"] .dao-inscription .dao-reading { color: #683928; }
+  #dao-character-panels .dao-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+  #dao-character-panels .dao-detail-actions button { display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff0cb0a; }
+  #dao-character-panels .dao-detail-actions button:hover { border-color: var(--accent); }
+  #dao-character-panels .dao-audio-status { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+  #dao-character-panels svg { width: 15px; height: 15px; flex: none; }
+  @media (max-width: 520px) {
+    #dao-character-panels .dao-desk { grid-template-columns: minmax(0, 1fr); }
+    #dao-character-panels .dao-detail-body { padding: 14px; }
+  }
+  @media (pointer: coarse) {
+    #dao-character-panels .dao-scenes button, #dao-character-panels .dao-filters button,
+    #dao-character-panels .dao-detail-actions button { min-height: 44px; }
+    #dao-character-panels .dao-search input { min-height: 42px; font-size: 16px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('dao-character-panels');
+    const demo = root.querySelector('.dao-demo');
+    const scenes = [...root.querySelectorAll('[data-scene-button]')];
+    const filters = root.querySelector('.dao-filters');
+    const list = root.querySelector('.dao-entries');
+    const search = root.querySelector('input');
+    const lookup = root.querySelector('.dao-lookup');
+    const audio = root.querySelector('.dao-audio');
+    const back = root.querySelector('.dao-return');
+    const audioStatus = root.querySelector('.dao-audio-status');
+    const data = [
+      { char: '木', pinyin: 'mù', numbered: 'mu4', stock: 4, strokes: 4, due: true, meaning: 'Дерево', story: 'Ствол, ветви наверху и корни внизу.' },
+      { char: '火', pinyin: 'huǒ', numbered: 'huo3', stock: 5, strokes: 4, due: true, meaning: 'Огонь', story: 'Языки пламени над костром.' },
+      { char: '水', pinyin: 'shuǐ', numbered: 'shui3', stock: 4, strokes: 4, due: true, meaning: 'Вода', story: 'Поток реки и капли по бокам.' },
+      { char: '土', pinyin: 'tǔ', numbered: 'tu3', stock: 5, strokes: 3, due: true, meaning: 'Земля', story: 'Ком земли над линией горизонта.' },
+      { char: '目', pinyin: 'mù', numbered: 'mu4', stock: 2, strokes: 5, meaning: 'Глаз', story: 'Поставленное вертикально изображение глаза.' },
+      { char: '林', pinyin: 'lín', numbered: 'lin2', stock: 2, strokes: 8, complex: true, meaning: 'Лес / роща', story: 'Два дерева 木 рядом образуют рощу.' },
+    ];
+    const screens = {
+      shop: ['Мои предметы', 'На весах', ['all', 'keys', 'complex']],
+      alchemy: ['Полка табличек', 'Круг алхимии', ['all', 'keys', 'complex']],
+      writing: ['Прописи знаков', 'Образец для письма', ['all', 'due', 'keys']],
+      scroll: ['Знаки и свитки', 'Выбранный знак', ['all', 'keys', 'complex']],
+      book: ['Словарь', 'Словарная статья', ['all', 'keys', 'complex']],
+    };
+    const categories = {
+      all: { label: 'Все', test: () => true },
+      keys: { label: 'Ключи', test: entry => !entry.complex },
+      complex: { label: 'Сложные', test: entry => entry.complex },
+      due: { label: 'Повтор', test: entry => entry.due },
+    };
+    const session = Object.fromEntries(Object.keys(screens).map(scene => [scene, { filter: 'all', query: '', entry: data[0] }]));
+    let scene = 'alchemy';
+    let origin = null;
+
+    function fold(value) {
+      return value.toLowerCase().normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC');
+    }
+
+    function getEntries() {
+      const { filter, query } = session[scene];
+      const term = fold(query.trim());
+      return data.filter(entry => categories[filter].test(entry) && (
+        [entry.char, entry.pinyin, entry.numbered].some(value => fold(value).includes(term))
+        || (scene === 'book' && fold(entry.meaning).includes(term))
+      ));
+    }
+
+    function renderEntries() {
+      const entries = getEntries();
+      if (scene === 'book' && !entries.includes(session.book.entry)) session.book.entry = entries[0] ?? null;
+      list.replaceChildren();
+      root.querySelector('.dao-empty').hidden = entries.length > 0;
+      entries.forEach(entry => {
+        const row = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dao-entry';
+        button.dataset.char = entry.char;
+        button.setAttribute('aria-pressed', String(entry === session[scene].entry));
+        const meta = {
+          shop: `<span class="dao-stock">×${entry.stock}</span>`,
+          alchemy: `<span class="dao-stock">×${entry.stock}</span>`,
+          writing: `${entry.strokes} ${entry.strokes === 3 || entry.strokes === 4 ? 'черты' : 'черт'}${entry.due ? ' <span class="dao-review">Повтор</span>' : ''}`,
+          scroll: `${entry.complex ? 'Сложный' : 'Ключ'} <span class="dao-stock">×${entry.stock}</span>`,
+          book: entry.complex ? 'Сложный' : 'Ключ',
+        };
+        button.innerHTML = `<span class="dao-glyph" lang="zh-Hans">${entry.char}</span>
+          <span class="dao-caption"><span class="dao-reading" lang="zh-Latn-pinyin">${entry.pinyin}</span><span class="dao-meta">${meta[scene]}</span></span>`;
+        button.addEventListener('click', () => {
+          session[scene].entry = entry;
+          list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+          button.setAttribute('aria-pressed', 'true');
+          renderDetail();
+        });
+        row.append(button);
+        list.append(row);
+      });
+    }
+
+    function renderDetail() {
+      const { entry } = session[scene];
+      root.querySelector('.dao-detail-body').hidden = !entry;
+      root.querySelector('.dao-sample').textContent = entry?.char ?? '';
+      root.querySelector('.dao-inscription .dao-reading').textContent = entry?.pinyin ?? '';
+      root.querySelector('.dao-book-entry').hidden = scene !== 'book' || !entry;
+      root.querySelector('.dao-meaning').textContent = scene === 'book' ? entry?.meaning ?? '' : '';
+      root.querySelector('.dao-etymology').textContent = scene === 'book' ? entry?.story ?? '' : '';
+      lookup.hidden = scene === 'book';
+      audio.hidden = scene !== 'book' || !entry;
+      back.hidden = scene !== 'book' || origin === null;
+      audioStatus.hidden = true;
+      audioStatus.textContent = '';
+    }
+
+    function renderScene() {
+      const [heading, detail, filterIds] = screens[scene];
+      const book = scene === 'book';
+      demo.dataset.scene = scene;
+      scenes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sceneButton === scene)));
+      root.querySelector('#dao-panel-heading').textContent = heading;
+      root.querySelector('#dao-detail-heading').textContent = detail;
+      root.querySelector('.dao-search').hidden = scene === 'shop' || scene === 'writing';
+      search.placeholder = book ? 'Знак, пиньинь или перевод' : 'Знак или пиньинь';
+      search.setAttribute('aria-label', book ? 'Поиск по знаку, пиньиню или переводу' : 'Поиск по знаку или пиньиню');
+      search.value = session[scene].query;
+      filters.replaceChildren();
+      filterIds.forEach(id => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = categories[id].label;
+        button.setAttribute('aria-pressed', String(session[scene].filter === id));
+        button.addEventListener('click', () => {
+          session[scene].filter = id;
+          [...filters.children].forEach(child => child.setAttribute('aria-pressed', String(child === button)));
+          renderEntries();
+          renderDetail();
+        });
+        filters.append(button);
+      });
+      renderEntries();
+      renderDetail();
+    }
+
+    scenes.forEach(button => button.addEventListener('click', () => {
+      origin = null;
+      scene = button.dataset.sceneButton;
+      renderScene();
+    }));
+    search.addEventListener('input', () => {
+      session[scene].query = search.value;
+      renderEntries();
+      renderDetail();
+    });
+    lookup.addEventListener('click', () => {
+      origin = scene;
+      session.book = { filter: 'all', query: '', entry: session[scene].entry };
+      scene = 'book';
+      renderScene();
+      audio.focus();
+    });
+    back.addEventListener('click', () => {
+      scene = origin;
+      origin = null;
+      renderScene();
+      lookup.focus();
+    });
+    audio.addEventListener('click', () => {
+      const synth = globalThis.speechSynthesis;
+      const voices = synth?.getVoices() ?? [];
+      const voice = voices.find(item => /^zh[-_](cn|hans)/i.test(item.lang));
+      if (!voice || !globalThis.SpeechSynthesisUtterance) {
+        audioStatus.hidden = false;
+        audioStatus.textContent = 'Китайский голос браузера недоступен.';
+        return;
+      }
+      const speech = new SpeechSynthesisUtterance(session.book.entry.char);
+      speech.voice = voice;
+      speech.lang = voice.lang;
+      speech.onerror = () => {
+        audioStatus.hidden = false;
+        audioStatus.textContent = 'Не удалось воспроизвести произношение.';
+      };
+      synth.cancel();
+      synth.speak(speech);
+    });
+    renderScene();
+  })();
+</script>

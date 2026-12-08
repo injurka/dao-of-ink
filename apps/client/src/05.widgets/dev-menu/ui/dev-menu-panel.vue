@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
+import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { DEV_SECTIONS, useDevToolsStore } from '~/04.features/dev-tools/model/dev-tools.store'
 import { useGameStateTools } from '~/04.features/dev-tools/model/use-game-state-tools'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
@@ -16,19 +18,23 @@ const emit = defineEmits<{
 
 const devToolsStore = useDevToolsStore()
 const inventory = useInventoryStore()
+const onboarding = useOnboardingStore()
 const research = useResearchStore()
 const alchemy = useAlchemyStore()
+const amulet = useAmuletStore()
 const shop = useShopStore()
 const writing = useWritingStore()
 
 const tools = useGameStateTools({
   inventory,
-  isGameplayBusy: () => research.isEvaluating || alchemy.isCrafting || shop.isBusy || writing.isRecognizing,
+  isGameplayBusy: () => research.isEvaluating || alchemy.isCrafting || amulet.isSealing || shop.isBusy || writing.isRecognizing,
   resetSession: () => {
     research.resetSession()
     alchemy.resetSession()
+    amulet.resetSession()
     shop.resetSession()
-    writing.clearOutcome()
+    writing.resetSession()
+    onboarding.syncScreenForState()
   },
 })
 

@@ -12,7 +12,7 @@ const stopWatch = watch([isReady, app], ([ready, pixi]) => {
   if (!ready || !pixi || mesh)
     return
 
-  const { mesh: fogMesh, uniforms } = createQiFogMesh(QI_FOG_PALETTES.amber)
+  const { mesh: fogMesh, uniforms } = createQiFogMesh(QI_FOG_PALETTES.sage)
   mesh = fogMesh
   layer.addChild(fogMesh)
 
@@ -80,6 +80,6 @@ onBeforeUnmount(() => {
 
 .landscape-vignette {
   z-index: 3;
-  background: radial-gradient(ellipse at 50% 45%, transparent 25%, rgba(20, 9, 2, 0.5) 100%);
+  background: radial-gradient(ellipse at 50% 45%, transparent 25%, rgba(10, 18, 13, 0.5) 100%);
 }
 </style>

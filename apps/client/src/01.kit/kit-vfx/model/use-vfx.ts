@@ -2,6 +2,8 @@ import type {
   AlchemyFusionPayload,
   CalligraphyCompletePayload,
   CalligraphyStrokePayload,
+  DragBurstPayload,
+  DragTrailPayload,
   InkMistPayload,
   QiRipplePayload,
   ScrollMasteryPayload,
@@ -68,6 +70,12 @@ const vfxFacade: VfxController = {
   },
   scrollMastery(payload: ScrollMasteryPayload) {
     activeController?.scrollMastery(payload)
+  },
+  dragTrail(payload: DragTrailPayload) {
+    activeController?.dragTrail(payload)
+  },
+  dragBurst(payload: DragBurstPayload) {
+    activeController?.dragBurst(payload)
   },
 }
 

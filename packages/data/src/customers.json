@@ -1,5 +1,24 @@
 [
   {
+    "id": "NPC-farmer-day1",
+    "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "story",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Суховей с гор губит наши всходы! Нужен знак живого Леса, чтобы защитить край поля.",
+    "successDialogue": "Вот она — живая роща в одном знаке! Теперь всходы выстоят, спасибо тебе, мастер!",
+    "bonusDialogue": "Целая роща в одной табличке! Вся долина услышит о твоей лавке!",
+    "rejectDialogue": "Хороший знак, мастер, но от суховея спасёт именно знак Леса (林).",
+    "requiredMeaningTags": ["flora", "wood"],
+    "acceptedItemIds": ["C-lin"],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
     "id": "NPC-farmer-01",
     "name": "Крестьянин Ли",
     "role": "Земледелец из долины",
@@ -263,6 +282,93 @@
     "reward": {
       "copper": 120,
       "reputation": 35
+    }
+  },
+  {
+    "id": "NPC-amulet-tea",
+    "name": "Чайный мастер Лю",
+    "role": "Владелец павильона улуна",
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Я люблю чай всей душой! Собери мне вертикальный амулет радости по формуле действия (SVO), например «我爱茶» или «我喝茶».",
+    "successDialogue": "Аромат настоящего улуна словно ожил в этих строках! Повешу амулет над очагом.",
+    "bonusDialogue": "Собрано по памяти без трафарета — чистое Дао речи! За такое мастерство плачу вдвойне!",
+    "rejectDialogue": "Мастер, для моей чайной нужен именно запечатанный амулет-предложение по формуле SVO про Чай (茶) или Воду (水).",
+    "requiredMeaningTags": ["tea", "emotion"],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo",
+    "requiredCharacterIds": ["R-cha", "R-shui"],
+    "reward": {
+      "copper": 26,
+      "reputation": 9
+    }
+  },
+  {
+    "id": "NPC-amulet-neg",
+    "name": "Аскет Чжан",
+    "role": "Отшельник горной обители",
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-cancel",
+    "minReputation": 5,
+    "dialogue": "Я даю обет воздержания. Сотвори амулет по Формуле Отрицания (например «我不喝水» или «我不吃鱼»), чтобы укрепить волю.",
+    "successDialogue": "Ясная мера и твёрдый отказ! С таким амулетом искушения не страшны.",
+    "bonusDialogue": "Без трафарета, единым дыханием мысли! Прими двойную награду за мастерство!",
+    "rejectDialogue": "Мне нужен запечатанный амулет именно по Формуле Отрицания (с частицей 不 или 没).",
+    "requiredMeaningTags": ["wisdom", "protection"],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-negation",
+    "requiredCharacterIds": [],
+    "reward": {
+      "copper": 32,
+      "reputation": 11
+    }
+  },
+  {
+    "id": "NPC-amulet-time",
+    "name": "Звездочёт Вэнь",
+    "role": "Хранитель календаря",
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clock-outline",
+    "minReputation": 10,
+    "dialogue": "В делах Поднебесной важно знать час! Собери амулет по Формуле Времени (например «今我看书» или «明我喝茶»), где время открывает строку.",
+    "successDialogue": "Время в начале, действие в сердце — звёзды одобряют такой порядок слов!",
+    "bonusDialogue": "Написано без трафарета, как у придворного летописца! Вот двойная плата!",
+    "rejectDialogue": "Для небесного календаря нужен амулет по Формуле Времени (начинающийся со слова времени, например 今 или 明).",
+    "requiredMeaningTags": ["wisdom", "perception"],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-time",
+    "requiredCharacterIds": [],
+    "reward": {
+      "copper": 38,
+      "reputation": 13
+    }
+  },
+  {
+    "id": "NPC-amulet-vip",
+    "name": "Знатный купец Гао",
+    "role": "Меценат торговой гильдии",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 20,
+    "dialogue": "Моей библиотеке нужен благородный амулет-изречение о Книгах (书), Чае (茶), Доме (家) или Лошадях (马). Подойдёт любая истинная формула!",
+    "successDialogue": "Изысканный слог! Гости моей усадьбы будут восхищены этим вертикальным свитком.",
+    "bonusDialogue": "Величайшее мастерство — амулет сложен без трафарета по памяти! Держи двойную казну!",
+    "rejectDialogue": "Мне нужен запечатанный амулет-предложение, в котором звучат Книга (书), Чай (茶), Дом (家) или Лошадь (马).",
+    "requiredMeaningTags": ["wealth", "wisdom"],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredCharacterIds": ["R-shu", "R-cha", "R-jia", "R-ma"],
+    "reward": {
+      "copper": 52,
+      "reputation": 18
     }
   }
 ]

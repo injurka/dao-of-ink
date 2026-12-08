@@ -204,8 +204,9 @@ describe('AlchemyService (DAG Synthesis, Analysis & Planning)', () => {
   })
 
   test('lists all craftable Tier 1..3 recipes sorted by tier', () => {
+    const expectedCount = allCharacters.filter(c => c.tier > 0 && c.components.length >= 2).length
     const list = listAlchemyRecipes(['R-mu', 'C-lin'], { 'R-mu': 4, 'R-huo': 2 }, allCharacters)
-    expect(list.length).toBe(8)
+    expect(list.length).toBe(expectedCount)
     expect(list[0].character.tier).toBe(1)
     expect(list[list.length - 1].character.tier).toBe(3)
     expect(list.find(item => item.character.id === 'C-lin')?.isUnlocked).toBe(true)

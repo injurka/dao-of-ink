@@ -127,7 +127,7 @@ async function confirmAction() {
             <input
               :value="tools.state.day"
               type="number"
-              min="1"
+              min="0"
               step="1"
               inputmode="numeric"
               class="w-full rounded-xl border border-white/10 bg-black/25 py-2.5 pl-9 pr-3 text-sm font-semibold text-stone-100 outline-none transition placeholder:text-stone-600 focus:border-amber-200/50 focus:ring-2 focus:ring-amber-200/10"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { GameStateTools } from '~/04.features/dev-tools/model/use-game-state-tools'
-import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { gameStatePresets } from '~/04.features/dev-tools/model/game-state-presets'
 
 const props = defineProps<{ tools: GameStateTools }>()
@@ -20,7 +19,7 @@ async function applySelectedPreset() {
 
 <template>
   <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="applySelectedPreset">
-    <KitScrollbar variant="ink" class="min-h-0 flex-1 overflow-hidden">
+    <div class="preset-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <fieldset :disabled="tools.state.busy" class="grid min-w-0 grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
         <legend class="sr-only">
           Этап игры
@@ -102,7 +101,7 @@ async function applySelectedPreset() {
           </div>
         </label>
       </fieldset>
-    </KitScrollbar>
+    </div>
 
     <div class="relative z-10 flex shrink-0 flex-col gap-2 border-t border-white/8 bg-black/15 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
       <p id="preset-replace-note" class="text-xs leading-relaxed text-stone-400">
@@ -120,3 +119,9 @@ async function applySelectedPreset() {
     </div>
   </form>
 </template>
+
+<style scoped>
+.preset-scroll {
+  scrollbar-color: #a68150 #d0a66318;
+}
+</style>

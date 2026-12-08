@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import type { AlchemyRecipeOverview } from '@dao-of-ink/domain'
-import { allCharacters } from '@dao-of-ink/data'
+import { formatHskLevel } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
+import KitSegmentedControl from '~/01.kit/kit-segmented-control/ui/kit-segmented-control.vue'
+import KitSegmentedOption from '~/01.kit/kit-segmented-control/ui/kit-segmented-option.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
+import { formatAlchemyFormula } from '../lib/alchemy-formula'
 import AlchemySynthesisNode from './alchemy-synthesis-node.vue'
+import AlchemySynthesisSteps from './alchemy-synthesis-steps.vue'
+
+interface Props {
+  embedded?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  embedded: false,
+})
 
 const emit = defineEmits<{ recipeLoaded: [] }>()
 
@@ -17,12 +29,7 @@ const treeTitleId = useId()
 const activeTab = ref<'recipes' | 'journal'>('recipes')
 const tierFilter = ref<0 | 1 | 2 | 3>(0)
 const treeRecipeId = ref<string | null>(null)
-const charById = new Map(allCharacters.map(c => [c.id, c]))
-
 const unlockedRecipes = computed(() => alchemy.recipes.filter(r => r.isUnlocked))
-const discoverableCount = computed(() => {
-  return alchemy.recipes.filter(r => !r.isUnlocked && r.compositePlan.feasible).length
-})
 const allDiscovered = computed(() => {
   return alchemy.recipes.length > 0 && unlockedRecipes.value.length === alchemy.recipes.length
 })
@@ -39,10 +46,6 @@ watch(() => uiStore.currentScreen, (screen) => {
     closeTree()
 })
 
-function charOf(id: string): string {
-  return charById.get(id)?.char ?? id
-}
-
 function tierBadgeClass(tier: number): string {
   if (tier === 1)
     return 'border-emerald-400/35 bg-emerald-500/12 text-emerald-200'
@@ -53,24 +56,24 @@ function tierBadgeClass(tier: number): string {
   return 'border-purple-400/35 bg-purple-500/12 text-purple-200'
 }
 
-function formatFormula(ids: string[]): string {
-  return ids.map(charOf).join(' + ')
+function recipeAction(item: AlchemyRecipeOverview): string {
+  if (!item.compositePlan.feasible)
+    return 'Выбрать'
+
+  return item.compositePlan.isComposite ? 'Собрать цепочкой' : 'На стол'
 }
 
 async function handleLoadRecipe(item: AlchemyRecipeOverview) {
-  alchemy.selectRecipe(item.character.id)
-  const preferComposite = alchemy.mode === 'composition' || (!item.directPlan.feasible && item.compositePlan.feasible)
-  const res = await alchemy.loadRecipeToTable(item.character.id, preferComposite)
-  playUiSound(res.ok ? 'place' : 'remove')
+  const filled = await alchemy.loadRecipeToTable(item.character.id)
 
-  if (res.ok) {
+  if (alchemy.mode === 'assembly' && alchemy.selectedRecipeId === item.character.id) {
+    playUiSound(filled ? 'place' : 'select')
     closeTree()
     emit('recipeLoaded')
   }
 }
 
 function showRecipeTree(item: AlchemyRecipeOverview) {
-  alchemy.selectRecipe(item.character.id)
   treeRecipeId.value = item.character.id
   playUiSound('select')
 }
@@ -103,11 +106,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
 <template>
   <aside
     aria-label="Книга рецептов и журнал алхимии"
-    class="game-side-panel"
+    :class="embedded ? 'flex min-h-0 flex-1 flex-col' : 'game-side-panel'"
   >
     <!-- Header & Tabs -->
-    <div class="grimoire-header game-side-panel-header">
-      <div class="flex items-center justify-between gap-2">
+    <div class="grimoire-header game-side-panel-header" :class="{ 'is-embedded': embedded }">
+      <div v-if="!embedded" class="flex items-center justify-between gap-2">
         <div>
           <h2 class="m-0 text-sm font-semibold tracking-wide text-amber-100">
             Книга рецептов
@@ -124,28 +127,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
         </span>
       </div>
 
-      <div class="grimoire-tabs mt-3 flex gap-1 rounded-xl border border-white/8 bg-black/25 p-1" role="group" aria-label="Вкладки книги алхимии">
-        <button
-          type="button"
-          class="flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
-          :class="activeTab === 'recipes' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
-          :aria-pressed="activeTab === 'recipes'"
+      <KitSegmentedControl class="grimoire-tabs grid grid-cols-2 text-[11px]" :class="embedded ? 'mt-0' : 'mt-3'" aria-label="Вкладки книги алхимии">
+        <KitSegmentedOption
+          :selected="activeTab === 'recipes'"
           @click="activeTab = 'recipes'"
         >
-          <span class="i-mdi-book-open-page-variant-outline mr-1 align-[-2px]" aria-hidden="true" />
+          <span class="i-mdi-book-open-page-variant-outline" aria-hidden="true" />
           Рецепты
-        </button>
-        <button
-          type="button"
-          class="flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
-          :class="activeTab === 'journal' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
-          :aria-pressed="activeTab === 'journal'"
+        </KitSegmentedOption>
+        <KitSegmentedOption
+          :selected="activeTab === 'journal'"
           @click="activeTab = 'journal'"
         >
-          <span class="i-mdi-history mr-1 align-[-2px]" aria-hidden="true" />
+          <span class="i-mdi-history" aria-hidden="true" />
           Журнал ({{ alchemy.journal.length }})
-        </button>
-      </div>
+        </KitSegmentedOption>
+      </KitSegmentedControl>
 
       <!-- Tier Pills (only shown once the player has opened at least one recipe) -->
       <div v-if="activeTab === 'recipes' && unlockedRecipes.length > 0" class="mt-2 flex gap-1">
@@ -182,6 +179,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
             Соединяйте ключи в круге Дао или расшифровывайте свитки на столе Постижения, чтобы записать первый рецепт.
           </p>
           <button
+            v-if="uiStore.isScreenAvailable('scroll')"
             type="button"
             class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-1.5 text-[11px] font-medium text-amber-100 transition-colors hover:border-amber-300/50 hover:bg-amber-300/18"
             @click="goToScrolls"
@@ -216,18 +214,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
               </div>
 
               <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="truncate text-xs font-semibold text-stone-100">
-                    {{ item.character.translation }}
-                  </span>
-                  <span class="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px]" :class="tierBadgeClass(item.character.tier)">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="font-mono text-amber-200" lang="zh-Latn-pinyin">{{ formatPinyin(item.character.pinyin) }}</span>
+                  <span class="rounded border px-1.5 py-0.5 font-mono text-[10px]" :class="tierBadgeClass(item.character.tier)">
                     T{{ item.character.tier }}
-                  </span>
-                </div>
-
-                <div class="mt-0.5 flex items-center gap-2 text-[11px]">
-                  <span class="text-amber-300/85">
-                    {{ formatPinyin(item.character.pinyin) }}
                   </span>
                   <span v-if="item.owned > 0" class="ml-auto font-mono text-[10px] text-emerald-300">
                     ×{{ item.owned }}
@@ -235,7 +225,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
                 </div>
 
                 <p class="m-0 mt-1.5 break-words font-mono text-[11px] text-stone-300">
-                  {{ formatFormula(item.character.components) }}
+                  {{ formatAlchemyFormula(item.character.components) }}
                 </p>
               </div>
             </div>
@@ -253,31 +243,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
               <button
                 type="button"
                 class="min-h-8 rounded-lg border border-amber-300/30 bg-amber-300/12 px-2.5 text-[11px] font-medium text-amber-100 transition-colors hover:bg-amber-300/22 disabled:opacity-35"
-                :disabled="alchemy.isCrafting || (!item.directPlan.feasible && !item.compositePlan.feasible)"
+                :disabled="alchemy.isCrafting"
                 @click="handleLoadRecipe(item)"
               >
-                {{ !item.directPlan.feasible && item.compositePlan.feasible ? 'Цепочкой' : 'На стол' }}
+                {{ recipeAction(item) }}
               </button>
             </div>
           </article>
         </div>
       </KitScrollbar>
 
-      <!-- Subtle Spoiler-Free Discovery Whisper -->
       <div
-        v-if="discoverableCount > 0"
-        class="flex items-center justify-between gap-2 border-t border-amber-300/15 bg-amber-400/[0.06] px-3.5 py-2 text-[11px] text-amber-200/90"
-      >
-        <div class="flex min-w-0 items-center gap-1.5">
-          <span class="i-mdi-shimmer shrink-0 text-sm text-amber-300" aria-hidden="true" />
-          <span>Доступны новые сочетания</span>
-        </div>
-        <span class="shrink-0 rounded-full border border-amber-300/35 bg-amber-300/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
-          {{ discoverableCount }}
-        </span>
-      </div>
-      <div
-        v-else-if="allDiscovered"
+        v-if="allDiscovered"
         class="flex items-center gap-1.5 border-t border-emerald-400/15 bg-emerald-500/[0.06] px-3.5 py-2 text-[11px] text-emerald-200/90"
       >
         <span class="i-mdi-check-decagram-outline shrink-0 text-sm text-emerald-300" aria-hidden="true" />
@@ -296,14 +273,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-2xl leading-none text-amber-100">{{ entry.result.char }}</span>
-              <div>
-                <div class="text-xs font-semibold text-stone-100">
-                  {{ entry.result.translation }}
-                </div>
-                <div class="text-[10px] text-amber-300/80">
-                  {{ formatPinyin(entry.result.pinyin) }}
-                </div>
-              </div>
+              <span class="font-mono text-xs text-amber-200" lang="zh-Latn-pinyin">{{ formatPinyin(entry.result.pinyin) }}</span>
             </div>
             <div class="flex flex-col items-end gap-0.5">
               <span class="font-mono text-[10px] text-stone-500">{{ entry.timestamp }}</span>
@@ -316,14 +286,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
             </div>
           </div>
 
-          <div class="mt-2 flex flex-wrap items-center gap-1 font-mono text-[10px] text-stone-300">
-            <template v-for="(step, idx) in entry.steps" :key="idx">
-              <span class="rounded bg-black/35 px-1.5 py-0.5">
-                {{ formatFormula(step.inputs) }} → <strong class="text-amber-200">{{ step.output.char }}</strong>
-              </span>
-              <span v-if="idx < entry.steps.length - 1" class="text-stone-500">➔</span>
-            </template>
-          </div>
+          <AlchemySynthesisSteps class="mt-2" :steps="entry.steps" />
         </article>
       </div>
       <div v-else class="p-6 text-center text-xs leading-relaxed text-stone-400">
@@ -332,7 +295,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
     </KitScrollbar>
 
     <!-- Game-Styled Synthesis Tree Overlay (mounted below KitCursor, works in desktop & mobile landscape) -->
-    <Teleport to="#game-overlays">
+    <Teleport defer to="#game-overlays">
       <Transition
         enter-active-class="transition-opacity duration-180 ease-out"
         enter-from-class="opacity-0"
@@ -371,7 +334,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
                     </span>
                   </div>
                   <p class="m-0 mt-0.5 truncate text-xs text-stone-400">
-                    {{ treeRecipe.character.translation }} · {{ formatPinyin(treeRecipe.character.pinyin) }} · HSK {{ treeRecipe.character.hskLevel }}
+                    {{ formatPinyin(treeRecipe.character.pinyin) }} · {{ formatHskLevel(treeRecipe.character.hskLevel) }}
                   </p>
                 </div>
               </div>
@@ -408,11 +371,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
               <button
                 type="button"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/16 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition-colors hover:border-amber-300/70 hover:bg-amber-400/24 disabled:opacity-40"
-                :disabled="alchemy.isCrafting || (!treeRecipe.directPlan.feasible && !treeRecipe.compositePlan.feasible)"
+                :disabled="alchemy.isCrafting"
                 @click="handleLoadRecipe(treeRecipe)"
               >
                 <span class="i-mdi-flask-plus-outline text-sm" aria-hidden="true" />
-                <span>{{ !treeRecipe.directPlan.feasible && treeRecipe.compositePlan.feasible ? 'Собрать цепочкой' : 'Поместить на стол' }}</span>
+                <span>{{ recipeAction(treeRecipe) }}</span>
               </button>
             </footer>
           </div>
@@ -426,6 +389,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
 @media (max-height: 540px) {
   .grimoire-header {
     padding-block: 0.5rem;
+  }
+
+  .grimoire-header.is-embedded {
+    padding: 6px 10px 7px;
+  }
+
+  .grimoire-header.is-embedded .grimoire-tabs {
+    margin-top: 0;
   }
 
   .grimoire-subtitle {

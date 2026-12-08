@@ -91,7 +91,7 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     ink: 0,
     coins: 0,
     reputation: 0,
-    day: 1,
+    day: 0,
     busy: false,
     notice: null,
   })
@@ -192,8 +192,8 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
 
   async function saveResources() {
     await run(async () => {
-      if (![state.ink, state.coins, state.reputation].every(value => Number.isSafeInteger(value) && value >= 0) || !Number.isSafeInteger(state.day) || state.day < 1)
-        throw new Error('Укажите целые значения (День ≥ 1)')
+      if (![state.ink, state.coins, state.reputation, state.day].every(value => Number.isSafeInteger(value) && value >= 0))
+        throw new Error('Укажите целые неотрицательные значения')
 
       inventory.ink = state.ink
       inventory.coins = state.coins

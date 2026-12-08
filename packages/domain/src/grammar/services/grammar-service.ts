@@ -1,0 +1,367 @@
+import type { CharacterData } from '@dao-of-ink/data'
+import type {
+  AmuletSlotDiagnostic,
+  AmuletValidationResult,
+  CraftedAmulet,
+  SpellFormulaDefinition,
+  SpellFormulaId,
+  SpellFormulaSlot,
+} from '../entities/amulet'
+import { allCharacters } from '@dao-of-ink/data'
+
+export const SPELL_FORMULAS: readonly SpellFormulaDefinition[] = [
+  {
+    id: 'F-svo',
+    title: 'Базовое действие (SVO)',
+    shortTitle: 'SVO',
+    chineseTitle: '主谓宾',
+    description: 'Классический порядок китайского предложения: Сущность → Действие → Объект.',
+    note: 'Глагол всегда стоит посередине между субъектом и объектом.',
+    minReputation: 0,
+    priceCopper: 15,
+    baseValueCopper: 22,
+    exampleChinese: '我爱茶',
+    examplePinyin: 'wo3 ai4 cha2',
+    exampleTranslation: 'Я люблю чай',
+    slots: [
+      {
+        index: 0,
+        label: 'Сущность (Кто/Что)',
+        roleHint: 'Местоимение или существительное (我, 你, 他, 人…)',
+        icon: 'i-mdi-account-outline',
+        allowedPartsOfSpeech: ['pronoun', 'noun'],
+      },
+      {
+        index: 1,
+        label: 'Действие (Глагол)',
+        roleHint: 'Глагол или модальный глагол (爱, 喝, 看, 买, 想…)',
+        icon: 'i-mdi-lightning-bolt-outline',
+        allowedPartsOfSpeech: ['verb', 'modal_verb'],
+      },
+      {
+        index: 2,
+        label: 'Объект (С чем)',
+        roleHint: 'Существительное или местоимение (茶, 水, 书, 山…)',
+        icon: 'i-mdi-cube-outline',
+        allowedPartsOfSpeech: ['noun', 'pronoun'],
+      },
+    ],
+  },
+  {
+    id: 'F-negation',
+    title: 'Формула Отрицания',
+    shortTitle: 'Отрицание',
+    chineseTitle: '否定式',
+    description: 'Отрицание действия или качества: Сущность → 不 / 没 → Действие (→ Объект).',
+    note: 'Частица отрицания 不 или 没 ставится строго перед глаголом.',
+    minReputation: 0,
+    priceCopper: 24,
+    baseValueCopper: 28,
+    exampleChinese: '我不喝水',
+    examplePinyin: 'wo3 bu4 he1 shui3',
+    exampleTranslation: 'Я не пью воду',
+    slots: [
+      {
+        index: 0,
+        label: 'Сущность (Кто/Что)',
+        roleHint: 'Местоимение или существительное (我, 你, 他…)',
+        icon: 'i-mdi-account-outline',
+        allowedPartsOfSpeech: ['pronoun', 'noun'],
+      },
+      {
+        index: 1,
+        label: 'Отрицание (不 / 没)',
+        roleHint: 'Отрицательная частица 不 (не) или 没 (не/нет)',
+        icon: 'i-mdi-cancel',
+        allowedPartsOfSpeech: ['adverb'],
+        requiredCharacterIds: ['R-bu', 'R-mei'],
+      },
+      {
+        index: 2,
+        label: 'Действие / Состояние',
+        roleHint: 'Глагол, модальный глагол или прилагательное (喝, 爱, 去, 好…)',
+        icon: 'i-mdi-lightning-bolt-outline',
+        allowedPartsOfSpeech: ['verb', 'modal_verb', 'adjective'],
+      },
+      {
+        index: 3,
+        label: 'Объект (опц.)',
+        roleHint: 'Необязательный объект действия (茶, 水, 鱼, 书…)',
+        icon: 'i-mdi-cube-outline',
+        allowedPartsOfSpeech: ['noun', 'pronoun'],
+        optional: true,
+      },
+    ],
+  },
+  {
+    id: 'F-time',
+    title: 'Формула Времени',
+    shortTitle: 'Время',
+    chineseTitle: '时间状语',
+    description: 'Вынесение времени в начало строки: Когда → Сущность → Действие (→ Объект).',
+    note: 'В китайском языке слово времени открывает фразу до или сразу после подлежащего.',
+    minReputation: 5,
+    priceCopper: 30,
+    baseValueCopper: 32,
+    exampleChinese: '今我看书',
+    examplePinyin: 'jin1 wo3 kan4 shu1',
+    exampleTranslation: 'Сегодня я читаю книгу',
+    slots: [
+      {
+        index: 0,
+        label: 'Время (Когда)',
+        roleHint: 'Слово времени (今, 明, 日, 月, 天)',
+        icon: 'i-mdi-clock-outline',
+        allowedPartsOfSpeech: ['time_word'],
+      },
+      {
+        index: 1,
+        label: 'Сущность (Кто/Что)',
+        roleHint: 'Местоимение или существительное (我, 你, 他, 人…)',
+        icon: 'i-mdi-account-outline',
+        allowedPartsOfSpeech: ['pronoun', 'noun'],
+      },
+      {
+        index: 2,
+        label: 'Действие (Глагол)',
+        roleHint: 'Глагол или модальный глагол (看, 喝, 去, 来, 休…)',
+        icon: 'i-mdi-lightning-bolt-outline',
+        allowedPartsOfSpeech: ['verb', 'modal_verb'],
+      },
+      {
+        index: 3,
+        label: 'Объект (опц.)',
+        roleHint: 'Необязательный объект действия (书, 茶, 山, 家…)',
+        icon: 'i-mdi-cube-outline',
+        allowedPartsOfSpeech: ['noun', 'pronoun'],
+        optional: true,
+      },
+    ],
+  },
+]
+
+export function getSpellFormulaById(id: string): SpellFormulaDefinition | undefined {
+  return SPELL_FORMULAS.find(formula => formula.id === id)
+}
+
+function matchesSlot(character: CharacterData, slot: SpellFormulaSlot): boolean {
+  if (slot.requiredCharacterIds && slot.requiredCharacterIds.length > 0)
+    return slot.requiredCharacterIds.includes(character.id)
+
+  return character.partOfSpeech.some(pos => slot.allowedPartsOfSpeech.includes(pos))
+}
+
+function evaluateAgainstFormula(characters: readonly CharacterData[], formula: SpellFormulaDefinition): { valid: boolean, diagnostics: AmuletSlotDiagnostic[], firstError: string | null } {
+  const requiredCount = formula.slots.filter(slot => !slot.optional).length
+  const maxCount = formula.slots.length
+  const diagnostics: AmuletSlotDiagnostic[] = []
+  let firstError: string | null = null
+
+  if (characters.length > maxCount) {
+    return {
+      valid: false,
+      diagnostics: [],
+      firstError: `Для формулы «${formula.title}» нужно не больше ${maxCount} знаков (сейчас ${characters.length}).`,
+    }
+  }
+
+  for (const slot of formula.slots) {
+    const char = characters[slot.index]
+
+    if (!char) {
+      const missingRequired = !slot.optional
+      const message = missingRequired ? `Слот ${slot.index + 1} пуст: требуется «${slot.label}».` : null
+
+      if (missingRequired && !firstError)
+        firstError = message
+
+      diagnostics.push({
+        slotIndex: slot.index,
+        expectedLabel: slot.label,
+        characterId: null,
+        valid: !missingRequired,
+        message,
+      })
+      continue
+    }
+
+    const ok = matchesSlot(char, slot)
+    const message = ok
+      ? null
+      : `Поток в слоте ${slot.index + 1} нарушен: знак «${char.char}» (${char.translation}) не подходит для роли «${slot.label}».`
+
+    if (!ok && !firstError)
+      firstError = message
+
+    diagnostics.push({
+      slotIndex: slot.index,
+      expectedLabel: slot.label,
+      characterId: char.id,
+      valid: ok,
+      message,
+    })
+  }
+
+  const valid = characters.length >= requiredCount && diagnostics.every(item => item.valid)
+
+  return {
+    valid,
+    diagnostics,
+    firstError,
+  }
+}
+
+/**
+ * Локальный детерминированный валидатор амулетов-предложений.
+ * Если selectedFormulaId === null (режим «Без трафарета»), проверяет фразу против всех
+ * известных формул и даёт бонус ×2 к стоимости за сборку по памяти.
+ */
+export function validateAmuletSentence(characterIds: readonly string[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
+  const catalogById = new Map(catalog.map(c => [c.id, c]))
+  const resolved = characterIds
+    .map(id => catalogById.get(id))
+    .filter((item): item is CharacterData => Boolean(item))
+
+  const text = resolved.map(c => c.char).join('')
+  const pinyin = resolved.map(c => c.pinyin).join(' ')
+  const translation = resolved.map(c => c.translation).join(' · ')
+  const withoutStencil = selectedFormulaId === null
+
+  if (resolved.length === 0) {
+    const formula = selectedFormulaId ? getSpellFormulaById(selectedFormulaId) ?? null : null
+
+    return {
+      valid: false,
+      matchedFormula: formula,
+      withoutStencil,
+      slotDiagnostics: formula
+        ? formula.slots.map(slot => ({
+            slotIndex: slot.index,
+            expectedLabel: slot.label,
+            characterId: null,
+            valid: Boolean(slot.optional),
+            message: null,
+          }))
+        : [],
+      sageFeedback: withoutStencil
+        ? 'Выложите 3–4 таблички на чистый свиток по памяти — верная формула без трафарета удвоит цену амулета (×2)!'
+        : `Выложите таблички в гнёзда трафарета «${formula?.title ?? ''}».`,
+      estimatedCopperValue: 0,
+      text,
+      pinyin,
+      translation,
+    }
+  }
+
+  if (selectedFormulaId) {
+    const formula = getSpellFormulaById(selectedFormulaId)
+
+    if (!formula) {
+      return {
+        valid: false,
+        matchedFormula: null,
+        withoutStencil: false,
+        slotDiagnostics: [],
+        sageFeedback: 'Неизвестный чертёж формулы.',
+        estimatedCopperValue: 0,
+        text,
+        pinyin,
+        translation,
+      }
+    }
+
+    const check = evaluateAgainstFormula(resolved, formula)
+    const tierBonus = resolved.reduce((sum, c) => sum + c.tier * 4, 0)
+    const estimatedCopperValue = check.valid ? formula.baseValueCopper + tierBonus : 0
+
+    return {
+      valid: check.valid,
+      matchedFormula: formula,
+      withoutStencil: false,
+      slotDiagnostics: check.diagnostics,
+      sageFeedback: check.valid
+        ? `Гармония достигнута! Свиток «${text}» соответствует формуле «${formula.title}» и готов к печати.`
+        : check.firstError ?? 'Порядок иероглифов противоречит формуле.',
+      estimatedCopperValue,
+      text,
+      pinyin,
+      translation,
+    }
+  }
+
+  // Режим «Без трафарета» (по памяти → бонус ×2!)
+  for (const formula of SPELL_FORMULAS) {
+    const check = evaluateAgainstFormula(resolved, formula)
+
+    if (check.valid) {
+      const tierBonus = resolved.reduce((sum, c) => sum + c.tier * 4, 0)
+      const estimatedCopperValue = (formula.baseValueCopper + tierBonus) * 2
+
+      return {
+        valid: true,
+        matchedFormula: formula,
+        withoutStencil: true,
+        slotDiagnostics: check.diagnostics,
+        sageFeedback: `Мастерство без трафарета! Фраза «${text}» верно воплощает «${formula.title}» — стоимость удвоена (×2)!`,
+        estimatedCopperValue,
+        text,
+        pinyin,
+        translation,
+      }
+    }
+  }
+
+  // Находим ближайшую формулу для полезной подсказки мудреца
+  let bestFeedback = 'Энергии знаков пока не складываются в цельное высказывание. Попробуйте порядок SVO (Кто → Действие → Объект), Отрицание (Кто → 不 → Действие) или Время (Когда → Кто → Действие).'
+
+  if (resolved.length < 3) {
+    bestFeedback = 'Для заклинания-амулета нужно минимум 3 знака (например: 我 + 爱 + 茶).'
+  }
+  else {
+    const fallback = evaluateAgainstFormula(resolved, SPELL_FORMULAS[0])
+
+    if (fallback.firstError)
+      bestFeedback = `${fallback.firstError} (Или начните со слова времени / используйте отрицание 不 после сущности.)`
+  }
+
+  return {
+    valid: false,
+    matchedFormula: null,
+    withoutStencil: true,
+    slotDiagnostics: resolved.map((char, index) => ({
+      slotIndex: index,
+      expectedLabel: `Слот ${index + 1}`,
+      characterId: char.id,
+      valid: false,
+      message: null,
+    })),
+    sageFeedback: bestFeedback,
+    estimatedCopperValue: 0,
+    text,
+    pinyin,
+    translation,
+  }
+}
+
+export function createCraftedAmulet(
+  validation: AmuletValidationResult,
+  characterIds: readonly string[],
+  currentDay: number,
+  uniqueId: string,
+): CraftedAmulet | null {
+  if (!validation.valid || !validation.matchedFormula)
+    return null
+
+  return {
+    id: uniqueId,
+    formulaId: validation.matchedFormula.id,
+    formulaTitle: validation.matchedFormula.title,
+    characterIds: [...characterIds],
+    text: validation.text,
+    pinyin: validation.pinyin,
+    translation: validation.translation,
+    withoutStencil: validation.withoutStencil,
+    baseValueCopper: validation.estimatedCopperValue,
+    createdAtDay: Math.max(1, Math.floor(currentDay)),
+  }
+}

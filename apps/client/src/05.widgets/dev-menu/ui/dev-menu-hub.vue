@@ -21,6 +21,7 @@ const screenTitles: Record<ScreenName, string> = {
   game: 'Алхимия',
   writing: 'Каллиграфия',
   scroll: 'Свитки',
+  book: 'Книга Дао',
 }
 
 const currentScreenLabel = computed(() => screenTitles[uiStore.currentScreen])

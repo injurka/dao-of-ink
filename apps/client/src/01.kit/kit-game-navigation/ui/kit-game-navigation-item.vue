@@ -4,6 +4,9 @@ defineProps<{
   label: string
   icon: string
   hanzi?: string
+  badge?: number | string | null
+  badgeTone?: 'amber' | 'vermilion' | 'sky'
+  recommended?: boolean
 }>()
 </script>
 
@@ -32,6 +35,22 @@ defineProps<{
       {{ hanzi }}
     </span>
 
+    <!-- Subtle phase/activity badge -->
+    <span
+      v-if="badge !== undefined && badge !== null && badge !== '' && badge !== 0"
+      class="game-nav-badge inline-flex min-w-[1.15rem] items-center justify-center rounded-full border px-1 py-0.25 font-mono text-[10px] font-bold leading-none transition-transform"
+      :class="[
+        badgeTone === 'vermilion'
+          ? 'border-rose-400/55 bg-[#c9402e]/90 text-amber-50'
+          : badgeTone === 'sky'
+            ? 'border-sky-300/45 bg-sky-500/25 text-sky-100'
+            : 'border-amber-300/45 bg-amber-400/22 text-amber-100',
+        recommended && !active ? 'shadow-[0_0_10px_rgba(245,158,11,0.45)]' : '',
+      ]"
+    >
+      {{ badge }}
+    </span>
+
     <!-- Vermilion seal indicator for active screen -->
     <span
       v-if="active"
@@ -44,14 +63,14 @@ defineProps<{
 <style scoped>
 @media (max-height: 540px) {
   .game-nav-item {
-    gap: 6px;
-    padding: 5px 10px;
+    gap: 5px;
+    padding: 4px 9px;
     font-size: 11px;
     border-radius: 10px;
   }
 
   .game-nav-icon {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   .game-nav-hanzi {
@@ -59,23 +78,39 @@ defineProps<{
   }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 480px) {
   .game-nav-item {
-    gap: 0.25rem;
-    padding: 0.55rem clamp(0.3rem, 1.6vw, 0.5rem);
-    font-size: 0.64rem;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.125rem;
+    padding: 0.35rem 0.2rem;
+    font-size: 0.625rem;
+    line-height: 1.1;
   }
 
   .game-nav-icon {
-    font-size: 0.875rem;
+    font-size: 0.95rem;
   }
-}
 
-@media (max-width: 380px) {
-  .game-nav-item {
-    flex-direction: column;
-    gap: 0.1rem;
-    padding: 0.32rem 0.45rem;
+  .game-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-nav-hanzi {
+    display: none !important;
+  }
+
+  .game-nav-badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.2rem;
+    min-width: 0.95rem;
+    padding: 0 0.2rem;
+    font-size: 9px;
   }
 }
 </style>

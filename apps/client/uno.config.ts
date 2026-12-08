@@ -10,8 +10,10 @@ export default defineConfig({
     }),
   ],
   shortcuts: {
-    'game-side-panel': 'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-amber-200/18 bg-[#18130e]/92 shadow-[0_20px_50px_rgba(0,0,0,0.58)] backdrop-blur-md',
-    'game-side-panel-header': 'shrink-0 border-b border-amber-200/10 bg-gradient-to-b from-[#281e15]/85 to-transparent px-4 pb-3 pt-3.5',
+    'game-panel-surface': 'overflow-hidden rounded-2xl border border-amber-200/18 shadow-[0_20px_50px_rgba(0,0,0,0.58)] backdrop-blur-[7px]',
+    'game-panel-header': 'shrink-0 border-b border-amber-200/10 bg-gradient-to-b from-[#281e15]/55 to-transparent',
+    'game-side-panel': 'game-panel-surface flex h-full min-h-0 w-full flex-col bg-[#18130e]/78',
+    'game-side-panel-header': 'game-panel-header px-4 pb-3 pt-3.5',
   },
   theme: {
     colors: {

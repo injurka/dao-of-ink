@@ -76,9 +76,6 @@ const childFormula = computed(() => {
       <!-- Label & Sub-Formula -->
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
-          <span class="truncate text-xs font-semibold text-stone-100">
-            {{ node.character.translation }}
-          </span>
           <span class="shrink-0 text-[11px] text-amber-300/80">
             {{ formatPinyin(node.character.pinyin) }}
           </span>

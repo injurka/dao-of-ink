@@ -1,24 +1,46 @@
+import type { CharacterData } from '@dao-of-ink/data'
 import type {
   DrawnStroke,
   RecognitionReason,
   RecognizedMatch,
   RecognizerOptions,
+  WritingPracticeMode,
   WritingRecognition,
 } from '@dao-of-ink/domain'
 import type { WritingWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters } from '@dao-of-ink/data'
-import { DEFAULT_RECOGNIZER_OPTIONS } from '@dao-of-ink/domain'
+import { allCharacters, strokeData } from '@dao-of-ink/data'
+import {
+  DEFAULT_RECOGNIZER_OPTIONS,
+  evaluateWritingAttempt,
+  getDueSrsCharacterIds,
+  getWritingInkCost,
+  reviewSrsCard,
+} from '@dao-of-ink/domain'
 import WritingWorker from '@dao-of-ink/infrastructure/src/workers/writing-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+
+export type WritingOutcomeStatus
+  = | 'memory'
+    | 'free'
+    | 'wrong-char'
+    | 'unknown-char'
+    | 'not-found'
+    | 'insufficient-ink'
 
 export interface WritingOutcome {
-  status: 'added' | 'exists' | 'not-found'
-  reason: RecognitionReason
+  status: WritingOutcomeStatus
+  reason: RecognitionReason | 'insufficient-ink' | 'wrong-char' | 'unknown-char'
   char?: string
+  expectedChar?: string
   pinyin?: string
   translation?: string
   score?: number
+  tabletsEarned: number
+  inkSpent: number
+  reputationEarned: number
+  nextIntervalDays?: number
   inputStrokeCount: number
   candidates: RecognizedMatch[]
 }
@@ -44,6 +66,9 @@ function formatTimestamp(date: Date): string {
 export const useWritingStore = defineStore('writing', () => {
   const worker = new WritingWorker()
   const inventoryStore = useInventoryStore()
+  const onboarding = useOnboardingStore()
+  const catalogById = new Map(allCharacters.map(character => [character.id, character]))
+  const writableIds = strokeData.map(item => item.id)
 
   const rpc = createBirpc<WritingWorkerAPI>({}, {
     post: data => worker.postMessage(data),
@@ -55,6 +80,9 @@ export const useWritingStore = defineStore('writing', () => {
     worker.terminate()
   })
 
+  const mode = ref<WritingPracticeMode>('srs')
+  const activeSrsTargetId = ref<string | null>(null)
+  const hasDraftStrokes = ref(false)
   const isRecognizing = ref(false)
   const lastOutcome = ref<WritingOutcome | null>(null)
   const lastRecognition = ref<WritingRecognition | null>(null)
@@ -63,13 +91,72 @@ export const useWritingStore = defineStore('writing', () => {
   const debugOptions = ref<RecognizerOptions>({ ...DEFAULT_RECOGNIZER_OPTIONS })
 
   let historySeq = 0
+  let practiceSession = 0
 
-  function pushDebugEntry(mode: 'create' | 'inspect', result: WritingRecognition, durationMs: number) {
+  const unlockedStrokes = computed(() => {
+    const unlockedIds = new Set(inventoryStore.unlockedCharacters)
+
+    return strokeData.filter(stroke => unlockedIds.has(stroke.id))
+  })
+
+  const dueCharacterIds = computed(() => {
+    if (!inventoryStore.isLoaded || !onboarding.isMemoryWritingUnlocked)
+      return []
+
+    return getDueSrsCharacterIds(
+      inventoryStore.unlockedCharacters,
+      writableIds,
+      inventoryStore.srsProgress,
+      inventoryStore.day,
+    )
+  })
+
+  const activeSrsCharacter = computed<CharacterData | null>(() => {
+    if (!activeSrsTargetId.value)
+      return null
+
+    return catalogById.get(activeSrsTargetId.value) ?? null
+  })
+
+  const activeSrsCard = computed(() => {
+    if (!activeSrsTargetId.value)
+      return undefined
+
+    return inventoryStore.srsProgress[activeSrsTargetId.value]
+  })
+
+  const currentInkCost = computed(() => getWritingInkCost(mode.value, false, onboarding.isWritingFreeInk))
+
+  const canAffordInk = computed(() => inventoryStore.ink >= currentInkCost.value)
+
+  watch(() => onboarding.isMemoryWritingUnlocked, (unlocked, wasUnlocked) => {
+    if (!unlocked && mode.value === 'srs') {
+      mode.value = 'free'
+    }
+    else if (unlocked && wasUnlocked === false && dueCharacterIds.value.length > 0) {
+      mode.value = 'srs'
+      renewMemoryChallenge()
+    }
+  }, { immediate: true })
+
+  watch(dueCharacterIds, (dueIds) => {
+    if (dueIds.length === 0) {
+      activeSrsTargetId.value = null
+
+      return
+    }
+
+    if (!activeSrsTargetId.value || !dueIds.includes(activeSrsTargetId.value)) {
+      activeSrsTargetId.value = dueIds[0]
+    }
+  }, { immediate: true })
+
+  function pushDebugEntry(entryMode: 'create' | 'inspect', result: WritingRecognition, durationMs: number) {
     historySeq += 1
     const entry: WritingDebugEntry = {
       id: historySeq,
       timestamp: formatTimestamp(new Date()),
-      mode,
+      mode: entryMode,
       strokeCount: result.diagnostics.inputStrokeCount,
       found: result.found,
       reason: result.reason,
@@ -79,6 +166,46 @@ export const useWritingStore = defineStore('writing', () => {
     }
 
     debugHistory.value = [entry, ...debugHistory.value].slice(0, MAX_DEBUG_HISTORY)
+  }
+
+  function setMode(nextMode: WritingPracticeMode) {
+    if (nextMode === 'srs' && !onboarding.isMemoryWritingUnlocked)
+      return
+
+    if (mode.value === nextMode)
+      return
+
+    mode.value = nextMode
+
+    if (nextMode === 'srs')
+      renewMemoryChallenge()
+    else
+      resetPracticeAttempt()
+  }
+
+  function resetPracticeAttempt() {
+    practiceSession += 1
+    lastOutcome.value = null
+  }
+
+  function renewMemoryChallenge() {
+    resetPracticeAttempt()
+
+    const dueIds = dueCharacterIds.value
+    const alternatives = dueIds.filter(id => id !== activeSrsTargetId.value)
+    activeSrsTargetId.value = alternatives[Math.floor(Math.random() * alternatives.length)] ?? dueIds[0] ?? null
+  }
+
+  function skipSrsTarget() {
+    const dueIds = dueCharacterIds.value
+
+    if (dueIds.length <= 1)
+      return
+
+    const currentIndex = activeSrsTargetId.value ? dueIds.indexOf(activeSrsTargetId.value) : -1
+    const nextIndex = (currentIndex + 1) % dueIds.length
+    activeSrsTargetId.value = dueIds[nextIndex]
+    resetPracticeAttempt()
   }
 
   async function inspect(strokes: DrawnStroke[], options?: Partial<RecognizerOptions>, recordHistory = false): Promise<WritingRecognition> {
@@ -96,10 +223,43 @@ export const useWritingStore = defineStore('writing', () => {
     return result
   }
 
-  async function recognize(strokes: DrawnStroke[], options?: Partial<RecognizerOptions>): Promise<WritingOutcome> {
+  async function recognize(strokes: DrawnStroke[], freeTargetId: string | null = null, options?: Partial<RecognizerOptions>): Promise<WritingOutcome | null> {
     isRecognizing.value = true
 
+    const practiceMode = mode.value
+    const session = practiceSession
+
+    function publishOutcome(outcome: WritingOutcome) {
+      if (session !== practiceSession)
+        return null
+
+      lastOutcome.value = outcome
+
+      return outcome
+    }
+
     try {
+      await inventoryStore.load()
+
+      if (session !== practiceSession)
+        return null
+
+      const targetId = practiceMode === 'srs' ? activeSrsTargetId.value : freeTargetId
+      const waiveInk = onboarding.isWritingFreeInk
+      const requiredInk = getWritingInkCost(practiceMode, false, waiveInk)
+
+      if (inventoryStore.ink < requiredInk) {
+        return publishOutcome({
+          status: 'insufficient-ink',
+          reason: 'insufficient-ink',
+          tabletsEarned: 0,
+          inkSpent: 0,
+          reputationEarned: 0,
+          inputStrokeCount: strokes.length,
+          candidates: [],
+        })
+      }
+
       const startedAt = performance.now()
       const mergedOptions: Partial<RecognizerOptions> = { ...debugOptions.value, ...options }
       const result = await rpc.recognize(strokes, mergedOptions)
@@ -109,47 +269,116 @@ export const useWritingStore = defineStore('writing', () => {
       lastDurationMs.value = durationMs
       pushDebugEntry('create', result, durationMs)
 
-      if (!result.found || !result.match) {
-        lastOutcome.value = {
-          status: 'not-found',
-          reason: result.reason,
-          inputStrokeCount: result.diagnostics.inputStrokeCount,
-          candidates: result.candidates,
-        }
+      if (session !== practiceSession)
+        return null
 
-        return lastOutcome.value
+      const recognizedId = result.found && result.match ? result.match.id : null
+      const evaluation = evaluateWritingAttempt({
+        mode: practiceMode,
+        targetCharacterId: targetId,
+        recognizedCharacterId: recognizedId,
+        usedEpiphany: false,
+        currentInk: inventoryStore.ink,
+        knownCharacterIds: [...inventoryStore.unlockedCharacters],
+        waiveInk,
+      })
+
+      const srsCard = evaluation.srsQuality && targetId
+        ? reviewSrsCard(
+            inventoryStore.srsProgress[targetId],
+            targetId,
+            evaluation.srsQuality,
+            inventoryStore.day,
+          )
+        : null
+
+      const recorded = await inventoryStore.recordWritingOutcome({
+        characterId: evaluation.rewardedCharacterId,
+        tabletsEarned: evaluation.tabletsEarned,
+        inkCost: evaluation.inkCost,
+        reputationEarned: evaluation.reputationEarned,
+        srsCard,
+      })
+
+      if (!recorded) {
+        return publishOutcome({
+          status: 'insufficient-ink',
+          reason: 'insufficient-ink',
+          tabletsEarned: 0,
+          inkSpent: 0,
+          reputationEarned: 0,
+          inputStrokeCount: result.diagnostics.inputStrokeCount,
+          candidates: [],
+        })
       }
 
-      const match = result.match
-      const info = allCharacters.find(c => c.id === match.id)
+      const expectedInfo = targetId ? catalogById.get(targetId) : undefined
 
-      if (!info || !await inventoryStore.addCharacter(match.id)) {
-        lastOutcome.value = {
-          status: 'not-found',
-          reason: result.reason,
-          inputStrokeCount: result.diagnostics.inputStrokeCount,
-          candidates: result.candidates,
+      if (!evaluation.accepted) {
+        const unlockedSet = new Set(inventoryStore.unlockedCharacters)
+        const visibleCandidates = result.candidates.filter(candidate => unlockedSet.has(candidate.id))
+
+        if (evaluation.kind === 'unknown-char') {
+          return publishOutcome({
+            status: 'unknown-char',
+            reason: 'unknown-char',
+            expectedChar: expectedInfo?.char,
+            tabletsEarned: 0,
+            inkSpent: evaluation.inkCost,
+            reputationEarned: 0,
+            inputStrokeCount: result.diagnostics.inputStrokeCount,
+            candidates: [],
+          })
         }
 
-        return lastOutcome.value
+        const isRecognizedKnown = Boolean(recognizedId && unlockedSet.has(recognizedId))
+        const recognizedInfo = isRecognizedKnown && recognizedId ? catalogById.get(recognizedId) : undefined
+        const status: WritingOutcomeStatus = evaluation.kind === 'wrong-char' ? 'wrong-char' : 'not-found'
+
+        return publishOutcome({
+          status,
+          reason: status === 'wrong-char' ? 'wrong-char' : result.reason,
+          char: recognizedInfo?.char,
+          expectedChar: expectedInfo?.char,
+          translation: recognizedInfo?.translation,
+          tabletsEarned: 0,
+          inkSpent: evaluation.inkCost,
+          reputationEarned: 0,
+          inputStrokeCount: result.diagnostics.inputStrokeCount,
+          candidates: visibleCandidates,
+        })
       }
 
-      lastOutcome.value = {
-        status: 'added',
+      if (evaluation.rewardedCharacterId)
+        await onboarding.onCharacterWritten(evaluation.rewardedCharacterId)
+
+      if (evaluation.kind === 'memory')
+        void onboarding.markHintSeen('writing-memory')
+
+      const rewardedInfo = evaluation.rewardedCharacterId ? catalogById.get(evaluation.rewardedCharacterId) : undefined
+
+      return publishOutcome({
+        status: evaluation.kind === 'memory' ? 'memory' : 'free',
         reason: result.reason,
-        char: match.char,
-        pinyin: info.pinyin,
-        translation: info.translation,
-        score: match.score,
+        char: rewardedInfo?.char ?? result.match?.char,
+        pinyin: rewardedInfo?.pinyin,
+        translation: rewardedInfo?.translation,
+        score: result.match?.score,
+        tabletsEarned: evaluation.tabletsEarned,
+        inkSpent: evaluation.inkCost,
+        reputationEarned: evaluation.reputationEarned,
+        nextIntervalDays: srsCard?.intervalDays,
         inputStrokeCount: result.diagnostics.inputStrokeCount,
         candidates: result.candidates,
-      }
-
-      return lastOutcome.value
+      })
     }
     finally {
       isRecognizing.value = false
     }
+  }
+
+  function setHasDraftStrokes(value: boolean) {
+    hasDraftStrokes.value = value
   }
 
   function resetDebugOptions() {
@@ -164,17 +393,37 @@ export const useWritingStore = defineStore('writing', () => {
     lastOutcome.value = null
   }
 
+  function resetSession() {
+    resetPracticeAttempt()
+    mode.value = onboarding.isMemoryWritingUnlocked ? 'srs' : 'free'
+    activeSrsTargetId.value = dueCharacterIds.value[0] ?? null
+  }
+
   return {
+    mode,
+    activeSrsTargetId,
+    activeSrsCharacter,
+    activeSrsCard,
+    hasDraftStrokes,
+    dueCharacterIds,
+    unlockedStrokes,
+    currentInkCost,
+    canAffordInk,
     isRecognizing,
     lastOutcome,
     lastRecognition,
     lastDurationMs,
     debugHistory,
     debugOptions,
+    setMode,
+    renewMemoryChallenge,
+    skipSrsTarget,
     inspect,
     recognize,
+    setHasDraftStrokes,
     resetDebugOptions,
     clearDebugHistory,
     clearOutcome,
+    resetSession,
   }
 })

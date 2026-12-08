@@ -6,6 +6,7 @@ import npcMonk from '../assets/npc-monk.webp'
 import npcScholar from '../assets/npc-scholar.webp'
 
 const CUSTOMER_SPRITES: Record<string, string> = {
+  'NPC-farmer-day1': npcFarmer,
   'NPC-farmer-01': npcFarmer,
   'NPC-carpenter-01': npcFarmer,
   'NPC-gardener-01': npcFarmer,
@@ -20,6 +21,10 @@ const CUSTOMER_SPRITES: Record<string, string> = {
   'NPC-vip-general': npcMonk,
   'NPC-vip-scholar': npcScholar,
   'NPC-vip-envoy': npcImperial,
+  'NPC-amulet-tea': npcCraftsman,
+  'NPC-amulet-neg': npcMonk,
+  'NPC-amulet-time': npcScholar,
+  'NPC-amulet-vip': npcImperial,
 }
 
 export const MERCHANT_SPRITE = npcMonk

@@ -4,6 +4,7 @@ import type {
   MerchantOfferData,
   ShopOrderData,
 } from '@dao-of-ink/data'
+import type { CraftedAmulet } from '../../grammar/entities/amulet'
 import type { CharacterStock } from '../../inventory/inventory-service'
 import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders } from '@dao-of-ink/data'
 
@@ -59,6 +60,7 @@ export type ShopVisitor
 export interface MerchantOfferOverview {
   offer: MerchantOfferData
   isUnlocked: boolean
+  isOwned: boolean
   remainingStock: number
   canAfford: boolean
   canBuy: boolean
@@ -82,6 +84,19 @@ const CHARACTER_MEANING_TAGS: Record<string, string[]> = {
   'C-xiang-think': ['emotion', 'wisdom'],
   'C-zhe': ['wisdom', 'wealth'],
   'C-xi': ['wealth', 'emotion'],
+  'R-cha': ['tea', 'flora'],
+  'R-ai': ['emotion'],
+  'R-he': ['tea', 'water'],
+  'R-shu': ['wisdom'],
+  'R-jia': ['protection', 'wealth'],
+  'R-ma': ['wealth'],
+  'R-yu': ['water'],
+  'R-shan': ['earth', 'protection'],
+  'C-hao': ['emotion', 'wealth'],
+  'C-ming': ['wisdom', 'perception'],
+  'C-xian': ['wisdom', 'protection'],
+  // Рыба состоит в ветви «Живая природа», но тега смысла не несёт — как и до объединения ветвей.
+  'R-yu-fish': [],
 }
 
 const SHOP_RANKS: { level: number, minRep: number, title: string, hskLabel: string }[] = [
@@ -227,26 +242,141 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
   }
 }
 
+export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: CraftedAmulet, characterList: readonly CharacterData[] = allCharacters): OfferEvaluation {
+  const isAmuletOrder = customer.requestKind === 'amulet'
+  const masteryMultiplier = amulet.withoutStencil ? 2 : 1
+  const masteryRepBonus = amulet.withoutStencil ? 4 : 0
+
+  if (isAmuletOrder) {
+    const formulaMatches = !customer.requiredFormulaId || customer.requiredFormulaId === amulet.formulaId
+    const requiredChars = customer.requiredCharacterIds ?? []
+    const charMatches = requiredChars.length === 0 || requiredChars.some(id => amulet.characterIds.includes(id))
+
+    if (formulaMatches && charMatches) {
+      const copperReward = Math.round(customer.reward.copper * masteryMultiplier)
+      const reputationReward = customer.reward.reputation + masteryRepBonus
+
+      return {
+        verdict: amulet.withoutStencil ? 'perfect' : 'accepted',
+        accepted: true,
+        relevanceScore: amulet.withoutStencil ? 100 : 92,
+        copperReward,
+        reputationReward,
+        bonusLabel: amulet.withoutStencil ? 'Без трафарета ×2!' : 'Истинный амулет',
+        dialogue: amulet.withoutStencil
+          ? (customer.bonusDialogue || customer.successDialogue)
+          : customer.successDialogue,
+      }
+    }
+
+    if (formulaMatches || charMatches) {
+      const baseCopper = Math.max(12, Math.round(customer.reward.copper * 0.7))
+      const copperReward = Math.round(baseCopper * masteryMultiplier)
+      const reputationReward = Math.max(3, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 2 : 0)
+
+      return {
+        verdict: 'creative',
+        accepted: true,
+        relevanceScore: 76,
+        copperReward,
+        reputationReward,
+        bonusLabel: amulet.withoutStencil ? 'Отклик без трафарета ×2' : 'Смысловой отклик',
+        dialogue: `Амулет «${amulet.text}» слегка отступает от моего замысла, но звучит искренне и мощно — я с радостью возьму его!`,
+      }
+    }
+
+    return {
+      verdict: 'rejected',
+      accepted: false,
+      relevanceScore: 18,
+      copperReward: 0,
+      reputationReward: 0,
+      bonusLabel: null,
+      dialogue: customer.rejectDialogue,
+    }
+  }
+
+  // Обычный клиент оценивает амулет по смысловым тегам его знаков
+  const charById = new Map(characterList.map(c => [c.id, c]))
+  const amuletTags = new Set(amulet.characterIds.flatMap((id) => {
+    const ch = charById.get(id)
+
+    return ch ? getCharacterMeaningTags(ch) : []
+  }))
+  const hasMatchingTag = customer.requiredMeaningTags.some(tag => amuletTags.has(tag))
+  const hasAcceptedItem = customer.acceptedItemIds.some(id => amulet.characterIds.includes(id))
+
+  if (hasAcceptedItem || hasMatchingTag) {
+    const copperReward = Math.round(Math.max(customer.reward.copper, amulet.baseValueCopper) * (amulet.withoutStencil ? 1.15 : 1))
+    const reputationReward = customer.reward.reputation + (amulet.withoutStencil ? 3 : 1)
+
+    return {
+      verdict: amulet.withoutStencil ? 'perfect' : 'creative',
+      accepted: true,
+      relevanceScore: amulet.withoutStencil ? 95 : 82,
+      copperReward,
+      reputationReward,
+      bonusLabel: amulet.withoutStencil ? 'Амулет без трафарета' : 'Сила амулета',
+      dialogue: `Целое изречение «${amulet.text}» вместо одного знака?! Такой амулет вдохновит любого — беру с благодарностью!`,
+    }
+  }
+
+  return {
+    verdict: 'rejected',
+    accepted: false,
+    relevanceScore: 20,
+    copperReward: 0,
+    reputationReward: 0,
+    bonusLabel: null,
+    dialogue: customer.rejectDialogue,
+  }
+}
+
 const MERCHANT_GREETINGS = [
-  'Мир твоей мастерской! Я принес свежую сосновую тушь и редкие таблички из горных монастырей.',
-  'По пути из столицы заглянул к тебе, мастер. Взгляни — не нужны ли тушь и ключи для новых свитков?',
-  'Ветер перемен привел меня к твоему прилавку. Возьми что-нибудь в дорогу ремесла, пока я не ушел дальше.',
+  'Мир твоей мастерской! Я принес свежую сосновую тушь, редкие таблички, формулы речи и загадочный свиток из горных монастырей.',
+  'По пути из столицы заглянул к тебе, мастер. Взгляни — не нужны ли тушь, чертежи формул для амулетов и древние свитки?',
+  'Ветер перемен привел меня к твоему прилавку. Возьми тушь, формулу или свиток в дорогу ремесла, пока я не ушел дальше.',
 ]
 
 /**
- * Подбирает 4 актуальных товара, которые странствующий монах принес в этот визит.
+ * Подбирает 4 актуальных товара, которые странствующий монах принес в этот визит:
+ * 1 тушь + 1 неизученная Формула + 1 некупленный Загадочный Свиток + таблички/наборы.
  */
-function pickDailyMerchantOffers(day: number, reputation: number, offersCatalog: readonly MerchantOfferData[]): string[] {
+function pickDailyMerchantOffers(
+  day: number,
+  reputation: number,
+  offersCatalog: readonly MerchantOfferData[],
+  ownedScrollIds: readonly string[] = [],
+  completedScrollIds: readonly string[] = [],
+  ownedFormulaIds: readonly string[] = [],
+): string[] {
+  const ownedScrollSet = new Set([...ownedScrollIds, ...completedScrollIds])
+  const ownedFormulaSet = new Set(ownedFormulaIds)
   const eligible = offersCatalog.filter(offer => offer.minReputation <= reputation)
   const inkOffers = deterministicShuffle(eligible.filter(o => o.kind === 'ink'), day * 3571 + 11)
-  const otherOffers = deterministicShuffle(eligible.filter(o => o.kind !== 'ink'), day * 5381 + 29)
+  const availableFormulaOffers = deterministicShuffle(eligible.filter(o => o.kind === 'formula' && (!o.formulaId || !ownedFormulaSet.has(o.formulaId))), day * 7127 + 13)
+  const availableScrollOffers = deterministicShuffle(eligible.filter(o => o.kind === 'scroll' && (!o.scrollId || !ownedScrollSet.has(o.scrollId))), day * 6133 + 19)
+  const regularOffers = deterministicShuffle(eligible.filter(o => o.kind !== 'ink' && o.kind !== 'scroll' && o.kind !== 'formula'), day * 5381 + 29)
 
   const picked: MerchantOfferData[] = []
 
   if (inkOffers.length > 0)
     picked.push(inkOffers[0])
 
-  for (const offer of otherOffers) {
+  if (availableFormulaOffers.length > 0)
+    picked.push(availableFormulaOffers[0])
+
+  if (availableScrollOffers.length > 0)
+    picked.push(availableScrollOffers[0])
+
+  for (const offer of regularOffers) {
+    if (picked.length >= 4)
+      break
+
+    picked.push(offer)
+  }
+
+  for (const offer of availableScrollOffers.slice(1)) {
     if (picked.length >= 4)
       break
 
@@ -272,45 +402,66 @@ export function generateDailyVisitors(
   reputation: number,
   catalog: readonly CustomerData[] = defaultCustomers,
   offersCatalog: readonly MerchantOfferData[] = defaultMerchantOffers,
+  ownedScrollIds: readonly string[] = [],
+  completedScrollIds: readonly string[] = [],
+  ownedFormulaIds: readonly string[] = [],
 ): ShopVisitor[] {
-  const safeDay = Math.max(1, Math.floor(day))
-  const eligible = catalog.filter(c => c.minReputation <= reputation)
-  const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
-  const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
+  const safeDay = Math.max(0, Math.floor(day))
 
+  if (safeDay === 0)
+    return []
+
+  const eligible = catalog.filter(c =>
+    c.minReputation <= reputation
+    && (!c.requiredFormulaId || c.requestKind !== 'amulet' || ownedFormulaIds.includes(c.requiredFormulaId)))
   const queue: ShopVisitor[] = []
 
-  // На первый день всегда ставим первым Крестьянина Ли, если он есть — классический вводный заказ из ГДД
-  if (safeDay === 1) {
-    const farmerIdx = regulars.findIndex(c => c.id === 'NPC-farmer-01')
+  if (safeDay <= 2) {
+    const starterCustomerIds = safeDay === 1 ? ['NPC-farmer-day1'] : ['NPC-carpenter-01', 'NPC-farmer-01']
 
-    if (farmerIdx > 0) {
-      const [farmer] = regulars.splice(farmerIdx, 1)
-      regulars.unshift(farmer)
+    for (const id of starterCustomerIds) {
+      const customer = eligible.find(c => c.id === id)
+
+      if (customer)
+        queue.push({ type: 'customer', customer })
     }
   }
+  else {
+    const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
+    const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
+    const regularCount = specials.length > 0 ? 3 : 4
 
-  const regularCount = specials.length > 0 ? 3 : 4
+    for (const client of regulars.slice(0, regularCount))
+      queue.push({ type: 'customer', customer: client })
 
-  for (const client of regulars.slice(0, regularCount)) {
-    queue.push({ type: 'customer', customer: client })
+    if (specials.length > 0)
+      queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: specials[0] })
   }
 
-  // Особый клиент приходит во второй половине дня
-  if (specials.length > 0) {
-    const insertAt = Math.min(2, queue.length)
-    queue.splice(insertAt, 0, { type: 'customer', customer: specials[0] })
-  }
+  if (safeDay === 1)
+    return queue
 
   // Странствующий монах-торговец неожиданно заходит прямо к прилавку в середине/конце очереди
-  const offerIds = pickDailyMerchantOffers(safeDay, reputation, offersCatalog)
+  const dailyOffers = safeDay === 2
+    ? offersCatalog.filter(offer => ['M-ink-small', 'M-bundle-elements', 'M-scroll-sen-gift'].includes(offer.id))
+    : offersCatalog.filter(offer => offer.id !== 'M-scroll-sen-gift')
+  const offerIds = pickDailyMerchantOffers(
+    safeDay,
+    reputation,
+    dailyOffers,
+    ownedScrollIds,
+    completedScrollIds,
+    ownedFormulaIds,
+  )
 
   if (offerIds.length > 0) {
     const rand = mulberry32(safeDay * 9973 + 7)
     const minSlot = Math.min(1, queue.length)
     const maxSlot = Math.min(queue.length, 3)
     const merchantPos = minSlot + Math.floor(rand() * (maxSlot - minSlot + 1))
-    const greeting = MERCHANT_GREETINGS[(safeDay - 1) % MERCHANT_GREETINGS.length]
+    const greeting = safeDay === 2
+      ? 'Мир твоей мастерской! Принёс сосновую тушь, таблички стихий и дарю тебе Свиток Чащи для постижения.'
+      : MERCHANT_GREETINGS[(safeDay - 1) % MERCHANT_GREETINGS.length]
 
     queue.splice(merchantPos, 0, {
       type: 'merchant',
@@ -366,17 +517,26 @@ export function listMerchantOffers(
   reputation: number,
   boughtToday: Record<string, number>,
   offers: readonly MerchantOfferData[] = defaultMerchantOffers,
+  ownedScrollIds: readonly string[] = [],
+  completedScrollIds: readonly string[] = [],
+  ownedFormulaIds: readonly string[] = [],
 ): MerchantOfferOverview[] {
+  const ownedScrollSet = new Set([...ownedScrollIds, ...completedScrollIds])
+  const ownedFormulaSet = new Set(ownedFormulaIds)
+
   return offers.map((offer) => {
     const isUnlocked = reputation >= offer.minReputation
+    const isOwned = Boolean((offer.kind === 'scroll' && offer.scrollId && ownedScrollSet.has(offer.scrollId))
+      || (offer.kind === 'formula' && offer.formulaId && ownedFormulaSet.has(offer.formulaId)))
     const purchased = boughtToday[offer.id] ?? 0
-    const remainingStock = Math.max(0, offer.stockPerDay - purchased)
+    const remainingStock = isOwned ? 0 : Math.max(0, offer.stockPerDay - purchased)
     const canAfford = coins >= offer.priceCopper
-    const canBuy = isUnlocked && remainingStock > 0 && canAfford
+    const canBuy = isUnlocked && !isOwned && remainingStock > 0 && canAfford
 
     return {
       offer,
       isUnlocked,
+      isOwned,
       remainingStock,
       canAfford,
       canBuy,
@@ -397,4 +557,18 @@ export function appraiseOfferById(
     return null
 
   return evaluateCustomerOffer(customer, character)
+}
+
+export function appraiseAmuletOfferById(
+  customerId: string,
+  amulet: CraftedAmulet,
+  customerList: readonly CustomerData[] = defaultCustomers,
+  characterList: readonly CharacterData[] = allCharacters,
+): OfferEvaluation | null {
+  const customer = customerList.find(c => c.id === customerId)
+
+  if (!customer)
+    return null
+
+  return evaluateCustomerAmuletOffer(customer, amulet, characterList)
 }

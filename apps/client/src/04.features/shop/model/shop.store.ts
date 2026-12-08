@@ -1,5 +1,6 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type {
+  CraftedAmulet,
   MerchantOfferOverview,
   MerchantVisitorData,
   OfferVerdict,
@@ -12,6 +13,7 @@ import { allCharacters } from '@dao-of-ink/data'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 
 export type ShopSection = 'counter' | 'orders'
 
@@ -70,6 +72,7 @@ function createEmptyDayStats(): ShopDayStats {
 export const useShopStore = defineStore('shop', () => {
   const worker = new ShopWorker()
   const inventory = useInventoryStore()
+  const onboarding = useOnboardingStore()
   const catalogById = new Map(allCharacters.map(c => [c.id, c]))
 
   const rpc = createBirpc<ShopWorkerAPI>({}, {
@@ -87,6 +90,7 @@ export const useShopStore = defineStore('shop', () => {
   const visitors = ref<ShopVisitor[]>([])
   const visitorIndex = ref(0)
   const counterTabletId = ref<string | null>(null)
+  const counterAmuletId = ref<string | null>(null)
   const isBusy = ref(false)
   const lastFeedback = ref<ShopDealFeedback | null>(null)
   const rank = ref<ShopRankInfo>({
@@ -132,7 +136,9 @@ export const useShopStore = defineStore('shop', () => {
     return merchantOffers.value.filter(item => idSet.has(item.offer.id))
   })
 
-  const isDayComplete = computed(() => visitors.value.length > 0 && visitorIndex.value >= visitors.value.length)
+  const isDayComplete = computed(() => initializedForDay.value === inventory.day && visitorIndex.value >= visitors.value.length)
+
+  const remainingVisitorsCount = computed(() => Math.max(0, visitors.value.length - visitorIndex.value))
 
   const counterTablet = computed<CharacterData | null>(() => {
     if (!counterTabletId.value)
@@ -140,6 +146,15 @@ export const useShopStore = defineStore('shop', () => {
 
     return catalogById.get(counterTabletId.value) ?? null
   })
+
+  const counterAmulet = computed<CraftedAmulet | null>(() => {
+    if (!counterAmuletId.value)
+      return null
+
+    return inventory.craftedAmulets.find(a => a.id === counterAmuletId.value) ?? null
+  })
+
+  const hasCounterOffering = computed(() => Boolean(counterTablet.value || counterAmulet.value))
 
   const claimableOrdersCount = computed(() => orders.value.filter(o => o.canFulfill).length)
 
@@ -180,7 +195,14 @@ export const useShopStore = defineStore('shop', () => {
     const [nextRank, nextOrders, nextMerchant] = await Promise.all([
       rpc.getRank(inventory.reputation),
       rpc.listOrders(stock, inventory.reputation, [...inventory.completedOrderIds]),
-      rpc.listMerchant(inventory.coins, inventory.reputation, { ...boughtToday.value }),
+      rpc.listMerchant(
+        inventory.coins,
+        inventory.reputation,
+        { ...boughtToday.value },
+        [...inventory.ownedScrollIds],
+        [...inventory.completedScrollIds],
+        [...inventory.ownedFormulaIds],
+      ),
     ])
 
     if (rev !== refreshRev)
@@ -194,7 +216,7 @@ export const useShopStore = defineStore('shop', () => {
   async function initDay(force = false) {
     await inventory.load()
 
-    if (!force && initializedForDay.value === inventory.day && visitors.value.length > 0) {
+    if (!force && initializedForDay.value === inventory.day) {
       await refreshDerived()
 
       return
@@ -202,7 +224,13 @@ export const useShopStore = defineStore('shop', () => {
 
     const request = ++dayRev
     const day = inventory.day
-    const queue = await rpc.generateVisitors(day, inventory.reputation)
+    const queue = await rpc.generateVisitors(
+      day,
+      inventory.reputation,
+      [...inventory.ownedScrollIds],
+      [...inventory.completedScrollIds],
+      [...inventory.ownedFormulaIds],
+    )
 
     if (request !== dayRev || day !== inventory.day)
       return
@@ -210,6 +238,7 @@ export const useShopStore = defineStore('shop', () => {
     visitors.value = queue
     visitorIndex.value = 0
     counterTabletId.value = null
+    counterAmuletId.value = null
     inventory.release(RESERVATION_OWNER)
     boughtToday.value = {}
     dayStats.value = createEmptyDayStats()
@@ -217,7 +246,18 @@ export const useShopStore = defineStore('shop', () => {
     await refreshDerived()
   }
 
-  watch(() => [inventory.isLoaded, inventory.quantities, inventory.coins, inventory.reputation, inventory.completedOrderIds, inventory.day], () => {
+  watch(() => [
+    inventory.isLoaded,
+    inventory.quantities,
+    inventory.coins,
+    inventory.reputation,
+    inventory.completedOrderIds,
+    inventory.ownedScrollIds,
+    inventory.completedScrollIds,
+    inventory.ownedFormulaIds,
+    inventory.craftedAmulets,
+    inventory.day,
+  ], () => {
     if (!inventory.isLoaded)
       return
 
@@ -225,6 +265,9 @@ export const useShopStore = defineStore('shop', () => {
       counterTabletId.value = null
       inventory.release(RESERVATION_OWNER)
     }
+
+    if (counterAmuletId.value && !inventory.craftedAmulets.some(a => a.id === counterAmuletId.value))
+      counterAmuletId.value = null
 
     if (initializedForDay.value !== inventory.day)
       void initDay()
@@ -240,6 +283,8 @@ export const useShopStore = defineStore('shop', () => {
     if (isBusy.value || !currentVisitor.value)
       return false
 
+    counterAmuletId.value = null
+
     if (counterTabletId.value === characterId)
       return true
 
@@ -252,8 +297,23 @@ export const useShopStore = defineStore('shop', () => {
     return counterTabletId.value === characterId
   }
 
+  function placeAmuletOnCounter(amuletId: string): boolean {
+    if (isBusy.value || !currentVisitor.value)
+      return false
+
+    if (!inventory.craftedAmulets.some(a => a.id === amuletId))
+      return false
+
+    counterTabletId.value = null
+    inventory.release(RESERVATION_OWNER)
+    counterAmuletId.value = amuletId
+
+    return true
+  }
+
   function clearCounter() {
     counterTabletId.value = null
+    counterAmuletId.value = null
     inventory.release(RESERVATION_OWNER)
   }
 
@@ -266,14 +326,84 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   async function deliverOffer(): Promise<ShopDealFeedback | null> {
-    if (isBusy.value || !currentVisitor.value || !counterTabletId.value)
+    if (isBusy.value || !currentVisitor.value || (!counterTabletId.value && !counterAmuletId.value))
       return null
 
     isBusy.value = true
 
     try {
       const visitor = currentVisitor.value
-      const offeredId = counterTabletId.value
+
+      // Выдача запечатанного Амулета
+      if (counterAmuletId.value) {
+        const offeredAmulet = inventory.craftedAmulets.find(a => a.id === counterAmuletId.value)
+
+        if (!offeredAmulet)
+          return null
+
+        const appraisal = await rpc.appraiseAmuletOffer(visitor.id, {
+          ...offeredAmulet,
+          characterIds: [...offeredAmulet.characterIds],
+        })
+
+        if (!appraisal)
+          return null
+
+        if (!appraisal.accepted) {
+          clearCounter()
+          const rejected: ShopDealFeedback = {
+            kind: 'rejected',
+            verdict: 'rejected',
+            customerName: visitor.name,
+            char: offeredAmulet.text,
+            dialogue: appraisal.dialogue,
+            timestamp: Date.now(),
+          }
+          lastFeedback.value = rejected
+
+          return rejected
+        }
+
+        const sold = await inventory.sellAmulet(offeredAmulet.id, appraisal.copperReward, appraisal.reputationReward)
+
+        if (!sold)
+          return null
+
+        counterAmuletId.value = null
+        visitorIndex.value += 1
+        dayStats.value.servedCount += 1
+
+        if (appraisal.verdict === 'perfect')
+          dayStats.value.perfectCount += 1
+
+        dayStats.value.copperEarned += appraisal.copperReward
+        dayStats.value.reputationEarned += appraisal.reputationReward
+        pushLog({
+          label: `${visitor.name} (Амулет)`,
+          char: offeredAmulet.text,
+          copperDelta: appraisal.copperReward,
+          reputationDelta: appraisal.reputationReward,
+          kind: 'sale',
+        })
+
+        const feedback: ShopDealFeedback = {
+          kind: 'sale',
+          verdict: appraisal.verdict,
+          customerName: visitor.name,
+          char: offeredAmulet.text,
+          bonusLabel: appraisal.bonusLabel,
+          copperDelta: appraisal.copperReward,
+          reputationDelta: appraisal.reputationReward,
+          dialogue: appraisal.dialogue,
+          timestamp: Date.now(),
+        }
+        lastFeedback.value = feedback
+        await refreshDerived()
+
+        return feedback
+      }
+
+      const offeredId = counterTabletId.value!
       const offeredChar = catalogById.get(offeredId)
       const appraisal = await rpc.appraiseOffer(visitor.id, offeredId)
 
@@ -334,6 +464,7 @@ export const useShopStore = defineStore('shop', () => {
         timestamp: Date.now(),
       }
       lastFeedback.value = feedback
+      await onboarding.onFirstSaleCompleted()
       await refreshDerived()
 
       return feedback
@@ -345,6 +476,9 @@ export const useShopStore = defineStore('shop', () => {
 
   function dismissVisitor() {
     if (isBusy.value || !currentVisitorEntry.value)
+      return
+
+    if (inventory.tutorialStep === 'sell' && currentVisitor.value?.id === 'NPC-farmer-day1')
       return
 
     const entry = currentVisitorEntry.value
@@ -383,7 +517,13 @@ export const useShopStore = defineStore('shop', () => {
     isBusy.value = true
 
     try {
-      const ok = await inventory.purchaseMerchantOffer(overview.offer.priceCopper, overview.offer.inkAmount ?? 0, overview.offer.items ?? [])
+      const ok = await inventory.purchaseMerchantOffer(
+        overview.offer.priceCopper,
+        overview.offer.inkAmount ?? 0,
+        overview.offer.items ?? [],
+        overview.offer.scrollId,
+        overview.offer.formulaId,
+      )
 
       if (!ok)
         return false
@@ -402,7 +542,9 @@ export const useShopStore = defineStore('shop', () => {
       lastFeedback.value = {
         kind: 'merchant',
         copperDelta: -overview.offer.priceCopper,
-        dialogue: `Приобретено у монаха: «${overview.offer.title}».`,
+        dialogue: overview.offer.priceCopper === 0
+          ? `Принят дар монаха: «${overview.offer.title}».`
+          : `Приобретено у монаха: «${overview.offer.title}».`,
         timestamp: Date.now(),
       }
       await refreshDerived()
@@ -501,8 +643,12 @@ export const useShopStore = defineStore('shop', () => {
     currentMerchant,
     activeMerchantOffers,
     isDayComplete,
+    remainingVisitorsCount,
     counterTabletId,
     counterTablet,
+    counterAmuletId,
+    counterAmulet,
+    hasCounterOffering,
     isBusy,
     lastFeedback,
     rank,
@@ -513,6 +659,7 @@ export const useShopStore = defineStore('shop', () => {
     initDay,
     setSection,
     placeOnCounter,
+    placeAmuletOnCounter,
     clearCounter,
     deliverOffer,
     dismissVisitor,

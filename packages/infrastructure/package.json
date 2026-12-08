@@ -10,7 +10,7 @@
   "dependencies": {
     "@dao-of-ink/data": "workspace:*",
     "@dao-of-ink/domain": "workspace:*",
-    "birpc": "^4.2.0",
+    "birpc": "catalog:",
     "dexie": "^4.4.6"
   }
 }

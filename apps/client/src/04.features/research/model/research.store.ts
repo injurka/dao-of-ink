@@ -1,11 +1,13 @@
 import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 import type { GridConnection, PuzzleNode } from '@dao-of-ink/domain'
 import type { ResearchWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters, mysteryScrolls } from '@dao-of-ink/data'
 import { countCharacters } from '@dao-of-ink/domain'
 import ResearchWorker from '@dao-of-ink/infrastructure/src/workers/research-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+
+export type MysteryScrollStatus = 'locked-merchant' | 'missing-components' | 'ready' | 'completed'
 
 export const useResearchStore = defineStore('research', () => {
   const inventory = useInventoryStore()
@@ -28,8 +30,62 @@ export const useResearchStore = defineStore('research', () => {
   })
 
   const characters = new Map(allCharacters.flatMap(item => [[item.id, item], [item.char, item]] as const))
+  const scrollByTargetId = new Map(mysteryScrolls.map(scroll => [scroll.targetCharacterId, scroll]))
 
-  const availableScrolls = computed(() => allCharacters.filter(item => item.tier > 0 && item.components.length >= 2 && item.components.every(id => inventory.unlockedCharacters.includes(characters.get(id)?.id ?? id))))
+  const ownedScrollIds = computed(() => inventory.ownedScrollIds)
+  const completedScrollIds = computed(() => inventory.completedScrollIds)
+
+  const ownedScrolls = computed<MysteryScrollData[]>(() => {
+    const ownedSet = new Set([...inventory.ownedScrollIds, ...inventory.completedScrollIds])
+
+    return mysteryScrolls.filter(scroll => ownedSet.has(scroll.id))
+  })
+
+  const uncompletedOwnedScrolls = computed<MysteryScrollData[]>(() => {
+    const completedSet = new Set(inventory.completedScrollIds)
+
+    return ownedScrolls.value.filter(scroll => !completedSet.has(scroll.id))
+  })
+
+  function hasUnlockedComponents(character: CharacterData | undefined): boolean {
+    if (!character || character.tier <= 0 || character.components.length < 2)
+      return false
+
+    return character.components.every(id => inventory.unlockedCharacters.includes(characters.get(id)?.id ?? id))
+  }
+
+  function getScrollStatus(scroll: MysteryScrollData): MysteryScrollStatus {
+    if (inventory.completedScrollIds.includes(scroll.id))
+      return 'completed'
+
+    if (!inventory.ownedScrollIds.includes(scroll.id))
+      return 'locked-merchant'
+
+    const target = characters.get(scroll.targetCharacterId)
+
+    if (!hasUnlockedComponents(target))
+      return 'missing-components'
+
+    return 'ready'
+  }
+
+  const studyableScrolls = computed<MysteryScrollData[]>(() => {
+    return mysteryScrolls.filter((scroll) => {
+      const status = getScrollStatus(scroll)
+
+      return status === 'ready' || status === 'completed'
+    })
+  })
+
+  const readyScrolls = computed<MysteryScrollData[]>(() => {
+    return mysteryScrolls.filter(scroll => getScrollStatus(scroll) === 'ready')
+  })
+
+  const availableScrolls = computed<CharacterData[]>(() => {
+    return studyableScrolls.value
+      .map(scroll => characters.get(scroll.targetCharacterId))
+      .filter((item): item is CharacterData => Boolean(item))
+  })
 
   const availableCharacters = computed(() => inventory.entries.filter(item => item.available > 0))
 
@@ -37,9 +93,20 @@ export const useResearchStore = defineStore('research', () => {
 
   const boardRadius = ref(3)
 
+  const activeScroll = ref<MysteryScrollData | null>(null)
+
   const activeTargetChar = ref<CharacterData | null>(null)
 
   const activeWord = computed(() => activeTargetChar.value ? `${activeTargetChar.value.translation} 「${activeTargetChar.value.char}」` : null)
+
+  const activeTargetComponents = computed<CharacterData[]>(() => {
+    if (!activeTargetChar.value)
+      return []
+
+    return activeTargetChar.value.components
+      .map(id => characters.get(id))
+      .filter((item): item is CharacterData => Boolean(item))
+  })
 
   const activeGrid = ref<PuzzleNode[]>([])
 
@@ -49,7 +116,7 @@ export const useResearchStore = defineStore('research', () => {
 
   const isFinished = ref(false)
 
-  const completedScrollIds = ref<string[]>([])
+  const lastCompletionWasFirstTime = ref(false)
 
   const hoveredNodeId = ref<string | null>(null)
 
@@ -105,6 +172,8 @@ export const useResearchStore = defineStore('research', () => {
 
     revision++
 
+    activeScroll.value = null
+
     activeTargetChar.value = null
 
     activeGrid.value = []
@@ -112,6 +181,8 @@ export const useResearchStore = defineStore('research', () => {
     gridConnections.value = []
 
     isFinished.value = false
+
+    lastCompletionWasFirstTime.value = false
 
     hoveredNodeId.value = null
 
@@ -124,11 +195,10 @@ export const useResearchStore = defineStore('research', () => {
 
   function resetSession() {
     clearGrid()
-    completedScrollIds.value = []
     selectedTablet.value = null
   }
 
-  async function loadCharacterScroll(character: CharacterData) {
+  async function loadCharacterScroll(character: CharacterData, explicitScroll?: MysteryScrollData) {
     clearGrid()
 
     const request = revision
@@ -140,6 +210,8 @@ export const useResearchStore = defineStore('research', () => {
 
       if (request !== revision)
         return
+
+      activeScroll.value = explicitScroll ?? scrollByTargetId.get(character.id) ?? null
 
       activeTargetChar.value = character
 
@@ -162,17 +234,31 @@ export const useResearchStore = defineStore('research', () => {
   async function loadRandomScroll() {
     await inventory.load()
 
-    const candidates = availableScrolls.value.filter(item => item.id !== activeTargetChar.value?.id)
+    const priorityPool = readyScrolls.value.length > 0 ? readyScrolls.value : studyableScrolls.value
+    const candidates = priorityPool.filter(item => item.targetCharacterId !== activeTargetChar.value?.id)
+    const chosen = candidates[0] ?? priorityPool[0]
 
-    const target = candidates[Math.floor(Math.random() * candidates.length)] ?? availableScrolls.value[0]
+    if (!chosen) {
+      clearGrid()
 
-    return target ? loadCharacterScroll(target) : Promise.resolve()
+      return
+    }
+
+    const target = characters.get(chosen.targetCharacterId)
+
+    if (target)
+      await loadCharacterScroll(target, chosen)
   }
 
   function loadScroll(scroll: MysteryScrollData) {
+    const status = getScrollStatus(scroll)
+
+    if (status !== 'ready' && status !== 'completed')
+      return Promise.resolve()
+
     const character = characters.get(scroll.targetCharacterId)
 
-    return character ? loadCharacterScroll(character) : Promise.resolve()
+    return character ? loadCharacterScroll(character, scroll) : Promise.resolve()
   }
 
   async function evaluate() {
@@ -193,14 +279,20 @@ export const useResearchStore = defineStore('research', () => {
       error.value = null
 
       const target = activeTargetChar.value
+      const currentScroll = activeScroll.value ?? (target ? scrollByTargetId.get(target.id) : undefined)
 
       if (result.isFinished && target) {
         isFinished.value = true
 
-        const committed = await inventory.exchange(placedIds(nodes), target.id, reservationOwner)
-
-        if (committed && !completedScrollIds.value.includes(target.id))
-          completedScrollIds.value.push(target.id)
+        const wasAlreadyCompleted = currentScroll ? inventory.completedScrollIds.includes(currentScroll.id) : true
+        const committed = currentScroll
+          ? await inventory.completeScroll(
+              currentScroll.id,
+              placedIds(nodes),
+              target.id,
+              reservationOwner,
+            )
+          : await inventory.exchange(placedIds(nodes), target.id, reservationOwner)
 
         if (request !== revision)
           return
@@ -209,6 +301,9 @@ export const useResearchStore = defineStore('research', () => {
           isFinished.value = false
 
           error.value = 'Недостаточно экземпляров для завершения свитка'
+        }
+        else {
+          lastCompletionWasFirstTime.value = !wasAlreadyCompleted
         }
       }
     }
@@ -264,19 +359,28 @@ export const useResearchStore = defineStore('research', () => {
   return {
     hexSize,
     boardRadius,
+    activeScroll,
     activeTargetChar,
+    activeTargetComponents,
     activeWord,
     activeGrid,
     gridConnections,
     selectedTablet,
     isFinished,
+    lastCompletionWasFirstTime,
+    ownedScrollIds,
     completedScrollIds,
+    ownedScrolls,
+    uncompletedOwnedScrolls,
+    readyScrolls,
+    studyableScrolls,
     hoveredNodeId,
     isLoading,
     isEvaluating,
     error,
     availableScrolls,
     availableCharacters,
+    getScrollStatus,
     loadCharacterScroll,
     loadScroll,
     loadRandomScroll,
