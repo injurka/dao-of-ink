@@ -8,6 +8,7 @@
 // biome-ignore lint: disable
 export {}
 declare global {
+  const DEV_SECTIONS: typeof import('./src/04.features/dev-tools/model/dev-tools.store').DEV_SECTIONS
   const EffectScope: typeof import('vue').EffectScope
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const computed: typeof import('vue').computed
@@ -18,6 +19,7 @@ declare global {
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
   const effectScope: typeof import('vue').effectScope
+  const gameStatePresets: typeof import('./src/04.features/dev-tools/model/game-state-presets').gameStatePresets
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -71,10 +73,13 @@ declare global {
   const useAttrs: typeof import('vue').useAttrs
   const useCssModule: typeof import('vue').useCssModule
   const useCssVars: typeof import('vue').useCssVars
+  const useDevToolsStore: typeof import('./src/04.features/dev-tools/model/dev-tools.store').useDevToolsStore
+  const useGameStateTools: typeof import('./src/04.features/dev-tools/model/use-game-state-tools').useGameStateTools
   const useId: typeof import('vue').useId
   const useInventoryStore: typeof import('./src/04.features/inventory/model/inventory.store').useInventoryStore
   const useModel: typeof import('vue').useModel
   const useResearchStore: typeof import('./src/04.features/research/model/research.store').useResearchStore
+  const useShopStore: typeof import('./src/04.features/shop/model/shop.store').useShopStore
   const useSlots: typeof import('vue').useSlots
   const useTemplateRef: typeof import('vue').useTemplateRef
   const useUiStore: typeof import('./src/02.shared/stores/ui.store').useUiStore
@@ -93,7 +98,22 @@ declare global {
   export type { ScreenName } from './src/02.shared/stores/ui.store'
   import('./src/02.shared/stores/ui.store')
   // @ts-ignore
-  export type { WritingOutcome } from './src/04.features/writing/model/writing.store'
+  export type { AlchemyTableSlot, AlchemyOutcome, AlchemyJournalEntry } from './src/04.features/alchemy/model/alchemy.store'
+  import('./src/04.features/alchemy/model/alchemy.store')
+  // @ts-ignore
+  export type { DevSectionId, DevSectionDefinition, WritingDebugBridge } from './src/04.features/dev-tools/model/dev-tools.store'
+  import('./src/04.features/dev-tools/model/dev-tools.store')
+  // @ts-ignore
+  export type { GameStateSnapshot, GameStatePreset } from './src/04.features/dev-tools/model/game-state-presets'
+  import('./src/04.features/dev-tools/model/game-state-presets')
+  // @ts-ignore
+  export type { CharacterFilter, GameStateToolsState, GameStateToolsStats, GameStateCharacterState, GameStateInventoryPort, GameStateToolsDependencies, GameStateTools } from './src/04.features/dev-tools/model/use-game-state-tools'
+  import('./src/04.features/dev-tools/model/use-game-state-tools')
+  // @ts-ignore
+  export type { ShopSection, ShopDealFeedback, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
+  import('./src/04.features/shop/model/shop.store')
+  // @ts-ignore
+  export type { WritingOutcome, WritingDebugEntry } from './src/04.features/writing/model/writing.store'
   import('./src/04.features/writing/model/writing.store')
 }
 
@@ -102,6 +122,7 @@ import { UnwrapRef } from 'vue'
 declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
+    readonly DEV_SECTIONS: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['DEV_SECTIONS']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
@@ -112,6 +133,7 @@ declare module 'vue' {
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
+    readonly gameStatePresets: UnwrapRef<typeof import('./src/04.features/dev-tools/model/game-state-presets')['gameStatePresets']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -165,10 +187,13 @@ declare module 'vue' {
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
     readonly useCssModule: UnwrapRef<typeof import('vue')['useCssModule']>
     readonly useCssVars: UnwrapRef<typeof import('vue')['useCssVars']>
+    readonly useDevToolsStore: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['useDevToolsStore']>
+    readonly useGameStateTools: UnwrapRef<typeof import('./src/04.features/dev-tools/model/use-game-state-tools')['useGameStateTools']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
     readonly useInventoryStore: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['useInventoryStore']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useResearchStore: UnwrapRef<typeof import('./src/04.features/research/model/research.store')['useResearchStore']>
+    readonly useShopStore: UnwrapRef<typeof import('./src/04.features/shop/model/shop.store')['useShopStore']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly useUiStore: UnwrapRef<typeof import('./src/02.shared/stores/ui.store')['useUiStore']>

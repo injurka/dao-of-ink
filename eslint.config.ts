@@ -16,6 +16,15 @@ export default antfu({
     '**/release/**',
   ],
   rules: {
+    /* eslint-disable antfu/consistent-list-newline */
+    'style/padding-line-between-statements': ['error',
+      { blankLine: 'always', prev: 'import', next: '*' },
+      { blankLine: 'never', prev: 'import', next: 'import' },
+      { blankLine: 'always', prev: '*', next: ['if', 'for', 'while', 'switch', 'try'] },
+      { blankLine: 'always', prev: ['if', 'for', 'while', 'switch', 'try'], next: '*' },
+      { blankLine: 'always', prev: '*', next: 'return' },
+    ],
+    /* eslint-enable antfu/consistent-list-newline */
     'vue/max-attributes-per-line': ['error', {
       singleline: {
         max: 3,
@@ -48,6 +57,21 @@ export default antfu({
     'vue-setup-order': vueSetupOrder,
   },
   rules: {
-    'vue-setup-order/order': 'error',
+    'vue-setup-order/order': ['error', {
+      groupBlankLines: true,
+      order: [
+        'import',
+        'types',
+        'defineProps',
+        'composable',
+        'ref',
+        'computed',
+        'watch',
+        'function',
+        'provide',
+        'unknown',
+        'onMounted',
+      ],
+    }],
   },
 })

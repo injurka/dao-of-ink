@@ -24,6 +24,7 @@ describe('CraftService', () => {
     const result = tryCraft(recipes, 'R-shui', 'R-mu')
 
     expect(result.isSuccess).toBe(true)
+
     if (result.isSuccess) {
       expect(result.value.id).toBe('C-mu')
       expect(result.value.symbol).toBe('沐')
@@ -35,6 +36,7 @@ describe('CraftService', () => {
     const result = tryCraft(recipes, 'R-mu', 'R-shui')
 
     expect(result.isSuccess).toBe(true)
+
     if (result.isSuccess) {
       expect(result.value.id).toBe('C-mu')
     }
@@ -45,6 +47,7 @@ describe('CraftService', () => {
     const result = tryCraft(recipes, 'R-huo', 'R-shui')
 
     expect(result.isSuccess).toBe(false)
+
     if (!result.isSuccess) {
       expect(result.error).toBe('Рецепт для комбинации R-huo и R-shui не найден.')
     }

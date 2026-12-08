@@ -12,7 +12,7 @@
     "build:main": "esbuild src/main.ts src/preload.ts --outdir=dist-electron --out-extension:.js=.cjs --platform=node --bundle --format=cjs --external:electron",
     "build": "bun run build:main && bun run --cwd ../client build && electron-builder",
     "--------------------------------< LINT & FORMAT >---------------------------------": "",
-    "lint": "eslint . --fix --pass-on-no-patterns",
+    "lint": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "test": "bun test --pass-with-no-tests"
   },

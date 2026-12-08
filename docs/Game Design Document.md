@@ -61,12 +61,17 @@
 ### 6. Основные Игровые Экраны и Механики
 
 #### Экран 1: Лавка (The Shop)
-Слева стоит прилавок. Сюда подходят NPC.
-*   **Клиенты:** Генерируются ИИ. Запрос всегда контекстный. 
-    *   *Запрос 1 (Ранняя игра):* "В моей деревне засуха, дай мне символ Воды".
-    *   *Запрос 2 (Поздняя игра):* "Злые духи воруют мой урожай. Мне нужно заклинание защиты, где Огонь сжигает Дерево".
-    *   Игрок отдает предмет (иероглиф или амулет). ИИ оценивает смысл и грамматику, выдает награду.
-*   **Странствующие персонажи:** Продают базовые ресурсы, Свитки и Грамматические Формулы.
+Центр экономики, репутации Дао и игрового цикла дней — иллюстрированная 2.5D-сцена чайно-каллиграфической лавки, объединяющая прилавок с живой очередью гостей и доску заказов:
+*   **Прилавок (Покупатели, Особые гости и Странствующий монах):** Каждый рабочий день к прилавку приходит детерминированная очередь посетителей (`ShopVisitor`): обычные жители, особые гости (открываются с ростом репутации Дао), а также **Странствующий монах Лянь**, который периодически заходит прямо в общую очередь за прилавком, принося дневную подборку товаров (сосновую и императорскую тушь, наборы стихий, редкие ключи `土`, `目`, `金` и составные знаки Tier 1 `林`, `吉` за медные монеты с дневным лимитом). При появлении монаха освещение лавки мягко переходит в тёплые сумерки с горящими фонарями.
+    *   *Тактильная выдача покупателю:* игрок перетаскивает талисман из деревянной полки («Мои предметы») прямо на **лист рисовой бумаги на прилавке** (Drag-and-Drop или клик) и передаёт знак (`Enter`).
+    *   *Система оценки (`evaluateCustomerOffer`):*
+        *   **Превосходный дар (`perfect`):** составной иероглиф высшего уровня из `preferredItemIds` (например, `焚` вместо `火` или `森` вместо `林`) даёт **+35% меди** и **+2 репутации Дао**.
+        *   **Точное совпадение (`accepted`):** 100% базовой награды.
+        *   **Смысловой отклик (`creative`):** нестандартный иероглиф с общим семантическим тегом принимается с коэффициентом 75% меди / 60% репутации.
+        *   **Отказ (`rejected`):** вежливый диалог без потери таблички.
+*   **Доска заказов:** долгосрочные многокомпонентные контракты от гильдий и Нефритового Дворца с живым прогрессом по каждому требуемому знаку и крупной наградой меди и репутации.
+*   **Итоги дня и ранги Дао:** после завершения очереди гостей подводятся итоги дня (обслуженные клиенты, превосходные дары, сданные заказы, баланс меди, прирост репутации, прогресс звания от *Ученика лавки* до *Великого Мастера Дао*), после чего можно открыть следующий день.
+*   *Управление на ПК:* `Enter` — передать табличку, `Esc` — убрать с прилавка, `1 / 2` — переключение между Прилавком и Доской заказов.
 
 #### Экран 2: Стол Мастера (The Crafting & Practice Desk)
 Центральный хаб для ручной работы. Разделен на 3 режима (меняются сменой бумаги на столе):
@@ -79,8 +84,15 @@
 *   *Свободный крафт:* Если срочно нужен конкретный радикал, его можно выбрать вручную, но это стоит очень много туши.
 
 **Б. Режим Алхимии (Скрещивание Иероглифов)**
-*   Огромный квадратный холст. Игрок перетаскивает радикалы с полок.
-*   *Пример:* Бросает `氵` (Вода) и `木` (Дерево). Анимация слияния -> образуется единая деревянная табличка `沐` (Омывать). Иероглиф идет в инвентарь.
+*   **Трёхколоночный стол мастера:**
+    *   *Слева — Полка табличек (живой инвентарь):* отображает запасы туши, монет, прогресс открытых знаков и деревянные таблички с пиньинем, переводом, уровнем (Tier 0–3) и свободным количеством. Поддерживается тактильный Drag-and-Drop с физическим наклоном и быстрый клик для размещения. При помещении таблички в круг экземпляр резервируется в инвентаре до слияния или очистки.
+    *   *По центру — Алхимический круг (Алтарь слияния):* рисовая бумага в резной ореховой оправе с живым резонансом Ци и тремя режимами работы:
+        1. **Эксперимент:** свободное скрещивание от 2 до 8 табличек без спойлеров. Если комбинация рождает ещё не открытый знак, центральная печать загорается киноварью и показывает загадочный силуэт `？` («Открытие!»); если знак уже открыт — подсвечивает его силуэт и смысл. При несовместимости стихий алтарь даёт поэтичный даосский отклик (например, конфликт Огня и Воды или намёк на незавершённую композицию).
+        2. **Сборка:** направленный крафт известных рецептов с призрачными слотами-подсказками на круге и автозаполнением в один клик.
+        3. **Сложные композиции:** многоступенчатый DAG-синтез сложных знаков за один ритуал (например, `木 + 木 + 火 → 林 + 火 → 焚`, `木 + 木 + 木 → 森`, `吉 × 4 → 喆 × 2 → 囍`). Под кругом отображается живая цепочка промежуточных шагов, а умный планировщик автоматически использует уже имеющиеся промежуточные знаки или раскладывает недостающие до базовых ключей.
+    *   *Справа — Книга рецептов и Журнал:* изначально пустой трактат, в который записываются только реально открытые знаки Tier 1–3 (через эксперимент в круге, расшифровку свитков или покупку у монаха), интерактивное рекурсивное **Древо синтеза** с живыми остатками и этимологией знака, ненавязчивый индикатор доступных для открытия сочетаний без спойлеров, а также журнал трансмутаций текущей сессии.
+*   *Пример:* Игрок перетаскивает `木` + `木` + `火` в круг -> круг показывает цепочку `木 + 木 → 林 ➔ 林 + 火 → 焚` -> по нажатию «Соединить» (`Enter`) срабатывает вспышка печати, ингредиенты атомарно обмениваются на `焚` (Сжигать), открывается его этимология, и табличка попадает на полку.
+*   *Управление на ПК:* `Enter` — соединить, `Esc` — очистить круг, `1 / 2 / 3` — переключение режимов алхимии.
 
 **В. Режим Амулетов (Создание Предложений)**
 *   На стол кладется **Вертикальный Свиток** с 3-5 слотами. Сюда игрок выставляет готовые иероглифы-таблички, чтобы сформировать предложение.
@@ -149,10 +161,215 @@
 
 ---
 
-### 10. Техническая реализация (Vue 3 + TS)
-*   **Архитектура:** Одностраничное приложение (SPA). Переход между Экранами 1, 2, 3, 4 через Vue Router или динамические компоненты `<component :is="activeScreen">`.
-*   **State Management (Pinia):** 
-*   **Механика Drag & Drop:** Реализуется через HTML5 Drag-and-Drop API или `vue-draggable-next`. Важно настроить коллизии и привязку (снэппинг) к слотам сетки и свитков.
-*   **Каллиграфия (SRS):** Интеграция Open-Source библиотеки `Hanzi Writer`. Она рендерит SVG-иероглифы, поддерживает квизы по порядку черт и передает события (ошибка/успех) обратно во Vue.
-*   **Стол Постижения (Пазл-Граф):** Логика графов пишется на TypeScript. Сетка (Grid) на базе CSS Grid или Canvas (Pixi.js) для красивой прорисовки золотых нитей между узлами.
-*   **Взаимодействие с LLM API:** Запросы игрока отправляются на легкий бекенд (Node.js/Edge Functions), который перенаправляет промпты в OpenAI/Anthropic (защита API-ключей). Промпты жестко типизированы (например, требование к ИИ возвращать JSON с полями `isCorrect: boolean`, `feedback: string`, `score: number`).
+### 10. Экраны
+
+ЛАВКА
+├─ Клиент
+├─ Особый клиент
+├─ Торговец
+└─ Доска заказов
+
+СТОЛ МАСТЕРА
+├─ Каллиграфия
+│  ├─ Обучение
+│  ├─ SRS
+│  ├─ Подсказка
+│  └─ Свободная практика
+│
+├─ Алхимия
+│  ├─ Сборка
+│  ├─ Эксперимент
+│  └─ Сложные композиции
+│
+└─ Амулеты
+   ├─ По формуле
+   ├─ Без формулы
+   └─ Свободное предложение
+
+ПОСТИЖЕНИЕ
+├─ Граф иероглифов
+├─ Расшифровка свитка
+└─ Исследование связей
+
+КНИГА ДАО
+├─ Словарь
+├─ Радикалы
+├─ Грамматика
+├─ История
+└─ Небесный Трактат
+
+МЕТА
+├─ Итоги дня
+├─ Медитация
+├─ Прогресс HSK
+└─ Особые события
+
+### 11. ui-ux промпт
+
+#### Universal
+
+[SUBJECT],
+
+cozy oriental fantasy game UI, handcrafted pixel art interface,
+warm ancient Chinese inspired aesthetic,
+traditional carved dark wooden ornaments,
+cream parchment and aged paper surfaces,
+lotus flower decorations,
+Chinese geometric border patterns,
+warm amber, walnut brown, muted gold and ivory color palette,
+
+high quality 2D pixel art,
+medium-sized visible pixels,
+clean pixel clusters,
+limited color palette,
+subtle dithering,
+crisp pixel edges,
+no anti-aliasing,
+carefully pixel-shaded surfaces,
+hand-painted pixel art feeling,
+
+soft warm ambient lighting,
+subtle golden glow,
+gentle inner shadows,
+soft highlights on wooden edges,
+slightly aged and weathered materials,
+subtle paper grain,
+subtle wood grain,
+low contrast texture,
+cozy atmospheric lighting,
+
+ornate but restrained decoration,
+symmetrical composition,
+elegant traditional Asian fantasy ornamentation,
+premium indie game interface,
+relaxing crafting game aesthetic,
+clear readable silhouettes,
+minimal visual clutter,
+
+2D front-facing game asset,
+orthographic view,
+flat UI composition,
+pixel-perfect edges,
+game-ready asset,
+consistent pixel density
+
+#### Negative
+
+photorealistic,
+3D render,
+realistic materials,
+modern UI,
+vector art,
+flat vector illustration,
+smooth gradients,
+anti-aliasing,
+ultra fine details,
+micro details,
+high frequency texture,
+glossy plastic,
+neon colors,
+bright saturated colors,
+cyberpunk,
+modern Chinese design,
+anime character,
+watercolor,
+oil painting,
+concept art,
+realistic wood,
+realistic paper,
+metallic chrome,
+glassmorphism,
+minimalist modern interface,
+blurry,
+soft edges,
+low resolution,
+noisy pixels,
+random pixelation
+
+#### UI-UX
+
+A large empty game menu panel for an oriental fantasy crafting game,
+
+rectangular cream parchment center,
+thick dark walnut carved wooden frame,
+traditional Chinese geometric corner ornaments,
+small symmetrical lotus flower decorations,
+ornamental lotus centerpiece at the top and bottom,
+subtle decorative curls carved into the wood,
+
+cozy oriental fantasy game UI,
+ancient Chinese inspired aesthetic,
+warm amber and brown palette,
+ivory parchment,
+muted gold accents,
+
+authentic handcrafted pixel art,
+medium-sized visible pixels,
+intentional clean pixel clusters,
+limited palette,
+subtle dithering,
+pixel-by-pixel shading,
+hard pixel edges,
+no anti-aliasing,
+
+subtle parchment grain,
+pixelated dark wood texture,
+soft golden ambient lighting,
+warm shadows around the frame,
+slightly aged materials,
+
+front-facing,
+perfectly symmetrical,
+orthographic 2D game UI,
+large empty usable central area,
+no text,
+no characters,
+no objects inside the panel,
+game-ready asset,
+
+designed at low logical resolution and nearest-neighbor upscaled,
+consistent 3x pixel grid
+
+#### Element
+
+A small circular blacksmith forge button icon,
+tiny anvil and hammer symbol in the center,
+
+ornate dark wooden circular frame,
+cream parchment center,
+small red Chinese decorative knot at the top,
+subtle lotus ornament at the bottom,
+
+cozy ancient Chinese fantasy crafting game UI,
+warm amber, brown, ivory and muted gold palette,
+
+authentic handcrafted pixel art,
+medium-sized visible pixels,
+clean pixel clusters,
+limited palette,
+pixel-by-pixel shading,
+hard pixel edges,
+no anti-aliasing,
+subtle dithering,
+soft warm glow,
+
+front-facing 2D game UI asset,
+transparent background,
+centered composition,
+consistent pixel grid
+
+#### Shared 
+
+cozy ancient Chinese fantasy game UI,
+warm amber, dark walnut, muted gold and ivory palette,
+carved wooden ornaments, parchment, lotus motifs,
+handcrafted medium-resolution pixel art,
+large deliberate pixels, clean pixel clusters,
+limited palette, subtle dithering,
+pixel-by-pixel shading, hard edges, no anti-aliasing,
+soft golden ambient lighting,
+slightly aged materials,
+ornate but restrained,
+front-facing 2D game asset,
+consistent 3x pixel grid,
+low-resolution artwork nearest-neighbor upscaled

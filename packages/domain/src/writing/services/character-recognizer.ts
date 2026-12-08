@@ -1,24 +1,58 @@
 import type { DrawnStroke, StrokePoint } from '../value-objects/stroke-point'
 
+/** Верхняя граница оси Y в эталонах MakeMeAHanzi (ось Y направлена вверх: ~900 сверху, ~0 снизу) */
+export const MEDIAN_Y_ORIGIN = 900
+
 /** Эталон иероглифа для сравнения (структурно совместим с CharacterStrokesData из @dao-of-ink/data) */
 export interface RecognitionCandidate {
   id: string
   char: string
-  /** Срединные линии штрихов в произвольной системе координат */
+  /** Срединные линии штрихов в системе координат MakeMeAHanzi (ось Y направлена вверх) */
   medians: [number, number][][]
+}
+
+export interface RecognitionDistanceBreakdown {
+  direction: number
+  center: number
+  endpoints: number
+  length: number
+  unmatchedPenalty: number
 }
 
 export interface RecognizedMatch {
   id: string
   char: string
   score: number
+  strokeCount: number
+  distance: number
+  breakdown: RecognitionDistanceBreakdown
+  normalizedStrokes: StrokePoint[][]
+}
+
+export type RecognitionReason
+  = | 'matched'
+    | 'empty-input'
+    | 'no-stroke-count-match'
+    | 'below-min-score'
+    | 'ambiguous'
+
+export interface WritingRecognitionDiagnostics {
+  inputStrokeCount: number
+  eligibleCount: number
+  totalCandidates: number
+  topScore: number | null
+  scoreGap: number | null
+  options: RecognizerOptions
+  normalizedInput: StrokePoint[][]
 }
 
 export interface WritingRecognition {
   found: boolean
+  reason: RecognitionReason
   match: RecognizedMatch | null
   /** Топ кандидатов по убыванию score (для отладки и UI-подсказок) */
   candidates: RecognizedMatch[]
+  diagnostics: WritingRecognitionDiagnostics
 }
 
 export interface RecognizerOptions {
@@ -34,7 +68,7 @@ export interface RecognizerOptions {
 
 export const DEFAULT_RECOGNIZER_OPTIONS: RecognizerOptions = {
   minScore: 0.65,
-  minGap: 0.04,
+  minGap: 0.03,
   strokeTolerance: 0,
   maxResults: 5,
 }
@@ -45,10 +79,10 @@ const RESAMPLE_POINTS = 16
 const UNMATCHED_STROKE_PENALTY = 0.2
 
 // Веса признаков в дистанции между двумя штрихами
-const W_DIRECTION = 0.45
-const W_CENTER = 0.25
-const W_ENDPOINTS = 0.15
-const W_LENGTH = 0.15
+const W_DIRECTION = 0.4
+const W_CENTER = 0.2
+const W_ENDPOINTS = 0.2
+const W_LENGTH = 0.2
 
 interface StrokeFeatures {
   /** Нормализованная гистограмма направлений сегментов (взвешена длиной) */
@@ -60,6 +94,27 @@ interface StrokeFeatures {
   relativeLength: number
 }
 
+interface ExtractedFeatures {
+  features: StrokeFeatures[]
+  normalizedStrokes: StrokePoint[][]
+}
+
+interface StrokeDistanceComponents {
+  total: number
+  direction: number
+  center: number
+  endpoints: number
+  length: number
+}
+
+/**
+ * Переводит срединные линии из системы координат MakeMeAHanzi (ось Y вверх)
+ * в экранную систему координат HTML Canvas / SVG (ось Y вниз).
+ */
+export function mediansToScreenStrokes(medians: [number, number][][]): DrawnStroke[] {
+  return medians.map(stroke => stroke.map(([x, y]) => ({ x, y: MEDIAN_Y_ORIGIN - y })))
+}
+
 function pointDistance(a: StrokePoint, b: StrokePoint): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
@@ -68,16 +123,19 @@ function pointDistance(a: StrokePoint, b: StrokePoint): number {
 function resampleStroke(stroke: StrokePoint[], count: number): StrokePoint[] {
   if (stroke.length === 0)
     return Array.from({ length: count }, () => ({ x: 0, y: 0 }))
+
   if (stroke.length === 1)
     return Array.from({ length: count }, () => ({ ...stroke[0] }))
 
   const segmentLengths: number[] = []
   let total = 0
+
   for (let i = 1; i < stroke.length; i++) {
     const len = pointDistance(stroke[i - 1], stroke[i])
     segmentLengths.push(len)
     total += len
   }
+
   if (total === 0)
     return Array.from({ length: count }, () => ({ ...stroke[0] }))
 
@@ -88,6 +146,7 @@ function resampleStroke(stroke: StrokePoint[], count: number): StrokePoint[] {
 
   for (let i = 0; i < count; i++) {
     const target = i * step
+
     // Двигаемся по сегментам, пока не достигнем точки на расстоянии target от начала
     while (
       segmentIndex < segmentLengths.length - 1
@@ -96,32 +155,40 @@ function resampleStroke(stroke: StrokePoint[], count: number): StrokePoint[] {
       walkedBeforeSegment += segmentLengths[segmentIndex]
       segmentIndex++
     }
+
     const segLen = segmentLengths[segmentIndex] || 1
     const t = Math.min(Math.max((target - walkedBeforeSegment) / segLen, 0), 1)
     const a = stroke[segmentIndex]
     const b = stroke[segmentIndex + 1] ?? a
     result.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
   }
+
   return result
 }
 
 function directionHistogram(points: StrokePoint[]): number[] {
   const hist: number[] = []
+
   for (let i = 0; i < DIRECTION_BUCKETS; i++) {
     hist.push(0)
   }
+
   let total = 0
+
   for (let i = 1; i < points.length; i++) {
     const dx = points[i].x - points[i - 1].x
     const dy = points[i].y - points[i - 1].y
     const len = Math.hypot(dx, dy)
+
     if (len === 0)
       continue
+
     const angle = Math.atan2(dy, dx)
     const bucket = ((Math.round((angle / (2 * Math.PI)) * DIRECTION_BUCKETS) % DIRECTION_BUCKETS) + DIRECTION_BUCKETS) % DIRECTION_BUCKETS
     hist[bucket] += len
     total += len
   }
+
   return total > 0 ? hist.map(v => v / total) : hist
 }
 
@@ -129,21 +196,24 @@ function directionHistogram(points: StrokePoint[]): number[] {
  * Извлекает признаки штрихов, нормализованные в единичный квадрат
  * (масштабно- и сдвиго-инвариантно, с сохранением пропорций).
  */
-function computeFeatures(strokes: DrawnStroke[]): StrokeFeatures[] {
+function computeFeatures(strokes: DrawnStroke[]): ExtractedFeatures {
   const all = strokes.flat()
+
   if (all.length === 0)
-    return []
+    return { features: [], normalizedStrokes: [] }
 
   let minX = Infinity
   let maxX = -Infinity
   let minY = Infinity
   let maxY = -Infinity
+
   for (const p of all) {
     minX = Math.min(minX, p.x)
     maxX = Math.max(maxX, p.x)
     minY = Math.min(minY, p.y)
     maxY = Math.max(maxY, p.y)
   }
+
   const scale = Math.max(maxX - minX, maxY - minY) || 1
   const centerX = (minX + maxX) / 2
   const centerY = (minY + maxY) / 2
@@ -155,23 +225,29 @@ function computeFeatures(strokes: DrawnStroke[]): StrokeFeatures[] {
   const resampled = strokes.map(stroke => resampleStroke(stroke.map(normalize), RESAMPLE_POINTS))
   const lengths = resampled.map((points) => {
     let len = 0
+
     for (let i = 1; i < points.length; i++) len += pointDistance(points[i - 1], points[i])
+
     return len
   })
   const totalLength = lengths.reduce((a, b) => a + b, 0) || 1
 
-  return resampled.map((points, i) => ({
+  const features = resampled.map((points, i) => ({
     directions: directionHistogram(points),
     center: points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }), { x: 0, y: 0 }),
     start: points[0],
     end: points[points.length - 1],
     relativeLength: lengths[i] / totalLength,
   }))
+
+  return { features, normalizedStrokes: resampled }
 }
 
 function l1(a: number[], b: number[]): number {
   let sum = 0
+
   for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i])
+
   return sum
 }
 
@@ -183,7 +259,7 @@ function rotateHistogram(hist: number[], shift: number): number[] {
  * Дистанция между двумя штрихами (0 — идентичны).
  * Устойчива к рисованию штриха в обратном направлении.
  */
-function strokeDistance(a: StrokeFeatures, b: StrokeFeatures): number {
+function strokeDistance(a: StrokeFeatures, b: StrokeFeatures): StrokeDistanceComponents {
   const halfTurn = DIRECTION_BUCKETS / 2
   const direction = Math.min(l1(a.directions, b.directions), l1(rotateHistogram(a.directions, halfTurn), b.directions)) / 2
 
@@ -193,74 +269,180 @@ function strokeDistance(a: StrokeFeatures, b: StrokeFeatures): number {
 
   const length = Math.abs(a.relativeLength - b.relativeLength)
 
-  return W_DIRECTION * direction + W_CENTER * center + W_ENDPOINTS * endpoints + W_LENGTH * length
+  const total = W_DIRECTION * direction + W_CENTER * center + W_ENDPOINTS * endpoints + W_LENGTH * length
+
+  return {
+    total,
+    direction: W_DIRECTION * direction,
+    center: W_CENTER * center,
+    endpoints: W_ENDPOINTS * endpoints,
+    length: W_LENGTH * length,
+  }
 }
 
 /** Жадное оптимальное сопоставление штрихов ввода эталонным (глобальный минимум пар) */
-function characterDistance(input: StrokeFeatures[], reference: StrokeFeatures[]): number {
-  const pairs: { i: number, j: number, d: number }[] = []
+function characterDistance(input: StrokeFeatures[], reference: StrokeFeatures[]): { distance: number, breakdown: RecognitionDistanceBreakdown } {
+  const pairs: { i: number, j: number, comp: StrokeDistanceComponents }[] = []
+
   for (let i = 0; i < input.length; i++) {
     for (let j = 0; j < reference.length; j++) {
-      pairs.push({ i, j, d: strokeDistance(input[i], reference[j]) })
+      pairs.push({ i, j, comp: strokeDistance(input[i], reference[j]) })
     }
   }
-  pairs.sort((a, b) => a.d - b.d)
+
+  pairs.sort((a, b) => a.comp.total - b.comp.total)
 
   const usedInput = new Set<number>()
   const usedRef = new Set<number>()
-  let sum = 0
+  let sumTotal = 0
+  let sumDirection = 0
+  let sumCenter = 0
+  let sumEndpoints = 0
+  let sumLength = 0
   let matched = 0
+
   for (const pair of pairs) {
     if (usedInput.has(pair.i) || usedRef.has(pair.j))
       continue
+
     usedInput.add(pair.i)
     usedRef.add(pair.j)
-    sum += pair.d
+    sumTotal += pair.comp.total
+    sumDirection += pair.comp.direction
+    sumCenter += pair.comp.center
+    sumEndpoints += pair.comp.endpoints
+    sumLength += pair.comp.length
     matched++
   }
 
   const unmatched = Math.max(input.length, reference.length) - matched
-  const avgMatched = matched > 0 ? sum / matched : 1
-  return avgMatched + unmatched * UNMATCHED_STROKE_PENALTY
+  const unmatchedPenalty = unmatched * UNMATCHED_STROKE_PENALTY
+  const avgMatched = matched > 0 ? sumTotal / matched : 1
+
+  return {
+    distance: avgMatched + unmatchedPenalty,
+    breakdown: {
+      direction: matched > 0 ? sumDirection / matched : 0,
+      center: matched > 0 ? sumCenter / matched : 0,
+      endpoints: matched > 0 ? sumEndpoints / matched : 0,
+      length: matched > 0 ? sumLength / matched : 0,
+      unmatchedPenalty,
+    },
+  }
 }
 
 /**
- * Распознаёт нарисованные штрихи среди переданных эталонов.
+ * Распознаёт нарисованные штрихи (в экранных координатах: ось Y направлена вниз)
+ * среди переданных эталонов MakeMeAHanzi (ось Y направлена вверх).
  * Чистая функция домена: без DOM, workers и внешних зависимостей.
  */
-export function recognizeCharacter(strokes: DrawnStroke[], candidates: RecognitionCandidate[], options: RecognizerOptions = DEFAULT_RECOGNIZER_OPTIONS): WritingRecognition {
-  const empty: WritingRecognition = { found: false, match: null, candidates: [] }
+export function recognizeCharacter(strokes: DrawnStroke[], candidates: RecognitionCandidate[], options: Partial<RecognizerOptions> = {}): WritingRecognition {
+  const resolvedOptions: RecognizerOptions = { ...DEFAULT_RECOGNIZER_OPTIONS, ...options }
   const drawable = strokes.filter(s => s.length > 0)
-  if (drawable.length === 0)
-    return empty
+
+  if (drawable.length === 0) {
+    return {
+      found: false,
+      reason: 'empty-input',
+      match: null,
+      candidates: [],
+      diagnostics: {
+        inputStrokeCount: 0,
+        eligibleCount: 0,
+        totalCandidates: candidates.length,
+        topScore: null,
+        scoreGap: null,
+        options: resolvedOptions,
+        normalizedInput: [],
+      },
+    }
+  }
+
+  const inputExtracted = computeFeatures(drawable)
 
   // Жёсткий фильтр по количеству штрихов — самый дешёвый отсекатель ложных срабатываний
-  const eligible = candidates.filter(c => Math.abs(c.medians.length - drawable.length) <= options.strokeTolerance)
-  if (eligible.length === 0)
-    return empty
+  const eligible = candidates.filter(c => Math.abs(c.medians.length - drawable.length) <= resolvedOptions.strokeTolerance)
 
-  const inputFeatures = computeFeatures(drawable)
+  if (eligible.length === 0) {
+    return {
+      found: false,
+      reason: 'no-stroke-count-match',
+      match: null,
+      candidates: [],
+      diagnostics: {
+        inputStrokeCount: drawable.length,
+        eligibleCount: 0,
+        totalCandidates: candidates.length,
+        topScore: null,
+        scoreGap: null,
+        options: resolvedOptions,
+        normalizedInput: inputExtracted.normalizedStrokes,
+      },
+    }
+  }
 
-  const scored = eligible
+  const scored: RecognizedMatch[] = eligible
     .map((candidate) => {
-      const referenceFeatures = computeFeatures(candidate.medians.map(stroke => stroke.map(([x, y]) => ({ x, y }))))
-      const distance = characterDistance(inputFeatures, referenceFeatures)
-      return { id: candidate.id, char: candidate.char, score: Math.max(0, 1 - distance) }
+      const referenceExtracted = computeFeatures(mediansToScreenStrokes(candidate.medians))
+      const { distance, breakdown } = characterDistance(inputExtracted.features, referenceExtracted.features)
+
+      return {
+        id: candidate.id,
+        char: candidate.char,
+        score: Math.max(0, 1 - distance),
+        strokeCount: candidate.medians.length,
+        distance,
+        breakdown,
+        normalizedStrokes: referenceExtracted.normalizedStrokes,
+      }
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, options.maxResults)
+    .slice(0, resolvedOptions.maxResults)
 
   const top = scored[0]
   const second = scored[1]
-  if (!top || top.score < options.minScore)
-    return { found: false, match: null, candidates: scored }
+  const scoreGap = top && second ? top.score - second.score : null
+
+  const diagnostics: WritingRecognitionDiagnostics = {
+    inputStrokeCount: drawable.length,
+    eligibleCount: eligible.length,
+    totalCandidates: candidates.length,
+    topScore: top?.score ?? null,
+    scoreGap,
+    options: resolvedOptions,
+    normalizedInput: inputExtracted.normalizedStrokes,
+  }
+
+  if (!top || top.score < resolvedOptions.minScore) {
+    return {
+      found: false,
+      reason: 'below-min-score',
+      match: null,
+      candidates: scored,
+      diagnostics,
+    }
+  }
 
   // Неоднозначность: второй кандидат тоже выше порога и слишком близко к первому
   const ambiguous = second !== undefined
-    && second.score >= options.minScore
-    && top.score - second.score < options.minGap
-  if (ambiguous)
-    return { found: false, match: null, candidates: scored }
+    && second.score >= resolvedOptions.minScore
+    && top.score - second.score < resolvedOptions.minGap
 
-  return { found: true, match: top, candidates: scored }
+  if (ambiguous) {
+    return {
+      found: false,
+      reason: 'ambiguous',
+      match: null,
+      candidates: scored,
+      diagnostics,
+    }
+  }
+
+  return {
+    found: true,
+    reason: 'matched',
+    match: top,
+    candidates: scored,
+    diagnostics,
+  }
 }

@@ -1,5 +1,5 @@
 import type { CharacterData } from '@dao-of-ink/data'
-import gsap from 'gsap'
+import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 
 export interface BurstEvent {
@@ -10,8 +10,7 @@ export interface BurstEvent {
 }
 
 export function useScrollDrag() {
-  const researchStore = useResearchStore()
-
+  const store = useResearchStore()
   const isPointerDragging = ref(false)
   const dragChar = ref<CharacterData | null>(null)
   const dragPos = reactive({ x: 0, y: 0 })
@@ -19,142 +18,125 @@ export function useScrollDrag() {
   const dragTiltX = ref(0)
   const dragTiltY = ref(0)
   const dragScale = ref(1)
-
-  // Canvas Burst Event Trigger
   const burstEvent = ref<BurstEvent | null>(null)
+  let cancelDrag: (() => void) | undefined
+  let frame: number | undefined
+  let velocityX = 0
+  let velocityY = 0
+  let clickTimer: ReturnType<typeof setTimeout> | undefined
 
-  watch(isPointerDragging, (dragging) => {
-    if (dragging) {
-      document.body.classList.add('dragging-active')
-    }
-    else {
-      document.body.classList.remove('dragging-active')
-    }
-  })
+  function findNode(x: number, y: number) {
+    const element = document.elementFromPoint(x, y)?.closest('[data-node-id]')
+    const node = store.activeGrid.find(node => node.id === element?.getAttribute('data-node-id'))
 
-  let startX = 0
-  let startY = 0
-  let lastX = 0
-  let lastY = 0
-  let velX = 0
-  let velY = 0
-  let animFrameId: number | null = null
-
-  function updatePhysics() {
-    if (!isPointerDragging.value)
-      return
-
-    // Aggressive & Dramatic 3D Spatial Pendulum Physics
-    const targetRotZ = Math.max(-48, Math.min(48, velX * 3.8))
-    const targetRotX = Math.max(-36, Math.min(36, -velY * 3.2))
-    const targetRotY = Math.max(-32, Math.min(32, velX * 2.5))
-
-    // High responsiveness spring lerp
-    dragRotation.value += (targetRotZ - dragRotation.value) * 0.35
-    dragTiltY.value += (targetRotX - dragTiltY.value) * 0.35
-    dragTiltX.value += (targetRotY - dragTiltX.value) * 0.35
-
-    // Smooth inertia damping
-    velX *= 0.82
-    velY *= 0.82
-
-    animFrameId = requestAnimationFrame(updatePhysics)
+    return node?.type === 'empty' && !store.isFinished ? node : undefined
   }
 
-  function triggerBurstEffect(x: number, y: number, symbol: string) {
-    burstEvent.value = {
-      x,
-      y,
-      char: symbol,
-      timestamp: Date.now(),
-    }
-  }
-
-  function onPointerDown(e: PointerEvent, item: CharacterData) {
-    if (e.button !== 0 && e.pointerType === 'mouse')
+  function onPointerDown(event: PointerEvent, item: CharacterData) {
+    if (event.button !== 0 && event.pointerType === 'mouse')
       return
 
-    researchStore.selectedTablet = item.char
+    cancelDrag?.()
+
+    // Touch keeps native scrolling; placement uses the symbol chooser.
+    if (event.pointerType === 'touch')
+      return
+
+    store.selectedTablet = item.char
     dragChar.value = item
-    startX = e.clientX
-    startY = e.clientY
-    lastX = e.clientX
-    lastY = e.clientY
-    velX = 0
-    velY = 0
-    dragPos.x = e.clientX
-    dragPos.y = e.clientY
+    velocityX = velocityY = 0
+    const start = { x: event.clientX, y: event.clientY }
+    function animate() {
+      dragRotation.value += (Math.max(-45, Math.min(45, velocityX * 3.5)) - dragRotation.value) * 0.3
+      dragTiltX.value += (Math.max(-30, Math.min(30, velocityX * 2.2)) - dragTiltX.value) * 0.3
+      dragTiltY.value += (Math.max(-35, Math.min(35, -velocityY * 3)) - dragTiltY.value) * 0.3
+      velocityX *= 0.8
+      velocityY *= 0.8
+      frame = requestAnimationFrame(animate)
+    }
+    dragPos.x = start.x
+    dragPos.y = start.y
 
-    const onPointerMove = (moveEv: PointerEvent) => {
-      const dist = Math.hypot(moveEv.clientX - startX, moveEv.clientY - startY)
-      if (!isPointerDragging.value && dist > 4) {
-        isPointerDragging.value = true
-        dragScale.value = 1
-        gsap.to(dragScale, { value: 1.35, duration: 0.22, ease: 'back.out(2.2)' })
-        if (!animFrameId) {
-          animFrameId = requestAnimationFrame(updatePhysics)
-        }
-      }
+    function move(next: PointerEvent) {
+      if (next.pointerId !== event.pointerId)
+        return
 
-      if (isPointerDragging.value) {
-        const dx = moveEv.clientX - lastX
-        const dy = moveEv.clientY - lastY
-        lastX = moveEv.clientX
-        lastY = moveEv.clientY
+      if (!isPointerDragging.value && Math.hypot(next.clientX - start.x, next.clientY - start.y) < 5)
+        return
 
-        velX = dx
-        velY = dy
+      if (!isPointerDragging.value)
+        frame = requestAnimationFrame(animate)
 
-        dragPos.x = moveEv.clientX
-        dragPos.y = moveEv.clientY
-
-        // Find node under pointer
-        const targetEl = document.elementFromPoint(moveEv.clientX, moveEv.clientY)
-        const nodeEl = targetEl?.closest('[data-node-id]')
-        const nodeId = nodeEl?.getAttribute('data-node-id') || null
-        researchStore.hoveredNodeId = nodeId
-      }
+      isPointerDragging.value = true
+      dragScale.value = 0.65
+      velocityX = next.clientX - dragPos.x
+      velocityY = next.clientY - dragPos.y
+      dragPos.x = next.clientX
+      dragPos.y = next.clientY
+      store.hoveredNodeId = findNode(next.clientX, next.clientY)?.id ?? null
     }
 
-    const onPointerUp = (upEv: PointerEvent) => {
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onPointerUp)
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId)
-        animFrameId = null
-      }
+    function cleanup() {
+      if (frame !== undefined)
+        cancelAnimationFrame(frame)
 
-      if (isPointerDragging.value && dragChar.value) {
-        const targetEl = document.elementFromPoint(upEv.clientX, upEv.clientY)
-        const nodeEl = targetEl?.closest('[data-node-id]')
-        const nodeId = nodeEl?.getAttribute('data-node-id')
-
-        let placed = false
-        if (nodeId) {
-          const targetNode = researchStore.activeGrid.find(n => n.id === nodeId)
-          if (targetNode && targetNode.type === 'empty' && !researchStore.isFinished) {
-            researchStore.handleNodeDrop(dragChar.value.char, targetNode)
-            placed = true
-          }
-        }
-
-        // If missed target node, trigger canvas ink burst!
-        if (!placed) {
-          triggerBurstEffect(upEv.clientX, upEv.clientY, dragChar.value.char)
-        }
-      }
-
+      frame = undefined
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('blur', cleanup)
       isPointerDragging.value = false
       dragChar.value = null
-      dragRotation.value = 0
-      dragTiltX.value = 0
-      dragTiltY.value = 0
-      researchStore.hoveredNodeId = null
+      dragRotation.value = dragTiltX.value = dragTiltY.value = 0
+      dragScale.value = 1
+      store.hoveredNodeId = null
+      cancelDrag = undefined
     }
 
-    window.addEventListener('pointermove', onPointerMove)
-    window.addEventListener('pointerup', onPointerUp)
+    function cancel(next: PointerEvent) {
+      if (next.pointerId === event.pointerId)
+        cleanup()
+    }
+
+    function end(next: PointerEvent) {
+      if (next.pointerId !== event.pointerId)
+        return
+
+      if (isPointerDragging.value) {
+        const node = findNode(next.clientX, next.clientY)
+        const action = node ? store.handleNodeDrop(item.char, node) : null
+
+        if (action)
+          playUiSound(action)
+        else
+          burstEvent.value = { x: next.clientX, y: next.clientY, char: item.char, timestamp: Date.now() }
+
+        // The pointer drop already handled placement; swallow the following click.
+        window.addEventListener('click', suppressClick, { capture: true, once: true })
+        clearTimeout(clickTimer)
+        clickTimer = setTimeout(() => window.removeEventListener('click', suppressClick, true), 0)
+      }
+
+      cleanup()
+    }
+
+    cancelDrag = cleanup
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('blur', cleanup)
   }
+
+  function suppressClick(event: MouseEvent) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  onBeforeUnmount(() => {
+    cancelDrag?.()
+    clearTimeout(clickTimer)
+    window.removeEventListener('click', suppressClick, true)
+  })
+  watch(() => store.activeGrid, () => cancelDrag?.())
 
   return {
     isPointerDragging,

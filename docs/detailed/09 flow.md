@@ -66,6 +66,15 @@ graph LR
     C_zhe -->|C-zhe x2| C_xi
 ```
 
+### 1.1. Алхимический стол и многоступенчатый DAG-синтез
+
+В домене (`packages/domain/src/alchemy/services/alchemy-service.ts`, исполняется через Web Worker `alchemy-worker.ts`) реализованы три уровня анализа и синтеза поверх DAG-графа:
+
+1. **Живой резонанс стола (`analyzeAlchemyTable`):** до запуска слияния оценивает текущие таблички в круге и возвращает статус (`empty`, `incomplete`, `partial-match`, `exact-known`, `exact-unknown`, `composite-known`, `composite-unknown`, `discordant`), интенсивность свечения и список шагов синтеза.
+2. **Прямой и многоступенчатый синтез (`resolveAlchemySynthesis`):** сначала ищет точный одношаговый рецепт (`tryCraftAlchemy`), а при 3–8 табличках рекурсивно сворачивает подмножества компонентов по DAG-графу (например, `木 + 木 + 火 → 林 + 火 → 焚`, `吉 × 4 → 喆 × 2 → 囍`).
+3. **Умный планировщик и дерево рецепта (`planSmartSynthesis`, `buildRecipeTree`, `listAlchemyRecipes`):** строит рекурсивное дерево компонентов с учётом текущих остатков инвентаря и автоматически использует имеющиеся промежуточные знаки (или раскладывает недостающие до ключей Tier 0).
+4. **Резервирование инвентаря:** таблички, выложенные на алхимический круг, резервируются через `inventoryStore.reserve('alchemy', ...)` и атомарно обмениваются на итоговый знак через `inventoryStore.exchange(ingredients, result.id, 'alchemy')`.
+
 ---
 
 ## 2. Древо Групп Радикалов (Трактат Дао / `radical-group.json`)
@@ -191,3 +200,13 @@ sequenceDiagram
         Customer->>Shop: Оплата & Награда (15 меди, +5 репутации)
     end
 ```
+
+### 5.1. Архитектура Лавки (`trade-service.ts`, `shop-worker.ts`, `shop.store.ts`)
+
+* **Данные (`packages/data`):** `customers.json` (14 обычных и особых гостей от 0 до 55+ репутации), `merchant-offers.json` (8 товаров странствующего монаха с дневным лимитом), `shop-orders.json` (6 многокомпонентных контрактов на доске заказов).
+* **Домен (`packages/domain/src/economy/services/trade-service.ts`):**
+  * `generateDailyVisitors(day, reputation, catalog, offersCatalog)` — детерминированная очередь посетителей дня (`ShopVisitor`: покупатели `customer` и заходящий прямо в общую очередь за прилавком Странствующий монах `merchant` со своей дневной подборкой товаров из `pickDailyMerchantOffers`; в 1-й день очередь всегда открывает Крестьянин Ли).
+  * `evaluateCustomerOffer(customer, character)` — 4-уровневая оценка (`perfect` +35%, `accepted`, `creative` по семантическим тегам, `rejected`).
+  * `getShopRank(reputation)` — прогрессия званий Дао (4 ступени).
+  * `listShopOrders` и `listMerchantOffers` — расчёт доступности контрактов и товаров.
+* **Хранилище и резервирование:** Dexie `version(3)` хранит `reputation`, `day` и `completedOrderIds`; табличка на прилавке резервируется через `inventoryStore.reserve('shop-counter', ...)` и списывается атомарно (`sellCharacter`, `fulfillOrder`, `purchaseMerchantOffer`).

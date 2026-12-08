@@ -1,0 +1,105 @@
+[
+  {
+    "id": "M-ink-small",
+    "kind": "ink",
+    "title": "Сосновая тушь",
+    "subtitle": "Ароматная тушь для утренней практики (+30 туши)",
+    "icon": "i-mdi-water-outline",
+    "priceCopper": 12,
+    "minReputation": 0,
+    "stockPerDay": 4,
+    "inkAmount": 30
+  },
+  {
+    "id": "M-ink-imperial",
+    "kind": "ink",
+    "title": "Императорская тушь",
+    "subtitle": "Выдержанный брусок туши с киноварью (+85 туши)",
+    "icon": "i-mdi-bottle-tonic-plus-outline",
+    "priceCopper": 28,
+    "minReputation": 10,
+    "stockPerDay": 2,
+    "inkAmount": 85
+  },
+  {
+    "id": "M-bundle-elements",
+    "kind": "bundle",
+    "title": "Набор стихий",
+    "subtitle": "По 1 табличке: Дерево (木), Огонь (火), Вода (水), Земля (土)",
+    "icon": "i-mdi-package-variant-closed",
+    "priceCopper": 22,
+    "minReputation": 0,
+    "stockPerDay": 2,
+    "items": [
+      { "characterId": "R-mu", "quantity": 1 },
+      { "characterId": "R-huo", "quantity": 1 },
+      { "characterId": "R-shui", "quantity": 1 },
+      { "characterId": "R-tu", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "M-char-tu",
+    "kind": "character",
+    "title": "Таблички Земли (土 ×2)",
+    "subtitle": "Вырезаны из тёплой терракоты и ореха",
+    "icon": "i-mdi-terrain",
+    "priceCopper": 11,
+    "minReputation": 0,
+    "stockPerDay": 3,
+    "items": [
+      { "characterId": "R-tu", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "M-char-eye",
+    "kind": "character",
+    "title": "Таблички Глаза (目 ×2)",
+    "subtitle": "Редкий ключ для знака Взаимности (相)",
+    "icon": "i-mdi-eye-outline",
+    "priceCopper": 14,
+    "minReputation": 0,
+    "stockPerDay": 3,
+    "items": [
+      { "characterId": "R-mu-eye", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "M-char-jin",
+    "kind": "character",
+    "title": "Таблички Золота (金 ×2)",
+    "subtitle": "Слитки древней мудрости горных мастеров",
+    "icon": "i-mdi-gold",
+    "priceCopper": 16,
+    "minReputation": 5,
+    "stockPerDay": 3,
+    "items": [
+      { "characterId": "R-jin", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "M-char-lin",
+    "kind": "character",
+    "title": "Готовый знак «Лес» (林)",
+    "subtitle": "Уровень 1 — экономит время при сложных композициях",
+    "icon": "i-mdi-forest",
+    "priceCopper": 26,
+    "minReputation": 15,
+    "stockPerDay": 2,
+    "items": [
+      { "characterId": "C-lin", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "M-char-ji",
+    "kind": "character",
+    "title": "Печать «Удача» (吉)",
+    "subtitle": "Уровень 1 — основа для Мудрости (喆) и Двойного счастья (囍)",
+    "icon": "i-mdi-seal-variant",
+    "priceCopper": 28,
+    "minReputation": 20,
+    "stockPerDay": 2,
+    "items": [
+      { "characterId": "C-ji", "quantity": 1 }
+    ]
+  }
+]

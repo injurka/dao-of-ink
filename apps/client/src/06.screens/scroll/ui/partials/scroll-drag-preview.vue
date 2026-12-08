@@ -1,22 +1,12 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
+import type { Ticker } from 'pixi.js'
 import type { BurstEvent } from '../../lib/use-scroll-drag'
+import { Container, Graphics, Text, TextStyle } from 'pixi.js'
+import { onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { usePixiApp } from '~/03.scene/scroll/lib/use-pixi-app'
 
-interface CanvasParticle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  size: number
-  alpha: number
-  decay: number
-  rotation: number
-  vRot: number
-  isGlyphFragment: boolean
-  char: string
-}
-
-const props = defineProps<{
+interface Props {
   isDragging: boolean
   dragChar: CharacterData | null
   dragPos: { x: number, y: number }
@@ -25,191 +15,312 @@ const props = defineProps<{
   dragTiltY: number
   dragScale: number
   burstEvent: BurstEvent | null
-}>()
-
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-let particles: CanvasParticle[] = []
-let animId: number | null = null
-let glowSprite: HTMLCanvasElement | null = null
-
-watch(() => props.burstEvent, (newEvent) => {
-  if (newEvent) {
-    spawnInkBurst(newEvent.x, newEvent.y, newEvent.char)
-  }
-})
-
-onUnmounted(() => {
-  if (animId) {
-    cancelAnimationFrame(animId)
-    animId = null
-  }
-})
-
-// Pre-render glowing radial particle texture sprite once to bypass expensive shadowBlur
-function getGlowSprite() {
-  if (glowSprite)
-    return glowSprite
-  const canvas = document.createElement('canvas')
-  canvas.width = 64
-  canvas.height = 64
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const grad = ctx.createRadialGradient(
-      32,
-      32,
-      0,
-      32,
-      32,
-      32,
-    )
-    grad.addColorStop(0, 'rgba(255, 245, 210, 1)')
-    grad.addColorStop(0.35, 'rgba(251, 191, 36, 0.85)')
-    grad.addColorStop(0.7, 'rgba(245, 158, 11, 0.35)')
-    grad.addColorStop(1, 'rgba(245, 158, 11, 0)')
-    ctx.fillStyle = grad
-    ctx.fillRect(
-      0,
-      0,
-      64,
-      64,
-    )
-  }
-  glowSprite = canvas
-  return glowSprite
 }
-function spawnInkBurst(originX: number, originY: number, char: string) {
-  const canvas = canvasRef.value
-  if (!canvas)
+interface QiSpark {
+  gfx: Graphics
+  vx: number
+  vy: number
+  alpha: number
+  decay: number
+  radius: number
+}
+interface BurstInstance {
+  sparks: QiSpark[]
+  text?: Text
+  ring?: Graphics
+  ringRadius: number
+  ringAlpha: number
+  alpha: number
+  x: number
+  y: number
+}
+
+const props = defineProps<Props>()
+
+const effectsHost = useTemplateRef<HTMLDivElement>('effectsHost')
+const { app, isReady } = usePixiApp(effectsHost)
+
+let trailContainer: Container | null = null
+let burstContainer: Container | null = null
+const activeSparks: QiSpark[] = []
+const activeBursts: BurstInstance[] = []
+let stopTicker: (() => void) | undefined
+let emissionBudget = 0
+
+const stopWatch = watch([isReady, app], ([ready, pixi]) => {
+  if (!ready || !pixi || trailContainer)
     return
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  canvas.width = window.innerWidth * dpr
-  canvas.height = window.innerHeight * dpr
+  trailContainer = new Container({ label: 'dragTrail' })
+  burstContainer = new Container({ label: 'dragBurst' })
+  pixi.stage.addChild(trailContainer)
+  pixi.stage.addChild(burstContainer)
 
-  const count = 50 // Ultra dense 50 particles
-  const newParticles: CanvasParticle[] = []
+  const animate = (ticker: Ticker) => {
+    const delta = Math.min(ticker.deltaTime, 3)
+
+    // 1. Spawn drag trail embers if user is dragging card
+    if (props.isDragging && trailContainer) {
+      const colors = [0xe8b456, 0xd2913e, 0xffd78a]
+      emissionBudget += ticker.deltaMS * 0.035
+      const count = Math.min(Math.floor(emissionBudget), 4)
+      emissionBudget -= count
+
+      for (let i = 0; i < count; i++) {
+        const radius = Math.random() * 1.5 + 2
+        const color = colors[Math.floor(Math.random() * colors.length)]
+
+        const gfx = createSoftSpark(radius, color)
+
+        gfx.blendMode = 'normal'
+        gfx.x = props.dragPos.x + (Math.random() - 0.5) * 66
+        gfx.y = props.dragPos.y + (Math.random() - 0.5) * 66
+
+        trailContainer.addChild(gfx)
+
+        activeSparks.push({
+          gfx,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: Math.random() * 0.5 + 0.2,
+          alpha: 1,
+          decay: Math.random() * 0.003 + 0.008,
+          radius,
+        })
+      }
+    }
+
+    // 2. Animate trailing sparks
+    for (let i = activeSparks.length - 1; i >= 0; i--) {
+      const spark = activeSparks[i]
+      spark.gfx.x += spark.vx * delta
+      spark.gfx.y += spark.vy * delta
+      spark.alpha -= spark.decay * delta
+
+      if (spark.alpha <= 0) {
+        spark.gfx.destroy()
+        activeSparks.splice(i, 1)
+      }
+      else {
+        spark.gfx.alpha = spark.alpha
+        spark.gfx.scale.set(0.65 + spark.alpha * 0.35)
+      }
+    }
+
+    // 3. Animate burst instances
+    for (let i = activeBursts.length - 1; i >= 0; i--) {
+      const burst = activeBursts[i]
+      burst.alpha -= 0.012 * delta
+
+      burst.sparks.forEach((sp) => {
+        sp.gfx.x += sp.vx * delta
+        sp.gfx.y += sp.vy * delta
+        sp.vy += 0.06 * delta
+        sp.alpha -= sp.decay * delta
+
+        if (sp.alpha > 0) {
+          sp.gfx.alpha = Math.max(0, sp.alpha)
+          sp.gfx.scale.set(Math.max(0.2, sp.alpha))
+        }
+        else {
+          sp.gfx.visible = false
+        }
+      })
+
+      if (burst.ring && burst.ringAlpha > 0) {
+        burst.ringRadius += 2 * delta
+        burst.ringAlpha -= 0.025 * delta
+        burst.ring.clear()
+          .circle(0, 0, burst.ringRadius)
+          .stroke({ width: 2, color: 0xfbbf24, alpha: Math.max(0, burst.ringAlpha) })
+      }
+
+      if (burst.text) {
+        burst.text.y -= 0.5 * delta
+        burst.text.alpha = Math.max(0, burst.alpha)
+      }
+
+      if (burst.alpha <= 0) {
+        burst.sparks.forEach(sp => sp.gfx.destroy())
+
+        if (burst.ring)
+          burst.ring.destroy()
+
+        if (burst.text)
+          burst.text.destroy()
+
+        activeBursts.splice(i, 1)
+      }
+    }
+  }
+  pixi.ticker.add(animate)
+  stopTicker = () => {
+    pixi.ticker?.remove(animate)
+  }
+}, { immediate: true })
+watch(() => props.burstEvent, (ev) => {
+  if (!ev || !burstContainer)
+    return
+
+  triggerPixiBurst(ev.x, ev.y, ev.char)
+})
+
+function createSoftSpark(radius: number, color: number) {
+  return new Graphics()
+    .circle(0, 0, radius * 3)
+    .fill({ color, alpha: 0.04 })
+    .circle(0, 0, radius * 2)
+    .fill({ color, alpha: 0.09 })
+    .circle(0, 0, radius * 1.4)
+    .fill({ color, alpha: 0.18 })
+    .circle(0, 0, radius)
+    .fill({ color, alpha: 0.45 })
+    .circle(0, 0, radius * 0.4)
+    .fill({ color: 0xffedc2, alpha: 0.75 })
+}
+async function triggerPixiBurst(x: number, y: number, char: string) {
+  await document.fonts.load('600 28px "Maple Mono CN"', char).catch(() => [])
+
+  if (!burstContainer)
+    return
+
+  const count = 32
+  const sparks: QiSpark[] = []
+  const colors = [0xf59e0b, 0xfbbf24, 0xd97706, 0xffffff]
 
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2
-    const speed = (2 + Math.random() * 12) * dpr
-    newParticles.push({
-      x: originX * dpr,
-      y: originY * dpr,
+    const speed = Math.random() * 3 + 1.5
+    const radius = Math.random() * 3.5 + 2
+
+    const gfx = createSoftSpark(radius, colors[Math.floor(Math.random() * colors.length)])
+
+    gfx.blendMode = 'normal'
+    gfx.x = x
+    gfx.y = y
+
+    burstContainer.addChild(gfx)
+
+    sparks.push({
+      gfx,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      size: (4 + Math.random() * 9) * dpr,
       alpha: 1,
-      decay: 0.018 + Math.random() * 0.022,
-      rotation: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.4,
-      isGlyphFragment: Math.random() > 0.75,
-      char,
+      decay: Math.random() * 0.004 + 0.012,
+      radius,
     })
   }
 
-  particles = particles.concat(newParticles)
+  const ring = new Graphics()
+  ring.blendMode = 'add'
+  ring.x = x
+  ring.y = y
+  burstContainer.addChild(ring)
 
-  if (!animId) {
-    renderCanvas()
-  }
+  const textStyle = new TextStyle({
+    fontFamily: ['Maple Mono CN', 'monospace'],
+    fontSize: 28,
+    fontWeight: '600',
+    fill: '#fbbf24',
+    dropShadow: {
+      color: '#f59e0b',
+      blur: 8,
+      distance: 0,
+    },
+  })
+  const text = new Text({ text: char, style: textStyle })
+  text.anchor.set(0.5, 0.5)
+  text.x = x
+  text.y = y - 10
+  burstContainer.addChild(text)
+
+  activeBursts.push({
+    sparks,
+    ring,
+    text,
+    ringRadius: 10,
+    ringAlpha: 1,
+    alpha: 1,
+    x,
+    y,
+  })
 }
-function renderCanvas() {
-  const canvas = canvasRef.value
-  if (!canvas)
-    return
-  const ctx = canvas.getContext('2d')
-  if (!ctx)
-    return
 
-  const sprite = getGlowSprite()
+onBeforeUnmount(() => {
+  stopWatch()
+  stopTicker?.()
 
-  ctx.clearRect(
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  )
-  // Enable hardware-accelerated additive blending for zero-lag glow!
-  ctx.globalCompositeOperation = 'lighter'
-
-  particles = particles.filter(p => p.alpha > 0.01 && p.size > 0.2)
-
-  if (particles.length === 0) {
-    if (animId) {
-      cancelAnimationFrame(animId)
-      animId = null
-    }
-    return
+  if (trailContainer && !trailContainer.destroyed) {
+    trailContainer.destroy({ children: true })
+    trailContainer = null
   }
 
-  for (const p of particles) {
-    // Air friction & Gravity update
-    p.x += p.vx
-    p.y += p.vy
-    p.vx *= 0.925
-    p.vy *= 0.925
-    p.vy += 0.22
-    p.alpha -= p.decay
-    p.size *= 0.965
-    p.rotation += p.vRot
-
-    ctx.save()
-    ctx.globalAlpha = Math.max(0, p.alpha)
-    ctx.translate(p.x, p.y)
-    ctx.rotate(p.rotation)
-
-    if (p.isGlyphFragment && p.char) {
-      // Hardware accelerated text fragment
-      ctx.font = `bold ${Math.max(14, p.size * 2.6)}px sans-serif`
-      ctx.fillStyle = '#fbbf24'
-      ctx.fillText(p.char, -p.size, p.size)
-    }
-    else {
-      // GPU Blitted Sprite particle
-      const renderSize = p.size * 2.8
-      ctx.drawImage(
-        sprite,
-        -renderSize / 2,
-        -renderSize / 2,
-        renderSize,
-        renderSize,
-      )
-    }
-
-    ctx.restore()
+  if (burstContainer && !burstContainer.destroyed) {
+    burstContainer.destroy({ children: true })
+    burstContainer = null
   }
-
-  animId = requestAnimationFrame(renderCanvas)
-}
+})
 </script>
 
 <template>
   <Teleport to="body">
-    <!-- Floating Aggressive 3D Drag Card with Physics & Inertia Sway -->
-    <div
-      v-if="isDragging && dragChar"
-      class="fixed pointer-events-none z-50 flex flex-col items-center justify-center w-16 h-16 rounded-2xl bg-slate-900/95 border-2 border-amber-400 text-amber-200 shadow-[0_25px_60px_rgba(245,158,11,0.7)] backdrop-blur-md transition-transform duration-75 ease-out select-none"
-      :style="{
-        left: `${dragPos.x}px`,
-        top: `${dragPos.y}px`,
-        transform: `translate(-50%, -50%) perspective(500px) rotateX(${dragTiltY}deg) rotateY(${dragTiltX}deg) rotateZ(${dragRotation}deg) scale(${dragScale})`,
-      }"
-    >
-      <!-- Mystical Intense Glow & Rice Paper Texture -->
-      <div class="absolute inset-0 bg-gradient-to-br from-amber-400/30 via-transparent to-amber-950/70 rounded-2xl pointer-events-none" />
-      <div class="absolute inset-0 bg-amber-500/20 blur-md rounded-2xl animate-pulse pointer-events-none" />
-      <span class="text-3xl font-medium relative z-10 text-amber-300 drop-shadow-[0_0_14px_rgba(251,191,36,0.95)] leading-none mb-0.5 pointer-events-none">
-        {{ dragChar.char }}
-      </span>
-      <span class="text-[10px] font-mono text-amber-400 relative z-10 leading-none pointer-events-none">
-        {{ dragChar.pinyin }}
-      </span>
+    <div class="drag-preview-layer">
+      <div ref="effectsHost" class="drag-effects" />
+      <!-- Physics Dragged Floating Card -->
+      <div
+        v-if="isDragging && dragChar"
+        class="floating-drag-card"
+        :style="{
+          left: `${dragPos.x}px`,
+          top: `${dragPos.y}px`,
+          transform: `translate(-50%, -50%) rotate(${dragRotation}deg) rotateX(${dragTiltY}deg) rotateY(${dragTiltX}deg) scale(${dragScale})`,
+        }"
+      >
+        <div class="drag-char">
+          {{ dragChar.char }}
+        </div>
+      </div>
     </div>
-
-    <!-- Full-screen Canvas 2D Hardware-Accelerated Additive Blurring Ink Burst Overlay -->
-    <canvas
-      ref="canvasRef"
-      class="fixed inset-0 pointer-events-none z-50 w-full h-full"
-    />
   </Teleport>
 </template>
+
+<style lang="scss" scoped>
+.drag-preview-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.drag-effects {
+  position: absolute;
+  inset: 0;
+
+  :deep(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.floating-drag-card {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform, left, top;
+
+  .drag-char {
+    font-size: 2.5rem;
+    color: #48250f;
+    -webkit-text-stroke: 1.5px #fff0ce;
+    paint-order: stroke fill;
+    text-shadow: 0 2px 4px #24140880;
+    line-height: 1;
+    font-weight: 500;
+  }
+}
+</style>

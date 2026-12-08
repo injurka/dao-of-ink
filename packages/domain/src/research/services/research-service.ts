@@ -1,0 +1,149 @@
+export interface ResearchCharacter {
+  id: string
+  char: string
+  components: readonly string[]
+  themeGroupId: string
+}
+
+export interface PuzzleNode {
+  id: string
+  q: number
+  r: number
+  type: 'empty' | 'anchor'
+  character?: string
+}
+
+export interface GridConnection {
+  id: string
+  q1: number
+  r1: number
+  q2: number
+  r2: number
+  active: boolean
+}
+
+export interface ResearchBoard {
+  nodes: PuzzleNode[]
+  radius: number
+  hexSize: number
+}
+
+const directions = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]] as const
+
+export function createResearchService(characters: readonly ResearchCharacter[]) {
+  const bySymbol = new Map(characters.flatMap(character => [
+    [character.id, character] as const,
+    [character.char, character] as const,
+  ]))
+
+  function isRelatedSymbols(first: string, second: string): boolean {
+    const a = bySymbol.get(first)
+    const b = bySymbol.get(second)
+
+    if (!a || !b || a.id === b.id)
+      return false
+
+    const aComponents = a.components.map(id => bySymbol.get(id)?.id ?? id)
+    const bComponents = b.components.map(id => bySymbol.get(id)?.id ?? id)
+
+    return aComponents.includes(b.id)
+      || bComponents.includes(a.id)
+      || aComponents.some(id => bComponents.includes(id))
+      || Boolean(a.themeGroupId && a.themeGroupId === b.themeGroupId)
+  }
+
+  function createBoard(characterId: string): ResearchBoard {
+    const target = bySymbol.get(characterId)
+
+    if (!target)
+      throw new Error(`Unknown research character: ${characterId}`)
+
+    const keys = target.components.map(id => bySymbol.get(id)?.char).filter((char): char is string => !!char)
+
+    if (keys.length < 2)
+      throw new Error('Research requires at least two known components')
+
+    const radius = Math.max(3, keys.length)
+    const perimeter: { q: number, r: number }[] = []
+    let q = 0
+    let r = radius
+
+    for (const [dq, dr] of [[1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1], [1, 0]]) {
+      for (let step = 0; step < radius; step++) {
+        perimeter.push({ q, r })
+        q += dq
+        r += dr
+      }
+    }
+
+    const anchors = new Map<string, string>(keys.map((char, index) => {
+      const position = perimeter[Math.floor(index * perimeter.length / keys.length)]!
+
+      return [`${position.q},${position.r}`, char] as const
+    }))
+    const nodes: PuzzleNode[] = []
+
+    for (let q = -radius; q <= radius; q++) {
+      for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
+        const id = `${q},${r}`
+        const character = anchors.get(id)
+        nodes.push({
+          id,
+          q,
+          r,
+          type: character ? 'anchor' : 'empty',
+          character,
+        })
+      }
+    }
+
+    return { nodes, radius, hexSize: Math.min(38, 280 / (Math.sqrt(3) * (radius + 0.5))) }
+  }
+
+  function evaluate(nodes: readonly PuzzleNode[]) {
+    const filled = new Map(nodes.filter(node => node.character).map(node => [`${node.q},${node.r}`, node]))
+    const connections: GridConnection[] = []
+    const graph = new Map<string, string[]>()
+
+    for (const node of filled.values()) {
+      // Visit only three directions so each edge is created once.
+      for (const [dq, dr] of directions.slice(0, 3)) {
+        const neighbor = filled.get(`${node.q + dq},${node.r + dr}`)
+
+        if (!neighbor || !isRelatedSymbols(node.character!, neighbor.character!))
+          continue
+
+        const first = `${node.q},${node.r}`
+        const second = `${neighbor.q},${neighbor.r}`
+        connections.push({
+          id: `${first}:${second}`,
+          q1: node.q,
+          r1: node.r,
+          q2: neighbor.q,
+          r2: neighbor.r,
+          active: true,
+        })
+        graph.set(first, [...(graph.get(first) ?? []), second])
+        graph.set(second, [...(graph.get(second) ?? []), first])
+      }
+    }
+
+    const anchors = nodes.filter(node => node.type === 'anchor')
+    const visited = new Set<string>()
+    const queue = anchors[0] ? [`${anchors[0].q},${anchors[0].r}`] : []
+
+    for (let index = 0; index < queue.length; index++) {
+      const id = queue[index]!
+
+      if (visited.has(id))
+        continue
+
+      visited.add(id)
+      queue.push(...(graph.get(id) ?? []).filter(next => !visited.has(next)))
+    }
+
+    return { connections, isFinished: anchors.length > 1 && anchors.every(node => visited.has(`${node.q},${node.r}`)) }
+  }
+
+  return { createBoard, evaluate, isRelatedSymbols }
+}

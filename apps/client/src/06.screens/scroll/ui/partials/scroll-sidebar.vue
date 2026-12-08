@@ -1,401 +1,802 @@
 <script setup lang="ts">
 import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
-import { allCharacters, mysteryScrolls } from '@dao-of-ink/data'
+import { mysteryScrolls as gameScrolls } from '@dao-of-ink/data'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import KitGamePanelFrame from '~/01.kit/kit-game-panel-frame/ui/kit-game-panel-frame.vue'
+import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useResearchStore } from '~/04.features/research/model/research.store'
+import ParchmentScrollbar from '~/06.screens/scroll/ui/partials/parchment-scrollbar.vue'
 
-defineProps<{
+interface Props {
   isOpen: boolean
   activeTab: 'symbols' | 'scrolls'
-}>()
+  compact: boolean
+}
 
+const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:isOpen', value: boolean): void
+
   (e: 'update:activeTab', value: 'symbols' | 'scrolls'): void
-  (e: 'pointerdown-symbol', event: PointerEvent, item: CharacterData): void
+
+  (e: 'symbolSelected', item: CharacterData): void
+
+  (e: 'pointerdownSymbol', event: PointerEvent, item: CharacterData): void
 }>()
 
-const researchStore = useResearchStore()
+const scrollStore = useResearchStore()
 
-const selectedTierFilter = ref<number | 'all'>('all')
+const toggleRef = ref<HTMLButtonElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
 const searchQuery = ref('')
-const hoveredChar = ref<CharacterData | null>(null)
+// Virtualize whole rows so the palette keeps its responsive square-card layout.
+const symbolsGridRef = ref<HTMLElement | null>(null)
+const gridWidth = ref(0)
+const gridHeight = ref(0)
+const gridScrollTop = ref(0)
+const gridGap = 8
+const overscanRows = 3
+let gridResizeObserver: ResizeObserver | undefined
 
-// Filtered list of characters
+const mysteryScrolls = computed<MysteryScrollData[]>(() => gameScrolls.map(scroll => ({
+  ...scroll,
+  id: scroll.targetCharacterId,
+})))
 const filteredCharacters = computed(() => {
-  return allCharacters.filter((item) => {
-    // Tier filter
-    if (selectedTierFilter.value !== 'all' && item.tier !== selectedTierFilter.value) {
-      return false
-    }
+  const q = searchQuery.value.trim().toLowerCase()
 
-    // Search query filter
-    if (searchQuery.value.trim()) {
-      const q = searchQuery.value.trim().toLowerCase()
-      const matchesChar = item.char.includes(q)
-      const matchesPinyin = item.pinyin.toLowerCase().includes(q)
-      const matchesTrans = item.translation.toLowerCase().includes(q)
-      return matchesChar || matchesPinyin || matchesTrans
-    }
+  if (!q)
+    return scrollStore.availableCharacters
 
-    return true
+  return scrollStore.availableCharacters.filter((item) => {
+    const matchesChar = item.char.includes(q)
+
+    const matchesPinyin = item.pinyin.toLowerCase().includes(q) || formatPinyin(item.pinyin).toLowerCase().includes(q)
+
+    const matchesTrans = item.translation.toLowerCase().includes(q)
+
+    return matchesChar || matchesPinyin || matchesTrans
   })
 })
+const columnCount = computed(() => Math.max(1, Math.floor((gridWidth.value + gridGap) / (64 + gridGap))))
+const rowHeight = computed(() => (gridWidth.value - (columnCount.value - 1) * gridGap) / columnCount.value + gridGap)
+const rowCount = computed(() => Math.ceil(filteredCharacters.value.length / columnCount.value))
+const totalHeight = computed(() => Math.max(0, rowCount.value * rowHeight.value - gridGap))
+const startRow = computed(() => Math.max(0, Math.min(rowCount.value - 1, Math.floor(Math.max(0, gridScrollTop.value - 3) / rowHeight.value)) - overscanRows))
+const endRow = computed(() => Math.min(rowCount.value, Math.ceil((gridScrollTop.value + gridHeight.value) / rowHeight.value) + overscanRows))
+const visibleCharacters = computed(() => filteredCharacters.value.slice(startRow.value * columnCount.value, endRow.value * columnCount.value))
 
-// Active character object
-const selectedCharObj = computed(() => {
-  return allCharacters.find(c => c.char === researchStore.selectedTablet) || null
+watch(() => props.isOpen, async (open) => {
+  const focusWasInPanel = panelRef.value?.contains(document.activeElement)
+
+  await nextTick()
+
+  if (!open && focusWasInPanel)
+    toggleRef.value?.focus()
 })
+watch(symbolsGridRef, (element) => {
+  gridResizeObserver?.disconnect()
 
-function selectScroll(scroll: MysteryScrollData) {
-  researchStore.loadScroll(scroll)
-  emit('update:activeTab', 'symbols')
+  if (!element)
+    return
+
+  const measure = () => {
+    const content = element.querySelector<HTMLElement>('.kit-scrollbar-content')
+
+    if (!content)
+      return
+
+    const style = getComputedStyle(content)
+
+    gridWidth.value = Math.max(1, content.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight))
+
+    gridHeight.value = element.clientHeight
+
+    gridScrollTop.value = element.scrollTop
+  }
+
+  measure()
+
+  gridResizeObserver = new ResizeObserver(measure)
+
+  gridResizeObserver.observe(element)
+}, { flush: 'post' })
+watch(searchQuery, () => {
+  gridScrollTop.value = 0
+
+  if (symbolsGridRef.value)
+    symbolsGridRef.value.scrollTop = 0
+}, { flush: 'sync' })
+
+function onSymbolsScroll(event: Event) {
+  gridScrollTop.value = (event.currentTarget as HTMLElement).scrollTop
 }
+async function onSymbolKeydown(event: KeyboardEvent, index: number) {
+  if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey)
+    return
 
-function getDifficultyBadgeClass(difficulty: MysteryScrollData['difficulty']) {
-  switch (difficulty) {
-    case 'Легкий':
-      return 'bg-emerald-950/60 text-emerald-300 border-emerald-800/50'
-    case 'Средний':
-      return 'bg-amber-950/60 text-amber-300 border-amber-800/50'
-    case 'Сложный':
-      return 'bg-orange-950/60 text-orange-300 border-orange-800/50'
-    case 'Легендарный':
-      return 'bg-purple-950/60 text-purple-300 border-purple-800/50'
-    default:
-      return 'bg-slate-800 text-slate-300 border-slate-700'
+  const nextIndex = index + (event.shiftKey ? -1 : 1)
+
+  const element = symbolsGridRef.value
+
+  if (!element || nextIndex < 0 || nextIndex >= filteredCharacters.value.length)
+    return
+
+  event.preventDefault()
+
+  const top = 3 + Math.floor(nextIndex / columnCount.value) * rowHeight.value
+
+  const bottom = top + rowHeight.value - gridGap
+
+  if (top < element.scrollTop)
+    element.scrollTop = top
+  else if (bottom > element.scrollTop + element.clientHeight)
+    element.scrollTop = bottom - element.clientHeight
+
+  gridScrollTop.value = element.scrollTop
+
+  await nextTick()
+
+  element.querySelector<HTMLButtonElement>(`[data-symbol-index="${nextIndex}"]`)?.focus({ preventScroll: true })
+}
+function canStudy(scroll: MysteryScrollData) {
+  return scrollStore.availableScrolls.some(item => item.id === scroll.targetCharacterId)
+}
+function selectScroll(scroll: MysteryScrollData) {
+  const charObj = scrollStore.availableScrolls.find(c => c.id === scroll.targetCharacterId)
+
+  if (charObj) {
+    void scrollStore.loadCharacterScroll(charObj)
+
+    if (props.compact)
+      emit('update:isOpen', false)
+
+    emit('update:activeTab', 'symbols')
   }
 }
+function selectSymbol(item: CharacterData) {
+  scrollStore.selectedTablet = item.char
+
+  playUiSound('select')
+
+  emit('symbolSelected', item)
+}
+function getTierBadgeClass(tier: number) {
+  return `tier-${tier}`
+}
+
+onBeforeUnmount(() => gridResizeObserver?.disconnect())
 </script>
 
 <template>
-  <div>
-    <!-- Semi-transparent Unfolding Mystical Panel -->
+  <div class="sidebar-wrapper" :class="{ 'is-compact': compact }" @keydown.esc="emit('update:isOpen', false)">
+    <button
+      v-if="compact && isOpen"
+      class="panel-backdrop"
+      aria-label="Вернуться к игровому полю"
+      tabindex="-1"
+      @click="emit('update:isOpen', false)"
+    />
+    <!-- Framed parchment panel -->
     <Transition name="ink-slide">
-      <div
+      <section
         v-if="isOpen"
-        class="absolute top-6 left-6 z-20 w-96 h-[calc(100vh-3rem)] border border-amber-500/30 bg-slate-950/75 backdrop-blur-xl flex flex-col p-5 shadow-[0_8px_32px_rgba(0,0,0,0.7)] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-900/80 via-slate-950/70 to-slate-900/80"
+        id="scroll-study-palette"
+        ref="panelRef"
+        class="sidebar-panel"
+        aria-label="Знаки и свитки"
       >
-        <!-- Decorative Top Ink Glow Line -->
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
-
-        <!-- Panel Main Header & Tabs Switcher -->
-        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800/80">
-          <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800/80 w-full">
-            <button
-              class="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-2"
-              :class="activeTab === 'symbols'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'"
-              @click="emit('update:activeTab', 'symbols')"
-            >
-              <div class="i-mdi-format-font text-base" />
-              Иероглифы
-              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400">
-                {{ allCharacters.length }}
-              </span>
-            </button>
-
-            <button
-              class="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-2"
-              :class="activeTab === 'scrolls'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'"
-              @click="emit('update:activeTab', 'scrolls')"
-            >
-              <div class="i-mdi-scroll-text-outline text-base" />
-              Свитки
-              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400">
-                {{ mysteryScrolls.length }}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- TAB 1: ALL SYMBOLS / KANJI -->
-        <div v-if="activeTab === 'symbols'" class="flex-grow flex flex-col min-h-0">
+        <div class="sidebar-art" aria-hidden="true" />
+        <KitGamePanelFrame />
+        <nav class="panel-tabs" aria-label="Раздел панели">
+          <button :aria-pressed="activeTab === 'symbols'" @click="emit('update:activeTab', 'symbols')">
+            Знаки
+          </button>
+          <button :aria-pressed="activeTab === 'scrolls'" @click="emit('update:activeTab', 'scrolls')">
+            Свитки
+          </button>
+        </nav>
+        <!-- TAB 1: ALL SYMBOLS -->
+        <div v-if="activeTab === 'symbols'" class="tab-content">
           <!-- Search & Filter Controls -->
-          <div class="space-y-2 mb-3">
-            <div class="relative">
+          <div class="filter-controls">
+            <div class="search-box">
               <input
                 v-model="searchQuery"
                 type="text"
                 placeholder="Поиск по знаку, пиньин..."
-                class="w-full bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-1.5 pl-9 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500/60 transition-colors"
+                class="search-input"
+                aria-label="Поиск иероглифов"
               >
-              <div class="i-mdi-magnify absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none" />
+              <span class="i-mdi-magnify inline-block search-icon" aria-hidden="true" />
               <button
                 v-if="searchQuery"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                class="clear-btn"
+                aria-label="Очистить поиск"
                 @click="searchQuery = ''"
               >
-                <div class="i-mdi-close text-xs" />
-              </button>
-            </div>
-
-            <!-- Tier Pills -->
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] no-scrollbar">
-              <button
-                class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap"
-                :class="selectedTierFilter === 'all'
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'"
-                @click="selectedTierFilter = 'all'"
-              >
-                Все ({{ allCharacters.length }})
-              </button>
-              <button
-                class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap"
-                :class="selectedTierFilter === 0
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'"
-                @click="selectedTierFilter = 0"
-              >
-                Радикалы
-              </button>
-              <button
-                class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap"
-                :class="selectedTierFilter === 1
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'"
-                @click="selectedTierFilter = 1"
-              >
-                Простые
-              </button>
-              <button
-                class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap"
-                :class="selectedTierFilter === 2
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'"
-                @click="selectedTierFilter = 2"
-              >
-                Сложные
+                <span class="i-mdi-close inline-block " aria-hidden="true" />
               </button>
             </div>
           </div>
 
           <!-- Symbols Grid -->
-          <div class="flex-grow overflow-y-auto pr-1 grid grid-cols-4 gap-2 content-start min-h-0 custom-scrollbar py-1">
-            <button
-              v-for="item in filteredCharacters"
-              :key="item.id"
-              class="aspect-square flex flex-col items-center justify-center rounded-xl transition-all duration-200 border relative overflow-hidden group p-1 cursor-grab active:cursor-grabbing select-none"
-              :class="researchStore.selectedTablet === item.char
-                ? 'bg-amber-500/25 border-amber-400 text-amber-300 ring-1 ring-amber-400/60 shadow-[0_0_12px_rgba(251,191,36,0.3)] backdrop-blur-md'
-                : 'bg-slate-900/60 border-slate-700/60 text-slate-300 hover:bg-slate-800/80 hover:border-amber-500/50 hover:text-amber-200'"
-              @click="researchStore.selectedTablet = item.char"
-              @pointerdown="emit('pointerdown-symbol', $event, item)"
-              @mouseenter="hoveredChar = item"
-              @mouseleave="hoveredChar = null"
-            >
-              <span class="text-xl font-normal leading-none mb-0.5 relative z-10 pointer-events-none">{{ item.char }}</span>
-              <span class="text-[10px] opacity-75 font-mono leading-none relative z-10 pointer-events-none">{{ item.pinyin }}</span>
-              <div class="absolute inset-0 bg-amber-500/15 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-            </button>
-          </div>
-
-          <!-- Bottom Info Box for Selected or Hovered Character -->
-          <div class="mt-3 pt-3 border-t border-slate-800/80 bg-slate-900/50 rounded-xl p-3 flex-shrink-0 min-h-[90px] flex flex-col justify-center">
-            <template v-if="hoveredChar || selectedCharObj">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-2xl text-amber-400 font-medium leading-none">
-                  {{ (hoveredChar || selectedCharObj)?.char }}
-                </span>
-                <div>
-                  <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                    {{ (hoveredChar || selectedCharObj)?.translation }}
-                    <span class="text-[10px] text-amber-400/80 font-mono">
-                      [{{ (hoveredChar || selectedCharObj)?.pinyin }}]
-                    </span>
-                  </div>
-                  <div class="text-[10px] text-slate-400">
-                    Тьер {{ (hoveredChar || selectedCharObj)?.tier }} • Черты: {{ (hoveredChar || selectedCharObj)?.strokeCount }}
-                  </div>
-                </div>
-              </div>
-              <p class="text-[11px] text-slate-400 leading-snug line-clamp-2">
-                {{ (hoveredChar || selectedCharObj)?.etymology }}
-              </p>
-            </template>
-            <template v-else>
-              <p class="text-xs text-slate-400 leading-relaxed text-center py-1">
-                Выберите иероглиф из таблицы выше и кликните по пустой ячейке на пергаменте, чтобы нанести его.
-              </p>
-            </template>
-          </div>
-        </div>
-
-        <!-- TAB 2: SCROLLS SELECTION -->
-        <div v-else-if="activeTab === 'scrolls'" class="flex-grow flex flex-col min-h-0">
-          <p class="text-xs text-slate-400 mb-3">
-            Выберите древний свиток для постижения тайных связей знаков.
-          </p>
-
-          <div class="flex-grow overflow-y-auto pr-1 space-y-3 custom-scrollbar">
-            <div
-              v-for="scroll in mysteryScrolls"
-              :key="scroll.id"
-              class="p-3.5 rounded-xl border transition-all relative overflow-hidden flex flex-col gap-2"
-              :class="researchStore.activeScroll?.id === scroll.id
-                ? 'bg-amber-950/30 border-amber-500/60 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
-                : 'bg-slate-900/50 border-slate-800 hover:border-amber-500/30 hover:bg-slate-900/80'"
-            >
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl text-amber-400">
-                    {{ scroll.char }}
-                  </div>
-                  <div>
-                    <h3 class="text-sm font-medium text-amber-300 flex items-center gap-1.5">
-                      {{ scroll.title }}
-                      <span
-                        v-if="researchStore.completedScrollIds.includes(scroll.id)"
-                        class="text-emerald-400 text-xs"
-                        title="Постигнуто"
-                      >
-                        ✓
-                      </span>
-                    </h3>
-                    <div class="text-[11px] text-slate-400">
-                      Цель: <span class="text-amber-200 font-medium">{{ scroll.translation }}</span> [{{ scroll.pinyin }}]
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  class="px-2 py-0.5 rounded text-[10px] font-medium border"
-                  :class="getDifficultyBadgeClass(scroll.difficulty)"
-                >
-                  {{ scroll.difficulty }}
-                </span>
-              </div>
-
-              <p class="text-[11px] text-slate-400 italic bg-slate-950/40 p-2 rounded-lg border border-slate-800/60">
-                "{{ scroll.hintText }}"
-              </p>
-
-              <div class="flex items-center justify-between pt-1">
-                <div class="text-[10px] text-slate-400 flex items-center gap-1">
-                  <span>Якори:</span>
-                  <span
-                    v-for="(anchor, idx) in scroll.anchors"
-                    :key="idx"
-                    class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-medium border border-slate-700"
-                  >
-                    {{ anchor.char }}
-                  </span>
-                </div>
-
+          <ParchmentScrollbar class="symbols-grid" @ready="symbolsGridRef = $event" @scroll="onSymbolsScroll">
+            <div class="symbols-spacer" :style="{ height: `${totalHeight}px` }">
+              <div
+                class="symbols-window"
+                :style="{
+                  gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+                  transform: `translateY(${startRow * rowHeight}px)`,
+                }"
+              >
                 <button
-                  class="py-1 px-3 rounded-lg text-xs font-medium transition-all border active:scale-95 flex items-center gap-1"
-                  :class="researchStore.activeScroll?.id === scroll.id
-                    ? 'bg-amber-500/30 border-amber-400 text-amber-200'
-                    : 'bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 border-amber-500/40'"
-                  @click="selectScroll(scroll)"
+                  v-for="(item, index) in visibleCharacters"
+                  :key="item.id"
+                  :data-symbol-index="startRow * columnCount + index"
+                  class="symbol-card"
+                  :class="{ selected: scrollStore.selectedTablet === item.char }"
+                  :aria-pressed="scrollStore.selectedTablet === item.char"
+                  :aria-label="`${item.char}: ${formatPinyin(item.pinyin)}, ${item.translation}`"
+                  @keydown="onSymbolKeydown($event, startRow * columnCount + index)"
+                  @click="selectSymbol(item)"
+                  @pointerdown="emit('pointerdownSymbol', $event, item)"
                 >
-                  <div class="i-mdi-play text-xs" />
-                  {{ researchStore.activeScroll?.id === scroll.id ? 'Текущий' : 'Развернуть' }}
+                  <span class="char-symbol">{{ item.char }}</span>
+                  <span class="char-pinyin">{{ formatPinyin(item.pinyin) }}</span>
+                  <span class="absolute top-1 right-1 text-xs text-amber-950">×{{ item.available }}</span>
+                  <div class="card-hover-overlay" />
                 </button>
               </div>
             </div>
-          </div>
+          </ParchmentScrollbar>
+          <p v-if="!filteredCharacters.length" class="px-3 text-sm text-amber-950">
+            Нет доступных плиток. Пополните инвентарь в каллиграфии или алхимии.
+          </p>
         </div>
 
-        <!-- Panel Footer -->
-        <div class="mt-auto pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-          <button
-            v-if="researchStore.activeWord"
-            class="w-full py-2 bg-red-950/30 hover:bg-red-900/50 text-red-300 border border-red-900/40 rounded-xl transition-all text-xs font-medium tracking-wide shadow-md active:scale-95 backdrop-blur-sm"
-            @click="researchStore.clearGrid"
-          >
-            Свернуть свиток
-          </button>
+        <!-- TAB 2: SCROLLS SELECTION -->
+        <div v-else-if="activeTab === 'scrolls'" class="tab-content">
+          <p class="scrolls-desc">
+            Выберите древний свиток для постижения тайных связей знаков.
+          </p>
+
+          <ParchmentScrollbar class="scrolls-list">
+            <div class="scrolls-content">
+              <div
+                v-for="scroll in mysteryScrolls"
+                :key="scroll.id"
+                class="scroll-card"
+                :class="{ active: scrollStore.activeTargetChar?.char === scroll.char }"
+              >
+                <div class="scroll-card-header">
+                  <div class="scroll-info">
+                    <div class="scroll-char-box">
+                      {{ scroll.char }}
+                    </div>
+                    <div>
+                      <h3 class="scroll-title">
+                        {{ scroll.title }}
+                        <span
+                          v-if="scrollStore.completedScrollIds.includes(scroll.id)"
+                          class="check-icon"
+                          title="Постигнуто"
+                        >✓</span>
+                      </h3>
+                      <div class="scroll-target">
+                        Цель: <span class="highlight">{{ scroll.translation }}</span> [{{ formatPinyin(scroll.pinyin) }}]
+                      </div>
+                    </div>
+                  </div>
+
+                  <span class="tier-badge" :class="getTierBadgeClass(scroll.tier)">
+                    Уровень {{ scroll.tier }}
+                  </span>
+                </div>
+
+                <p class="scroll-hint">
+                  "{{ scroll.hintText }}"
+                </p>
+
+                <div class="scroll-card-footer">
+                  <button class="select-scroll-btn disabled:opacity-40 disabled:cursor-not-allowed" :disabled="!canStudy(scroll)" @click="selectScroll(scroll)">
+                    <span class="i-mdi-play inline-block play-icon" aria-hidden="true" />
+                    {{ !canStudy(scroll) ? 'Откройте компоненты' : scrollStore.activeTargetChar?.char === scroll.char ? 'Текущий' : 'Развернуть' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </ParchmentScrollbar>
         </div>
-      </div>
+      </section>
     </Transition>
 
-    <!-- Attached Toggle Button (Smoothly slides alongside the panel) -->
+    <!-- Attached Toggle Button -->
     <button
-      class="absolute top-6 z-30 flex items-center justify-center w-11 h-11 rounded-xl bg-slate-950/60 backdrop-blur-xl border border-amber-500/40 text-amber-400 hover:text-amber-200 hover:bg-slate-900/80 hover:border-amber-400 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-[0_4px_20px_rgba(0,0,0,0.6)] group active:scale-95"
-      :class="isOpen ? 'left-[26rem]' : 'left-6'"
+      ref="toggleRef"
+      class="toggle-btn"
+      aria-controls="scroll-study-palette"
+      :class="{ 'is-open': isOpen }"
+      :aria-expanded="isOpen"
+      :aria-label="isOpen ? 'Свернуть панель' : 'Открыть меню знаков и свитков'"
       :title="isOpen ? 'Свернуть панель' : 'Открыть меню знаков и свитков'"
       @click="emit('update:isOpen', !isOpen)"
     >
-      <div
-        class="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-        :class="isOpen ? 'i-mdi-close text-xl group-hover:rotate-90' : 'i-mdi-script-text-outline text-xl group-hover:scale-110'"
-      />
-      <div class="absolute inset-0 rounded-xl bg-amber-500/15 opacity-0 group-hover:opacity-100 blur-sm transition-opacity" />
+      <span :class="isOpen ? 'i-mdi-close' : 'i-mdi-script-text-outline'" class="toggle-icon inline-block" aria-hidden="true" />
     </button>
   </div>
 </template>
 
-<style scoped>
-/* Sleek Liquid Ink Reveal Animation */
-.ink-slide-enter-active {
-  transition:
-    clip-path 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.4s ease-out,
-    filter 0.4s ease-out;
+<style lang="scss" scoped>
+.panel-tabs {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 12px;
+  flex: 0 0 auto;
+  button {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #80512e;
+    border-radius: 6px;
+    color: #48250f;
+    background: #efd9b04d;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    background: #80512e;
+    color: #fff0ce;
+  }
 }
 
+.sidebar-wrapper {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.sidebar-panel,
+.toggle-btn {
+  pointer-events: auto;
+}
+
+.sidebar-panel {
+  box-sizing: border-box;
+  position: absolute;
+  top: var(--game-top);
+  left: var(--game-left);
+  bottom: var(--game-bottom);
+  width: min(var(--panel-width), calc(100% - var(--game-left) - var(--game-right)));
+  display: flex;
+  flex-direction: column;
+  padding: 40px 32px;
+  isolation: isolate;
+  color: #48250f;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sidebar-art {
+  position: absolute;
+  inset: 18px;
+  z-index: -1;
+  pointer-events: none;
+  background: url('../../assets/sidebar/parchment-art.webp') center bottom / cover no-repeat;
+  filter: brightness(0.78) saturate(0.85);
+}
+
+.tab-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.filter-controls {
+  flex-shrink: 0;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+
+  .search-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(239, 217, 176, 0.8);
+    border: 1px solid #b79a70;
+    box-shadow: inset 0 1px 2px #48250f0a;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+    border-radius: 10px;
+    padding: 12px 32px 12px 34px;
+    font-size: 1rem;
+    min-height: 44px;
+    color: #48250f;
+
+    &::placeholder {
+      color: #79552e;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: #8e5c32;
+      box-shadow: 0 0 0 3px #8e5c3226;
+    }
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #79552e;
+    font-size: 1rem;
+    pointer-events: none;
+  }
+
+  .clear-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #79552e;
+    cursor: pointer;
+
+    &:hover {
+      color: #48250f;
+    }
+  }
+}
+
+.panel-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: #02061780;
+  pointer-events: auto;
+}
+
+.sidebar-wrapper.is-compact .sidebar-panel {
+  top: max(calc(var(--game-top)), 26%);
+  left: max(var(--game-left), calc((100% - var(--panel-width)) / 2));
+  --panel-corner: 36px;
+  --panel-rail: 28px;
+  padding: 32px 24px;
+}
+
+.symbols-grid {
+  flex: 1;
+  min-height: 0;
+
+  :deep(.kit-scrollbar-content) {
+    padding: 3px 21px 8px 3px;
+  }
+}
+
+.symbols-spacer {
+  position: relative;
+}
+
+.symbols-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.symbol-card {
+  box-sizing: border-box;
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(239, 217, 176, 0.78), rgba(227, 198, 151, 0.78));
+  border: 1px solid #b79a70;
+  box-shadow: 0 2px 3px #48250f12;
+  color: #48250f;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  padding: 4px;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: #8e5c32;
+    color: #48250f;
+    box-shadow: 0 3px 6px #48250f20;
+  }
+
+  &.selected {
+    background: linear-gradient(180deg, rgba(248, 223, 172, 0.87), rgba(235, 202, 141, 0.87));
+    border-color: #8e5c32;
+    color: #422009;
+    box-shadow:
+      inset 0 0 0 1px #8e5c32,
+      0 2px 3px #48250f12;
+  }
+
+  .char-symbol {
+    font-size: 1.85rem;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .char-pinyin {
+    font-size: 0.65rem;
+    opacity: 0.75;
+    font-family: inherit;
+  }
+
+  .card-hover-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(245, 158, 11, 0.15);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  &:hover .card-hover-overlay {
+    opacity: 1;
+  }
+}
+
+.scrolls-desc {
+  font-size: 0.75rem;
+  color: #694221;
+  margin: 0 0 12px;
+}
+
+.scrolls-list {
+  flex: 1;
+}
+
+.scrolls-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 21px;
+}
+
+.scroll-card {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(248, 219, 165, 0.92);
+  border: 1px solid #ad7339;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(243, 208, 144, 0.95);
+  }
+
+  &.active {
+    background: rgba(120, 53, 15, 0.3);
+    border-color: rgba(245, 158, 11, 0.6);
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+  }
+
+  .scroll-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .scroll-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .scroll-char-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: #fbbf24;
+      }
+
+      .scroll-title {
+        margin: 0;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #fcd34d;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .check-icon {
+          color: #34d399;
+          font-size: 0.75rem;
+        }
+      }
+
+      .scroll-target {
+        font-size: 0.7rem;
+        color: #694221;
+
+        .highlight {
+          color: #fef08a;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .tier-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+
+      &.tier-1 {
+        background: rgba(6, 78, 59, 0.6);
+        color: #6ee7b7;
+        border-color: rgba(6, 95, 70, 0.5);
+      }
+      &.tier-2 {
+        background: rgba(120, 53, 15, 0.6);
+        color: #fcd34d;
+        border-color: rgba(146, 64, 14, 0.5);
+      }
+      &.tier-3 {
+        background: rgba(88, 28, 135, 0.6);
+        color: #d8b4fe;
+        border-color: rgba(107, 33, 168, 0.5);
+      }
+      &:not(.tier-1, .tier-2, .tier-3) {
+        background: rgba(248, 215, 150, 0.95);
+        color: #48250f;
+      }
+    }
+  }
+
+  .scroll-hint {
+    margin: 0;
+    font-size: 0.7rem;
+    color: #694221;
+    font-style: italic;
+    background: rgba(156, 92, 35, 0.12);
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ad733980;
+  }
+
+  .scroll-card-footer {
+    display: flex;
+    justify-content: flex-end;
+
+    .select-scroll-btn {
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: rgba(245, 158, 11, 0.35);
+      }
+
+      .play-icon {
+        font-size: 0.8rem;
+      }
+    }
+  }
+}
+
+.toggle-btn {
+  position: absolute;
+  top: var(--game-top);
+  left: var(--game-left);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: url('../../assets/square-button/normal.png') center / 100% 100% no-repeat;
+  box-shadow: 0 4px 12px #160a0599;
+  border: 0;
+  color: #c4a16c;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &.is-open {
+    left: calc(var(--game-left) + var(--panel-width) + var(--game-gap));
+  }
+
+  &:hover:not(:disabled) {
+    color: #ddc298;
+    background-image: url('../../assets/square-button/hover.png');
+  }
+
+  &:active:not(:disabled) {
+    background-image: url('../../assets/square-button/pressed.png');
+  }
+
+  &:disabled {
+    background-image: url('../../assets/square-button/disabled.png');
+    color: #a6957e;
+    cursor: not-allowed;
+  }
+
+  .toggle-icon {
+    font-size: 1.35rem;
+  }
+}
+
+.sidebar-wrapper.is-compact .toggle-btn.is-open {
+  left: var(--game-left);
+}
+
+.symbol-card:focus-visible {
+  outline: 2px solid #8e5c32;
+  outline-offset: 2px;
+}
+
+.toggle-btn:focus-visible,
+.clear-btn:focus-visible {
+  outline: 2px solid #ffe19a;
+  outline-offset: 2px;
+}
+
+.ink-slide-enter-active,
 .ink-slide-leave-active {
   transition:
-    clip-path 0.45s cubic-bezier(0.7, 0, 0.84, 0),
-    transform 0.45s cubic-bezier(0.7, 0, 0.84, 0),
-    opacity 0.35s ease-in,
-    filter 0.35s ease-in;
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
-
-.ink-slide-enter-from {
-  opacity: 0.2;
-  transform: translateX(-15px) scaleX(0.96);
-  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-  filter: blur(8px);
-}
-
-.ink-slide-enter-to {
-  opacity: 1;
-  transform: translateX(0) scaleX(1);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  filter: blur(0px);
-}
-
-.ink-slide-leave-from {
-  opacity: 1;
-  transform: translateX(0) scaleX(1);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  filter: blur(0px);
-}
-
+.ink-slide-enter-from,
 .ink-slide-leave-to {
   opacity: 0;
-  transform: translateX(-20px) scaleX(0.95);
-  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-  filter: blur(6px);
+  transform: translateX(-30px);
+}
+.sidebar-wrapper.is-compact .ink-slide-enter-from,
+.sidebar-wrapper.is-compact .ink-slide-leave-to {
+  transform: translateY(24px);
 }
 
-/* Custom Scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
-  border-radius: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(245, 158, 11, 0.3);
-  border-radius: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.5);
-}
+@container scroll-study (max-height: 600px) {
+  .sidebar-wrapper.is-compact .sidebar-panel {
+    top: calc(var(--game-top));
+    padding-block: 28px;
+  }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  .filter-controls {
+    margin-bottom: 8px;
+  }
 }
 </style>

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "ORD-valley-harvest",
+    "title": "Урожай долины Ци",
+    "patron": "Староста долины",
+    "description": "Полям нужны вода и плодородная земля к началу посевной.",
+    "minReputation": 0,
+    "requirements": [
+      { "characterId": "R-shui", "quantity": 2 },
+      { "characterId": "R-tu", "quantity": 1 }
+    ],
+    "reward": {
+      "copper": 34,
+      "reputation": 10
+    }
+  },
+  {
+    "id": "ORD-temple-roof",
+    "title": "Стропила Храма Предков",
+    "patron": "Гильдия плотников",
+    "description": "Для перекрытия крыши требуются балки Дерева и символ рощи (林).",
+    "minReputation": 0,
+    "requirements": [
+      { "characterId": "R-mu", "quantity": 2 },
+      { "characterId": "C-lin", "quantity": 1 }
+    ],
+    "reward": {
+      "copper": 44,
+      "reputation": 14
+    }
+  },
+  {
+    "id": "ORD-good-tidings",
+    "title": "Благие вести уезда",
+    "patron": "Канцелярия наместника",
+    "description": "Приготовьте печати Удачи (吉) и ясной речи (口) для праздничного приёма.",
+    "minReputation": 10,
+    "requirements": [
+      { "characterId": "C-ji", "quantity": 2 },
+      { "characterId": "R-kou", "quantity": 1 }
+    ],
+    "reward": {
+      "copper": 58,
+      "reputation": 18
+    }
+  },
+  {
+    "id": "ORD-flame-purge",
+    "title": "Очищающий огонь",
+    "patron": "Северная застава",
+    "description": "Заставе нужны огненные обереги и знак «Сжигать» (焚).",
+    "minReputation": 20,
+    "requirements": [
+      { "characterId": "C-fen", "quantity": 1 },
+      { "characterId": "R-huo", "quantity": 2 }
+    ],
+    "reward": {
+      "copper": 72,
+      "reputation": 22
+    }
+  },
+  {
+    "id": "ORD-deep-contemplation",
+    "title": "Созерцание чащи",
+    "patron": "Монастырь Облачной Горы",
+    "description": "Старцы просят соединить уединение Чащи (森) и ясность размышления (想).",
+    "minReputation": 30,
+    "requirements": [
+      { "characterId": "C-sen", "quantity": 1 },
+      { "characterId": "C-xiang-think", "quantity": 1 }
+    ],
+    "reward": {
+      "copper": 98,
+      "reputation": 30
+    }
+  },
+  {
+    "id": "ORD-palace-wedding",
+    "title": "Великое торжество Дворца",
+    "patron": "Нефритовый Дворец",
+    "description": "Высший императорский заказ: древняя Мудрость (喆) и Двойное счастье (囍).",
+    "minReputation": 50,
+    "requirements": [
+      { "characterId": "C-zhe", "quantity": 1 },
+      { "characterId": "C-xi", "quantity": 1 }
+    ],
+    "reward": {
+      "copper": 175,
+      "reputation": 50
+    }
+  }
+]

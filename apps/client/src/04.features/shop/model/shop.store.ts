@@ -1,0 +1,525 @@
+import type { CharacterData, CustomerData } from '@dao-of-ink/data'
+import type {
+  MerchantOfferOverview,
+  MerchantVisitorData,
+  OfferVerdict,
+  ShopOrderOverview,
+  ShopRankInfo,
+  ShopVisitor,
+} from '@dao-of-ink/domain'
+import type { ShopWorkerAPI } from '@dao-of-ink/infrastructure'
+import { allCharacters } from '@dao-of-ink/data'
+import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
+import { createBirpc } from 'birpc'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+
+export type ShopSection = 'counter' | 'orders'
+
+export interface ShopDealFeedback {
+  kind: 'sale' | 'rejected' | 'merchant' | 'order' | 'dismissed'
+  verdict?: OfferVerdict
+  customerName?: string
+  char?: string
+  bonusLabel?: string | null
+  copperDelta?: number
+  reputationDelta?: number
+  dialogue: string
+  timestamp: number
+}
+
+export interface ShopDealLogEntry {
+  id: number
+  timestamp: string
+  label: string
+  char?: string
+  copperDelta: number
+  reputationDelta: number
+  kind: 'sale' | 'order' | 'merchant'
+}
+
+export interface ShopDayStats {
+  servedCount: number
+  perfectCount: number
+  dismissedCount: number
+  ordersFulfilled: number
+  copperEarned: number
+  copperSpent: number
+  reputationEarned: number
+  dealsLog: ShopDealLogEntry[]
+}
+
+const RESERVATION_OWNER = 'shop-counter'
+
+function formatTime(date: Date): string {
+  return date.toTimeString().slice(0, 8)
+}
+
+function createEmptyDayStats(): ShopDayStats {
+  return {
+    servedCount: 0,
+    perfectCount: 0,
+    dismissedCount: 0,
+    ordersFulfilled: 0,
+    copperEarned: 0,
+    copperSpent: 0,
+    reputationEarned: 0,
+    dealsLog: [],
+  }
+}
+
+export const useShopStore = defineStore('shop', () => {
+  const worker = new ShopWorker()
+  const inventory = useInventoryStore()
+  const catalogById = new Map(allCharacters.map(c => [c.id, c]))
+
+  const rpc = createBirpc<ShopWorkerAPI>({}, {
+    post: data => worker.postMessage(data),
+    on: data => worker.addEventListener('message', e => data(e.data)),
+  })
+
+  onScopeDispose(() => {
+    rpc.$close()
+    worker.terminate()
+    inventory.release(RESERVATION_OWNER)
+  })
+
+  const activeSection = ref<ShopSection>('counter')
+  const visitors = ref<ShopVisitor[]>([])
+  const visitorIndex = ref(0)
+  const counterTabletId = ref<string | null>(null)
+  const isBusy = ref(false)
+  const lastFeedback = ref<ShopDealFeedback | null>(null)
+  const rank = ref<ShopRankInfo>({
+    level: 1,
+    title: 'Ученик лавки',
+    hskLabel: 'Глава 1 · HSK 1',
+    currentMin: 0,
+    nextThreshold: 20,
+    progress: 0,
+  })
+  const orders = ref<ShopOrderOverview[]>([])
+  const merchantOffers = ref<MerchantOfferOverview[]>([])
+  const boughtToday = ref<Record<string, number>>({})
+  const dayStats = ref<ShopDayStats>(createEmptyDayStats())
+  const initializedForDay = ref<number | null>(null)
+
+  let logSeq = 0
+  let refreshRev = 0
+  let dayRev = 0
+
+  const currentVisitorEntry = computed<ShopVisitor | null>(() => visitors.value[visitorIndex.value] ?? null)
+
+  const currentVisitor = computed<CustomerData | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    return entry?.type === 'customer' ? entry.customer : null
+  })
+
+  const currentMerchant = computed<MerchantVisitorData | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    return entry?.type === 'merchant' ? entry.merchant : null
+  })
+
+  const activeMerchantOffers = computed<MerchantOfferOverview[]>(() => {
+    const merchant = currentMerchant.value
+
+    if (!merchant)
+      return []
+
+    const idSet = new Set(merchant.offerIds)
+
+    return merchantOffers.value.filter(item => idSet.has(item.offer.id))
+  })
+
+  const isDayComplete = computed(() => visitors.value.length > 0 && visitorIndex.value >= visitors.value.length)
+
+  const counterTablet = computed<CharacterData | null>(() => {
+    if (!counterTabletId.value)
+      return null
+
+    return catalogById.get(counterTabletId.value) ?? null
+  })
+
+  const claimableOrdersCount = computed(() => orders.value.filter(o => o.canFulfill).length)
+
+  function availableStockSnapshot(): Record<string, number> {
+    const stock: Record<string, number> = {}
+
+    for (const item of allCharacters) {
+      const free = inventory.availableQuantity(item.id)
+
+      if (free > 0)
+        stock[item.id] = free
+    }
+
+    return stock
+  }
+
+  function syncCounterReservation() {
+    if (!counterTabletId.value) {
+      inventory.release(RESERVATION_OWNER)
+
+      return
+    }
+
+    const ok = inventory.reserve(RESERVATION_OWNER, { [counterTabletId.value]: 1 })
+
+    if (!ok) {
+      counterTabletId.value = null
+      inventory.release(RESERVATION_OWNER)
+    }
+  }
+
+  async function refreshDerived() {
+    if (!inventory.isLoaded)
+      return
+
+    const rev = ++refreshRev
+    const stock = availableStockSnapshot()
+    const [nextRank, nextOrders, nextMerchant] = await Promise.all([
+      rpc.getRank(inventory.reputation),
+      rpc.listOrders(stock, inventory.reputation, [...inventory.completedOrderIds]),
+      rpc.listMerchant(inventory.coins, inventory.reputation, { ...boughtToday.value }),
+    ])
+
+    if (rev !== refreshRev)
+      return
+
+    rank.value = nextRank
+    orders.value = nextOrders
+    merchantOffers.value = nextMerchant
+  }
+
+  async function initDay(force = false) {
+    await inventory.load()
+
+    if (!force && initializedForDay.value === inventory.day && visitors.value.length > 0) {
+      await refreshDerived()
+
+      return
+    }
+
+    const request = ++dayRev
+    const day = inventory.day
+    const queue = await rpc.generateVisitors(day, inventory.reputation)
+
+    if (request !== dayRev || day !== inventory.day)
+      return
+
+    visitors.value = queue
+    visitorIndex.value = 0
+    counterTabletId.value = null
+    inventory.release(RESERVATION_OWNER)
+    boughtToday.value = {}
+    dayStats.value = createEmptyDayStats()
+    initializedForDay.value = day
+    await refreshDerived()
+  }
+
+  watch(() => [inventory.isLoaded, inventory.quantities, inventory.coins, inventory.reputation, inventory.completedOrderIds, inventory.day], () => {
+    if (!inventory.isLoaded)
+      return
+
+    if (counterTabletId.value && inventory.availableQuantity(counterTabletId.value, RESERVATION_OWNER) < 1) {
+      counterTabletId.value = null
+      inventory.release(RESERVATION_OWNER)
+    }
+
+    if (initializedForDay.value !== inventory.day)
+      void initDay()
+    else
+      void refreshDerived()
+  }, { deep: true, immediate: true })
+
+  function setSection(section: ShopSection) {
+    activeSection.value = section
+  }
+
+  function placeOnCounter(characterId: string): boolean {
+    if (isBusy.value || !currentVisitor.value)
+      return false
+
+    if (counterTabletId.value === characterId)
+      return true
+
+    if (inventory.availableQuantity(characterId, RESERVATION_OWNER) < 1)
+      return false
+
+    counterTabletId.value = characterId
+    syncCounterReservation()
+
+    return counterTabletId.value === characterId
+  }
+
+  function clearCounter() {
+    counterTabletId.value = null
+    inventory.release(RESERVATION_OWNER)
+  }
+
+  function pushLog(entry: Omit<ShopDealLogEntry, 'id' | 'timestamp'>) {
+    logSeq += 1
+    dayStats.value.dealsLog = [
+      { id: logSeq, timestamp: formatTime(new Date()), ...entry },
+      ...dayStats.value.dealsLog,
+    ].slice(0, 16)
+  }
+
+  async function deliverOffer(): Promise<ShopDealFeedback | null> {
+    if (isBusy.value || !currentVisitor.value || !counterTabletId.value)
+      return null
+
+    isBusy.value = true
+
+    try {
+      const visitor = currentVisitor.value
+      const offeredId = counterTabletId.value
+      const offeredChar = catalogById.get(offeredId)
+      const appraisal = await rpc.appraiseOffer(visitor.id, offeredId)
+
+      if (!appraisal || !offeredChar)
+        return null
+
+      if (!appraisal.accepted) {
+        clearCounter()
+        const rejected: ShopDealFeedback = {
+          kind: 'rejected',
+          verdict: 'rejected',
+          customerName: visitor.name,
+          char: offeredChar.char,
+          dialogue: appraisal.dialogue,
+          timestamp: Date.now(),
+        }
+        lastFeedback.value = rejected
+
+        return rejected
+      }
+
+      const sold = await inventory.sellCharacter(
+        offeredId,
+        appraisal.copperReward,
+        appraisal.reputationReward,
+        RESERVATION_OWNER,
+      )
+
+      if (!sold)
+        return null
+
+      counterTabletId.value = null
+      visitorIndex.value += 1
+      dayStats.value.servedCount += 1
+
+      if (appraisal.verdict === 'perfect')
+        dayStats.value.perfectCount += 1
+
+      dayStats.value.copperEarned += appraisal.copperReward
+      dayStats.value.reputationEarned += appraisal.reputationReward
+      pushLog({
+        label: visitor.name,
+        char: offeredChar.char,
+        copperDelta: appraisal.copperReward,
+        reputationDelta: appraisal.reputationReward,
+        kind: 'sale',
+      })
+
+      const feedback: ShopDealFeedback = {
+        kind: 'sale',
+        verdict: appraisal.verdict,
+        customerName: visitor.name,
+        char: offeredChar.char,
+        bonusLabel: appraisal.bonusLabel,
+        copperDelta: appraisal.copperReward,
+        reputationDelta: appraisal.reputationReward,
+        dialogue: appraisal.dialogue,
+        timestamp: Date.now(),
+      }
+      lastFeedback.value = feedback
+      await refreshDerived()
+
+      return feedback
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  function dismissVisitor() {
+    if (isBusy.value || !currentVisitorEntry.value)
+      return
+
+    const entry = currentVisitorEntry.value
+    clearCounter()
+    visitorIndex.value += 1
+
+    if (entry.type === 'merchant') {
+      lastFeedback.value = {
+        kind: 'merchant',
+        customerName: entry.merchant.name,
+        dialogue: entry.merchant.farewellDialogue,
+        timestamp: Date.now(),
+      }
+
+      return
+    }
+
+    dayStats.value.dismissedCount += 1
+    lastFeedback.value = {
+      kind: 'dismissed',
+      customerName: entry.customer.name,
+      dialogue: `${entry.customer.name} вежливо поклонился и пообещал заглянуть в другой день.`,
+      timestamp: Date.now(),
+    }
+  }
+
+  async function buyMerchantOffer(offerId: string): Promise<boolean> {
+    if (isBusy.value)
+      return false
+
+    const overview = merchantOffers.value.find(item => item.offer.id === offerId)
+
+    if (!overview || !overview.canBuy)
+      return false
+
+    isBusy.value = true
+
+    try {
+      const ok = await inventory.purchaseMerchantOffer(overview.offer.priceCopper, overview.offer.inkAmount ?? 0, overview.offer.items ?? [])
+
+      if (!ok)
+        return false
+
+      boughtToday.value = {
+        ...boughtToday.value,
+        [offerId]: (boughtToday.value[offerId] ?? 0) + 1,
+      }
+      dayStats.value.copperSpent += overview.offer.priceCopper
+      pushLog({
+        label: overview.offer.title,
+        copperDelta: -overview.offer.priceCopper,
+        reputationDelta: 0,
+        kind: 'merchant',
+      })
+      lastFeedback.value = {
+        kind: 'merchant',
+        copperDelta: -overview.offer.priceCopper,
+        dialogue: `Приобретено у монаха: «${overview.offer.title}».`,
+        timestamp: Date.now(),
+      }
+      await refreshDerived()
+
+      return true
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  async function completeOrder(orderId: string): Promise<boolean> {
+    if (isBusy.value)
+      return false
+
+    const overview = orders.value.find(item => item.order.id === orderId)
+
+    if (!overview || !overview.canFulfill)
+      return false
+
+    isBusy.value = true
+
+    try {
+      const requiredIds = overview.order.requirements.flatMap(req => Array.from<string>({ length: req.quantity }).fill(req.characterId))
+      const ok = await inventory.fulfillOrder(
+        overview.order.id,
+        requiredIds,
+        overview.order.reward.copper,
+        overview.order.reward.reputation,
+      )
+
+      if (!ok)
+        return false
+
+      dayStats.value.ordersFulfilled += 1
+      dayStats.value.copperEarned += overview.order.reward.copper
+      dayStats.value.reputationEarned += overview.order.reward.reputation
+      pushLog({
+        label: `Заказ: ${overview.order.title}`,
+        copperDelta: overview.order.reward.copper,
+        reputationDelta: overview.order.reward.reputation,
+        kind: 'order',
+      })
+      lastFeedback.value = {
+        kind: 'order',
+        copperDelta: overview.order.reward.copper,
+        reputationDelta: overview.order.reward.reputation,
+        dialogue: `Заказ «${overview.order.title}» запечатан и передан заказчику (${overview.order.patron})!`,
+        timestamp: Date.now(),
+      }
+      await refreshDerived()
+
+      return true
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  async function startNextDay() {
+    if (isBusy.value)
+      return
+
+    isBusy.value = true
+
+    try {
+      clearCounter()
+      lastFeedback.value = null
+      await inventory.advanceDay()
+      await initDay(true)
+      activeSection.value = 'counter'
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  function resetSession() {
+    clearCounter()
+    activeSection.value = 'counter'
+    lastFeedback.value = null
+    initializedForDay.value = null
+    void initDay(true)
+  }
+
+  function clearFeedback() {
+    lastFeedback.value = null
+  }
+
+  return {
+    activeSection,
+    visitors,
+    visitorIndex,
+    currentVisitorEntry,
+    currentVisitor,
+    currentMerchant,
+    activeMerchantOffers,
+    isDayComplete,
+    counterTabletId,
+    counterTablet,
+    isBusy,
+    lastFeedback,
+    rank,
+    orders,
+    claimableOrdersCount,
+    merchantOffers,
+    dayStats,
+    initDay,
+    setSection,
+    placeOnCounter,
+    clearCounter,
+    deliverOffer,
+    dismissVisitor,
+    buyMerchantOffer,
+    completeOrder,
+    startNextDay,
+    resetSession,
+    clearFeedback,
+  }
+})

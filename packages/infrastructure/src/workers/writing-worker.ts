@@ -1,10 +1,10 @@
-import type { DrawnStroke, WritingRecognition } from '@dao-of-ink/domain'
+import type { DrawnStroke, RecognizerOptions, WritingRecognition } from '@dao-of-ink/domain'
 import { strokeData } from '@dao-of-ink/data'
 import { recognizeCharacter } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 
 export interface WritingWorkerAPI {
-  recognize: (strokes: DrawnStroke[]) => WritingRecognition
+  recognize: (strokes: DrawnStroke[], options?: Partial<RecognizerOptions>) => WritingRecognition
 }
 
 /**
@@ -13,8 +13,8 @@ export interface WritingWorkerAPI {
  * поэтому матчер физически не может выдать иероглиф вне игрового набора.
  */
 const workerApi: WritingWorkerAPI = {
-  recognize(strokes: DrawnStroke[]) {
-    return recognizeCharacter(strokes, strokeData)
+  recognize(strokes: DrawnStroke[], options?: Partial<RecognizerOptions>) {
+    return recognizeCharacter(strokes, strokeData, options)
   },
 }
 

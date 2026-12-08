@@ -5,6 +5,10 @@
 			"path": "."
 		},
 		{
+			"name": "📝 docs",
+			"path": "docs"
+		},
+		{
 			"name": "📦 data",
 			"path": "packages/data"
 		},

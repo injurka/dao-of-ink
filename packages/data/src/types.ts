@@ -45,8 +45,68 @@ export interface MysteryScrollData {
   pinyin: string
   translation: string
   tier: number
-  anchors: MysteryScrollAnchor[]
-  targetPos: { q: number, r: number }
+  anchors?: MysteryScrollAnchor[]
+  targetPos?: { q: number, r: number }
   hintText: string
-  difficulty: 'Легкий' | 'Средний' | 'Сложный' | 'Легендарный'
+}
+
+export interface MeaningTagData {
+  id: string
+  name: string
+  category: string
+  description: string
+}
+
+export interface CustomerRewardData {
+  copper: number
+  reputation: number
+}
+
+export type CustomerKind = 'regular' | 'special'
+
+export interface CustomerData {
+  id: string
+  name: string
+  role: string
+  kind: CustomerKind
+  icon: string
+  minReputation: number
+  dialogue: string
+  successDialogue: string
+  bonusDialogue: string
+  rejectDialogue: string
+  requiredMeaningTags: string[]
+  acceptedItemIds: string[]
+  preferredItemIds: string[]
+  reward: CustomerRewardData
+}
+
+export type MerchantOfferKind = 'ink' | 'character' | 'bundle'
+
+export interface MerchantOfferData {
+  id: string
+  kind: MerchantOfferKind
+  title: string
+  subtitle: string
+  icon: string
+  priceCopper: number
+  minReputation: number
+  stockPerDay: number
+  inkAmount?: number
+  items?: { characterId: string, quantity: number }[]
+}
+
+export interface ShopOrderRequirementData {
+  characterId: string
+  quantity: number
+}
+
+export interface ShopOrderData {
+  id: string
+  title: string
+  patron: string
+  description: string
+  minReputation: number
+  requirements: ShopOrderRequirementData[]
+  reward: CustomerRewardData
 }

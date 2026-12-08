@@ -2,19 +2,267 @@
   {
     "id": "NPC-farmer-01",
     "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "regular",
+    "icon": "i-mdi-sprout-outline",
     "minReputation": 0,
-    "dialogue": "Деревня страдает от лесного пожара! Мне нужно заклинание, чтобы укротить огонь!",
-    "requiredMeaningTags": [
-      "water",
-      "protection"
-    ],
-    "acceptedItemIds": [
-      "R-shui",
-      "C-dan"
-    ],
+    "dialogue": "В нашей деревне засуха и вспыхнул пожар у околицы! Дай мне знак Воды, чтобы укротить пламя.",
+    "successDialogue": "Благослови Небо твою лавку! С этим знаком дождь вернётся на наши поля.",
+    "bonusDialogue": "Невероятная сила! Вода сама откликается на эту табличку!",
+    "rejectDialogue": "Хороший знак, мастер, но сейчас нам нужна именно влага и прохлада Воды.",
+    "requiredMeaningTags": ["water", "protection"],
+    "acceptedItemIds": ["R-shui"],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
+    "id": "NPC-blacksmith-01",
+    "name": "Кузнец Чжао",
+    "role": "Мастер горна",
+    "kind": "regular",
+    "icon": "i-mdi-fire",
+    "minReputation": 0,
+    "dialogue": "Угли в горне остыли перед закалкой клинка. Нужен сильный знак Огня или всепоглощающего пламени.",
+    "successDialogue": "Вот это жар! Теперь сталь запоёт под молотом.",
+    "bonusDialogue": "Огонь, сжигающий целый лес?! Такого жара мой горн ещё не знал — бери сверху!",
+    "rejectDialogue": "Нет, мастер, этим горн не разжечь — мне нужна стихия пламени.",
+    "requiredMeaningTags": ["fire"],
+    "acceptedItemIds": ["R-huo", "C-fen"],
+    "preferredItemIds": ["C-fen"],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
+    "id": "NPC-carpenter-01",
+    "name": "Плотник Вэй",
+    "role": "Храмовый зодчий",
+    "kind": "regular",
+    "icon": "i-mdi-pine-tree",
+    "minReputation": 0,
+    "dialogue": "Мы возводим стропила павильона. Нужен знак Дерева — а если найдётся целая роща, заплачу щедрее.",
+    "successDialogue": "Крепкая древесина и ровные черты! Крыша простоит сто лет.",
+    "bonusDialogue": "Целая роща в одном знаке! Настоящая работа великого алхимика!",
+    "rejectDialogue": "Для стропил нужно живое Дерево или Лес, мастер.",
+    "requiredMeaningTags": ["flora", "wood"],
+    "acceptedItemIds": ["R-mu", "C-lin", "C-sen"],
+    "preferredItemIds": ["C-lin", "C-sen"],
     "reward": {
       "copper": 15,
       "reputation": 5
+    }
+  },
+  {
+    "id": "NPC-gardener-01",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "regular",
+    "icon": "i-mdi-terrain",
+    "minReputation": 0,
+    "dialogue": "Весенние ливни смыли почву с чайных террас. Прошу знак Земли, чтобы укрепить склоны.",
+    "successDialogue": "Чувствуется тяжесть и опора! Чайные кусты снова пустят глубокие корни.",
+    "bonusDialogue": "С таким оберегом склон станет незыблемым, как гора!",
+    "rejectDialogue": "Склонам нужна твёрдая опора Земли, а не этот знак.",
+    "requiredMeaningTags": ["earth", "protection"],
+    "acceptedItemIds": ["R-tu"],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 15,
+      "reputation": 5
+    }
+  },
+  {
+    "id": "NPC-poet-01",
+    "name": "Поэт Сюй",
+    "role": "Странствующий книжник",
+    "kind": "regular",
+    "icon": "i-mdi-heart-outline",
+    "minReputation": 0,
+    "dialogue": "Я пишу стих о тоске по родным горам. Мне нужен знак Сердца или глубокого размышления.",
+    "successDialogue": "Точно в такт биению души! Эту строку я посвящу вашей мастерской.",
+    "bonusDialogue": "«Думать и желать» — ты уловил самую суть моего стиха! Прими дополнительную плату.",
+    "rejectDialogue": "В этом знаке не слышно голоса сердца и чувств, увы.",
+    "requiredMeaningTags": ["emotion"],
+    "acceptedItemIds": ["R-xin", "C-xiang-think"],
+    "preferredItemIds": ["C-xiang-think"],
+    "reward": {
+      "copper": 18,
+      "reputation": 7
+    }
+  },
+  {
+    "id": "NPC-herald-01",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "regular",
+    "icon": "i-mdi-bullhorn-outline",
+    "minReputation": 5,
+    "dialogue": "Завтра оглашать императорский указ на площади. Нужен знак Рта для звонкой речи — или знак благой Удачи!",
+    "successDialogue": "Голос звучит чисто, словно колокол! Благодарю, мастер.",
+    "bonusDialogue": "Благая весть и Удача в одном знаке! Площадь будет рукоплескать!",
+    "rejectDialogue": "Мне нужен знак речи, уст или доброго предзнаменования.",
+    "requiredMeaningTags": ["speech", "wealth"],
+    "acceptedItemIds": ["R-kou", "C-ji"],
+    "preferredItemIds": ["C-ji"],
+    "reward": {
+      "copper": 18,
+      "reputation": 7
+    }
+  },
+  {
+    "id": "NPC-guard-01",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "regular",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 5,
+    "dialogue": "Ночной дозор у врат неспокоен. Мне нужен знак Воина или талисман Удачи для охраны поста.",
+    "successDialogue": "С таким знаком в руках и тени отступают. Держи медь, мастер.",
+    "bonusDialogue": "Слово мудрого воина — настоящая Удача! Возьми премию от гарнизона.",
+    "rejectDialogue": "Для стражника нужен знак доблести Воина или защиты.",
+    "requiredMeaningTags": ["protection", "warrior"],
+    "acceptedItemIds": ["R-shi", "C-ji"],
+    "preferredItemIds": ["C-ji"],
+    "reward": {
+      "copper": 19,
+      "reputation": 7
+    }
+  },
+  {
+    "id": "NPC-miner-01",
+    "name": "Рудокоп Фэн",
+    "role": "Искатель жил",
+    "kind": "regular",
+    "icon": "i-mdi-gold",
+    "minReputation": 10,
+    "dialogue": "Мы пробили новый штрек в горах. Продай знак Металла и Золота, чтобы кирка вывела нас к богатой жиле!",
+    "successDialogue": "Сверкает, как чистый слиток! Уверен, жила уже близко.",
+    "bonusDialogue": "Истинное золото и удача — да осыплет гора нас самородками!",
+    "rejectDialogue": "Нам в штольне нужен блеск Металла или Золота, мастер.",
+    "requiredMeaningTags": ["wealth", "metal"],
+    "acceptedItemIds": ["R-jin", "C-ji"],
+    "preferredItemIds": ["R-jin"],
+    "reward": {
+      "copper": 22,
+      "reputation": 8
+    }
+  },
+  {
+    "id": "NPC-scout-01",
+    "name": "Следопыт Цзян",
+    "role": "Проводник караванов",
+    "kind": "regular",
+    "icon": "i-mdi-eye-outline",
+    "minReputation": 10,
+    "dialogue": "На перевале густой туман. Нужен знак зоркого Глаза — или знак внимательного Взаимодействия.",
+    "successDialogue": "Ясный взор пронзает любую мглу! Спасибо за тонкую работу.",
+    "bonusDialogue": "Внимательный взгляд на мир (相) — лучше любого фонаря в тумане!",
+    "rejectDialogue": "Мне нужен знак зрения, наблюдения или ясного взора.",
+    "requiredMeaningTags": ["vision", "perception"],
+    "acceptedItemIds": ["R-mu-eye", "C-xiang"],
+    "preferredItemIds": ["C-xiang"],
+    "reward": {
+      "copper": 22,
+      "reputation": 8
+    }
+  },
+  {
+    "id": "NPC-forester-01",
+    "name": "Лесничий Бай",
+    "role": "Смотритель рощ",
+    "kind": "regular",
+    "icon": "i-mdi-forest",
+    "minReputation": 15,
+    "dialogue": "После бури нужно обновить межевые таблички заповедника. Приму знак Леса — а за древнюю Чащу награжу вдвойне!",
+    "successDialogue": "Два дерева рядом — тихий шелест листвы уже слышен в знаке.",
+    "bonusDialogue": "Вековая непроходимая Чаща (森)! Такой оберег защитит всю долину!",
+    "rejectDialogue": "Одиночного ключа мало — мне нужен целый Лес (林) или Чаща (森).",
+    "requiredMeaningTags": ["flora"],
+    "acceptedItemIds": ["C-lin", "C-sen"],
+    "preferredItemIds": ["C-sen"],
+    "reward": {
+      "copper": 28,
+      "reputation": 10
+    }
+  },
+  {
+    "id": "NPC-vip-matchmaker",
+    "name": "Матушка Юй",
+    "role": "Почётная сваха столицы",
+    "kind": "special",
+    "icon": "i-mdi-lantern",
+    "minReputation": 15,
+    "dialogue": "Две знатные семьи готовят помолвку! Мне нужен изысканный составной знак Взаимности (相) или Удачи (吉).",
+    "successDialogue": "Какая гармония черт! Молодых ждёт светлый союз, а вас — щедрая награда.",
+    "bonusDialogue": "Двойное Счастье (囍)?! Сам Нефритовый Дворец не видел столь дивного дара!",
+    "rejectDialogue": "Для такого союза нужен тонкий составной знак — Взаимность (相), Удача (吉) или Двойное счастье (囍).",
+    "requiredMeaningTags": ["wealth", "emotion"],
+    "acceptedItemIds": ["C-xiang", "C-ji", "C-xi"],
+    "preferredItemIds": ["C-xi"],
+    "reward": {
+      "copper": 40,
+      "reputation": 15
+    }
+  },
+  {
+    "id": "NPC-vip-general",
+    "name": "Полководец Шэнь",
+    "role": "Командующий северной заставой",
+    "kind": "special",
+    "icon": "i-mdi-sword-cross",
+    "minReputation": 25,
+    "dialogue": "Колючий бурелом преградил путь обозу. Мне нужен могучий составной знак «Сжигать» (焚), чтобы расчистить проход.",
+    "successDialogue": "Лес и пламя в идеальном равновесии! Северная застава запомнит твоё имя.",
+    "bonusDialogue": "Совершенный знак великого огня — прими мою личную благодарность!",
+    "rejectDialogue": "Простой искры здесь не хватит, алхимик. Мне нужен именно знак «Сжигать» (焚).",
+    "requiredMeaningTags": ["fire"],
+    "acceptedItemIds": ["C-fen"],
+    "preferredItemIds": ["C-fen"],
+    "reward": {
+      "copper": 55,
+      "reputation": 18
+    }
+  },
+  {
+    "id": "NPC-vip-scholar",
+    "name": "Советник Су",
+    "role": "Хранитель Императорской Академии",
+    "kind": "special",
+    "icon": "i-mdi-school-outline",
+    "minReputation": 35,
+    "dialogue": "Готовлю трактат о природе разума. Подари мне знак глубокой мысли «Думать» (想) или древней «Мудрости» (喆).",
+    "successDialogue": "Поразительно! Образ, удерживаемый в сердце, или двойная мудрость — истинное Дао каллиграфии.",
+    "bonusDialogue": "Древний знак Мудрости (喆) — редкость даже при дворе! Щедро воздаю за твоё искусство.",
+    "rejectDialogue": "Академия ищет возвышенные смыслы: «Думать» (想) или «Мудрость» (喆).",
+    "requiredMeaningTags": ["emotion", "wisdom"],
+    "acceptedItemIds": ["C-xiang-think", "C-zhe"],
+    "preferredItemIds": ["C-zhe"],
+    "reward": {
+      "copper": 68,
+      "reputation": 22
+    }
+  },
+  {
+    "id": "NPC-vip-envoy",
+    "name": "Посланник Нефритового Дворца",
+    "role": "Особый гость Императора",
+    "kind": "special",
+    "icon": "i-mdi-crown-outline",
+    "minReputation": 55,
+    "dialogue": "При дворе празднуют великую свадьбу. Лишь мастер, способный сотворить высший знак «Двойное счастье» (囍), достоин этой печати.",
+    "successDialogue": "Слава о твоей мастерской разнесётся по всем провинциям Поднебесной!",
+    "bonusDialogue": "Двадцать четыре черты совершенной гармонии! Прими императорскую казну и вечный почёт!",
+    "rejectDialogue": "Для двора годится только вершина алхимии — «Двойное счастье» (囍).",
+    "requiredMeaningTags": ["wealth", "emotion"],
+    "acceptedItemIds": ["C-xi"],
+    "preferredItemIds": ["C-xi"],
+    "reward": {
+      "copper": 120,
+      "reputation": 35
     }
   }
 ]

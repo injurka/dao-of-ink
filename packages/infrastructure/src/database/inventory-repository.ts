@@ -1,4 +1,5 @@
 import type { DaoDatabaseType, GameState } from './dao-database'
+import { initialInventory } from '@dao-of-ink/data'
 import { createDaoDatabase } from './dao-database'
 
 export interface InventoryRepository {
@@ -15,16 +16,28 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
 
     loadState: async (): Promise<GameState> => {
       const state = await db.gameState.get(1)
-      if (state)
-        return state
+
+      if (state) {
+        return {
+          ...state,
+          reputation: state.reputation ?? initialInventory.reputation,
+          day: state.day ?? initialInventory.day,
+          completedOrderIds: state.completedOrderIds ?? [],
+        }
+      }
 
       // Дефолтное состояние при первом запуске
       const defaultState: GameState = {
         id: 1,
-        ink: 100,
-        coins: 0,
-        unlockedCharacters: ['R-mu', 'R-huo', 'R-shui', 'R-xin', 'R-shi', 'R-kou'], // Базовые радикалы из tier0
+        ink: initialInventory.ink,
+        coins: initialInventory.coins,
+        reputation: initialInventory.reputation,
+        day: initialInventory.day,
+        completedOrderIds: [],
+        unlockedCharacters: Object.keys(initialInventory.quantities),
+        quantities: { ...initialInventory.quantities },
       }
+
       await db.gameState.add(defaultState)
 
       return defaultState

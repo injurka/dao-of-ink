@@ -1,59 +1,115 @@
 import type { DrawnStroke } from '../value-objects/stroke-point'
 import { strokeData } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { recognizeCharacter } from './character-recognizer'
+import { mediansToScreenStrokes, recognizeCharacter } from './character-recognizer'
 
 /** Детерминированный PRNG, чтобы тесты были стабильными */
 function mulberry32(seed: number): () => number {
   let a = seed
+
   return () => {
     a |= 0
     a = (a + 0x6D2B79F5) | 0
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
 
-function toStrokes(medians: [number, number][][]): DrawnStroke[] {
-  return medians.map(stroke => stroke.map(([x, y]) => ({ x, y })))
+/** Переводит MakeMeAHanzi-эталоны (Y вверх) в координаты HTML Canvas (Y вниз, 0..400px) */
+function toCanvasStrokes(medians: [number, number][][], canvasSize = 400): DrawnStroke[] {
+  const scale = canvasSize / 1024
+
+  return mediansToScreenStrokes(medians).map(stroke =>
+    stroke.map(({ x, y }) => ({ x: x * scale, y: y * scale })))
 }
 
-/** Имитация руки игрока: сдвиг, масштаб, прореживание точек и дрожание */
-function humanize(medians: [number, number][][], seed: number): DrawnStroke[] {
+/** Имитация руки игрока на HTML Canvas (ось Y вниз): сдвиг, масштаб, прореживание точек и дрожание */
+function humanizeCanvas(medians: [number, number][][], seed: number): DrawnStroke[] {
   const rand = mulberry32(seed)
-  const dx = (rand() - 0.5) * 400
-  const dy = (rand() - 0.5) * 400
+  const dx = (rand() - 0.5) * 160
+  const dy = (rand() - 0.5) * 160
   const scale = 0.7 + rand() * 0.8
-  return medians.map(stroke =>
+
+  return toCanvasStrokes(medians).map(stroke =>
     stroke
       .filter((_, i) => i % 2 === 0 || i === stroke.length - 1)
-      .map(([x, y]) => ({
-        x: (x + dx) * scale + (rand() - 0.5) * 24,
-        y: (y + dy) * scale + (rand() - 0.5) * 24,
+      .map(({ x, y }) => ({
+        x: (x + dx) * scale + (rand() - 0.5) * 10,
+        y: (y + dy) * scale + (rand() - 0.5) * 10,
       })))
 }
 
 describe('CharacterRecognizer', () => {
-  it('should recognize every game character by its exact reference strokes', () => {
+  it('should recognize every game character drawn in HTML canvas coordinates (Y-down)', () => {
     for (const entry of strokeData) {
-      const result = recognizeCharacter(toStrokes(entry.medians), strokeData)
+      const result = recognizeCharacter(toCanvasStrokes(entry.medians), strokeData)
+      expect(result.found).toBe(true)
+      expect(result.reason).toBe('matched')
+      expect(result.match?.id).toBe(entry.id)
+      expect(result.match?.score).toBeGreaterThan(0.99)
+    }
+  })
+
+  it('should recognize characters drawn with hand jitter, offset and scaling in canvas coordinates', () => {
+    for (const entry of strokeData) {
+      const result = recognizeCharacter(humanizeCanvas(entry.medians, 42), strokeData)
       expect(result.found).toBe(true)
       expect(result.match?.id).toBe(entry.id)
     }
   })
 
-  it('should recognize characters drawn with hand jitter, offset and scaling', () => {
-    for (const entry of strokeData) {
-      const result = recognizeCharacter(humanize(entry.medians, 42), strokeData)
-      expect(result.found).toBe(true)
-      expect(result.match?.id).toBe(entry.id)
-    }
+  it('regression: should distinguish upright canvas drawings of 土 and 士 (Y-axis orientation)', () => {
+    // В экранных координатах (Y вниз):
+    // 土: короткая верхняя горизонталь (y=150), длинная нижняя горизонталь (y=320)
+    const tuOnCanvas: DrawnStroke[] = [
+      [{ x: 110, y: 170 }, { x: 290, y: 160 }],
+      [{ x: 200, y: 60 }, { x: 200, y: 310 }],
+      [{ x: 50, y: 325 }, { x: 350, y: 315 }],
+    ]
+
+    // 士: длинная верхняя горизонталь (y=170), короткая нижняя горизонталь (y=315)
+    const shiOnCanvas: DrawnStroke[] = [
+      [{ x: 50, y: 185 }, { x: 350, y: 175 }],
+      [{ x: 200, y: 60 }, { x: 200, y: 310 }],
+      [{ x: 115, y: 320 }, { x: 285, y: 315 }],
+    ]
+
+    const tuResult = recognizeCharacter(tuOnCanvas, strokeData)
+    const shiResult = recognizeCharacter(shiOnCanvas, strokeData)
+
+    expect(tuResult.found).toBe(true)
+    expect(tuResult.match?.id).toBe('R-tu')
+
+    expect(shiResult.found).toBe(true)
+    expect(shiResult.match?.id).toBe('R-shi')
+  })
+
+  it('regression: should recognize upright canvas drawings of 火 and 心 instead of rejecting them', () => {
+    const huo = strokeData.find(c => c.id === 'R-huo')!
+    const xin = strokeData.find(c => c.id === 'R-xin')!
+
+    const huoUpright = recognizeCharacter(toCanvasStrokes(huo.medians), strokeData)
+    const xinUpright = recognizeCharacter(toCanvasStrokes(xin.medians), strokeData)
+
+    expect(huoUpright.found).toBe(true)
+    expect(huoUpright.match?.id).toBe('R-huo')
+
+    expect(xinUpright.found).toBe(true)
+    expect(xinUpright.match?.id).toBe('R-xin')
+
+    // Перевёрнутые вверх ногами сырые MakeMeAHanzi-координаты (Y вверх) не должны распознаваться как 火 или 心
+    const huoUpsideDown = huo.medians.map(s => s.map(([x, y]) => ({ x, y })))
+    const xinUpsideDown = xin.medians.map(s => s.map(([x, y]) => ({ x, y })))
+
+    expect(recognizeCharacter(huoUpsideDown, strokeData).match?.id ?? null).not.toBe('R-huo')
+    expect(recognizeCharacter(xinUpsideDown, strokeData).match?.id ?? null).not.toBe('R-xin')
   })
 
   it('should be invariant to stroke order', () => {
     const mu = strokeData.find(c => c.id === 'R-mu')!
-    const shuffled = [...toStrokes(mu.medians)].reverse()
+    const shuffled = [...toCanvasStrokes(mu.medians)].reverse()
     const result = recognizeCharacter(shuffled, strokeData)
 
     expect(result.found).toBe(true)
@@ -62,7 +118,7 @@ describe('CharacterRecognizer', () => {
 
   it('should be invariant to reversed stroke direction', () => {
     const kou = strokeData.find(c => c.id === 'R-kou')!
-    const reversed = toStrokes(kou.medians).map(stroke => [...stroke].reverse())
+    const reversed = toCanvasStrokes(kou.medians).map(stroke => [...stroke].reverse())
     const result = recognizeCharacter(reversed, strokeData)
 
     expect(result.found).toBe(true)
@@ -71,7 +127,7 @@ describe('CharacterRecognizer', () => {
 
   it('should not confuse characters with the same stroke count (土 vs 士)', () => {
     const shi = strokeData.find(c => c.id === 'R-shi')!
-    const result = recognizeCharacter(humanize(shi.medians, 7), strokeData)
+    const result = recognizeCharacter(humanizeCanvas(shi.medians, 7), strokeData)
 
     expect(result.found).toBe(true)
     expect(result.match?.id).toBe('R-shi')
@@ -88,19 +144,37 @@ describe('CharacterRecognizer', () => {
 
   it('should refuse when stroke count does not match any candidate', () => {
     const mu = strokeData.find(c => c.id === 'R-mu')!
-    const missingOneStroke = toStrokes(mu.medians).slice(0, 3)
+    const missingOneStroke = toCanvasStrokes(mu.medians).slice(0, 3)
     const result = recognizeCharacter(missingOneStroke, strokeData)
 
-    // 3 штриха есть у 土, 士, 口 — но 木 без одного штриха не должен распознаться как что-то уверенное
+    // 3 штриха есть у 土, 士, 口 — но 木 без одного штриха не должен распознаться как 木
     expect(result.match?.id ?? null).not.toBe('R-mu')
   })
 
-  it('should return ranked candidates for UI hints', () => {
+  it('should report no-stroke-count-match and normalized input diagnostics for unsupported stroke counts', () => {
+    const twoStrokes: DrawnStroke[] = [
+      [{ x: 200, y: 60 }, { x: 100, y: 340 }],
+      [{ x: 200, y: 160 }, { x: 300, y: 340 }],
+    ]
+    const result = recognizeCharacter(twoStrokes, strokeData)
+
+    expect(result.found).toBe(false)
+    expect(result.reason).toBe('no-stroke-count-match')
+    expect(result.diagnostics.inputStrokeCount).toBe(2)
+    expect(result.diagnostics.eligibleCount).toBe(0)
+    expect(result.diagnostics.normalizedInput).toHaveLength(2)
+  })
+
+  it('should return ranked candidates with distance breakdown for UI hints and debugging', () => {
     const lin = strokeData.find(c => c.id === 'C-lin')!
-    const result = recognizeCharacter(toStrokes(lin.medians), strokeData)
+    const result = recognizeCharacter(toCanvasStrokes(lin.medians), strokeData)
 
     expect(result.candidates.length).toBeGreaterThan(0)
     expect(result.candidates[0].id).toBe('C-lin')
+    expect(result.candidates[0].distance).toBeCloseTo(0, 5)
+    expect(result.candidates[0].breakdown.direction).toBeCloseTo(0, 5)
+    expect(result.candidates[0].normalizedStrokes).toHaveLength(lin.medians.length)
+
     for (let i = 1; i < result.candidates.length; i++) {
       expect(result.candidates[i - 1].score).toBeGreaterThanOrEqual(result.candidates[i].score)
     }

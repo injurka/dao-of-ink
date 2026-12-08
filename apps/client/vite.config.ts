@@ -3,7 +3,6 @@ import { fileURLToPath, URL } from 'node:url'
 import { templateCompilerOptions } from '@tresjs/core'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
-
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vite'
@@ -13,6 +12,7 @@ function relativePathsPlugin() {
     name: 'relative-paths-plugin',
     closeBundle() {
       const htmlPath = fileURLToPath(new URL('./dist/index.html', import.meta.url))
+
       if (fs.existsSync(htmlPath)) {
         let content = fs.readFileSync(htmlPath, 'utf-8')
         content = content

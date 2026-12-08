@@ -1,9 +1,12 @@
 {
   "name": "@dao-of-ink/data",
   "version": "1.0.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "main": "src/index.ts",
   "scripts": {
-    "lint": "eslint . --fix --pass-on-no-patterns",
+    "lint": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "test": "bun test --pass-with-no-tests"
   },
