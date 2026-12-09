@@ -65,12 +65,14 @@ watch(activeDrawer, (drawer) => {
   if (!drawer)
     pendingNodeId.value = null
 })
-watch(() => store.activeGrid, () => pendingNodeId.value = null)
+watch(() => store.activeGrid, () => {
+  pendingNodeId.value = null
+  drag.cancel()
+})
 watch(drag.isDragging, (dragging) => {
   if (dragging && isCompact.value && !isShortLandscape.value && !isSplitDrawer.value)
     activeDrawer.value = null
 })
-watch(() => store.activeGrid, () => drag.cancel())
 watch(() => store.isFinished, (finished) => {
   if (!finished || ui.currentScreen !== 'scroll' || !store.activeTargetChar)
     return
@@ -108,8 +110,10 @@ function triggerNodePlaceVfx(nodeId: string) {
 function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
   const action = store.handleNodeDrop(item.char, node)
 
-  if (action === 'place')
+  if (action === 'place') {
     triggerNodePlaceVfx(node.id)
+    pendingNodeId.value = null
+  }
 
   return action === 'place'
 }
@@ -126,7 +130,7 @@ function requestSymbol(node: PuzzleNode) {
 function placeSelectedSymbol(item: CharacterData) {
   const node = store.activeGrid.find(node => node.id === pendingNodeId.value)
 
-  if (isCompact.value && node && !node.character) {
+  if (node && !node.character) {
     const action = store.handleNodeDrop(item.char, node)
 
     if (action) {
@@ -212,6 +216,9 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="store.error" role="alert" class="px-4 text-red-300">
         {{ store.error }}
+      </p>
+      <p v-if="store.activeScroll?.studyUnlock" class="m-0 shrink-0 rounded-lg bg-[#241b12]/90 px-2.5 py-1 text-center text-xs text-amber-100" role="status">
+        {{ store.activeScroll.title }} · Разных знаков в общей цепочке {{ store.connectedDistinctCount }}/{{ store.activeScroll.studyUnlock.minDistinctTablets }}
       </p>
       <ResearchBoard :select-on-click="isCompact" @request-symbol="requestSymbol" />
     </div>

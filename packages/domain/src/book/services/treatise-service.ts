@@ -26,7 +26,7 @@ interface SlotSummary {
   progress: number
 }
 
-function summarizeSlots(slots: readonly TreatiseCharacterSlot[]): SlotSummary {
+export function summarizeTreatiseSlots(slots: readonly TreatiseCharacterSlot[]): SlotSummary {
   const unlockedCount = slots.filter(slot => slot.isUnlocked).length
 
   return {
@@ -83,7 +83,7 @@ export function buildTreatiseOverview(input: BuildTreatiseInput): TreatiseOvervi
       .sort((a, b) => a.tier - b.tier || a.strokeCount - b.strokeCount)
       .map(character => slotsById.get(character.id)!)
 
-    const summary = summarizeSlots(slots)
+    const summary = summarizeTreatiseSlots(slots)
 
     return {
       group,
@@ -96,14 +96,14 @@ export function buildTreatiseOverview(input: BuildTreatiseInput): TreatiseOvervi
   const steps: TreatiseTierProgress[] = [...new Set(catalog.map(character => character.tier))]
     .sort((a, b) => a - b)
     .map((tier) => {
-      const summary = summarizeSlots(catalog
+      const summary = summarizeTreatiseSlots(catalog
         .filter(character => character.tier === tier)
         .map(character => slotsById.get(character.id)!))
 
       return { step: getTierStep(tier), ...summary }
     })
 
-  const summary = summarizeSlots([...slotsById.values()])
+  const summary = summarizeTreatiseSlots([...slotsById.values()])
 
   return {
     totalCharacters: summary.totalCount,

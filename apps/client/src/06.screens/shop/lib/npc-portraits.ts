@@ -29,9 +29,14 @@ const CUSTOMER_SPRITES: Record<string, string> = {
 
 export const MERCHANT_SPRITE = npcMonk
 
+const CAMPAIGN_SPRITES = { farmer: npcFarmer, craftsman: npcCraftsman, scholar: npcScholar }
+
 export function getCustomerSprite(customer: CustomerData | null): string {
   if (!customer)
     return npcFarmer
+
+  if (customer.campaign)
+    return CAMPAIGN_SPRITES[customer.campaign.portrait]
 
   if (CUSTOMER_SPRITES[customer.id])
     return CUSTOMER_SPRITES[customer.id]

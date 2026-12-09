@@ -7,7 +7,8 @@ import type {
   SpellFormulaId,
   SpellFormulaSlot,
 } from '../entities/amulet'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters, customers } from '@dao-of-ink/data'
+import { CAMPAIGN_FORMULAS } from '../value-objects/campaign-formulas'
 
 export const SPELL_FORMULAS: readonly SpellFormulaDefinition[] = [
   {
@@ -138,13 +139,31 @@ export const SPELL_FORMULAS: readonly SpellFormulaDefinition[] = [
       },
     ],
   },
+  ...CAMPAIGN_FORMULAS,
 ]
+
+export const MAX_AMULET_SLOTS = Math.max(...SPELL_FORMULAS.map(formula => formula.slots.length))
+
+const defaultCharactersById = new Map(allCharacters.map(character => [character.id, character]))
+const studyReadings = new Map(customers.flatMap(({ studyLine, requestKind }) =>
+  studyLine && requestKind === 'amulet' ? [[studyLine.target, studyLine] as const] : []))
+const formulaReadings = new Map(SPELL_FORMULAS.map(formula => [formula.exampleChinese, formula]))
 
 export function getSpellFormulaById(id: string): SpellFormulaDefinition | undefined {
   return SPELL_FORMULAS.find(formula => formula.id === id)
 }
 
-function matchesSlot(character: CharacterData, slot: SpellFormulaSlot): boolean {
+function matchesSlot(character: CharacterData, slot: SpellFormulaSlot, characters: readonly CharacterData[]): boolean {
+  if (slot.agreesWith) {
+    const previous = characters[slot.agreesWith.slotIndex]?.char
+    const allowed = previous && slot.agreesWith.allowedByGlyph[previous]
+
+    return !!allowed?.includes(character.char)
+  }
+
+  if (slot.allowedGlyphs)
+    return slot.allowedGlyphs.includes(character.char)
+
   if (slot.requiredCharacterIds && slot.requiredCharacterIds.length > 0)
     return slot.requiredCharacterIds.includes(character.id)
 
@@ -185,7 +204,7 @@ function evaluateAgainstFormula(characters: readonly CharacterData[], formula: S
       continue
     }
 
-    const ok = matchesSlot(char, slot)
+    const ok = matchesSlot(char, slot, characters)
     const message = ok
       ? null
       : `Поток в слоте ${slot.index + 1} нарушен: знак «${char.char}» (${char.translation}) не подходит для роли «${slot.label}».`
@@ -217,15 +236,33 @@ function evaluateAgainstFormula(characters: readonly CharacterData[], formula: S
  * известных формул и даёт бонус ×2 к стоимости за сборку по памяти.
  */
 export function validateAmuletSentence(characterIds: readonly string[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
-  const catalogById = new Map(catalog.map(c => [c.id, c]))
+  const catalogById = catalog === allCharacters
+    ? defaultCharactersById
+    : new Map(catalog.map(character => [character.id, character]))
   const resolved = characterIds
     .map(id => catalogById.get(id))
     .filter((item): item is CharacterData => Boolean(item))
 
   const text = resolved.map(c => c.char).join('')
-  const pinyin = resolved.map(c => c.pinyin).join(' ')
-  const translation = resolved.map(c => c.translation).join(' · ')
+  const studyReading = studyReadings.get(text)
+  const formulaReading = formulaReadings.get(text)
+  const pinyin = studyReading?.pinyin ?? formulaReading?.examplePinyin ?? resolved.map(c => c.pinyin).join(' ')
+  const translation = studyReading?.translation ?? formulaReading?.exampleTranslation ?? resolved.map(c => c.translation).join(' · ')
   const withoutStencil = selectedFormulaId === null
+
+  if (resolved.length !== characterIds.length) {
+    return {
+      valid: false,
+      matchedFormula: null,
+      withoutStencil,
+      slotDiagnostics: [],
+      sageFeedback: 'На свитке есть неизвестная табличка.',
+      estimatedCopperValue: 0,
+      text,
+      pinyin,
+      translation,
+    }
+  }
 
   if (resolved.length === 0) {
     const formula = selectedFormulaId ? getSpellFormulaById(selectedFormulaId) ?? null : null
@@ -244,7 +281,7 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
           }))
         : [],
       sageFeedback: withoutStencil
-        ? 'Выложите 3–4 таблички на чистый свиток по памяти — верная формула без трафарета удвоит цену амулета (×2)!'
+        ? `Выложите от 3 до ${MAX_AMULET_SLOTS} табличек по памяти. Верная формула удвоит цену амулета (×2).`
         : `Выложите таблички в гнёзда трафарета «${formula?.title ?? ''}».`,
       estimatedCopperValue: 0,
       text,

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { AlchemyRecipeOverview } from '@dao-of-ink/domain'
-import { formatHskLevel } from '@dao-of-ink/domain'
+import { formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSegmentedControl from '~/01.kit/kit-segmented-control/ui/kit-segmented-control.vue'
 import KitSegmentedOption from '~/01.kit/kit-segmented-control/ui/kit-segmented-option.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
@@ -29,18 +30,20 @@ const treeTitleId = useId()
 const activeTab = ref<'recipes' | 'journal'>('recipes')
 const tierFilter = ref<0 | 1 | 2 | 3>(0)
 const treeRecipeId = ref<string | null>(null)
+const searchQuery = ref('')
+const visibleCount = ref(40)
 const unlockedRecipes = computed(() => alchemy.recipes.filter(r => r.isUnlocked))
 const allDiscovered = computed(() => {
   return alchemy.recipes.length > 0 && unlockedRecipes.value.length === alchemy.recipes.length
 })
 const filteredRecipes = computed(() => {
-  if (tierFilter.value === 0)
-    return unlockedRecipes.value
+  const matches = matchCharacterSearch(searchQuery.value)
 
-  return unlockedRecipes.value.filter(r => r.character.tier === tierFilter.value)
+  return unlockedRecipes.value.filter(r => (tierFilter.value === 0 || r.character.tier === tierFilter.value) && matches(r.character))
 })
 const treeRecipe = computed(() => unlockedRecipes.value.find(recipe => recipe.character.id === treeRecipeId.value) ?? null)
 
+watch([searchQuery, tierFilter], () => visibleCount.value = 40)
 watch(() => uiStore.currentScreen, (screen) => {
   if (screen !== 'game')
     closeTree()
@@ -111,16 +114,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
     <!-- Header & Tabs -->
     <div class="grimoire-header game-side-panel-header" :class="{ 'is-embedded': embedded }">
       <div v-if="!embedded" class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="m-0 text-sm font-semibold tracking-wide text-amber-100">
-            Книга рецептов
-          </h2>
-          <p class="grimoire-subtitle m-0 mt-0.5 text-[11px] text-stone-400">
-            Записанные формулы и хроника слияний
-          </p>
-        </div>
+        <p class="grimoire-subtitle m-0 text-[11px] text-stone-400">
+          Записанные формулы и хроника слияний
+        </p>
         <span
-          class="rounded-full border border-white/10 bg-black/30 px-2 py-0.5 font-mono text-[11px] text-stone-300"
+          class="ml-auto shrink-0 rounded-full border border-white/10 bg-black/30 px-2 py-0.5 font-mono text-[11px] text-stone-300"
           title="Открыто рецептов"
         >
           {{ unlockedRecipes.length }}/{{ alchemy.recipes.length }}
@@ -156,9 +154,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
             : 'border-white/8 bg-black/20 text-stone-400 hover:text-stone-200'"
           @click="tierFilter = tier"
         >
-          {{ tier === 0 ? 'Все' : `Tier ${tier}` }}
+          {{ tier === 0 ? 'Все' : `Ст. ${tier}` }}
         </button>
       </div>
+      <input
+        v-if="activeTab === 'recipes' && unlockedRecipes.length > 10"
+        v-model="searchQuery"
+        type="search"
+        aria-label="Поиск по рецептам алхимии"
+        placeholder="Иероглиф или пиньинь"
+        class="mt-2 w-full rounded-lg border border-amber-200/18 bg-black/30 px-2.5 py-1.5 text-xs text-stone-100"
+      >
     </div>
 
     <!-- TAB 1: RECIPES -->
@@ -194,13 +200,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
           v-else-if="filteredRecipes.length === 0"
           class="px-5 py-8 text-center text-xs leading-relaxed text-stone-400"
         >
-          Среди знаков Tier {{ tierFilter }} пока нет открытых рецептов.
+          По этому фильтру рецептов пока нет.
         </div>
 
         <!-- Unlocked Recipes List -->
         <div v-else class="flex flex-col gap-2 p-3">
           <article
-            v-for="item in filteredRecipes"
+            v-for="item in filteredRecipes.slice(0, visibleCount)"
             :key="item.character.id"
             class="rounded-xl border p-2.5 transition-colors"
             :class="alchemy.selectedRecipeId === item.character.id
@@ -216,8 +222,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span class="font-mono text-amber-200" lang="zh-Latn-pinyin">{{ formatPinyin(item.character.pinyin) }}</span>
-                  <span class="rounded border px-1.5 py-0.5 font-mono text-[10px]" :class="tierBadgeClass(item.character.tier)">
-                    T{{ item.character.tier }}
+                  <span class="rounded border px-1.5 py-0.5 font-mono text-[10px]" :class="tierBadgeClass(item.character.tier)" :title="formatTierStep(item.character.tier)">
+                    Ст. {{ item.character.tier }}
                   </span>
                   <span v-if="item.owned > 0" class="ml-auto font-mono text-[10px] text-emerald-300">
                     ×{{ item.owned }}
@@ -250,6 +256,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleOverlayKeydown
               </button>
             </div>
           </article>
+          <button
+            v-if="visibleCount < filteredRecipes.length"
+            type="button"
+            class="rounded-xl border border-amber-300/30 px-2 py-1.5 text-xs text-amber-100 hover:bg-amber-300/14"
+            @click="visibleCount += 40"
+          >
+            Ещё рецепты ({{ filteredRecipes.length - visibleCount }})
+          </button>
         </div>
       </KitScrollbar>
 

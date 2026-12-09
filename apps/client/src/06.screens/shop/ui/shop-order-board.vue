@@ -5,6 +5,7 @@ import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import ShopCampaignJournal from './shop-campaign-journal.vue'
 
 const shop = useShopStore()
 const vfx = useVfx()
@@ -57,6 +58,7 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
 
     <KitScrollbar variant="ink" class="mt-2.5 min-h-0 flex-1">
       <div class="board-grid grid grid-cols-1 gap-2.5 pr-1 sm:grid-cols-2">
+        <ShopCampaignJournal class="sm:col-span-2" />
         <div
           v-for="item in shop.orders"
           :key="item.order.id"
@@ -116,7 +118,7 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
               Запечатано
             </span>
             <span v-else-if="!item.isUnlocked" class="text-[10px] font-semibold text-[#7a4b22]">
-              Нужно {{ item.order.minReputation }} Дао
+              {{ item.order.afterSceneId ? 'После первой встречи главы' : `Нужно ${item.order.minReputation} Дао` }}
             </span>
             <button
               v-else

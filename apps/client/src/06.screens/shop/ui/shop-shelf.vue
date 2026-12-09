@@ -10,46 +10,27 @@ import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import CharacterPickerDetail from '~/05.widgets/character-picker/ui/character-picker-detail.vue'
+import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.vue'
 
 const emit = defineEmits<{
   (event: 'pointerdownTablet', pointerEvent: PointerEvent, item: CharacterData): void
   (event: 'picked'): void
 }>()
 
+const section = defineModel<'signs' | 'amulets'>('section', { required: true })
+
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
-const tierFilter = ref<'all' | 'primitives' | 'composites' | 'amulets'>('all')
-const filters = [
-  { id: 'all', label: 'Все' },
-  { id: 'primitives', label: 'Ключи' },
-  { id: 'composites', label: 'Сложн.' },
-  { id: 'amulets', label: 'Амулеты' },
-] as const
-
-const visibleFilters = computed(() => onboarding.isAmuletUnlocked
-  ? filters
-  : filters.filter(filter => filter.id !== 'amulets'))
+const showAmulets = computed(() => onboarding.isAmuletUnlocked && section.value === 'amulets')
 const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.isBusy)
-const filteredItems = computed(() => {
-  if (tierFilter.value === 'amulets')
-    return []
-
-  return inventory.entries.filter((item) => {
-    if (tierFilter.value === 'primitives' && item.tier !== 0)
-      return false
-
-    if (tierFilter.value === 'composites' && item.tier === 0)
-      return false
-
-    return true
-  })
-})
+const offeredCharacter = computed(() => inventory.entries.find(item => item.id === shop.counterTabletId))
 
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
-  if (!unlocked && tierFilter.value === 'amulets')
-    tierFilter.value = 'all'
+  if (!unlocked)
+    section.value = 'signs'
 }, { immediate: true })
 
 function handleClickTablet(item: CharacterData) {
@@ -76,39 +57,27 @@ function handleClickAmulet(amulet: CraftedAmulet) {
 
 <template>
   <aside
-    aria-label="Мои предметы — полка талисманов"
+    aria-label="Мои предметы"
     class="game-side-panel"
   >
-    <header class="shop-shelf-header game-side-panel-header">
-      <h2 class="m-0 text-sm font-semibold tracking-wide text-amber-100">
-        Мои предметы
-      </h2>
-      <KitSegmentedControl
-        class="mt-2 grid text-[11px]"
-        :class="onboarding.isAmuletUnlocked ? 'grid-cols-[repeat(3,minmax(0,1fr))_minmax(max-content,1fr)]' : 'grid-cols-3'"
-        aria-label="Категории талисманов"
-      >
-        <KitSegmentedOption
-          v-for="filter in visibleFilters"
-          :key="filter.id"
-          :selected="tierFilter === filter.id"
-          @click="tierFilter = filter.id"
-        >
-          {{ filter.label }}
-          <span v-if="filter.id === 'amulets' && inventory.craftedAmulets.length > 0" class="font-mono text-rose-300">
-            {{ inventory.craftedAmulets.length }}
-          </span>
+    <header
+      v-if="onboarding.isAmuletUnlocked"
+      class="shop-shelf-header shrink-0 px-4 pt-2.5"
+      :class="{ 'game-panel-header pb-2.5': showAmulets }"
+    >
+      <KitSegmentedControl class="grid grid-cols-2 text-[11px]" aria-label="Категории предметов">
+        <KitSegmentedOption :selected="!showAmulets" @click="section = 'signs'">
+          Знаки
+        </KitSegmentedOption>
+        <KitSegmentedOption :selected="showAmulets" @click="section = 'amulets'">
+          Амулеты
+          <span v-if="inventory.craftedAmulets.length" class="font-mono text-rose-300">{{ inventory.craftedAmulets.length }}</span>
         </KitSegmentedOption>
       </KitSegmentedControl>
     </header>
 
-    <KitScrollbar variant="ink" class="min-h-0 flex-1">
-      <div v-if="!inventory.isLoaded" class="p-5 text-center text-xs text-amber-200/80">
-        Открываем полки…
-      </div>
-
-      <!-- Crafted Amulets List -->
-      <div v-else-if="tierFilter === 'amulets'" class="flex flex-col gap-2 p-3">
+    <KitScrollbar v-if="showAmulets" variant="ink" class="min-h-0 flex-1">
+      <div class="flex flex-col gap-2 p-3">
         <button
           v-for="amulet in inventory.craftedAmulets"
           :key="amulet.id"
@@ -146,38 +115,47 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           </p>
         </div>
       </div>
-
-      <div v-else-if="filteredItems.length > 0" class="grid grid-cols-2 gap-2 p-3">
+    </KitScrollbar>
+    <CharacterPicker
+      v-else
+      class="shop-shelf-picker"
+      scope="shop"
+      :entries="inventory.entries"
+    >
+      <template v-if="offeredCharacter" #detail>
+        <CharacterPickerDetail :character="offeredCharacter" />
+      </template>
+      <template #tile="{ item }">
         <KitCharacterCard
-          v-for="item in filteredItems"
-          :key="item.id"
+          layout="compact"
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
           :disabled="item.available <= 0 || !canOfferNow"
           :selected="shop.counterTabletId === item.id"
           :data-coach="item.id === 'C-lin' ? 'shop-tablet-lin' : undefined"
-          class="min-h-12"
           @click="handleClickTablet(item)"
           @pointerdown="item.available > 0 && canOfferNow && emit('pointerdownTablet', $event, item)"
         >
           <span :aria-label="`В запасе ${item.available}`" class="whitespace-nowrap font-mono text-emerald-300">×{{ item.available }}</span>
         </KitCharacterCard>
-      </div>
-
-      <div v-else class="flex flex-col items-center gap-2 p-4 text-center text-[11px] text-stone-400">
-        <span class="i-mdi-brush-variant text-xl text-amber-300/75" aria-hidden="true" />
-        <p class="m-0 leading-snug">
-          {{ inventory.entries.length === 0 ? 'Полки пусты — напишите знаки в каллиграфии.' : 'В этой категории пока нет знаков.' }}
-        </p>
-      </div>
-    </KitScrollbar>
+      </template>
+      <template #empty>
+        {{ inventory.isLoaded ? 'Полки пусты. Напишите знаки в Каллиграфии.' : 'Открываем полки…' }}
+      </template>
+    </CharacterPicker>
   </aside>
 </template>
 
 <style scoped>
+.shop-shelf-header + .shop-shelf-picker :deep(.picker-header) {
+  padding-top: 0.4rem;
+  background: none;
+}
+
 @media (max-height: 540px) {
   .shop-shelf-header {
-    padding-block: 0.5rem;
+    padding-inline: 0.625rem;
+    padding-top: 0.4rem;
   }
 }
 </style>

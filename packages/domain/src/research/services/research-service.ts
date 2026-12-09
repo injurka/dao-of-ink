@@ -100,7 +100,7 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
     return { nodes, radius, hexSize: Math.min(38, 280 / (Math.sqrt(3) * (radius + 0.5))) }
   }
 
-  function evaluate(nodes: readonly PuzzleNode[]) {
+  function evaluate(nodes: readonly PuzzleNode[], minDistinctTablets = 0) {
     const filled = new Map(nodes.filter(node => node.character).map(node => [`${node.q},${node.r}`, node]))
     const connections: GridConnection[] = []
     const graph = new Map<string, string[]>()
@@ -142,7 +142,20 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       queue.push(...(graph.get(id) ?? []).filter(next => !visited.has(next)))
     }
 
-    return { connections, isFinished: anchors.length > 1 && anchors.every(node => visited.has(`${node.q},${node.r}`)) }
+    const distinctTablets = new Set<string>()
+
+    for (const id of visited) {
+      const node = filled.get(id)
+
+      if (node?.type === 'empty' && node.character)
+        distinctTablets.add(bySymbol.get(node.character)?.id ?? node.character)
+    }
+
+    return {
+      connections,
+      connectedDistinctCount: distinctTablets.size,
+      isFinished: anchors.length > 1 && distinctTablets.size >= minDistinctTablets && anchors.every(node => visited.has(`${node.q},${node.r}`)),
+    }
   }
 
   return { createBoard, evaluate, isRelatedSymbols }

@@ -2,12 +2,12 @@ import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 import type { GridConnection, PuzzleNode } from '@dao-of-ink/domain'
 import type { ResearchWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters, mysteryScrolls } from '@dao-of-ink/data'
-import { countCharacters } from '@dao-of-ink/domain'
+import { countCharacters, getStudyChapterCounts, isStudyScrollDiscovered } from '@dao-of-ink/domain'
 import ResearchWorker from '@dao-of-ink/infrastructure/src/workers/research-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
-export type MysteryScrollStatus = 'locked-merchant' | 'missing-components' | 'ready' | 'completed'
+export type MysteryScrollStatus = 'locked-merchant' | 'locked-study' | 'missing-components' | 'ready' | 'completed'
 
 export const useResearchStore = defineStore('research', () => {
   const inventory = useInventoryStore()
@@ -34,6 +34,8 @@ export const useResearchStore = defineStore('research', () => {
 
   const ownedScrollIds = computed(() => inventory.ownedScrollIds)
   const completedScrollIds = computed(() => inventory.completedScrollIds)
+  const unlocked = computed(() => new Set(inventory.unlockedCharacters))
+  const chapterCounts = computed(() => getStudyChapterCounts(allCharacters, unlocked.value))
 
   const ownedScrolls = computed<MysteryScrollData[]>(() => {
     const ownedSet = new Set([...inventory.ownedScrollIds, ...inventory.completedScrollIds])
@@ -44,22 +46,27 @@ export const useResearchStore = defineStore('research', () => {
   const uncompletedOwnedScrolls = computed<MysteryScrollData[]>(() => {
     const completedSet = new Set(inventory.completedScrollIds)
 
-    return ownedScrolls.value.filter(scroll => !completedSet.has(scroll.id))
+    return mysteryScrolls.filter(scroll => !completedSet.has(scroll.id)
+      && (inventory.ownedScrollIds.includes(scroll.id) || isChapterScrollDiscovered(scroll)))
   })
+
+  function isChapterScrollDiscovered(scroll: MysteryScrollData) {
+    return isStudyScrollDiscovered(scroll, chapterCounts.value)
+  }
 
   function hasUnlockedComponents(character: CharacterData | undefined): boolean {
     if (!character || character.tier <= 0 || character.components.length < 2)
       return false
 
-    return character.components.every(id => inventory.unlockedCharacters.includes(characters.get(id)?.id ?? id))
+    return character.components.every(id => unlocked.value.has(characters.get(id)?.id ?? id))
   }
 
   function getScrollStatus(scroll: MysteryScrollData): MysteryScrollStatus {
     if (inventory.completedScrollIds.includes(scroll.id))
       return 'completed'
 
-    if (!inventory.ownedScrollIds.includes(scroll.id))
-      return 'locked-merchant'
+    if (!inventory.ownedScrollIds.includes(scroll.id) && !isChapterScrollDiscovered(scroll))
+      return scroll.studyUnlock ? 'locked-study' : 'locked-merchant'
 
     const target = characters.get(scroll.targetCharacterId)
 
@@ -111,6 +118,7 @@ export const useResearchStore = defineStore('research', () => {
   const activeGrid = ref<PuzzleNode[]>([])
 
   const gridConnections = ref<GridConnection[]>([])
+  const connectedDistinctCount = ref(0)
 
   const selectedTablet = ref<string | null>('火')
 
@@ -179,6 +187,7 @@ export const useResearchStore = defineStore('research', () => {
     activeGrid.value = []
 
     gridConnections.value = []
+    connectedDistinctCount.value = 0
 
     isFinished.value = false
 
@@ -269,12 +278,13 @@ export const useResearchStore = defineStore('research', () => {
     isEvaluating.value = true
 
     try {
-      const result = await rpc.evaluate(nodes)
+      const result = await rpc.evaluate(nodes, activeScroll.value?.studyUnlock?.minDistinctTablets)
 
       if (request !== revision)
         return
 
       gridConnections.value = result.connections
+      connectedDistinctCount.value = result.connectedDistinctCount
 
       error.value = null
 
@@ -365,6 +375,7 @@ export const useResearchStore = defineStore('research', () => {
     activeWord,
     activeGrid,
     gridConnections,
+    connectedDistinctCount,
     selectedTablet,
     isFinished,
     lastCompletionWasFirstTime,

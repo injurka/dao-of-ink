@@ -1,6 +1,11 @@
+import { SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { defineConfig, presetAttributify, presetIcons, presetWind4 } from 'unocss'
+import { branchIconClasses } from './src/06.screens/book/lib/branch-icons'
+
+const formulaIconClasses = SPELL_FORMULAS.flatMap(formula => formula.slots.map(slot => slot.icon))
 
 export default defineConfig({
+  safelist: [...new Set([...branchIconClasses, ...formulaIconClasses])],
   presets: [
     presetWind4(),
     presetAttributify(),

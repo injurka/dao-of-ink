@@ -266,5 +266,104 @@
       { "characterId": "R-jia", "quantity": 2 },
       { "characterId": "R-ma", "quantity": 2 }
     ]
+  },
+  {
+    "id": "M-formula-question",
+    "kind": "formula",
+    "title": "Вопрос с 吗",
+    "subtitle": "Трафарет амулета · 你喝茶吗",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 16,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-question"
+  },
+  {
+    "id": "M-formula-possession",
+    "kind": "formula",
+    "title": "Принадлежность с 的",
+    "subtitle": "Трафарет амулета · 我的书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 24,
+    "minReputation": 12,
+    "stockPerDay": 1,
+    "formulaId": "F-possession"
+  },
+  {
+    "id": "M-formula-degree",
+    "kind": "formula",
+    "title": "Описание с 很",
+    "subtitle": "Трафарет амулета · 山很高",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 31,
+    "minReputation": 30,
+    "stockPerDay": 1,
+    "formulaId": "F-degree"
+  },
+  {
+    "id": "M-formula-modal",
+    "kind": "formula",
+    "title": "Намерение с 想",
+    "subtitle": "Трафарет амулета · 我想买书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 38,
+    "minReputation": 49,
+    "stockPerDay": 1,
+    "formulaId": "F-modal"
+  },
+  {
+    "id": "M-formula-progressive",
+    "kind": "formula",
+    "title": "Действие в процессе",
+    "subtitle": "Трафарет амулета · 他在看书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 45,
+    "minReputation": 70,
+    "stockPerDay": 1,
+    "formulaId": "F-progressive"
+  },
+  {
+    "id": "M-formula-comparison",
+    "kind": "formula",
+    "title": "Сравнение с 比",
+    "subtitle": "Трафарет амулета · 他比我高",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 53,
+    "minReputation": 95,
+    "stockPerDay": 1,
+    "formulaId": "F-comparison"
+  },
+  {
+    "id": "M-formula-cause",
+    "kind": "formula",
+    "title": "Причина и следствие",
+    "subtitle": "Трафарет амулета · 因为下雨所以我不去",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 64,
+    "minReputation": 120,
+    "stockPerDay": 1,
+    "formulaId": "F-cause"
+  },
+  {
+    "id": "M-formula-concession",
+    "kind": "formula",
+    "title": "Уступка с 虽然 и 但",
+    "subtitle": "Трафарет амулета · 虽然下雨但我还去",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 76,
+    "minReputation": 150,
+    "stockPerDay": 1,
+    "formulaId": "F-concession"
+  },
+  {
+    "id": "M-formula-conditional",
+    "kind": "formula",
+    "title": "Условие с 如果 и 就",
+    "subtitle": "Трафарет амулета · 如果下雨我就不去",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 90,
+    "minReputation": 180,
+    "stockPerDay": 1,
+    "formulaId": "F-conditional"
   }
 ]

@@ -23,6 +23,7 @@ export interface ShopWorkerAPI {
     ownedScrollIds?: string[],
     completedScrollIds?: string[],
     ownedFormulaIds?: string[],
+    completedOrderIds?: string[],
   ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
@@ -45,6 +46,7 @@ const workerApi: ShopWorkerAPI = {
     ownedScrollIds: string[] = [],
     completedScrollIds: string[] = [],
     ownedFormulaIds: string[] = [],
+    completedOrderIds: string[] = [],
   ) {
     return generateDailyVisitors(
       day,
@@ -54,6 +56,7 @@ const workerApi: ShopWorkerAPI = {
       ownedScrollIds,
       completedScrollIds,
       ownedFormulaIds,
+      completedOrderIds,
     )
   },
 

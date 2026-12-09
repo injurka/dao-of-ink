@@ -370,5 +370,1427 @@
       "copper": 52,
       "reputation": 18
     }
+  },
+  {
+    "id": "NPC-road-01-1",
+    "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Вода течёт с крыши прямо к порогу. Повешу знак 水 там, где путник сможет укрыться и попросить воды.",
+    "successDialogue": "Повешу знак на сухую сторону навеса. Теперь у нас есть место для разговора.",
+    "bonusDialogue": "Повешу знак на сухую сторону навеса. Теперь у нас есть место для разговора.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «水».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 18,
+      "reputation": 5
+    },
+    "campaign": {
+      "chapter": 1,
+      "chapterTitle": "Чай под дождём",
+      "scene": 1,
+      "sceneTitle": "Знак на навесе",
+      "minDay": 3,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "水",
+      "chinese": "下雨了，进来喝水吧。",
+      "pinyin": "xia4 yu3 le5, jin4 lai2 he1 shui3 ba5.",
+      "translation": "Пошёл дождь, заходи выпить воды."
+    }
+  },
+  {
+    "id": "NPC-road-01-2",
+    "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Под навесом остановились незнакомцы. Хочу предложить им чай простым вопросом, который можно прочитать с края дороги.",
+    "successDialogue": "Они прочли вопрос и сели у огня. Оказалось, самый первый гость ведёт лодку через переправу.",
+    "bonusDialogue": "Они прочли вопрос и сели у огня. Оказалось, самый первый гость ведёт лодку через переправу.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "reward": {
+      "copper": 24,
+      "reputation": 7
+    },
+    "campaign": {
+      "chapter": 1,
+      "chapterTitle": "Чай под дождём",
+      "scene": 2,
+      "sceneTitle": "Первый гость",
+      "minDay": 4,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "你喝茶吗",
+      "chinese": "你喝茶吗？",
+      "pinyin": "ni3 he1 cha2 ma5?",
+      "translation": "Ты пьёшь чай?"
+    }
+  },
+  {
+    "id": "NPC-road-01-3",
+    "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Лодочник Юй сорвал голос, пока перекрикивался с берегом. Вместо чая сейчас предложим воду.",
+    "successDialogue": "Юй кивнул и выпил воды. Он попросил помочь переправе: после ливня на берегу остались чужие вещи.",
+    "bonusDialogue": "Юй кивнул и выпил воды. Он попросил помочь переправе: после ливня на берегу остались чужие вещи.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "reward": {
+      "copper": 24,
+      "reputation": 7
+    },
+    "campaign": {
+      "chapter": 1,
+      "chapterTitle": "Чай под дождём",
+      "scene": 3,
+      "sceneTitle": "Вопрос у переправы",
+      "minDay": 5,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "你喝水吗",
+      "chinese": "你喝水吗？",
+      "pinyin": "ni3 he1 shui3 ma5?",
+      "translation": "Ты пьёшь воду?"
+    }
+  },
+  {
+    "id": "NPC-road-02-1",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 12,
+    "dialogue": "Из старых досок сделали кладовую. Нужен знак двери 门, чтобы путники нашли вход рядом с причалом.",
+    "successDialogue": "Первой к двери подошла учительница У. Она оставила в лодке сборник для своих учеников.",
+    "bonusDialogue": "Первой к двери подошла учительница У. Она оставила в лодке сборник для своих учеников.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «门».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 22,
+      "reputation": 6
+    },
+    "campaign": {
+      "chapter": 2,
+      "chapterTitle": "Вещи переправы",
+      "scene": 1,
+      "sceneTitle": "Табличка у берега",
+      "minDay": 7,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "门",
+      "chinese": "这扇门后有失物。",
+      "pinyin": "zhe4 shan4 men2 hou4 you3 shi1 wu4.",
+      "translation": "За этой дверью лежат потерянные вещи."
+    }
+  },
+  {
+    "id": "NPC-road-02-2",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 12,
+    "dialogue": "У узнала сборник по пятну на обложке. Для стола находок она хочет подпись «моя книга». На ней один из учеников увидит, как пишется 的.",
+    "successDialogue": "Сборник вернулся в школу. Между страницами нашлась запись о колоколе на холме.",
+    "bonusDialogue": "Сборник вернулся в школу. Между страницами нашлась запись о колоколе на холме.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "reward": {
+      "copper": 26,
+      "reputation": 8
+    },
+    "campaign": {
+      "chapter": 2,
+      "chapterTitle": "Вещи переправы",
+      "scene": 2,
+      "sceneTitle": "Книга учительницы",
+      "minDay": 8,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "我的书",
+      "chinese": "我的书",
+      "pinyin": "wo3 de5 shu1",
+      "translation": "Моя книга"
+    }
+  },
+  {
+    "id": "NPC-road-02-3",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 12,
+    "dialogue": "Пока У ищет хранителя колокола, соберу ей сумку. Подпиши её флягу «твоя вода»: соседние фляги опять перепутали.",
+    "successDialogue": "Фляга и сборник у неё в руках. Теперь можно подняться к колоколу и осмотреть, что с ним случилось.",
+    "bonusDialogue": "Фляга и сборник у неё в руках. Теперь можно подняться к колоколу и осмотреть, что с ним случилось.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "reward": {
+      "copper": 26,
+      "reputation": 8
+    },
+    "campaign": {
+      "chapter": 2,
+      "chapterTitle": "Вещи переправы",
+      "scene": 3,
+      "sceneTitle": "Вода для обратной дороги",
+      "minDay": 9,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "你的水",
+      "chinese": "你的水",
+      "pinyin": "ni3 de5 shui3",
+      "translation": "Твоя вода"
+    }
+  },
+  {
+    "id": "NPC-road-03-1",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 30,
+    "dialogue": "Поворот к колоколу оказался скрыт туманом. Поставим 山 на первой развилке, где ещё видны перила.",
+    "successDialogue": "Ученик первым заметил знак и нашёл поворот. Остальные поднялись следом, держась за перила.",
+    "bonusDialogue": "Ученик первым заметил знак и нашёл поворот. Остальные поднялись следом, держась за перила.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «山».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 26,
+      "reputation": 7
+    },
+    "campaign": {
+      "chapter": 3,
+      "chapterTitle": "Колокол тумана",
+      "scene": 1,
+      "sceneTitle": "Поворот к горе",
+      "minDay": 11,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "山",
+      "chinese": "我们去山上看看。",
+      "pinyin": "wo3 men5 qu4 shan1 shang4 kan4 kan5.",
+      "translation": "Пойдём посмотрим, что там на горе."
+    }
+  },
+  {
+    "id": "NPC-road-03-2",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 30,
+    "dialogue": "На подъёме быстро кончается запас воды. Для карты нужна короткая фраза о том, что гора высокая.",
+    "successDialogue": "Карта готова. Теперь детям видно, почему к колоколу лучше идти с полной флягой.",
+    "bonusDialogue": "Карта готова. Теперь детям видно, почему к колоколу лучше идти с полной флягой.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "reward": {
+      "copper": 30,
+      "reputation": 9
+    },
+    "campaign": {
+      "chapter": 3,
+      "chapterTitle": "Колокол тумана",
+      "scene": 2,
+      "sceneTitle": "Высота на карте",
+      "minDay": 12,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "山很高",
+      "chinese": "山很高。",
+      "pinyin": "shan1 hen3 gao1.",
+      "translation": "Гора высокая."
+    }
+  },
+  {
+    "id": "NPC-road-03-3",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 30,
+    "dialogue": "Колокол цел, но канат выбивает из рук сильным ветром. Опиши погоду на табличке, пока Вэй подбирает новый канат.",
+    "successDialogue": "Вэй увидел предупреждение, взял помощника и закрепил канат. Я слышу колокол даже у переправы!",
+    "bonusDialogue": "Вэй увидел предупреждение, взял помощника и закрепил канат. Я слышу колокол даже у переправы!",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "reward": {
+      "copper": 30,
+      "reputation": 9
+    },
+    "campaign": {
+      "chapter": 3,
+      "chapterTitle": "Колокол тумана",
+      "scene": 3,
+      "sceneTitle": "Ветер над колоколом",
+      "minDay": 13,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "风很大",
+      "chinese": "风很大。",
+      "pinyin": "feng1 hen3 da4.",
+      "translation": "Ветер сильный."
+    }
+  },
+  {
+    "id": "NPC-road-04-1",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 49,
+    "dialogue": "Колокол снова зовёт к уроку. Для отдельного стола практики попросили знак 学, чтобы каждый мог выбрать себе место.",
+    "successDialogue": "Стол сработал: теперь ученики сами приходят пораньше, чтобы взять кисть.",
+    "bonusDialogue": "Стол сработал: теперь ученики сами приходят пораньше, чтобы взять кисть.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «学».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 30,
+      "reputation": 8
+    },
+    "campaign": {
+      "chapter": 4,
+      "chapterTitle": "Замысел школы",
+      "scene": 1,
+      "sceneTitle": "Отдельное место для учёбы",
+      "minDay": 15,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "学",
+      "chinese": "孩子们想学写字。",
+      "pinyin": "hai2 zi5 men5 xiang3 xue2 xie3 zi4.",
+      "translation": "Дети хотят научиться писать."
+    }
+  },
+  {
+    "id": "NPC-road-04-2",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 49,
+    "dialogue": "Горожанин привозит книги только по заказу. Подготовь образец фразы «Я хочу купить книгу» для учеников, которые будут просить помощи у прилавка.",
+    "successDialogue": "Дети смогли спросить о книгах. Я предложила взять одну общую, чтобы читать всем по очереди.",
+    "bonusDialogue": "Дети смогли спросить о книгах. Я предложила взять одну общую, чтобы читать всем по очереди.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "reward": {
+      "copper": 36,
+      "reputation": 10
+    },
+    "campaign": {
+      "chapter": 4,
+      "chapterTitle": "Замысел школы",
+      "scene": 2,
+      "sceneTitle": "Купить книгу",
+      "minDay": 16,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "我想买书",
+      "chinese": "我想买书。",
+      "pinyin": "wo3 xiang3 mai3 shu1.",
+      "translation": "Я хочу купить книгу."
+    }
+  },
+  {
+    "id": "NPC-road-04-3",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 49,
+    "dialogue": "Книга в классе одна, а желающих много. Сделай карточку «Я хочу почитать книгу», чтобы дети могли встать в очередь без спора.",
+    "successDialogue": "Очередь наконец движется. Первым сегодня читает сын дозорного Ханя, а позже он отнесёт книгу отцу на пост.",
+    "bonusDialogue": "Очередь наконец движется. Первым сегодня читает сын дозорного Ханя, а позже он отнесёт книгу отцу на пост.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "reward": {
+      "copper": 36,
+      "reputation": 10
+    },
+    "campaign": {
+      "chapter": 4,
+      "chapterTitle": "Замысел школы",
+      "scene": 3,
+      "sceneTitle": "Читать книгу",
+      "minDay": 17,
+      "portrait": "scholar"
+    },
+    "studyLine": {
+      "target": "我想看书",
+      "chinese": "我想看书。",
+      "pinyin": "wo3 xiang3 kan4 shu1.",
+      "translation": "Я хочу почитать книгу."
+    }
+  },
+  {
+    "id": "NPC-road-05-1",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 70,
+    "dialogue": "Сын принёс мне книгу. Я смог прочесть одну страницу только под дежурной лампой. Сделай знак 灯 для того, кто будет искать запасную ночью.",
+    "successDialogue": "Запасную лампу нашли. Теперь при смене можно оставить одну гореть, пока переносят вторую.",
+    "bonusDialogue": "Запасную лампу нашли. Теперь при смене можно оставить одну гореть, пока переносят вторую.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «灯».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 34,
+      "reputation": 9
+    },
+    "campaign": {
+      "chapter": 5,
+      "chapterTitle": "Ночной дозор",
+      "scene": 1,
+      "sceneTitle": "Свет на южном посту",
+      "minDay": 19,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "灯",
+      "chinese": "南门的灯还亮着。",
+      "pinyin": "nan2 men2 de5 deng1 hai2 liang4 zhe5.",
+      "translation": "Светильник у южных ворот ещё горит."
+    }
+  },
+  {
+    "id": "NPC-road-05-2",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 70,
+    "dialogue": "Когда дозорный отдыхает, сменщик отмечает, что тот сейчас делает. Начнём с самого мирного отчёта: «Он сейчас читает книгу».",
+    "successDialogue": "Отметка дошла до сменщика. Тот оставил читателя в покое и вышел проверить ворота сам.",
+    "bonusDialogue": "Отметка дошла до сменщика. Тот оставил читателя в покое и вышел проверить ворота сам.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "reward": {
+      "copper": 40,
+      "reputation": 11
+    },
+    "campaign": {
+      "chapter": 5,
+      "chapterTitle": "Ночной дозор",
+      "scene": 2,
+      "sceneTitle": "Друг читает",
+      "minDay": 20,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "他在看书",
+      "chinese": "他在看书。",
+      "pinyin": "ta1 zai4 kan4 shu1.",
+      "translation": "Он сейчас читает книгу."
+    }
+  },
+  {
+    "id": "NPC-road-05-3",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 70,
+    "dialogue": "У караула щербатые чашки, зато есть горячий чай. Нужна записка «Я сейчас пью чай», чтобы сменщик знал, где искать меня во время перерыва.",
+    "successDialogue": "Чай успели выпить горячим. На смену пришёл Вэй: он повёз на север мерки для нового моста.",
+    "bonusDialogue": "Чай успели выпить горячим. На смену пришёл Вэй: он повёз на север мерки для нового моста.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "reward": {
+      "copper": 40,
+      "reputation": 11
+    },
+    "campaign": {
+      "chapter": 5,
+      "chapterTitle": "Ночной дозор",
+      "scene": 3,
+      "sceneTitle": "Ужин на карауле",
+      "minDay": 21,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "我在喝茶",
+      "chinese": "我在喝茶。",
+      "pinyin": "wo3 zai4 he1 cha2.",
+      "translation": "Я сейчас пью чай."
+    }
+  },
+  {
+    "id": "NPC-road-06-1",
+    "name": "Плотник Вэй",
+    "role": "Храмовый зодчий",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-hammer",
+    "minReputation": 95,
+    "dialogue": "План плотников смыло, а новые мастера пришли с юга. Поставь знак 桥 на колышек там, где они должны быть.",
+    "successDialogue": "К месту подвезли балки. Теперь все спорят только о том, насколько поднять настил над водой.",
+    "bonusDialogue": "К месту подвезли балки. Теперь все спорят только о том, насколько поднять настил над водой.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «桥».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 38,
+      "reputation": 10
+    },
+    "campaign": {
+      "chapter": 6,
+      "chapterTitle": "Гребни и мерки",
+      "scene": 1,
+      "sceneTitle": "Место будущего моста",
+      "minDay": 23,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "桥",
+      "chinese": "桥要修在这里。",
+      "pinyin": "qiao2 yao4 xiu1 zai4 zhe4 li3.",
+      "translation": "Мост нужно построить здесь."
+    }
+  },
+  {
+    "id": "NPC-road-06-2",
+    "name": "Плотник Вэй",
+    "role": "Храмовый зодчий",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-hammer",
+    "minReputation": 95,
+    "dialogue": "Двое мастеров мерят высоту ворот по росту. Подготовь реплику «Он выше меня» для того, кто заметил, что по его собственному росту мерить нельзя.",
+    "successDialogue": "Младший приложил мерку ещё раз и добавил половину ладони. В ворота вошла и его самая высокая лошадь.",
+    "bonusDialogue": "Младший приложил мерку ещё раз и добавил половину ладони. В ворота вошла и его самая высокая лошадь.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "reward": {
+      "copper": 44,
+      "reputation": 12
+    },
+    "campaign": {
+      "chapter": 6,
+      "chapterTitle": "Гребни и мерки",
+      "scene": 2,
+      "sceneTitle": "Мерка для ворот",
+      "minDay": 24,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "他比我高",
+      "chinese": "他比我高。",
+      "pinyin": "ta1 bi3 wo3 gao1.",
+      "translation": "Он выше меня."
+    }
+  },
+  {
+    "id": "NPC-road-06-3",
+    "name": "Плотник Вэй",
+    "role": "Храмовый зодчий",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-hammer",
+    "minReputation": 95,
+    "dialogue": "Этот раз говорит другой мастер: «Я выше тебя». На обороте мерки оставим его фразу, чтобы ученики заметили, что порядок перед 比 меняет сравнение.",
+    "successDialogue": "Обе стороны мерки читаются. Мост готов к проверке, но глашатай ждёт вестей о погоде.",
+    "bonusDialogue": "Обе стороны мерки читаются. Мост готов к проверке, но глашатай ждёт вестей о погоде.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "reward": {
+      "copper": 44,
+      "reputation": 12
+    },
+    "campaign": {
+      "chapter": 6,
+      "chapterTitle": "Гребни и мерки",
+      "scene": 3,
+      "sceneTitle": "Мерка для балок",
+      "minDay": 25,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "我比你高",
+      "chinese": "我比你高。",
+      "pinyin": "wo3 bi3 ni3 gao1.",
+      "translation": "Я выше тебя."
+    }
+  },
+  {
+    "id": "NPC-road-07-1",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-bullhorn-outline",
+    "minReputation": 120,
+    "dialogue": "Вестовой вернулся мокрым. Нужен знак 雨 для доски предупреждений, пока собираем полное объявление.",
+    "successDialogue": "Знак заметили со стороны переправы. Путники успели узнать новости ещё до подъёма на перевал.",
+    "bonusDialogue": "Знак заметили со стороны переправы. Путники успели узнать новости ещё до подъёма на перевал.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «雨».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 42,
+      "reputation": 11
+    },
+    "campaign": {
+      "chapter": 7,
+      "chapterTitle": "Весть о непогоде",
+      "scene": 1,
+      "sceneTitle": "Дождь на перевале",
+      "minDay": 27,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "雨",
+      "chinese": "山上在下雨。",
+      "pinyin": "shan1 shang4 zai4 xia4 yu3.",
+      "translation": "В горах идёт дождь."
+    }
+  },
+  {
+    "id": "NPC-road-07-2",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-bullhorn-outline",
+    "minReputation": 120,
+    "dialogue": "Попросили дословно записать ответ старого проводника: он не пойдёт, потому что идёт дождь. Нужно передать и причину, и решение.",
+    "successDialogue": "Проводник подтвердил: он останется. Теперь ясно, что переправу ждут из-за дождя, а не из-за сломанной лодки.",
+    "bonusDialogue": "Проводник подтвердил: он останется. Теперь ясно, что переправу ждут из-за дождя, а не из-за сломанной лодки.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "reward": {
+      "copper": 58,
+      "reputation": 13
+    },
+    "campaign": {
+      "chapter": 7,
+      "chapterTitle": "Весть о непогоде",
+      "scene": 2,
+      "sceneTitle": "Почему я остаюсь",
+      "minDay": 28,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "因为下雨所以我不去",
+      "chinese": "因为下雨，所以我不去。",
+      "pinyin": "yin1 wei4 xia4 yu3, suo3 yi3 wo3 bu2 qu4.",
+      "translation": "Из-за дождя я не пойду."
+    }
+  },
+  {
+    "id": "NPC-road-07-3",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-bullhorn-outline",
+    "minReputation": 120,
+    "dialogue": "Ночью вместо дождя пошёл снег. Сохрани решение проводника и замени в причине ровно тот знак, который обозначает снег.",
+    "successDialogue": "Послание обновили. У перевала уже ждёт Мэй: она ищет, как устроить безопасный путь за туманом.",
+    "bonusDialogue": "Послание обновили. У перевала уже ждёт Мэй: она ищет, как устроить безопасный путь за туманом.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "reward": {
+      "copper": 58,
+      "reputation": 13
+    },
+    "campaign": {
+      "chapter": 7,
+      "chapterTitle": "Весть о непогоде",
+      "scene": 3,
+      "sceneTitle": "Причина изменилась",
+      "minDay": 29,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "因为下雪所以我不去",
+      "chinese": "因为下雪，所以我不去。",
+      "pinyin": "yin1 wei4 xia4 xue3, suo3 yi3 wo3 bu2 qu4.",
+      "translation": "Из-за снега я не пойду."
+    }
+  },
+  {
+    "id": "NPC-road-08-1",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-terrain",
+    "minReputation": 150,
+    "dialogue": "Проводник останется дома, пока мы ставим огни. Принеси знак 路, чтобы моя бригада не обходила развилку стороной.",
+    "successDialogue": "Развилку отметили. Сначала поставим фонари на подъёме и только потом сообщим вестнику, что путь открыт.",
+    "bonusDialogue": "Развилку отметили. Сначала поставим фонари на подъёме и только потом сообщим вестнику, что путь открыт.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «路».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 46,
+      "reputation": 12
+    },
+    "campaign": {
+      "chapter": 8,
+      "chapterTitle": "Свет за перевалом",
+      "scene": 1,
+      "sceneTitle": "Тропа на террасы",
+      "minDay": 31,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "路",
+      "chinese": "这条路通到茶园。",
+      "pinyin": "zhe4 tiao2 lu4 tong1 dao4 cha2 yuan2.",
+      "translation": "Эта дорога ведёт к чайному саду."
+    }
+  },
+  {
+    "id": "NPC-road-08-2",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-terrain",
+    "minReputation": 150,
+    "dialogue": "Первый фонарь зажгли. Я пойду проверять его даже под дождём. Запиши эту оговорку для тех, кто ждёт моего возвращения.",
+    "successDialogue": "Фонарь светит и под дождём. Дозорный теперь может увидеть его с южного поста.",
+    "bonusDialogue": "Фонарь светит и под дождём. Дозорный теперь может увидеть его с южного поста.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "reward": {
+      "copper": 60,
+      "reputation": 14
+    },
+    "campaign": {
+      "chapter": 8,
+      "chapterTitle": "Свет за перевалом",
+      "scene": 2,
+      "sceneTitle": "Даже под дождём",
+      "minDay": 32,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "虽然下雨但我还去",
+      "chinese": "虽然下雨，但我还去。",
+      "pinyin": "sui1 ran2 xia4 yu3, dan4 wo3 hai2 qu4.",
+      "translation": "Хотя идёт дождь, я всё равно пойду."
+    }
+  },
+  {
+    "id": "NPC-road-08-3",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-terrain",
+    "minReputation": 150,
+    "dialogue": "Над верхним поворотом снег. Хочу отправить ту же записку с новой погодой: до фонаря и обратно дойти уже можно.",
+    "successDialogue": "Все огни горят. Вестник снова имеет дорогу, а старому проводнику остаётся решить, когда вести людей самому.",
+    "bonusDialogue": "Все огни горят. Вестник снова имеет дорогу, а старому проводнику остаётся решить, когда вести людей самому.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "reward": {
+      "copper": 60,
+      "reputation": 14
+    },
+    "campaign": {
+      "chapter": 8,
+      "chapterTitle": "Свет за перевалом",
+      "scene": 3,
+      "sceneTitle": "Даже под снегом",
+      "minDay": 33,
+      "portrait": "farmer"
+    },
+    "studyLine": {
+      "target": "虽然下雪但我还去",
+      "chinese": "虽然下雪，但我还去。",
+      "pinyin": "sui1 ran2 xia4 xue3, dan4 wo3 hai2 qu4.",
+      "translation": "Хотя идёт снег, я всё равно пойду."
+    }
+  },
+  {
+    "id": "NPC-road-09-1",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "character",
+    "icon": "i-mdi-email-outline",
+    "minReputation": 180,
+    "dialogue": "Проводник прислал письмо с личным условием выхода на маршрут. Поставь на конверт знак 信: у нас на столе много разных бумаг.",
+    "successDialogue": "Конверт подписан и лежит у карты. Мы можем выписать оба условия, пока он сам идёт к нам с переправы.",
+    "bonusDialogue": "Конверт подписан и лежит у карты. Мы можем выписать оба условия, пока он сам идёт к нам с переправы.",
+    "rejectDialogue": "Для этой просьбы нужна табличка «信».",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 50,
+      "reputation": 13
+    },
+    "campaign": {
+      "chapter": 9,
+      "chapterTitle": "Договор открытой дороги",
+      "scene": 1,
+      "sceneTitle": "Письмо проводника",
+      "minDay": 35,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "信",
+      "chinese": "我收到了一封信。",
+      "pinyin": "wo3 shou1 dao4 le5 yi4 feng1 xin4.",
+      "translation": "Я получил письмо."
+    }
+  },
+  {
+    "id": "NPC-road-09-2",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-email-outline",
+    "minReputation": 180,
+    "dialogue": "Первое условие относится к дождю. Проводник меняет решение только при дожде, так что нам нужно именно «если», а не «потому что».",
+    "successDialogue": "Записал: дождь — условие будущего выхода. Проводник просит добавить отдельную памятку на снег.",
+    "bonusDialogue": "Записал: дождь — условие будущего выхода. Проводник просит добавить отдельную памятку на снег.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "reward": {
+      "copper": 64,
+      "reputation": 15
+    },
+    "campaign": {
+      "chapter": 9,
+      "chapterTitle": "Договор открытой дороги",
+      "scene": 2,
+      "sceneTitle": "Дождевое условие",
+      "minDay": 36,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "如果下雨我就不去",
+      "chinese": "如果下雨，我就不去。",
+      "pinyin": "ru2 guo3 xia4 yu3, wo3 jiu4 bu2 qu4.",
+      "translation": "Если пойдёт дождь, я не пойду."
+    }
+  },
+  {
+    "id": "NPC-road-09-3",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "story",
+    "requestKind": "amulet",
+    "icon": "i-mdi-email-outline",
+    "minReputation": 180,
+    "dialogue": "Второе условие про снег. Перепиши памятку для зимнего перевала, тогда её повесят рядом с летней у первого фонаря.",
+    "successDialogue": "Памятки на месте. Ли, Юй, У и Мэй уже ждут под тем самым навесом. Вечером мы соберёмся там пить чай.",
+    "bonusDialogue": "Памятки на месте. Ли, Юй, У и Мэй уже ждут под тем самым навесом. Вечером мы соберёмся там пить чай.",
+    "rejectDialogue": "Вглядись в порядок черт и слов. Нужна именно надпись из моей просьбы.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "reward": {
+      "copper": 64,
+      "reputation": 15
+    },
+    "campaign": {
+      "chapter": 9,
+      "chapterTitle": "Договор открытой дороги",
+      "scene": 3,
+      "sceneTitle": "Снеговое условие",
+      "minDay": 37,
+      "portrait": "craftsman"
+    },
+    "studyLine": {
+      "target": "如果下雪我就不去",
+      "chinese": "如果下雪，我就不去。",
+      "pinyin": "ru2 guo3 xia4 xue3, wo3 jiu4 bu2 qu4.",
+      "translation": "Если пойдёт снег, я не пойду."
+    }
+  },
+  {
+    "id": "NPC-practice-01",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 0,
+    "dialogue": "Новый пассажир молчит. Спроси его спутницу, пьёт ли он воду, пока я достану чистую чашку.",
+    "successDialogue": "Чашка нашла хозяина. Он оттаял и рассказал, откуда идёт.",
+    "bonusDialogue": "Чашка нашла хозяина. Он оттаял и рассказал, откуда идёт.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "reward": {
+      "copper": 25,
+      "reputation": 5
+    },
+    "studyLine": {
+      "target": "他喝水吗",
+      "chinese": "他喝水吗？",
+      "pinyin": "ta1 he1 shui3 ma5?",
+      "translation": "Он пьёт воду?"
+    }
+  },
+  {
+    "id": "NPC-practice-02",
+    "name": "Торговка Цай",
+    "role": "Продавщица на рынке",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-basket-outline",
+    "minReputation": 0,
+    "dialogue": "Посетитель остановился напротив полки. Сделай для моей ученицы образец вопроса о покупке книги.",
+    "successDialogue": "Ученица прочла вопрос и смогла заговорить первой.",
+    "bonusDialogue": "Ученица прочла вопрос и смогла заговорить первой.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "reward": {
+      "copper": 26,
+      "reputation": 5
+    },
+    "studyLine": {
+      "target": "你买书吗",
+      "chinese": "你买书吗？",
+      "pinyin": "ni3 mai3 shu1 ma5?",
+      "translation": "Ты покупаешь книгу?"
+    }
+  },
+  {
+    "id": "NPC-practice-03",
+    "name": "Торговка Цай",
+    "role": "Продавщица на рынке",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-basket-outline",
+    "minReputation": 12,
+    "dialogue": "На базаре стоят одинаковые чайники. Мне нужна бирка «мой чай» для того, что остаётся на прилавке до вечера.",
+    "successDialogue": "Теперь сестра знает, какой чайник оставить.",
+    "bonusDialogue": "Теперь сестра знает, какой чайник оставить.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "reward": {
+      "copper": 25,
+      "reputation": 6
+    },
+    "studyLine": {
+      "target": "我的茶",
+      "chinese": "我的茶",
+      "pinyin": "wo3 de5 cha2",
+      "translation": "Мой чай"
+    }
+  },
+  {
+    "id": "NPC-practice-04",
+    "name": "Писец Фан",
+    "role": "Ведёт книги переправы",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 12,
+    "dialogue": "Веду опись забытых книг. Подготовь подпись «его книга» для тома с синим корешком.",
+    "successDialogue": "Надпись положил под синий том. Владелец вернётся после переправы.",
+    "bonusDialogue": "Надпись положил под синий том. Владелец вернётся после переправы.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "reward": {
+      "copper": 26,
+      "reputation": 6
+    },
+    "studyLine": {
+      "target": "他的书",
+      "chinese": "他的书",
+      "pinyin": "ta1 de5 shu1",
+      "translation": "Его книга"
+    }
+  },
+  {
+    "id": "NPC-practice-05",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-terrain",
+    "minReputation": 30,
+    "dialogue": "Гости берутся за чашки сразу. Поставь возле них короткое предупреждение о горячем чае.",
+    "successDialogue": "Поставлю надпись у чайника, пока стол ещё пуст.",
+    "bonusDialogue": "Поставлю надпись у чайника, пока стол ещё пуст.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "reward": {
+      "copper": 27,
+      "reputation": 6
+    },
+    "studyLine": {
+      "target": "茶很热",
+      "chinese": "茶很热。",
+      "pinyin": "cha2 hen3 re4.",
+      "translation": "Чай горячий."
+    }
+  },
+  {
+    "id": "NPC-practice-06",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 30,
+    "dialogue": "Дети смотрят на речку после снегопада. Нужна ясная надпись о холодной воде на конце настила.",
+    "successDialogue": "Запишу предупреждение крупнее у обоих берегов.",
+    "bonusDialogue": "Запишу предупреждение крупнее у обоих берегов.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "reward": {
+      "copper": 28,
+      "reputation": 7
+    },
+    "studyLine": {
+      "target": "水很冷",
+      "chinese": "水很冷。",
+      "pinyin": "shui3 hen3 leng3.",
+      "translation": "Вода холодная."
+    }
+  },
+  {
+    "id": "NPC-practice-07",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-terrain",
+    "minReputation": 49,
+    "dialogue": "После проверки террас я жду у окна. Сделай записку «Я хочу выпить чаю», чтобы соседка поняла, чего я жду.",
+    "successDialogue": "Соседка уже несёт вторую чашку. Будет о чём побеседовать.",
+    "bonusDialogue": "Соседка уже несёт вторую чашку. Будет о чём побеседовать.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "reward": {
+      "copper": 31,
+      "reputation": 7
+    },
+    "studyLine": {
+      "target": "我想喝茶",
+      "chinese": "我想喝茶。",
+      "pinyin": "wo3 xiang3 he1 cha2.",
+      "translation": "Я хочу выпить чаю."
+    }
+  },
+  {
+    "id": "NPC-practice-08",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 49,
+    "dialogue": "Мой помощник присмотрел рыбу и ушёл за кошельком. Напиши торговке, что он хочет её купить.",
+    "successDialogue": "Торговка оставила ему последнюю рыбу до возвращения.",
+    "bonusDialogue": "Торговка оставила ему последнюю рыбу до возвращения.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "reward": {
+      "copper": 32,
+      "reputation": 7
+    },
+    "studyLine": {
+      "target": "他想买鱼",
+      "chinese": "他想买鱼。",
+      "pinyin": "ta1 xiang3 mai3 yu2.",
+      "translation": "Он хочет купить рыбу."
+    }
+  },
+  {
+    "id": "NPC-practice-09",
+    "name": "Учительница У",
+    "role": "Наставница школы у переправы",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 70,
+    "dialogue": "Готовлю урок и прошу учеников подождать. Повешу у двери записку «Я сейчас читаю книгу».",
+    "successDialogue": "Они подождали на скамье и начали занятие с обсуждения книги.",
+    "bonusDialogue": "Они подождали на скамье и начали занятие с обсуждения книги.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "reward": {
+      "copper": 33,
+      "reputation": 8
+    },
+    "studyLine": {
+      "target": "我在看书",
+      "chinese": "我在看书。",
+      "pinyin": "wo3 zai4 kan4 shu1.",
+      "translation": "Я сейчас читаю книгу."
+    }
+  },
+  {
+    "id": "NPC-practice-10",
+    "name": "Кузнец Чжао",
+    "role": "Мастер горна",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-fire",
+    "minReputation": 70,
+    "dialogue": "Сосед спрашивает, где мой ученик. Сделай короткую помету «Он сейчас ест», пока у него перерыв.",
+    "successDialogue": "Передам работу ученику после обеда, как только он вернётся.",
+    "bonusDialogue": "Передам работу ученику после обеда, как только он вернётся.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "reward": {
+      "copper": 34,
+      "reputation": 8
+    },
+    "studyLine": {
+      "target": "他在吃饭",
+      "chinese": "他在吃饭。",
+      "pinyin": "ta1 zai4 chi1 fan4.",
+      "translation": "Он сейчас ест."
+    }
+  },
+  {
+    "id": "NPC-practice-11",
+    "name": "Плотник Вэй",
+    "role": "Храмовый зодчий",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-hammer",
+    "minReputation": 95,
+    "dialogue": "Мне помогает мерить арку высокий подмастерье. Подбери табличку с моей фразой «Ты выше меня».",
+    "successDialogue": "Подмастерье снял верхнюю мерку и попросил себе сделать такую же линейку.",
+    "bonusDialogue": "Подмастерье снял верхнюю мерку и попросил себе сделать такую же линейку.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "reward": {
+      "copper": 35,
+      "reputation": 8
+    },
+    "studyLine": {
+      "target": "你比我高",
+      "chinese": "你比我高。",
+      "pinyin": "ni3 bi3 wo3 gao1.",
+      "translation": "Ты выше меня."
+    }
+  },
+  {
+    "id": "NPC-practice-12",
+    "name": "Кузнец Чжао",
+    "role": "Мастер горна",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-fire",
+    "minReputation": 95,
+    "dialogue": "Дочь Вэя выше меня. Запиши это для закройщицы, которой предстоит сшить для неё новый фартук.",
+    "successDialogue": "Теперь выкройка точно отмечена, передам её Вэю.",
+    "bonusDialogue": "Теперь выкройка точно отмечена, передам её Вэю.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "reward": {
+      "copper": 36,
+      "reputation": 9
+    },
+    "studyLine": {
+      "target": "她比我高",
+      "chinese": "她比我高。",
+      "pinyin": "ta1 bi3 wo3 gao1.",
+      "translation": "Она выше меня."
+    }
+  },
+  {
+    "id": "NPC-practice-13",
+    "name": "Лодочник Юй",
+    "role": "Перевозчик через Ци",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-sail-boat",
+    "minReputation": 120,
+    "dialogue": "Товарищ застрял на другом берегу: из-за дождя он не придёт. Напиши это на доске ожидания.",
+    "successDialogue": "Пассажиры прочли объявление и разошлись по домам.",
+    "bonusDialogue": "Пассажиры прочли объявление и разошлись по домам.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "reward": {
+      "copper": 47,
+      "reputation": 9
+    },
+    "studyLine": {
+      "target": "因为下雨所以他不来",
+      "chinese": "因为下雨，所以他不来。",
+      "pinyin": "yin1 wei4 xia4 yu3, suo3 yi3 ta1 bu4 lai2.",
+      "translation": "Из-за дождя он не придёт."
+    }
+  },
+  {
+    "id": "NPC-practice-14",
+    "name": "Писец Фан",
+    "role": "Ведёт книги переправы",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 120,
+    "dialogue": "Постоялец решил остаться из-за снега. Пометь в книге причину, чтобы комната оставалась за ним.",
+    "successDialogue": "Сохранил комнату за ним до утра.",
+    "bonusDialogue": "Сохранил комнату за ним до утра.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "reward": {
+      "copper": 48,
+      "reputation": 9
+    },
+    "studyLine": {
+      "target": "因为下雪所以他不走",
+      "chinese": "因为下雪，所以他不走。",
+      "pinyin": "yin1 wei4 xia4 xue3, suo3 yi3 ta1 bu4 zou3.",
+      "translation": "Из-за снега он не уйдёт."
+    }
+  },
+  {
+    "id": "NPC-practice-15",
+    "name": "Стражник Хань",
+    "role": "Дозорный южных врат",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-shield-outline",
+    "minReputation": 150,
+    "dialogue": "Сменщик обещал прийти даже под дождём. Запиши это, чтобы остальные его дождались.",
+    "successDialogue": "Он пришёл насквозь мокрым. Мы оставили ему место у огня.",
+    "bonusDialogue": "Он пришёл насквозь мокрым. Мы оставили ему место у огня.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "reward": {
+      "copper": 47,
+      "reputation": 10
+    },
+    "studyLine": {
+      "target": "虽然下雨但他还来",
+      "chinese": "虽然下雨，但他还来。",
+      "pinyin": "sui1 ran2 xia4 yu3, dan4 ta1 hai2 lai2.",
+      "translation": "Хотя идёт дождь, он всё равно придёт."
+    }
+  },
+  {
+    "id": "NPC-practice-16",
+    "name": "Писец Фан",
+    "role": "Ведёт книги переправы",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 150,
+    "dialogue": "Мэй всё же отправится наверх, несмотря на снег. Перенеси её распоряжение в дорожную книгу.",
+    "successDialogue": "Положу книгу раскрытой на нужной странице, если о ней спросят.",
+    "bonusDialogue": "Положу книгу раскрытой на нужной странице, если о ней спросят.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "reward": {
+      "copper": 48,
+      "reputation": 10
+    },
+    "studyLine": {
+      "target": "虽然下雪但她还去",
+      "chinese": "虽然下雪，但她还去。",
+      "pinyin": "sui1 ran2 xia4 xue3, dan4 ta1 hai2 qu4.",
+      "translation": "Хотя идёт снег, она всё равно пойдёт."
+    }
+  },
+  {
+    "id": "NPC-practice-17",
+    "name": "Глашатай Чэнь",
+    "role": "Вестник уезда",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-bullhorn-outline",
+    "minReputation": 180,
+    "dialogue": "Староста придёт при ясной погоде. Когда ему зададут вопрос о дожде, нужно готовое условие о том, что он не придёт.",
+    "successDialogue": "Эту памятку вывесим у входа до начала встречи.",
+    "bonusDialogue": "Эту памятку вывесим у входа до начала встречи.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "reward": {
+      "copper": 49,
+      "reputation": 10
+    },
+    "studyLine": {
+      "target": "如果下雨他就不来",
+      "chinese": "如果下雨，他就不来。",
+      "pinyin": "ru2 guo3 xia4 yu3, ta1 jiu4 bu4 lai2.",
+      "translation": "Если пойдёт дождь, он не придёт."
+    }
+  },
+  {
+    "id": "NPC-practice-18",
+    "name": "Садовница Мэй",
+    "role": "Хранительница террас",
+    "kind": "special",
+    "requestKind": "amulet",
+    "icon": "i-mdi-terrain",
+    "minReputation": 180,
+    "dialogue": "Гостья собирает вещи. Если начнётся снег, она останется. Нужна помета для хозяйки комнаты.",
+    "successDialogue": "Хозяйка знает, при какой погоде оставить комнату за ней.",
+    "bonusDialogue": "Хозяйка знает, при какой погоде оставить комнату за ней.",
+    "rejectDialogue": "Мне нужна именно эта фраза. Проверь знаки и порядок слов.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "reward": {
+      "copper": 50,
+      "reputation": 11
+    },
+    "studyLine": {
+      "target": "如果下雪她就不走",
+      "chinese": "如果下雪，她就不走。",
+      "pinyin": "ru2 guo3 xia4 xue3, ta1 jiu4 bu4 zou3.",
+      "translation": "Если пойдёт снег, она не уйдёт."
+    }
   }
 ]

@@ -6,16 +6,26 @@ function withoutTones(text: string): string {
   return text.normalize('NFD').replace(pinyinToneMarks, '').normalize('NFC')
 }
 
-export function matchCharacterSearch(query: string) {
-  const term = query.trim().toLowerCase().normalize('NFC')
-  const hasToneMarks = withoutTones(term) !== term
+export function getPlainPinyin(pinyin: string) {
+  return withoutTones(formatPinyin(pinyin.toLowerCase()))
+}
 
-  return (entry: { char: string, pinyin: string }): boolean => {
+export function matchCharacterSearch(query: string, { includeTranslation = false } = {}) {
+  const term = query.trim().toLowerCase().normalize('NFC')
+
+  if (!term)
+    return () => true
+
+  const hasToneMarks = withoutTones(term) !== term
+  const translationTerm = term.replaceAll('ё', 'е')
+
+  return (entry: { char: string, pinyin: string, translation?: string }): boolean => {
     const raw = entry.pinyin.toLowerCase()
     const formatted = formatPinyin(raw).normalize('NFC')
 
     return entry.char.includes(term)
       || raw.includes(term)
       || (hasToneMarks ? formatted : withoutTones(formatted)).includes(term)
+      || (includeTranslation && (entry.translation?.toLowerCase().normalize('NFC').replaceAll('ё', 'е').includes(translationTerm) ?? false))
   }
 }

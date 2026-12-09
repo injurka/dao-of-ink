@@ -1,5 +1,7 @@
 import type { TutorialStep } from '@dao-of-ink/domain'
 import type { ScreenName } from '~/02.shared/stores/ui.store'
+import { allCharacters, mysteryScrolls } from '@dao-of-ink/data'
+import { getStudyChapterCounts, isStudyScrollDiscovered } from '@dao-of-ink/domain'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
@@ -17,11 +19,17 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   const isAmuletUnlocked = computed(() => inventory.isLoaded && (inventory.ownedFormulaIds.length > 0 || inventory.craftedAmulets.length > 0))
 
-  const isScrollUnlocked = computed(() => inventory.isLoaded && (
-    inventory.ownedScrollIds.length > 0
-    || inventory.completedScrollIds.length > 0
-    || inventory.discoveredScreens.includes('scroll')
-  ))
+  const isScrollUnlocked = computed(() => {
+    if (!inventory.isLoaded)
+      return false
+
+    if (inventory.ownedScrollIds.length > 0 || inventory.completedScrollIds.length > 0 || inventory.discoveredScreens.includes('scroll'))
+      return true
+
+    const counts = getStudyChapterCounts(allCharacters, new Set(inventory.unlockedCharacters))
+
+    return mysteryScrolls.some(scroll => isStudyScrollDiscovered(scroll, counts))
+  })
 
   const isBookUnlocked = computed(() => inventory.isLoaded && inventory.discoveredScreens.includes('book'))
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DrawnStroke } from '@dao-of-ink/domain'
-import type { CompendiumFilter } from './writing-compendium.vue'
 import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import type { WritingDebugBridge } from '~/04.features/dev-tools/model/dev-tools.store'
 import { allCharacters, strokeData } from '@dao-of-ink/data'
@@ -64,8 +63,6 @@ const {
 
 const selectedCharacterId = ref<string | null>(null)
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
-const compendiumFilter = ref<CompendiumFilter>('all')
-const compendiumScrollTop = ref(0)
 const frameFeedback = ref<'idle' | 'success' | 'miss'>('idle')
 const outcomeTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const feedbackTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -195,6 +192,12 @@ watch(activeGuideCharacterId, (id) => {
 
   if (isSrsMode.value)
     showGuide.value = false
+}, { immediate: true })
+watch([() => uiStore.currentScreen, () => uiStore.writingTargetId], ([screen, target]) => {
+  if (screen !== 'writing' || !target)
+    return
+
+  handleSelectCharacter(uiStore.takeWritingTarget())
 }, { immediate: true })
 watch([() => strokes.value.length, isWritingDebugActive], ([count, active]) => {
   writingStore.setHasDraftStrokes(count > 0)
@@ -725,8 +728,6 @@ onBeforeUnmount(() => {
 
         <WritingCompendium
           id="writing-compendium-panel"
-          v-model:filter="compendiumFilter"
-          v-model:scroll-top="compendiumScrollTop"
           :mode="writingStore.mode"
           :selected-id="selectedFreeCharacter?.id ?? null"
           :srs-target-id="writingStore.activeSrsTargetId"
@@ -765,8 +766,6 @@ onBeforeUnmount(() => {
     <template v-if="!isSrsMode" #right>
       <WritingCompendium
         id="writing-compendium-panel"
-        v-model:filter="compendiumFilter"
-        v-model:scroll-top="compendiumScrollTop"
         :mode="writingStore.mode"
         :selected-id="selectedFreeCharacter?.id ?? null"
         :srs-target-id="writingStore.activeSrsTargetId"

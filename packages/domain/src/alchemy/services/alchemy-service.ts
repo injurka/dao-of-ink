@@ -406,6 +406,10 @@ export function analyzeAlchemyTable(components: string[], unlockedIds: string[],
 export function buildRecipeTree(targetId: string, availableQuantities: Record<string, number>, recipes: CharacterData[] = allCharacters): RecipeTreeNode | null {
   const byId = new Map(recipes.map(c => [c.id, c]))
 
+  return buildRecipeTreeFromCatalog(targetId, availableQuantities, byId)
+}
+
+function buildRecipeTreeFromCatalog(targetId: string, availableQuantities: Record<string, number>, byId: ReadonlyMap<string, CharacterData>): RecipeTreeNode | null {
   function build(id: string, visited: Set<string>): RecipeTreeNode | null {
     const character = byId.get(id)
 
@@ -445,9 +449,10 @@ export function buildRecipeTree(targetId: string, availableQuantities: Record<st
  * План прямого крафта (1 шаг) для целевого иероглифа на основе доступного инвентаря.
  */
 export function planDirectSynthesis(targetId: string, availableQuantities: Record<string, number>, recipes: CharacterData[] = allCharacters): SynthesisPlan | null {
-  const byId = new Map(recipes.map(c => [c.id, c]))
-  const target = byId.get(targetId)
+  return planDirectRecipe(recipes.findLast(character => character.id === targetId), availableQuantities)
+}
 
+function planDirectRecipe(target: CharacterData | undefined, availableQuantities: Record<string, number>): SynthesisPlan | null {
   if (!target || target.components.length < 2)
     return null
 
@@ -479,6 +484,11 @@ export function planDirectSynthesis(targetId: string, availableQuantities: Recor
  */
 export function planSmartSynthesis(targetId: string, availableQuantities: Record<string, number>, recipes: CharacterData[] = allCharacters): SynthesisPlan | null {
   const byId = new Map(recipes.map(c => [c.id, c]))
+
+  return planSmartRecipe(targetId, availableQuantities, byId)
+}
+
+function planSmartRecipe(targetId: string, availableQuantities: Record<string, number>, byId: ReadonlyMap<string, CharacterData>): SynthesisPlan | null {
   const target = byId.get(targetId)
 
   if (!target || target.components.length < 2)
@@ -541,13 +551,14 @@ export function planSmartSynthesis(targetId: string, availableQuantities: Record
  */
 export function listAlchemyRecipes(unlockedIds: string[], availableQuantities: Record<string, number>, recipes: CharacterData[] = allCharacters): AlchemyRecipeOverview[] {
   const unlockedSet = new Set(unlockedIds)
+  const byId = new Map(recipes.map(character => [character.id, character]))
 
   return craftableRecipes(recipes)
     .sort((a, b) => a.tier - b.tier || a.strokeCount - b.strokeCount || a.id.localeCompare(b.id))
     .map((character) => {
-      const directPlan = planDirectSynthesis(character.id, availableQuantities, recipes)!
-      const compositePlan = planSmartSynthesis(character.id, availableQuantities, recipes)!
-      const tree = buildRecipeTree(character.id, availableQuantities, recipes)!
+      const directPlan = planDirectRecipe(byId.get(character.id), availableQuantities)!
+      const compositePlan = planSmartRecipe(character.id, availableQuantities, byId)!
+      const tree = buildRecipeTreeFromCatalog(character.id, availableQuantities, byId)!
 
       return {
         character,

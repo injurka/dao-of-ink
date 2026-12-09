@@ -1,9 +1,10 @@
-import { allCharacters, mysteryScrolls, radicalGroups } from '@dao-of-ink/data'
+import type { CharacterData } from '@dao-of-ink/data'
+import { allCharacters, legacyCharacters, mysteryScrolls, radicalGroups } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { createInitialSrsCard, reviewSrsCard } from '../../writing/services/srs-service'
 import { buildTreatiseOverview } from './treatise-service'
 
-function buildOverview(unlockedCharacters: readonly string[], currentDay = 3) {
+function buildOverview(unlockedCharacters: readonly string[], currentDay = 3, catalog: readonly CharacterData[] = allCharacters) {
   // 木 закреплён (2 повтора), следующий повтор — день 5.
   const muCard = reviewSrsCard(
     reviewSrsCard(
@@ -23,7 +24,7 @@ function buildOverview(unlockedCharacters: readonly string[], currentDay = 3) {
     completedScrollIds: ['scroll-lin'],
     currentDay,
     writableCharacterIds: ['R-mu', 'R-huo', 'C-lin'],
-    catalog: allCharacters,
+    catalog,
     groups: radicalGroups,
     scrolls: mysteryScrolls,
   })
@@ -79,10 +80,10 @@ describe('TreatiseService (Book of Dao)', () => {
   })
 
   it('builds tiers bottom-up and names them by composition depth', () => {
-    const overview = buildOverview(['R-mu', 'C-lin'])
+    const overview = buildOverview(['R-mu', 'C-lin'], 3, legacyCharacters)
 
     expect(overview.steps.map(step => step.step.tier)).toEqual([0, 1, 2, 3])
-    expect(overview.steps.map(step => step.step.name)).toEqual(['Радикалы', 'Первые знаки', 'Сложные знаки', 'Вершина'])
+    expect(overview.steps.map(step => step.step.name)).toEqual(['Основы', 'Первые сочетания', 'Сложные сочетания', 'Составные печати'])
 
     expect(overview.steps[0]!.totalCount).toBe(42)
     expect(overview.steps[0]!.unlockedCount).toBe(1)
@@ -93,7 +94,7 @@ describe('TreatiseService (Book of Dao)', () => {
   })
 
   it('moves sparse groups into living nature and home branches', () => {
-    const overview = buildOverview([])
+    const overview = buildOverview([], 3, legacyCharacters)
     const charsOf = (groupId: string) => overview.branches
       .find(branch => branch.group.id === groupId)!
       .slots

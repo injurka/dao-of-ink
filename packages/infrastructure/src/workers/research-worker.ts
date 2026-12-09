@@ -6,7 +6,7 @@ import { createBirpc } from 'birpc'
 const service = createResearchService(allCharacters)
 const workerApi = {
   createBoard: service.createBoard,
-  evaluate: (nodes: PuzzleNode[]) => service.evaluate(nodes),
+  evaluate: (nodes: PuzzleNode[], minDistinctTablets?: number) => service.evaluate(nodes, minDistinctTablets),
 }
 
 export type ResearchWorkerAPI = typeof workerApi

@@ -1,7 +1,7 @@
 import type { CraftedAmulet, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
-import { consumeCharacters, countCharacters, creditCharacters, exchangeCharacters, getMorningInkAfterDawn, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { campaignCompletionId, consumeCharacters, countCharacters, creditCharacters, exchangeCharacters, getMorningInkAfterDawn, hasCompletedCampaignScene, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { createInventoryRepository } from '@dao-of-ink/infrastructure'
 
 export interface WritingOutcomeRecordInput {
@@ -162,11 +162,18 @@ export const useInventoryStore = defineStore('inventory', () => {
     reservations.value = next
   }
 
-  async function addCharacter(id: string, count = 1) {
+  async function addCharacter(id: string, count = 1, options?: { firstDiscovery?: boolean }) {
     await load()
 
     if (!catalog.has(id) || !Number.isSafeInteger(count) || count <= 0 || !Number.isSafeInteger(quantity(id) + count))
       return false
+
+    if (options?.firstDiscovery && unlockedCharacters.value.includes(id)) {
+      // Повтор после ошибки сохранения подтверждает текущее состояние без второй таблички.
+      await save()
+
+      return false
+    }
 
     quantities.value = { ...quantities.value, [id]: quantity(id) + count }
 
@@ -212,8 +219,12 @@ export const useInventoryStore = defineStore('inventory', () => {
     copperReward: number,
     reputationReward: number,
     owner?: string,
+    storyCustomerId?: string,
   ) {
     await load()
+
+    if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
+      return false
 
     if (!catalog.has(characterId) || availableQuantity(characterId, owner) < 1)
       return false
@@ -230,6 +241,9 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     coins.value = Math.max(0, coins.value + Math.max(0, Math.round(copperReward)))
     reputation.value = Math.max(0, reputation.value + Math.max(0, Math.round(reputationReward)))
+
+    if (storyCustomerId)
+      completedOrderIds.value = [...completedOrderIds.value, campaignCompletionId(storyCustomerId, day.value)]
 
     await save()
 
@@ -347,8 +361,16 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
-  async function sellAmulet(amuletId: string, copperReward: number, reputationReward: number) {
+  async function sellAmulet(
+    amuletId: string,
+    copperReward: number,
+    reputationReward: number,
+    storyCustomerId?: string,
+  ) {
     await load()
+
+    if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
+      return false
 
     const exists = craftedAmulets.value.some(amulet => amulet.id === amuletId)
 
@@ -358,6 +380,9 @@ export const useInventoryStore = defineStore('inventory', () => {
     craftedAmulets.value = craftedAmulets.value.filter(amulet => amulet.id !== amuletId)
     coins.value = Math.max(0, coins.value + Math.max(0, Math.round(copperReward)))
     reputation.value = Math.max(0, reputation.value + Math.max(0, Math.round(reputationReward)))
+
+    if (storyCustomerId)
+      completedOrderIds.value = [...completedOrderIds.value, campaignCompletionId(storyCustomerId, day.value)]
 
     await save()
 

@@ -11,6 +11,7 @@ export const useUiStore = defineStore('ui', () => {
   const currentScreen = ref<ScreenName>('game')
   const availableScreens = ref<ScreenName[]>([...screens])
   const dictionaryLookup = shallowRef<DictionaryLookup | null>(null)
+  const writingTargetId = ref<string | null>(null)
 
   const currentScreenIndex = computed(() => screens.indexOf(currentScreen.value))
 
@@ -48,6 +49,21 @@ export const useUiStore = defineStore('ui', () => {
       setScreen(dictionaryLookup.value.returnScreen)
   }
 
+  function openWriting(characterId: string) {
+    if (!isScreenAvailable('writing'))
+      return
+
+    writingTargetId.value = characterId
+    setScreen('writing')
+  }
+
+  function takeWritingTarget() {
+    const characterId = writingTargetId.value
+    writingTargetId.value = null
+
+    return characterId
+  }
+
   function nextScreen() {
     const visible = availableScreens.value
     const idx = visible.indexOf(currentScreen.value)
@@ -68,6 +84,7 @@ export const useUiStore = defineStore('ui', () => {
     currentScreen,
     availableScreens,
     dictionaryLookup,
+    writingTargetId,
     screens,
     currentScreenIndex,
     isScreenAvailable,
@@ -75,6 +92,8 @@ export const useUiStore = defineStore('ui', () => {
     setScreen,
     openDictionary,
     returnFromDictionary,
+    openWriting,
+    takeWritingTarget,
     nextScreen,
     prevScreen,
   }

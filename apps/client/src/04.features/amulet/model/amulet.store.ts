@@ -1,7 +1,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { AmuletValidationResult, CraftedAmulet, SpellFormulaId } from '@dao-of-ink/domain'
 import { allCharacters } from '@dao-of-ink/data'
-import { countCharacters, createCraftedAmulet, getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from '@dao-of-ink/domain'
+import { countCharacters, createCraftedAmulet, getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletSentence } from '@dao-of-ink/domain'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
 export interface AmuletSlotItem {
@@ -10,13 +10,12 @@ export interface AmuletSlotItem {
 }
 
 const RESERVATION_OWNER = 'amulet'
-const MAX_FREEHAND_SLOTS = 4
 
 export const useAmuletStore = defineStore('amulet', () => {
   const inventory = useInventoryStore()
   const catalogById = new Map(allCharacters.map(c => [c.id, c]))
 
-  const selectedFormulaId = ref<SpellFormulaId | null>(null)
+  const selectedFormulaId = ref<SpellFormulaId | null>()
   const slots = ref<AmuletSlotItem[]>([])
   const isSealing = ref(false)
   const lastSealedAmulet = ref<CraftedAmulet | null>(null)
@@ -32,13 +31,13 @@ export const useAmuletStore = defineStore('amulet', () => {
   })
 
   const maxSlots = computed(() => {
-    return selectedFormula.value ? selectedFormula.value.slots.length : MAX_FREEHAND_SLOTS
+    return selectedFormula.value?.slots.length ?? MAX_AMULET_SLOTS
   })
 
   const slotCharacterIds = computed(() => slots.value.map(slot => slot.character.id))
 
   const validation = computed<AmuletValidationResult>(() => {
-    return validateAmuletSentence(slotCharacterIds.value, selectedFormulaId.value, allCharacters)
+    return validateAmuletSentence(slotCharacterIds.value, selectedFormulaId.value ?? null, allCharacters)
   })
 
   const ownedFormulas = computed(() => {
@@ -80,10 +79,13 @@ export const useAmuletStore = defineStore('amulet', () => {
 
   watch(() => inventory.ownedFormulaIds, (owned) => {
     if (selectedFormulaId.value && !owned.includes(selectedFormulaId.value))
-      selectedFormulaId.value = null
+      resetSession()
   })
 
   function selectFormula(formulaId: SpellFormulaId | null) {
+    if (isSealing.value || selectedFormulaId.value === formulaId)
+      return
+
     if (formulaId !== null && !inventory.ownedFormulaIds.includes(formulaId))
       return
 
@@ -97,7 +99,7 @@ export const useAmuletStore = defineStore('amulet', () => {
   }
 
   function addCharacterToScroll(characterId: string): boolean {
-    if (isSealing.value || slots.value.length >= maxSlots.value)
+    if (selectedFormulaId.value === undefined || isSealing.value || slots.value.length >= maxSlots.value)
       return false
 
     const character = catalogById.get(characterId)
@@ -166,7 +168,7 @@ export const useAmuletStore = defineStore('amulet', () => {
 
   function resetSession() {
     clearScroll()
-    selectedFormulaId.value = inventory.ownedFormulaIds.includes('F-svo') ? 'F-svo' : null
+    selectedFormulaId.value = undefined
   }
 
   return {

@@ -1,7 +1,13 @@
 import type { DrawnStroke } from '../value-objects/stroke-point'
-import { strokeData } from '@dao-of-ink/data'
+import type { RecognitionCandidate } from './character-recognizer'
 import { describe, expect, it } from 'bun:test'
+import legacyStrokeData from '../../../../data/src/strokes/stroke-data.json'
 import { mediansToScreenStrokes, recognizeCharacter } from './character-recognizer'
+
+const strokeData = legacyStrokeData.map(entry => ({
+  ...entry,
+  medians: entry.medians as RecognitionCandidate['medians'],
+}))
 
 /** Детерминированный PRNG, чтобы тесты были стабильными */
 function mulberry32(seed: number): () => number {
@@ -42,7 +48,7 @@ function humanizeCanvas(medians: [number, number][][], seed: number): DrawnStrok
 }
 
 describe('CharacterRecognizer', () => {
-  it('should recognize every game character drawn in HTML canvas coordinates (Y-down)', () => {
+  it('should recognize the original game profiles drawn in HTML canvas coordinates (Y-down)', () => {
     for (const entry of strokeData) {
       const result = recognizeCharacter(toCanvasStrokes(entry.medians), strokeData)
       expect(result.found).toBe(true)
@@ -178,5 +184,28 @@ describe('CharacterRecognizer', () => {
     for (let i = 1; i < result.candidates.length; i++) {
       expect(result.candidates[i - 1].score).toBeGreaterThanOrEqual(result.candidates[i].score)
     }
+  })
+
+  it('prefers the requested profile on a tie and still rejects a different best match', () => {
+    const tu = strokeData.find(c => c.id === 'R-tu')!
+    const shi = strokeData.find(c => c.id === 'R-shi')!
+    const identicalProfile = { ...tu, id: 'alternate' }
+    const candidates = [identicalProfile, tu, shi]
+    const tuStrokes = toCanvasStrokes(tu.medians)
+    const shiStrokes = toCanvasStrokes(shi.medians)
+
+    expect(recognizeCharacter(tuStrokes, candidates).reason).toBe('ambiguous')
+    expect(recognizeCharacter(
+      tuStrokes,
+      candidates,
+      {},
+      tu.id,
+    ).match?.id).toBe(tu.id)
+    expect(recognizeCharacter(
+      shiStrokes,
+      candidates,
+      {},
+      tu.id,
+    ).match?.id).toBe(shi.id)
   })
 })

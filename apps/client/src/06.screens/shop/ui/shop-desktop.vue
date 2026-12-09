@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
 import type { ShopSection } from '~/04.features/shop/model/shop.store'
+import { useMediaQuery } from '@vueuse/core'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
@@ -27,7 +28,10 @@ const drag = useCardDrag<CharacterData>({
   onDrop: item => shop.placeOnCounter(item.id),
 })
 
+const isWideShelf = useMediaQuery('(min-width: 48rem)')
+
 const isShelfDrawerOpen = ref(false)
+const shelfSection = ref<'signs' | 'amulets'>('signs')
 
 const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
   { id: 'counter', label: 'Прилавок', icon: 'i-mdi-storefront-outline' },
@@ -280,8 +284,8 @@ onBeforeUnmount(() => {
         placement="flow"
       />
 
-      <!-- Carved Wood Section Switcher (Прилавок / Заказы): inline in short landscape, top-left below ResourceHud otherwise -->
-      <div class="shop-hud-left absolute z-30 flex flex-col items-start gap-1.5">
+      <!-- Carved Wood Section Switcher (Прилавок / Заказы): centered under Лавка on desktop/portrait, replaces title in short landscape -->
+      <div class="shop-hud-left mt-1.5 flex flex-col items-center gap-1.5">
         <div class="shop-hud-tabs flex items-center gap-1 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/90 p-1 shadow-lg backdrop-blur-sm" role="tablist" aria-label="Разделы лавки">
           <button
             v-for="tab in visibleSectionTabs"
@@ -336,8 +340,8 @@ onBeforeUnmount(() => {
         <ShopOrderBoard v-else />
       </div>
 
-      <div class="shop-rack-slot hidden h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0 md:flex">
-        <ShopShelf @pointerdown-tablet="drag.onPointerDown" />
+      <div v-if="isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
+        <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="drag.onPointerDown" />
       </div>
     </div>
 
@@ -348,7 +352,7 @@ onBeforeUnmount(() => {
       leave-active-class="transition-opacity duration-150 ease-in"
       leave-to-class="opacity-0"
     >
-      <div v-show="isShelfDrawerOpen" class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)] md:hidden">
+      <div v-if="isShelfDrawerOpen && !isWideShelf" class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)]">
         <button
           type="button"
           aria-label="Закрыть полку предметов"
@@ -356,7 +360,7 @@ onBeforeUnmount(() => {
           @click="isShelfDrawerOpen = false"
         />
         <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),25rem)] flex-col">
-          <ShopShelf @pointerdown-tablet="drag.onPointerDown" @picked="isShelfDrawerOpen = false" />
+          <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="drag.onPointerDown" @picked="isShelfDrawerOpen = false" />
         </div>
       </div>
     </Transition>
@@ -463,21 +467,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.shop-hud-left {
-  top: var(--hud-safe-top);
-  left: max(0.75rem, env(safe-area-inset-left, 0px));
-}
-
-@media (max-width: 640px) and (min-height: 541px) {
-  .shop-hud-left {
-    position: relative;
-    top: auto;
-    left: auto;
-    align-self: center;
-    margin-top: 0.375rem;
-  }
-}
-
 @media (max-height: 540px) and (min-width: 560px) {
   .shop-topbar {
     flex-direction: row;
@@ -492,9 +481,7 @@ onBeforeUnmount(() => {
   }
 
   .shop-hud-left {
-    position: relative;
-    top: auto;
-    left: auto;
+    margin-top: 0;
   }
 }
 

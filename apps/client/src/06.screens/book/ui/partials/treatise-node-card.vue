@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { TreatiseBranchGraph, TreatiseBranchProgress, TreatiseGraphNode } from '@dao-of-ink/domain'
 import type { TreatiseCompositionPart } from '../../model'
-import { formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
+import { mysteryScrolls } from '@dao-of-ink/data'
+import { canStudyCharacter, formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { getBranchIconClass } from '../../lib/branch-icons'
 
@@ -33,8 +35,11 @@ const emit = defineEmits<{
 }>()
 
 const inventory = useInventoryStore()
+const uiStore = useUiStore()
 
 const isUnlocked = computed(() => props.node?.slot.isUnlocked ?? false)
+const hasStudyRoute = computed(() => props.node !== null && canStudyCharacter(props.node.character))
+const hasScroll = computed(() => uiStore.isScreenAvailable('scroll') && mysteryScrolls.some(scroll => scroll.targetCharacterId === props.node?.character.id))
 
 const parts = computed<TreatiseCompositionPart[]>(() => {
   const node = props.node
@@ -322,11 +327,21 @@ const memoryClass = computed(() => {
       </div>
 
       <p class="m-0 mt-3 text-xs leading-relaxed text-stone-300">
-        Составьте этот знак на столе алхимии или расшифруйте свиток — страница оживёт и откроет свою родословную.
+        {{ hasStudyRoute ? 'Найдите знак в словаре и откройте его на занятии.' : 'Составьте знак в Алхимии или расшифруйте его свиток, чтобы восстановить страницу.' }}
       </p>
 
       <div class="mt-3 flex flex-wrap gap-2">
         <button
+          v-if="hasStudyRoute"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25"
+          @click="emit('inspect', node.character.id)"
+        >
+          <span class="i-mdi-translate text-sm" aria-hidden="true" />
+          Найти в словаре
+        </button>
+        <button
+          v-if="node.character.components.length > 0"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
           @click="emit('goToAlchemy')"
@@ -338,6 +353,7 @@ const memoryClass = computed(() => {
           Алхимия
         </button>
         <button
+          v-if="hasScroll"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-amber-200/40"
           @click="emit('goToScrolls')"

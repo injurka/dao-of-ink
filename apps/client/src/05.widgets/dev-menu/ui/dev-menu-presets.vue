@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GameStateTools } from '~/04.features/dev-tools/model/use-game-state-tools'
+import { allCharacters } from '@dao-of-ink/data'
 import { gameStatePresets } from '~/04.features/dev-tools/model/game-state-presets'
 
 const props = defineProps<{ tools: GameStateTools }>()
@@ -83,10 +84,10 @@ async function applySelectedPreset() {
               </div>
               <div class="flex flex-wrap items-baseline gap-x-1.5">
                 <dt class="text-stone-400">
-                  Открыто
+                  Знаки
                 </dt>
                 <dd class="font-semibold text-stone-100">
-                  {{ preset.snapshot.unlockedCharacters.length }}
+                  {{ preset.snapshot.unlockedCharacters.length }}/{{ allCharacters.length }}
                 </dd>
               </div>
               <div class="flex flex-wrap items-baseline gap-x-1.5">

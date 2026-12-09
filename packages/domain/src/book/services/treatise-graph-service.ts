@@ -11,7 +11,12 @@ import { layoutTreatiseTree } from './treatise-graph-layout'
  * - состав знака раскрывается только у открытых страниц — пустые не выдают рецепт;
  * - гости из других ветвей добавляются, только когда без них не показать раскрытую связь.
  */
-export function buildTreatiseBranchGraph(branch: TreatiseBranchProgress, overview: TreatiseOverview, catalog: readonly CharacterData[]): TreatiseBranchGraph {
+export function buildTreatiseBranchGraph(
+  branch: TreatiseBranchProgress,
+  overview: TreatiseOverview,
+  catalog: readonly CharacterData[],
+  scopeIds?: ReadonlySet<string>,
+): TreatiseBranchGraph {
   const slotById = new Map<string, TreatiseCharacterSlot>()
 
   for (const item of overview.branches) {
@@ -45,7 +50,7 @@ export function buildTreatiseBranchGraph(branch: TreatiseBranchProgress, overvie
   const edgeByPair = new Map<string, TreatiseGraphEdge>()
 
   for (const character of catalog) {
-    if (!slotById.get(character.id)?.isUnlocked || character.components.length === 0)
+    if ((scopeIds && !scopeIds.has(character.id)) || !slotById.get(character.id)?.isUnlocked || character.components.length === 0)
       continue
 
     const touchesBranch = ownIds.has(character.id) || character.components.some(id => ownIds.has(id))
@@ -90,7 +95,8 @@ export function buildTreatiseBranchGraph(branch: TreatiseBranchProgress, overvie
   })
 
   // Отдельная страница ещё ждёт своего места в древе, если в каталоге есть знак, в который она входит.
-  const usedAsComponent = new Set(catalog.flatMap(character => character.components))
+  const usedAsComponent = new Set(catalog.flatMap(character =>
+    !scopeIds || scopeIds.has(character.id) ? character.components : []))
 
   const pendingLinkCount = [...nodeById.values()]
     .filter(node => node.isOwn && node.isIsolated && usedAsComponent.has(node.character.id))

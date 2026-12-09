@@ -425,9 +425,6 @@ onBeforeUnmount(() => {
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="truncate text-xs font-semibold text-amber-100">
-                    {{ alchemy.lastOutcome.result.translation }}
-                  </span>
                   <span class="shrink-0 font-mono text-[10px] text-amber-200/90" lang="zh-Latn-pinyin">
                     {{ formatPinyin(alchemy.lastOutcome.result.pinyin) }}
                   </span>
@@ -526,9 +523,6 @@ onBeforeUnmount(() => {
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-1.5">
-                    <span class="truncate text-xs font-semibold text-amber-100">
-                      {{ alchemy.lastOutcome.result.translation }}
-                    </span>
                     <span class="shrink-0 font-mono text-[11px] text-amber-200/90" lang="zh-Latn-pinyin">
                       {{ formatPinyin(alchemy.lastOutcome.result.pinyin) }}
                     </span>

@@ -7,6 +7,7 @@ import type {
 import type { CraftedAmulet } from '../../grammar/entities/amulet'
 import type { CharacterStock } from '../../inventory/inventory-service'
 import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders } from '@dao-of-ink/data'
+import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 
 export type OfferVerdict = 'perfect' | 'accepted' | 'creative' | 'rejected'
 
@@ -23,7 +24,6 @@ export interface OfferEvaluation {
 export interface ShopRankInfo {
   level: number
   title: string
-  hskLabel: string
   currentMin: number
   nextThreshold: number | null
   progress: number
@@ -99,11 +99,11 @@ const CHARACTER_MEANING_TAGS: Record<string, string[]> = {
   'R-yu-fish': [],
 }
 
-const SHOP_RANKS: { level: number, minRep: number, title: string, hskLabel: string }[] = [
-  { level: 1, minRep: 0, title: 'Ученик лавки', hskLabel: 'Глава 1 · HSK 1' },
-  { level: 2, minRep: 20, title: 'Подмастерье туши', hskLabel: 'Глава 2 · HSK 2' },
-  { level: 3, minRep: 50, title: 'Мастер иероглифа', hskLabel: 'Глава 3 · HSK 3' },
-  { level: 4, minRep: 100, title: 'Великий Мастер Дао', hskLabel: 'Мастер Дао · HSK 3+' },
+const SHOP_RANKS: { level: number, minRep: number, title: string }[] = [
+  { level: 1, minRep: 0, title: 'Ученик лавки' },
+  { level: 2, minRep: 20, title: 'Подмастерье туши' },
+  { level: 3, minRep: 50, title: 'Мастер иероглифа' },
+  { level: 4, minRep: 100, title: 'Великий Мастер Дао' },
 ]
 
 function mulberry32(seed: number): () => number {
@@ -169,7 +169,6 @@ export function getShopRank(reputation: number): ShopRankInfo {
   return {
     level: current.level,
     title: current.title,
-    hskLabel: current.hskLabel,
     currentMin: current.minRep,
     nextThreshold: next?.minRep ?? null,
     progress,
@@ -184,6 +183,9 @@ export function getShopRank(reputation: number): ShopRankInfo {
  * - иначе: вежливый отказ без потери таблички
  */
 export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: CharacterData): OfferEvaluation {
+  if (customer.studyLine)
+    return evaluateStudyOffer(customer, customer.requestKind !== 'amulet' && customer.studyLine.target === offeredCharacter.char)
+
   if (customer.preferredItemIds.includes(offeredCharacter.id)) {
     const isHigherBonus = customer.acceptedItemIds.length > 1 || offeredCharacter.tier >= 2
     const bonusCopper = isHigherBonus ? Math.round(customer.reward.copper * 1.35) : customer.reward.copper
@@ -243,6 +245,15 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
 }
 
 export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: CraftedAmulet, characterList: readonly CharacterData[] = allCharacters): OfferEvaluation {
+  const charById = new Map(characterList.map(c => [c.id, c]))
+
+  if (customer.studyLine) {
+    const characters = amulet.characterIds.map(id => charById.get(id)?.char)
+    const matchesText = characters.every(Boolean) && characters.join('') === customer.studyLine.target
+
+    return evaluateStudyOffer(customer, customer.requestKind === 'amulet' && matchesText, amulet.withoutStencil)
+  }
+
   const isAmuletOrder = customer.requestKind === 'amulet'
   const masteryMultiplier = amulet.withoutStencil ? 2 : 1
   const masteryRepBonus = amulet.withoutStencil ? 4 : 0
@@ -297,7 +308,6 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   }
 
   // Обычный клиент оценивает амулет по смысловым тегам его знаков
-  const charById = new Map(characterList.map(c => [c.id, c]))
   const amuletTags = new Set(amulet.characterIds.flatMap((id) => {
     const ch = charById.get(id)
 
@@ -332,6 +342,20 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   }
 }
 
+function evaluateStudyOffer(customer: CustomerData, matches: boolean, withoutStencil = false): OfferEvaluation {
+  const perfect = matches && withoutStencil
+
+  return {
+    verdict: matches ? (perfect ? 'perfect' : 'accepted') : 'rejected',
+    accepted: matches,
+    relevanceScore: matches ? (perfect ? 100 : 92) : 0,
+    copperReward: matches ? customer.reward.copper * (perfect ? 2 : 1) : 0,
+    reputationReward: matches ? customer.reward.reputation + (perfect ? 4 : 0) : 0,
+    bonusLabel: perfect ? 'Без трафарета ×2!' : null,
+    dialogue: matches ? (perfect ? customer.bonusDialogue : customer.successDialogue) : customer.rejectDialogue,
+  }
+}
+
 const MERCHANT_GREETINGS = [
   'Мир твоей мастерской! Я принес свежую сосновую тушь, редкие таблички, формулы речи и загадочный свиток из горных монастырей.',
   'По пути из столицы заглянул к тебе, мастер. Взгляни — не нужны ли тушь, чертежи формул для амулетов и древние свитки?',
@@ -349,6 +373,7 @@ function pickDailyMerchantOffers(
   ownedScrollIds: readonly string[] = [],
   completedScrollIds: readonly string[] = [],
   ownedFormulaIds: readonly string[] = [],
+  priorityFormulaId?: string,
 ): string[] {
   const ownedScrollSet = new Set([...ownedScrollIds, ...completedScrollIds])
   const ownedFormulaSet = new Set(ownedFormulaIds)
@@ -364,7 +389,7 @@ function pickDailyMerchantOffers(
     picked.push(inkOffers[0])
 
   if (availableFormulaOffers.length > 0)
-    picked.push(availableFormulaOffers[0])
+    picked.push(availableFormulaOffers.find(offer => offer.formulaId === priorityFormulaId) ?? availableFormulaOffers[0])
 
   if (availableScrollOffers.length > 0)
     picked.push(availableScrollOffers[0])
@@ -405,6 +430,7 @@ export function generateDailyVisitors(
   ownedScrollIds: readonly string[] = [],
   completedScrollIds: readonly string[] = [],
   ownedFormulaIds: readonly string[] = [],
+  completedOrderIds: readonly string[] = [],
 ): ShopVisitor[] {
   const safeDay = Math.max(0, Math.floor(day))
 
@@ -412,9 +438,10 @@ export function generateDailyVisitors(
     return []
 
   const eligible = catalog.filter(c =>
-    c.minReputation <= reputation
+    !c.campaign && c.minReputation <= reputation
     && (!c.requiredFormulaId || c.requestKind !== 'amulet' || ownedFormulaIds.includes(c.requiredFormulaId)))
   const queue: ShopVisitor[] = []
+  const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 
   if (safeDay <= 2) {
     const starterCustomerIds = safeDay === 1 ? ['NPC-farmer-day1'] : ['NPC-carpenter-01', 'NPC-farmer-01']
@@ -429,7 +456,12 @@ export function generateDailyVisitors(
   else {
     const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
     const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
-    const regularCount = specials.length > 0 ? 3 : 4
+    const story = campaign.nextCustomer
+    const hasStory = story && campaign.nextDay !== null && safeDay >= campaign.nextDay && reputation >= story.minReputation
+    const regularCount = 4 - Number(specials.length > 0) - Number(hasStory)
+
+    if (hasStory)
+      queue.push({ type: 'customer', customer: story })
 
     for (const client of regulars.slice(0, regularCount))
       queue.push({ type: 'customer', customer: client })
@@ -445,6 +477,10 @@ export function generateDailyVisitors(
   const dailyOffers = safeDay === 2
     ? offersCatalog.filter(offer => ['M-ink-small', 'M-bundle-elements', 'M-scroll-sen-gift'].includes(offer.id))
     : offersCatalog.filter(offer => offer.id !== 'M-scroll-sen-gift')
+  const upcomingChapter = campaign.nextCustomer?.campaign?.chapter
+  const priorityFormulaId = upcomingChapter === undefined
+    ? undefined
+    : catalog.find(c => c.campaign?.chapter === upcomingChapter && c.requiredFormulaId)?.requiredFormulaId
   const offerIds = pickDailyMerchantOffers(
     safeDay,
     reputation,
@@ -452,6 +488,7 @@ export function generateDailyVisitors(
     ownedScrollIds,
     completedScrollIds,
     ownedFormulaIds,
+    priorityFormulaId,
   )
 
   if (offerIds.length > 0) {
@@ -489,6 +526,7 @@ export function listShopOrders(
 
   return orders.map((order) => {
     const isUnlocked = reputation >= order.minReputation
+      && (!order.afterSceneId || hasCompletedCampaignScene(completedOrderIds, order.afterSceneId))
     const isCompleted = completedSet.has(order.id)
     const requirements: ShopOrderRequirementStatus[] = order.requirements.map((req) => {
       const available = stock[req.characterId] ?? 0

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -18,7 +17,9 @@ const vfx = useVfx()
 const sealFlash = ref(false)
 const sealTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-const slotCount = computed(() => amulet.maxSlots)
+const slotCount = computed(() => amulet.selectedFormula
+  ? amulet.maxSlots
+  : Math.min(amulet.maxSlots, Math.max(4, amulet.slots.length + 1)))
 const slotIndices = computed(() => Array.from({ length: slotCount.value }, (_, index) => index))
 
 watch(() => amulet.slots.length, (next, prev) => {
@@ -84,10 +85,11 @@ onBeforeUnmount(() => clearTimeout(sealTimer.value))
     class="pointer-events-auto flex h-full w-full flex-col overflow-hidden rounded-2xl border border-amber-200/22 bg-[#161210]/88 shadow-[0_24px_60px_rgba(3,8,20,0.72)] backdrop-blur-md"
   >
     <!-- Vertical Amulet Ribbon Dropzone -->
-    <div class="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-3">
+    <div class="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-3">
       <div
+        v-if="amulet.selectedFormulaId !== undefined"
         data-alchemy-dropzone
-        class="amulet-ribbon relative flex w-full max-w-[18.5rem] flex-col items-center gap-2 rounded-xl border-[3px] bg-gradient-to-b from-[#f6e4bc] via-[#ecd39f] to-[#dfc083] px-4 py-4 text-[#361c0a] shadow-[0_18px_42px_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,250,235,0.7)] transition-all"
+        class="amulet-ribbon relative my-auto flex w-full max-w-[18.5rem] flex-col items-center gap-2 rounded-xl border-[3px] bg-gradient-to-b from-[#f6e4bc] via-[#ecd39f] to-[#dfc083] px-4 py-4 text-[#361c0a] shadow-[0_18px_42px_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,250,235,0.7)] transition-all"
         :class="[
           isOverDropzone
             ? 'border-[#e09322] shadow-[0_0_28px_rgba(245,180,55,0.48),0_18px_42px_rgba(0,0,0,0.6)] scale-[1.015]'
@@ -105,10 +107,10 @@ onBeforeUnmount(() => clearTimeout(sealTimer.value))
             符
           </span>
           <span class="text-[11px] font-bold tracking-wide text-[#5a3011]">
-            {{ amulet.selectedFormula ? amulet.selectedFormula.title : 'Чистый свиток · Мастерство ×2' }}
+            {{ amulet.selectedFormula ? amulet.selectedFormula.title : 'Без формулы · Мастерство ×2' }}
           </span>
           <span class="font-mono text-[10px] font-bold text-[#7c4c21]">
-            {{ amulet.slots.length }}/{{ slotCount }}
+            {{ amulet.slots.length }}/{{ amulet.maxSlots }}
           </span>
         </div>
 
@@ -125,7 +127,9 @@ onBeforeUnmount(() => clearTimeout(sealTimer.value))
                   : amulet.validation.valid
                     ? 'border-[#4a7c41]/70 bg-[#fff7e3]/90'
                     : 'border-[#b93324]/75 bg-[#fbe6df]/90'
-                : 'border-dashed border-[#8d5d30]/55 bg-[#f9edd0]/55',
+                : amulet.selectedFormula
+                  ? 'border-[#a36e3c]/65 bg-[#c89554]/24 shadow-[inset_0_2px_5px_#6b3c1933]'
+                  : 'border-dashed border-[#8d5d30]/55 bg-[#f9edd0]/55',
             ]"
           >
             <template v-if="amulet.slots[idx]">
@@ -162,10 +166,12 @@ onBeforeUnmount(() => clearTimeout(sealTimer.value))
             <template v-else>
               <div class="flex min-w-0 flex-1 items-center gap-2 text-[#734a25]">
                 <span
-                  class="text-base opacity-75"
-                  :class="getSlotMeta(idx)?.icon ?? 'i-mdi-plus-box-outline'"
+                  class="grid size-9 shrink-0 place-items-center rounded-md border border-[#a36e3c]/60 bg-[#f9edd0]/65 text-base"
+                  :class="{ 'border-dashed': getSlotMeta(idx)?.optional }"
                   aria-hidden="true"
-                />
+                >
+                  <span :class="getSlotMeta(idx)?.icon ?? 'i-mdi-plus-box-outline'" />
+                </span>
                 <span class="truncate text-[11px] font-semibold">
                   {{ getSlotMeta(idx)?.label ?? `Слот ${idx + 1}` }}
                 </span>
@@ -175,32 +181,6 @@ onBeforeUnmount(() => clearTimeout(sealTimer.value))
               </span>
             </template>
           </div>
-        </div>
-
-        <!-- Assembled Phrase Preview + Audio Pronunciation -->
-        <div
-          v-if="amulet.validation.text"
-          class="mt-0.5 flex w-full items-center justify-between gap-2 rounded-lg border border-[#8e5a2b]/45 bg-[#362010] px-2.5 py-1.5 text-[#fce8c0]"
-        >
-          <div class="min-w-0">
-            <div class="flex items-baseline gap-1.5">
-              <span class="text-base font-bold tracking-widest text-amber-100">
-                {{ amulet.validation.text }}
-              </span>
-              <span class="truncate font-mono text-[10px] text-amber-300/90">
-                {{ formatPinyin(amulet.validation.pinyin) }}
-              </span>
-            </div>
-            <div class="truncate text-[10px] text-stone-300">
-              {{ amulet.validation.translation }}
-            </div>
-          </div>
-
-          <KitSpeakBtn
-            :text="amulet.validation.text"
-            size="xs"
-            title="Прослушать собранную фразу на китайском"
-          />
         </div>
       </div>
     </div>

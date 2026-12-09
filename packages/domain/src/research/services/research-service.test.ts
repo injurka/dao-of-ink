@@ -52,6 +52,73 @@ describe('scroll research rules', () => {
     const custom = createResearchService([...characters, { id: 'alias', char: '本', components: ['木'], themeGroupId: '' }])
     expect(custom.isRelatedSymbols('本', '林')).toBe(true)
   })
+  test('a chapter scroll counts distinct tablets in the connected network only', () => {
+    const connected = [
+      node(-3, '木', 'anchor'),
+      node(-2, '林'),
+      node(-1, '木'),
+      node(0, '林', 'anchor'),
+      node(3, '森'),
+    ]
+
+    expect(service.evaluate(connected, 2).isFinished).toBe(true)
+    expect(service.evaluate(connected, 3).isFinished).toBe(false)
+    expect(service.evaluate(connected, 3).connectedDistinctCount).toBe(2)
+  })
+
+  test('each chapter has four distinct scrolls with attainable milestones and a usable solution', () => {
+    const game = createResearchService(allCharacters)
+    const usedTargets = new Set(mysteryScrolls.map(scroll => scroll.targetCharacterId))
+
+    expect(usedTargets.size).toBe(mysteryScrolls.length)
+
+    for (let level = 1; level <= 9; level++) {
+      const scrolls = mysteryScrolls.filter(scroll => scroll.studyUnlock?.level === level)
+
+      expect(scrolls.map(scroll => scroll.studyUnlock?.opened).sort((a, b) => a! - b!)).toEqual([12, 36, 72, 120])
+
+      for (const scroll of scrolls) {
+        const { nodes: board } = game.createBoard(scroll.targetCharacterId)
+        const pool = allCharacters
+          .filter(c => c.hskLevel && c.hskLevel <= level && c.id !== scroll.targetCharacterId)
+          .map(c => c.char)
+        const start = board.find(node => node.q === 0 && node.r === -3)?.character
+        const end = board.find(node => node.q === 0 && node.r === 3)?.character
+        const minDistinct = scroll.studyUnlock!.minDistinctTablets
+
+        expect(start).toBeDefined()
+        expect(end).toBeDefined()
+
+        function findPath(from: string, chosen: string[]): string[] | null {
+          if (chosen.length === 5)
+            return game.isRelatedSymbols(from, end!) ? chosen : null
+
+          for (const glyph of pool) {
+            if (chosen.includes(glyph) || !game.isRelatedSymbols(from, glyph))
+              continue
+
+            const result = findPath(glyph, [...chosen, glyph])
+
+            if (result)
+              return result
+          }
+
+          return null
+        }
+
+        const path = findPath(start!, [])
+
+        expect(path).not.toBeNull()
+
+        const solution = board.map(node => node.q === 0 && node.type === 'empty'
+          ? { ...node, character: path?.[node.r + 2] }
+          : node)
+
+        expect(game.evaluate(solution, minDistinct).isFinished).toBe(true)
+      }
+    }
+  })
+
   test('every supported research scroll has distinct perimeter anchors and starts unfinished', () => {
     const game = createResearchService(allCharacters)
     const byId = new Set(allCharacters.map(item => item.id))

@@ -1,10 +1,10 @@
 import type { TreatiseBranchGraph, TreatiseGraphEdge } from '../entities/treatise-graph'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters, legacyCharacters } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { buildTreatiseBranchGraph, getTreatiseLineage } from './treatise-graph-service'
 import { buildTreatiseOverview } from './treatise-service'
 
-const ALL_IDS = allCharacters.map(character => character.id)
+const ALL_IDS = legacyCharacters.map(character => character.id)
 
 interface LinkSegment {
   /** X внизу отрезка. */
@@ -25,7 +25,17 @@ function buildGraphs(unlockedCharacters: readonly string[]): TreatiseBranchGraph
     currentDay: 1,
   })
 
-  return overview.branches.map(branch => buildTreatiseBranchGraph(branch, overview, allCharacters))
+  const legacyIds = new Set(ALL_IDS)
+
+  return overview.branches.map(branch => buildTreatiseBranchGraph(
+    {
+      ...branch,
+      slots: branch.slots.filter(slot => legacyIds.has(slot.character.id)),
+    },
+    overview,
+    allCharacters,
+    legacyIds,
+  ))
 }
 
 function findGraph(graphs: readonly TreatiseBranchGraph[], groupId: string): TreatiseBranchGraph {
@@ -80,7 +90,7 @@ function countCrossings(graph: TreatiseBranchGraph): number {
   return crossings
 }
 
-function expectCleanLayout(graph: TreatiseBranchGraph): void {
+function expectValidGeometry(graph: TreatiseBranchGraph): void {
   for (const layer of graph.layers) {
     const sorted = [...layer.nodes].sort((a, b) => a.x - b.x)
 
@@ -96,8 +106,6 @@ function expectCleanLayout(graph: TreatiseBranchGraph): void {
     })
   }
 
-  expect(countCrossings(graph)).toBe(0)
-
   // Длинная связь проходит промежуточный ярус свободным коридором — не сквозь знак.
   for (const edge of graph.edges) {
     const from = graph.nodes.find(node => node.character.id === edge.fromId)!
@@ -112,7 +120,44 @@ function expectCleanLayout(graph: TreatiseBranchGraph): void {
   }
 }
 
+function expectCleanLayout(graph: TreatiseBranchGraph): void {
+  expectValidGeometry(graph)
+  expect(countCrossings(graph)).toBe(0)
+}
+
 describe('TreatiseGraphService (Book of Dao)', () => {
+  it('lays out wide HSK branches with every page and the full recipe links', () => {
+    const overview = buildTreatiseOverview({
+      unlockedCharacters: allCharacters.map(character => character.id),
+      srsProgress: {},
+      completedScrollIds: [],
+      currentDay: 1,
+    })
+
+    for (const [level, groupId] of [[1, 'TG-nature'], [5, 'TG-abstract']] as const) {
+      const scope = new Set(allCharacters.filter(character => character.hskLevel === level).map(character => character.id))
+      const branch = overview.branches.find(item => item.group.id === groupId)!
+      const slots = branch.slots.filter(slot => scope.has(slot.character.id))
+      const graph = buildTreatiseBranchGraph(
+        { ...branch, slots },
+        overview,
+        allCharacters,
+        scope,
+      )
+
+      expect(graph.nodes.filter(node => node.isOwn)).toHaveLength(slots.length)
+      expect(graph.layers.some(layer => layer.nodes.length > 20)).toBe(true)
+      expect(graph.edges.length).toBeGreaterThan(20)
+
+      for (const { character } of slots) {
+        for (const id of new Set(character.components))
+          expect(hasEdge(graph, id, character.id)?.usage).toBe(character.components.filter(component => component === id).length)
+      }
+
+      expectValidGeometry(graph)
+    }
+  })
+
   it('keeps every page of the branch and hides all links while nothing is revealed', () => {
     const nature = findGraph(buildGraphs(['R-shui']), 'TG-nature')
 

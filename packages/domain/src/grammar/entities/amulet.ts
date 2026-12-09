@@ -1,4 +1,16 @@
-export type SpellFormulaId = 'F-svo' | 'F-negation' | 'F-time'
+export type SpellFormulaId
+  = | 'F-svo'
+    | 'F-negation'
+    | 'F-time'
+    | 'F-question'
+    | 'F-possession'
+    | 'F-degree'
+    | 'F-modal'
+    | 'F-progressive'
+    | 'F-comparison'
+    | 'F-cause'
+    | 'F-concession'
+    | 'F-conditional'
 
 export interface SpellFormulaSlot {
   index: number
@@ -7,6 +19,8 @@ export interface SpellFormulaSlot {
   icon: string
   allowedPartsOfSpeech: string[]
   requiredCharacterIds?: string[]
+  allowedGlyphs?: string
+  agreesWith?: { slotIndex: number, allowedByGlyph: Readonly<Record<string, string>> }
   optional?: boolean
 }
 

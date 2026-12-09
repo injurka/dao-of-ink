@@ -1,25 +1,29 @@
 <script setup lang="ts">
 import type { TreatiseOverview } from '@dao-of-ink/domain'
 import type { TreatiseBranchNav } from '../model'
-import { allCharacters } from '@dao-of-ink/data'
-import { buildTreatiseBranchGraph } from '@dao-of-ink/domain'
+import { allCharacters, legacyCharacters } from '@dao-of-ink/data'
+import { buildTreatiseBranchGraph, summarizeTreatiseSlots } from '@dao-of-ink/domain'
 import { useEventListener } from '@vueuse/core'
+import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import { getTreatiseBranchPath } from '../model'
+import { extraSignsOption, hskLevelOptions } from '../model/hsk-level-options'
+import TreatiseBranchCatalog from './partials/treatise-branch-catalog.vue'
 import TreatiseBranchGraph from './partials/treatise-branch-graph.vue'
 import TreatiseOverviewView from './partials/treatise-overview-view.vue'
 
 interface Props {
   overview: TreatiseOverview
+  active: boolean
 }
 
 const props = defineProps<Props>()
-
 const emit = defineEmits<{
   (event: 'inspectCharacter', characterId: string): void
   (event: 'goToScrolls'): void
+  (event: 'goToStudy'): void
 }>()
 
 const uiStore = useUiStore()
@@ -27,14 +31,40 @@ const writingStore = useWritingStore()
 
 const activeBranchId = ref<string | null>(null)
 const selectedNodeId = ref<string | null>(null)
+const scope = ref('legacy')
+const scopeOptions = [{ value: 'legacy', label: 'Начальный свиток' }, ...hskLevelOptions, extraSignsOption]
+const showTree = ref(false)
+const legacyIds = new Set(legacyCharacters.map(character => character.id))
+const characterById = new Map(allCharacters.map(character => [character.id, character]))
 
 const pathItems = computed(() => getTreatiseBranchPath(props.overview.branches))
-const graphsById = computed(() => new Map(props.overview.branches.map(branch =>
-  [branch.group.id, buildTreatiseBranchGraph(branch, props.overview, allCharacters)] as const)))
 const branchById = computed(() => new Map(props.overview.branches.map(branch => [branch.group.id, branch] as const)))
 const branchNameById = computed(() => new Map(props.overview.branches.map(branch => [branch.group.id, branch.group.name] as const)))
-const activeBranch = computed(() => activeBranchId.value ? branchById.value.get(activeBranchId.value) ?? null : null)
-const activeGraph = computed(() => activeBranchId.value ? graphsById.value.get(activeBranchId.value) ?? null : null)
+const scopeIds = computed(() => scope.value === 'legacy'
+  ? legacyIds
+  : new Set(allCharacters
+      .filter(character => scope.value === String(character.hskLevel || 'extra'))
+      .map(character => character.id)))
+const fullBranch = computed(() => activeBranchId.value ? branchById.value.get(activeBranchId.value) ?? null : null)
+const activeBranch = computed(() => {
+  const branch = fullBranch.value
+
+  if (!branch)
+    return null
+
+  const slots = branch.slots.filter(slot => scopeIds.value.has(slot.character.id))
+  const summary = summarizeTreatiseSlots(slots)
+
+  return { ...branch, slots, ...summary, isRestored: slots.length > 0 && summary.unlockedCount === slots.length }
+})
+const activeGraph = computed(() => props.active && showTree.value && activeBranch.value
+  ? buildTreatiseBranchGraph(
+      activeBranch.value,
+      props.overview,
+      allCharacters,
+      scopeIds.value,
+    )
+  : null)
 const activeBranchNav = computed<TreatiseBranchNav | null>(() => {
   if (!activeBranchId.value)
     return null
@@ -62,47 +92,55 @@ watch(pathItems, (items) => {
   if (activeBranchId.value && !items.some(item => item.branch.group.id === activeBranchId.value))
     activeBranchId.value = null
 })
-
-watch(activeBranchId, () => {
+watch([activeBranchId, scope], () => {
   selectedNodeId.value = null
 }, { flush: 'sync' })
 
 function openBranch(groupId: string) {
   activeBranchId.value = groupId
 }
-
 function closeBranch() {
   playUiSound('select')
   activeBranchId.value = null
+  showTree.value = false
 }
-
+function openTree(level: string) {
+  scope.value = level === 'all' ? 'legacy' : level
+  showTree.value = true
+  playUiSound('select')
+}
+function showCatalog() {
+  showTree.value = false
+  selectedNodeId.value = null
+  playUiSound('select')
+}
 function selectNode(characterId: string | null) {
   selectedNodeId.value = characterId
 }
-
 /** Гость открыт в своей ветви: переключаемся и сразу выделяем его там. */
 function goToBranch(groupId: string, characterId: string) {
+  if (!scopeIds.value.has(characterId)) {
+    const level = characterById.get(characterId)?.hskLevel
+    scope.value = scope.value === 'legacy' && legacyIds.has(characterId) ? 'legacy' : String(level || 'extra')
+  }
+
   activeBranchId.value = groupId
   selectedNodeId.value = characterId
 }
-
 function goToReview() {
   writingStore.setMode('srs')
   playUiSound('select')
   uiStore.setScreen('writing')
 }
-
 function goToAlchemy() {
   playUiSound('select')
   uiStore.setScreen('game')
 }
-
 function goToScrolls() {
   emit('goToScrolls')
 }
-
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || !activeBranchId.value)
+  if (!props.active || event.key !== 'Escape' || event.defaultPrevented || !activeBranchId.value || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
     return
 
   if (selectedNodeId.value) {
@@ -111,36 +149,70 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
 
-  closeBranch()
+  if (showTree.value)
+    showCatalog()
+  else
+    closeBranch()
 }
 
 useEventListener(window, 'keydown', onKeydown)
 </script>
 
 <template>
-  <TreatiseBranchGraph
-    v-if="activeGraph && activeBranch && activeBranchNav"
-    :graph="activeGraph"
-    :branch="activeBranch"
-    :nav="activeBranchNav"
-    :selected-id="selectedNodeId"
-    :branch-name-by-id="branchNameById"
-    @back="closeBranch"
-    @switch-branch="openBranch"
-    @select="selectNode"
-    @inspect="emit('inspectCharacter', $event)"
-    @go-to-branch="goToBranch"
-    @go-to-scrolls="goToScrolls"
-    @go-to-alchemy="goToAlchemy"
-    @go-to-writing="goToReview"
-  />
+  <div class="flex min-h-0 flex-1 flex-col has-[.treatise-overview]:flex-[0_1_auto]">
+    <TreatiseBranchCatalog
+      v-if="fullBranch && activeBranchNav"
+      v-show="!showTree"
+      :branch="fullBranch"
+      :nav="activeBranchNav"
+      @back="closeBranch"
+      @switch-branch="openBranch"
+      @show-tree="openTree"
+      @inspect="emit('inspectCharacter', $event)"
+    />
 
-  <TreatiseOverviewView
-    v-else
-    :overview="overview"
-    :path-items="pathItems"
-    @select-branch="openBranch"
-    @go-to-review="goToReview"
-    @go-to-scrolls="goToScrolls"
-  />
+    <TreatiseBranchGraph
+      v-if="activeGraph && activeBranch && fullBranch && activeBranchNav"
+      :graph="activeGraph"
+      :branch="activeBranch"
+      :full-branch="fullBranch"
+      :nav="activeBranchNav"
+      :selected-id="selectedNodeId"
+      :branch-name-by-id="branchNameById"
+      @back="closeBranch"
+      @switch-branch="openBranch"
+      @select="selectNode"
+      @inspect="emit('inspectCharacter', $event)"
+      @go-to-branch="goToBranch"
+      @go-to-scrolls="goToScrolls"
+      @go-to-alchemy="goToAlchemy"
+      @go-to-writing="goToReview"
+    >
+      <template #scope>
+        <button type="button" class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20" @click="showCatalog">
+          Все знаки
+        </button>
+
+        <KitSelect
+          v-model="scope"
+          label="Глава древа Трактата"
+          :options="scopeOptions"
+          class="max-w-56"
+        />
+        <span class="text-[11px] text-stone-400">
+          В разделе {{ activeBranch.slots.length }}
+        </span>
+      </template>
+    </TreatiseBranchGraph>
+
+    <TreatiseOverviewView
+      v-if="!fullBranch"
+      :overview="overview"
+      :path-items="pathItems"
+      @select-branch="openBranch"
+      @go-to-review="goToReview"
+      @go-to-scrolls="goToScrolls"
+      @go-to-study="emit('goToStudy')"
+    />
+  </div>
 </template>

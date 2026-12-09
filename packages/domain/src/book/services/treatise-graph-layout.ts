@@ -43,6 +43,8 @@ const COMPONENT_GAP = 0.6
 
 /** До такого числа сочетаний порядков ярусов порядок ищется полным перебором. */
 const EXACT_LIMIT = 300_000
+/** Оценка одного порядка сравнивает пары связей. */
+const EXACT_WORK_LIMIT = 2_000_000
 
 const PULL_PASSES = 6
 
@@ -130,68 +132,60 @@ function zeros(count: number): number[] {
 }
 
 /**
- * Расставляет узлы яруса по целям, слева направо, сохраняя порядок и минимальные дистанции.
- * Узел, чья цель слишком близка к уже поставленному, объединяется с соседними в группу:
- * группа центрируется по среднему целей и при необходимости подрастает влево.
+ * Вычитает из целей накопленные минимальные дистанции. Соседние блоки, нарушающие
+ * порядок, объединяются по среднему. После возврата дистанций узлы не перекрываются.
  */
 function spread(nodes: readonly LayoutNode[], targets: readonly number[]): number[] {
-  const result: number[] = []
-  const offsets: number[] = []
+  const offsets = [0]
+  const blocks: { count: number, sum: number }[] = []
 
   for (let index = 0; index < nodes.length; index += 1) {
-    let start = index
+    if (index > 0)
+      offsets.push(offsets[index - 1]! + gapBetween(nodes[index - 1]!, nodes[index]!))
 
-    for (;;) {
-      offsets.length = 0
-      offsets.push(0)
+    const block = { count: 1, sum: targets[index]! - offsets[index]! }
+    let previous = blocks.at(-1)
 
-      for (let step = start + 1; step <= index; step += 1)
-        offsets.push(offsets[offsets.length - 1]! + gapBetween(nodes[step - 1]!, nodes[step]!))
-
-      const origin = mean(targets.slice(start, index + 1)) - offsets[offsets.length - 1]! / 2
-
-      if (start === 0 || origin >= result[start - 1]! + gapBetween(nodes[start - 1]!, nodes[start]!)) {
-        for (let step = start; step <= index; step += 1)
-          result[step] = origin + offsets[step - start]!
-
-        break
-      }
-
-      start -= 1
+    while (previous && previous.sum / previous.count > block.sum / block.count) {
+      block.count += previous.count
+      block.sum += previous.sum
+      blocks.pop()
+      previous = blocks.at(-1)
     }
+
+    blocks.push(block)
+  }
+
+  const result: number[] = []
+
+  for (const { count, sum } of blocks) {
+    const center = sum / count
+
+    for (let index = 0; index < count; index += 1)
+      result.push(center + offsets[result.length]!)
   }
 
   return result
 }
 
-function segmentCrossings(segments: readonly LayoutSegment[], slotOf: (node: LayoutNode) => number): number {
-  let crossings = 0
-
-  for (let i = 0; i < segments.length; i++) {
-    const first = segments[i]!
-
-    for (let j = i + 1; j < segments.length; j++) {
-      const second = segments[j]!
-
-      if (first.from === second.from || first.to === second.to || first.from.layer !== second.from.layer)
-        continue
-
-      if ((slotOf(first.from) - slotOf(second.from)) * (slotOf(first.to) - slotOf(second.to)) < 0)
-        crossings += 1
-    }
-  }
-
-  return crossings
-}
-
 /** Точный порядок: перебор всех сочетаний порядков ярусов, минимум пересечений, затем — суммарной длины связей. */
 function orderExactly(component: LayoutComponent): boolean {
   const counts = component.layers.map(layer => layer.length)
-  const perms = counts.map(count => permutations(count))
-  const total = perms.reduce((product, list) => product * list.length, 1)
+  const segments = component.segments.length
+  const limit = Math.min(EXACT_LIMIT, EXACT_WORK_LIMIT / Math.max(1, segments ** 2))
+  // Проверяем произведение факториалов до выделения памяти под перестановки.
+  let total = 1
 
-  if (total > EXACT_LIMIT)
-    return false
+  for (const count of counts) {
+    for (let factor = 2; factor <= count; factor += 1) {
+      total *= factor
+
+      if (total > limit)
+        return false
+    }
+  }
+
+  const perms = counts.map(count => permutations(count))
 
   const slots = component.layers.map(layer => zeros(layer.length))
   const localIndex = new Map(component.layers.flatMap(layer => layer.map((node, index) => [node, index] as const)))
@@ -272,41 +266,56 @@ function orderHeuristically(component: LayoutComponent): void {
     childrenOf.set(segment.from, [...(childrenOf.get(segment.from) ?? []), segment.to])
   }
 
-  const slotOf = (node: LayoutNode): number => component.layers[node.layer]!.indexOf(node)
+  const slots = new Map<LayoutNode, number>()
+  const updateSlots = (layer: readonly LayoutNode[]) => layer.forEach((node, slot) => slots.set(node, slot))
+  const slotOf = (node: LayoutNode) => slots.get(node)!
 
-  for (let sweep = 0; sweep < 4; sweep += 1) {
-    const sortBy = (layerIndex: number, anchorsOf: (node: LayoutNode) => readonly LayoutNode[]): void => {
-      component.layers[layerIndex]!.sort((a, b) => {
-        const aAnchors = anchorsOf(a)
-        const bAnchors = anchorsOf(b)
+  for (const layer of component.layers)
+    updateSlots(layer)
 
-        return (aAnchors.length > 0 ? mean(aAnchors.map(anchor => slotOf(anchor))) : slotOf(a))
-          - (bAnchors.length > 0 ? mean(bAnchors.map(anchor => slotOf(anchor))) : slotOf(b))
-          || compareSortKey(a, b)
-      })
-    }
+  function sortBy(layer: LayoutNode[], anchorsOf: ReadonlyMap<LayoutNode, LayoutNode[]>) {
+    const ranks = new Map(layer.map((node) => {
+      const anchors = anchorsOf.get(node)
 
-    for (let index = 1; index < component.layers.length; index += 1)
-      sortBy(index, node => parentsOf.get(node) ?? [])
-
-    for (let index = component.layers.length - 2; index >= 0; index -= 1)
-      sortBy(index, node => childrenOf.get(node) ?? [])
+      return [node, anchors?.length ? mean(anchors.map(slotOf)) : slotOf(node)]
+    }))
+    layer.sort((a, b) => ranks.get(a)! - ranks.get(b)! || compareSortKey(a, b))
+    updateSlots(layer)
   }
 
-  for (let round = 0; round < 2; round += 1) {
-    const upward = round % 2 === 0
-    const indices = component.layers.map((_layer, index) => index)
+  for (let sweep = 0; sweep < 4; sweep += 1) {
+    for (let index = 1; index < component.layers.length; index += 1)
+      sortBy(component.layers[index]!, parentsOf)
 
-    for (const index of upward ? indices : [...indices].reverse()) {
-      const layer = component.layers[index]!
+    for (let index = component.layers.length - 2; index >= 0; index -= 1)
+      sortBy(component.layers[index]!, childrenOf)
+  }
 
+  function crossingDelta(a: readonly LayoutNode[], b: readonly LayoutNode[]) {
+    let delta = 0
+
+    // Обмен соседей меняет пересечения только между связями этих двух узлов.
+    for (const first of a) {
+      for (const second of b)
+        delta += Math.sign(slotOf(second) - slotOf(first))
+    }
+
+    return delta
+  }
+
+  for (const layers of [component.layers, [...component.layers].reverse()]) {
+    for (const layer of layers) {
       for (let slot = 0; slot < layer.length - 1; slot += 1) {
-        const before = segmentCrossings(component.segments, slotOf)
+        const first = layer[slot]!
+        const second = layer[slot + 1]!
+        const delta = crossingDelta(parentsOf.get(first) ?? [], parentsOf.get(second) ?? [])
+          + crossingDelta(childrenOf.get(first) ?? [], childrenOf.get(second) ?? [])
 
-        swap(layer, slot, slot + 1)
-
-        if (segmentCrossings(component.segments, slotOf) >= before)
+        if (delta < 0) {
           swap(layer, slot, slot + 1)
+          slots.set(first, slot + 1)
+          slots.set(second, slot)
+        }
       }
     }
   }

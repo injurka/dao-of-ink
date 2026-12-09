@@ -10,6 +10,7 @@ import type {
 } from '@dao-of-ink/domain'
 import type { ShopWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters } from '@dao-of-ink/data'
+import { getShopCampaignProgress } from '@dao-of-ink/domain'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -96,7 +97,6 @@ export const useShopStore = defineStore('shop', () => {
   const rank = ref<ShopRankInfo>({
     level: 1,
     title: 'Ученик лавки',
-    hskLabel: 'Глава 1 · HSK 1',
     currentMin: 0,
     nextThreshold: 20,
     progress: 0,
@@ -157,6 +157,7 @@ export const useShopStore = defineStore('shop', () => {
   const hasCounterOffering = computed(() => Boolean(counterTablet.value || counterAmulet.value))
 
   const claimableOrdersCount = computed(() => orders.value.filter(o => o.canFulfill).length)
+  const campaign = computed(() => getShopCampaignProgress(inventory.completedOrderIds))
 
   function availableStockSnapshot(): Record<string, number> {
     const stock: Record<string, number> = {}
@@ -230,6 +231,7 @@ export const useShopStore = defineStore('shop', () => {
       [...inventory.ownedScrollIds],
       [...inventory.completedScrollIds],
       [...inventory.ownedFormulaIds],
+      [...inventory.completedOrderIds],
     )
 
     if (request !== dayRev || day !== inventory.day)
@@ -333,6 +335,7 @@ export const useShopStore = defineStore('shop', () => {
 
     try {
       const visitor = currentVisitor.value
+      const storyCustomerId = visitor.campaign ? visitor.id : undefined
 
       // Выдача запечатанного Амулета
       if (counterAmuletId.value) {
@@ -364,7 +367,12 @@ export const useShopStore = defineStore('shop', () => {
           return rejected
         }
 
-        const sold = await inventory.sellAmulet(offeredAmulet.id, appraisal.copperReward, appraisal.reputationReward)
+        const sold = await inventory.sellAmulet(
+          offeredAmulet.id,
+          appraisal.copperReward,
+          appraisal.reputationReward,
+          storyCustomerId,
+        )
 
         if (!sold)
           return null
@@ -430,6 +438,7 @@ export const useShopStore = defineStore('shop', () => {
         appraisal.copperReward,
         appraisal.reputationReward,
         RESERVATION_OWNER,
+        storyCustomerId,
       )
 
       if (!sold)
@@ -500,7 +509,9 @@ export const useShopStore = defineStore('shop', () => {
     lastFeedback.value = {
       kind: 'dismissed',
       customerName: entry.customer.name,
-      dialogue: `${entry.customer.name} вежливо поклонился и пообещал заглянуть в другой день.`,
+      dialogue: entry.customer.campaign
+        ? 'Гость заглянет завтра за той же надписью.'
+        : `${entry.customer.name} вежливо поклонился и пообещал заглянуть в другой день.`,
       timestamp: Date.now(),
     }
   }
@@ -654,6 +665,7 @@ export const useShopStore = defineStore('shop', () => {
     rank,
     orders,
     claimableOrdersCount,
+    campaign,
     merchantOffers,
     dayStats,
     initDay,

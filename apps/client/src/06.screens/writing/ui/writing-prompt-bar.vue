@@ -132,9 +132,6 @@ const emit = defineEmits<{
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1">
             <template v-if="selectedFreeCharacter">
-              <strong class="truncate font-semibold text-amber-100" :class="embedded ? 'text-xs' : 'text-sm'">
-                {{ selectedFreeCharacter.translation }}
-              </strong>
               <span class="shrink-0 font-mono text-amber-300/90" :class="embedded ? 'text-[10px]' : 'text-xs'" lang="zh-Latn-pinyin">
                 {{ formatPinyin(selectedFreeCharacter.pinyin) }}
               </span>

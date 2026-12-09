@@ -8,6 +8,7 @@ import { useShopStore } from '~/04.features/shop/model/shop.store'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import ShopDaySummary from './shop-day-summary.vue'
 import ShopMerchant from './shop-merchant.vue'
+import ShopStudyDialogue from './shop-study-dialogue.vue'
 
 defineProps<{
   isOverScales: boolean
@@ -137,6 +138,12 @@ onBeforeUnmount(() => {
               {{ shop.currentVisitor.name }}
             </h3>
             <span
+              v-if="shop.currentVisitor.campaign"
+              class="rounded border border-[#8c4b26]/55 bg-[#f3dab0] px-1.5 py-0.5 text-[10px] font-bold text-[#623611]"
+            >
+              Глава {{ shop.currentVisitor.campaign.chapter }} · {{ shop.currentVisitor.campaign.sceneTitle }}
+            </span>
+            <span
               v-if="shop.currentVisitor.kind === 'special'"
               class="rounded border border-[#b93324]/50 bg-[#b93324] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fff2d6]"
             >
@@ -163,6 +170,8 @@ onBeforeUnmount(() => {
       <p class="scroll-dialogue relative z-10 m-0 mt-2.5 text-xs font-medium leading-relaxed text-[#3a1f0c] sm:text-[13px]">
         «{{ shop.currentVisitor.dialogue }}»
       </p>
+
+      <ShopStudyDialogue v-if="shop.currentVisitor.studyLine" :line="shop.currentVisitor.studyLine" />
 
       <!-- Semantic Hint Tags -->
       <div class="scroll-tags relative z-10 mt-2 flex flex-wrap gap-1">
@@ -208,7 +217,7 @@ onBeforeUnmount(() => {
             title="Нажмите, чтобы убрать амулет"
             @click="handleClearScales"
           >
-            <span class="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-md border-2 border-[#8c271b] bg-gradient-to-b from-[#fff5dc] to-[#ead09c] px-2 text-lg font-bold tracking-wider text-[#3a1608] shadow-sm">
+            <span class="flex min-h-12 min-w-12 items-center justify-center break-all rounded-md border-2 border-[#8c271b] bg-gradient-to-b from-[#fff5dc] to-[#ead09c] px-2 text-lg font-bold tracking-wider text-[#3a1608] shadow-sm" lang="zh-Hans">
               {{ shop.counterAmulet.text }}
             </span>
             <div class="min-w-0">

@@ -10,9 +10,10 @@ import bookBg from '../assets/book-bg.png'
 import { writableCharacterIds } from '../lib/writable-characters'
 import BookDictionaryTab from './book-dictionary-tab.vue'
 import BookFormulasTab from './book-formulas-tab.vue'
+import BookStudyTab from './book-study-tab.vue'
 import BookTreatiseTab from './book-treatise-tab.vue'
 
-type BookTab = 'treatise' | 'dictionary' | 'formulas'
+type BookTab = 'treatise' | 'study' | 'dictionary' | 'formulas'
 
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
@@ -21,6 +22,7 @@ const shop = useShopStore()
 
 const activeTab = ref<BookTab>('treatise')
 const selectedCharacterId = ref<string | null>(null)
+const studyTargetId = ref<string | null>(null)
 
 const overview = computed(() => buildTreatiseOverview({
   unlockedCharacters: inventory.unlockedCharacters,
@@ -48,7 +50,16 @@ function setTab(tab: BookTab) {
   if (activeTab.value === tab)
     return
 
+  if (tab === 'study')
+    studyTargetId.value = null
+
   activeTab.value = tab
+  playUiSound('select')
+}
+
+function handleStudyCharacter(characterId: string) {
+  studyTargetId.value = characterId
+  activeTab.value = 'study'
   playUiSound('select')
 }
 
@@ -95,7 +106,7 @@ function returnToActivity() {
         <KitSectionHeader
           seal="道"
           title="Книга Дао"
-          subtitle="Утраченный Небесный Трактат, этимологический словарь и библиотека формул"
+          subtitle="Небесный Трактат, путь HSK и библиотека формул"
           placement="flow"
         />
       </div>
@@ -104,6 +115,7 @@ function returnToActivity() {
       <section
         aria-label="Книга Дао"
         class="game-panel-surface flex min-h-0 flex-1 flex-col bg-[#18130e]/84"
+        :class="activeTab === 'treatise' && 'has-[.treatise-overview]:flex-[0_1_auto]'"
       >
         <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
         <header class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
@@ -128,6 +140,20 @@ function returnToActivity() {
               >
                 {{ overview.dueCount }}
               </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'study'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'study'
+                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
+                : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('study')"
+            >
+              <span class="i-mdi-school-outline hidden shrink-0 text-sm sm:inline-block" aria-hidden="true" />
+              <span class="whitespace-nowrap"><span class="hidden sm:inline">Путь </span>HSK</span>
             </button>
 
             <button
@@ -195,19 +221,28 @@ function returnToActivity() {
 
         <!-- Active Tab Content -->
         <BookTreatiseTab
-          v-if="activeTab === 'treatise'"
+          v-show="activeTab === 'treatise'"
+          :active="activeTab === 'treatise' && uiStore.currentScreen === 'book'"
           :overview="overview"
           @inspect-character="handleInspectCharacter"
+          @go-to-study="setTab('study')"
           @go-to-scrolls="goToScrolls"
+        />
+
+        <BookStudyTab
+          v-if="activeTab === 'study'"
+          :target-id="studyTargetId"
+          @inspect="handleInspectCharacter"
         />
 
         <BookDictionaryTab
           v-else-if="activeTab === 'dictionary'"
           :selected-character-id="selectedCharacterId"
           @select-character="handleSelectCharacter"
+          @study-character="handleStudyCharacter"
         />
 
-        <BookFormulasTab v-else />
+        <BookFormulasTab v-else-if="activeTab === 'formulas'" />
       </section>
     </div>
   </div>

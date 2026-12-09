@@ -336,7 +336,12 @@ function characterDistance(input: StrokeFeatures[], reference: StrokeFeatures[])
  * среди переданных эталонов MakeMeAHanzi (ось Y направлена вверх).
  * Чистая функция домена: без DOM, workers и внешних зависимостей.
  */
-export function recognizeCharacter(strokes: DrawnStroke[], candidates: RecognitionCandidate[], options: Partial<RecognizerOptions> = {}): WritingRecognition {
+export function recognizeCharacter(
+  strokes: DrawnStroke[],
+  candidates: readonly RecognitionCandidate[],
+  options: Partial<RecognizerOptions> = {},
+  targetId?: string,
+): WritingRecognition {
   const resolvedOptions: RecognizerOptions = { ...DEFAULT_RECOGNIZER_OPTIONS, ...options }
   const drawable = strokes.filter(s => s.length > 0)
 
@@ -396,7 +401,7 @@ export function recognizeCharacter(strokes: DrawnStroke[], candidates: Recogniti
         normalizedStrokes: referenceExtracted.normalizedStrokes,
       }
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || Number(b.id === targetId) - Number(a.id === targetId))
     .slice(0, resolvedOptions.maxResults)
 
   const top = scored[0]
@@ -425,6 +430,7 @@ export function recognizeCharacter(strokes: DrawnStroke[], candidates: Recogniti
 
   // Неоднозначность: второй кандидат тоже выше порога и слишком близко к первому
   const ambiguous = second !== undefined
+    && top.id !== targetId
     && second.score >= resolvedOptions.minScore
     && top.score - second.score < resolvedOptions.minGap
 

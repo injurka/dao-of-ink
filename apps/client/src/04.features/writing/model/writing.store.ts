@@ -262,7 +262,8 @@ export const useWritingStore = defineStore('writing', () => {
 
       const startedAt = performance.now()
       const mergedOptions: Partial<RecognizerOptions> = { ...debugOptions.value, ...options }
-      const result = await rpc.recognize(strokes, mergedOptions)
+      const unlockedIds = [...inventoryStore.unlockedCharacters]
+      const result = await rpc.recognize(strokes, mergedOptions, { unlockedIds, targetId: targetId ?? undefined })
       const durationMs = Math.round((performance.now() - startedAt) * 10) / 10
 
       lastRecognition.value = result
@@ -279,7 +280,7 @@ export const useWritingStore = defineStore('writing', () => {
         recognizedCharacterId: recognizedId,
         usedEpiphany: false,
         currentInk: inventoryStore.ink,
-        knownCharacterIds: [...inventoryStore.unlockedCharacters],
+        knownCharacterIds: unlockedIds,
         waiveInk,
       })
 

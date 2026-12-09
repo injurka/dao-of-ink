@@ -43,7 +43,7 @@ async function handleNextDay() {
       </div>
       <div class="rounded-lg border border-[#b78e58]/70 bg-[#ebd5a7] px-2.5 py-1 text-right">
         <div class="text-[9px] font-bold uppercase text-[#7b4c22]">
-          {{ shop.rank.hskLabel }}
+          Ранг {{ shop.rank.level }}
         </div>
         <div class="text-xs font-extrabold text-[#351a08]">
           {{ shop.rank.title }}

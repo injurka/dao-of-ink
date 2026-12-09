@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
                 Дао ({{ inventory.reputation }}) · {{ shop.rank.title }}
               </dt>
               <dd class="m-0 text-stone-300">
-                Репутация лавки ({{ shop.rank.hskLabel }}). Открывает новых гостей, заказы и товары монаха.
+                Репутация лавки открывает новых гостей, заказы и товары монаха.
               </dd>
             </div>
           </div>

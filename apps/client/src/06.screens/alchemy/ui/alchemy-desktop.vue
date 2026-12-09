@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
 import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
-import { allCharacters } from '@dao-of-ink/data'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import KitWorkbenchLayout from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
@@ -37,10 +36,7 @@ const deskMode = ref<'alchemy' | 'amulet'>('alchemy')
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const dockTab = ref<'shelf' | 'grimoire'>('shelf')
 
-const totalCatalogCount = allCharacters.length
-const hasArchive = computed(() => amulet.ownedFormulas.length > 0 || inventory.craftedAmulets.length > 0)
 const unlockedRecipeCount = computed(() => alchemy.recipes.filter(recipe => recipe.isUnlocked).length)
-const showRightTab = computed(() => deskMode.value === 'alchemy' || hasArchive.value)
 const isPlannedChain = computed(() => alchemy.isAssemblyPlanOnTable && alchemy.assemblyPlan?.isComposite)
 const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const isSplitDrawerOpen = computed(() => isSplitDrawer.value && activeDrawer.value !== null)
@@ -58,16 +54,6 @@ const mainContainerClass = computed(() => {
 watch(drag.isDragging, (isDragging) => {
   if (isDragging && activeDrawer.value === 'left' && !isSplitDrawer.value && !isShortLandscape.value)
     activeDrawer.value = null
-})
-
-watch([deskMode, hasArchive], ([mode, available]) => {
-  if (mode === 'amulet' && !available) {
-    if (activeDrawer.value === 'right')
-      activeDrawer.value = null
-
-    if (dockTab.value === 'grimoire')
-      dockTab.value = 'shelf'
-  }
 })
 
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
@@ -247,7 +233,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           <span>Полка</span>
         </button>
         <button
-          v-if="deskMode === 'alchemy' || hasArchive"
           type="button"
           class="alchemy-toggle inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition-colors"
           :class="activeDrawer === 'right'
@@ -301,13 +286,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           >
             <span class="i-mdi-view-grid-outline text-sm text-amber-300" aria-hidden="true" />
             <span>Полка</span>
-            <span class="inline-flex h-4 items-center justify-center rounded-full bg-black/35 px-1.5 font-mono text-[9px] leading-none text-amber-200/90">
-              {{ inventory.unlockedCharacters.length }}/{{ totalCatalogCount }}
-            </span>
           </button>
 
           <button
-            v-if="showRightTab"
             type="button"
             role="tab"
             :aria-selected="dockTab === 'grimoire'"
@@ -394,7 +375,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
       </div>
     </template>
 
-    <template v-if="showRightTab" #right>
+    <template #right>
       <AmuletArchive
         v-if="deskMode === 'amulet'"
         id="alchemy-grimoire-panel"

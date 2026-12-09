@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
-import { allCharacters, formulas, radicalGroups } from '@dao-of-ink/data'
-import { formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered } from '@dao-of-ink/domain'
+import { allCharacters, formulas, hskWriting, radicalGroups } from '@dao-of-ink/data'
+import { canStudyCharacter, formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered } from '@dao-of-ink/domain'
 import { useMediaQuery } from '@vueuse/core'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
+import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
@@ -12,6 +13,7 @@ import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { writableCharacterIds } from '../lib/writable-characters'
+import { extraSignsOption, hskLevelOptions } from '../model/hsk-level-options'
 
 interface Props {
   selectedCharacterId: string | null
@@ -21,6 +23,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   (event: 'selectCharacter', id: string): void
+  (event: 'studyCharacter', id: string): void
 }>()
 
 const inventory = useInventoryStore()
@@ -31,32 +34,39 @@ const searchField = useTemplateRef<HTMLInputElement>('searchField')
 
 const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
+const indexScroll = shallowRef<HTMLElement | null>(null)
 
 const searchQuery = ref('')
-const activeFilter = ref<'all' | 'mastered' | 'due' | 'tier0' | 'composite'>('all')
+const activeFilter = ref<'known' | 'all' | 'mastered' | 'due' | 'tier0' | 'composite'>('known')
+const levelFilter = ref('all')
+const levelOptions = [{ value: 'all', label: 'Все уровни' }, ...hskLevelOptions, extraSignsOption]
+const page = ref(0)
+const pageSize = 40
 
 const charById = new Map(allCharacters.map(c => [c.id, c]))
 const groupById = new Map(radicalGroups.map(g => [g.id, g]))
 const formulaById = new Map(formulas.map(f => [f.id, f]))
 const writableIds = new Set(writableCharacterIds)
+const examWritingByGlyph = new Map(hskWriting.flatMap(group => group.characters.map(glyph => [glyph, group.level] as const)))
 
-const unlockedEntries = computed(() => {
+const entries = computed(() => {
   const unlockedSet = new Set(inventory.unlockedCharacters)
 
   return allCharacters
-    .filter(character => unlockedSet.has(character.id))
     .map((character) => {
+      const isUnlocked = unlockedSet.has(character.id)
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
-      const isDue = writableIds.has(character.id) && isSrsDue(card, inventory.day)
+      const isDue = isUnlocked && writableIds.has(character.id) && isSrsDue(card, inventory.day)
       const isMastered = isSrsMastered(card)
 
       return {
         character,
         card,
+        isUnlocked,
         isDue,
         isMastered,
-        masteryLabel: getSrsMasteryLabel(card),
+        masteryLabel: isUnlocked ? getSrsMasteryLabel(card) : 'Не изучен',
         quantity: inventory.quantity(character.id),
       }
     })
@@ -65,9 +75,15 @@ const unlockedEntries = computed(() => {
 
 const filteredEntries = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  const matches = matchCharacterSearch(q)
+  const matches = matchCharacterSearch(q, { includeTranslation: true })
 
-  return unlockedEntries.value.filter((entry) => {
+  return entries.value.filter((entry) => {
+    if (levelFilter.value !== 'all' && levelFilter.value !== String(entry.character.hskLevel || 'extra'))
+      return false
+
+    if (activeFilter.value === 'known' && !q && !entry.isUnlocked)
+      return false
+
     if (activeFilter.value === 'mastered' && !entry.isMastered)
       return false
 
@@ -80,12 +96,14 @@ const filteredEntries = computed(() => {
     if (activeFilter.value === 'composite' && entry.character.tier === 0)
       return false
 
-    return matches(entry.character) || entry.character.translation.toLowerCase().includes(q)
+    return matches(entry.character)
   })
 })
 
+const pageCount = computed(() => Math.ceil(filteredEntries.value.length / pageSize))
+const pageEntries = computed(() => filteredEntries.value.slice(page.value * pageSize, (page.value + 1) * pageSize))
 const selectedEntry = computed(() => filteredEntries.value.find(entry => entry.character.id === props.selectedCharacterId)
-  ?? filteredEntries.value[0]
+  ?? pageEntries.value[0]
   ?? null)
 
 const selectedComponents = computed<CharacterData[]>(() => {
@@ -120,12 +138,17 @@ const selectedPartsOfSpeech = computed(() => {
   })
 })
 
-watch(() => uiStore.dictionaryLookup, (lookup) => {
-  if (lookup) {
-    searchQuery.value = ''
-    activeFilter.value = 'all'
+watch([searchQuery, activeFilter, levelFilter], () => changePage(0))
+watch(pageCount, (count) => {
+  if (page.value >= count)
+    changePage(Math.max(0, count - 1))
+})
+watch(() => uiStore.dictionaryLookup, lookup => lookup && revealEntry(lookup.characterId), { immediate: true })
+watch(() => props.selectedCharacterId, (id) => {
+  if (id && !pageEntries.value.some(entry => entry.character.id === id))
+    revealEntry(id)
+  else if (id && compact.value)
     openArticle()
-  }
 }, { immediate: true })
 
 watch(() => selectedEntry.value?.character.id, () => articleScroll.value?.scrollTo(0, 0))
@@ -140,12 +163,30 @@ function showIndex() {
   void nextTick(() => searchField.value?.focus({ preventScroll: true }))
 }
 
-function selectEntry(id: string) {
+function changePage(nextPage: number) {
+  page.value = nextPage
+  indexScroll.value?.scrollTo(0, 0)
+}
+
+function revealEntry(id: string) {
   if (!filteredEntries.value.some(entry => entry.character.id === id)) {
     searchQuery.value = ''
     activeFilter.value = 'all'
+    levelFilter.value = 'all'
   }
 
+  void nextTick(() => {
+    const index = filteredEntries.value.findIndex(entry => entry.character.id === id)
+
+    if (index >= 0)
+      changePage(Math.floor(index / pageSize))
+  })
+
+  if (compact.value)
+    openArticle()
+}
+
+function selectEntry(id: string) {
   playUiSound('select')
   emit('selectCharacter', id)
 
@@ -154,8 +195,11 @@ function selectEntry(id: string) {
 }
 
 function goToWriting() {
+  if (!selectedEntry.value)
+    return
+
   playUiSound('select')
-  uiStore.setScreen('writing')
+  uiStore.openWriting(selectedEntry.value.character.id)
 }
 
 function goToAlchemy() {
@@ -167,7 +211,7 @@ function goToAlchemy() {
 <template>
   <div class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[minmax(15rem,21rem)_minmax(0,1fr)]">
     <!-- Left Column: Search + Unlocked Character List -->
-    <div v-show="!compact || !showArticle" class="flex min-h-0 flex-col border-white/8 md:border-r">
+    <div v-show="!compact || !showArticle" class="flex min-h-0 flex-col overflow-hidden border-white/8 md:border-r">
       <div class="shrink-0 space-y-2 border-b border-white/8 bg-black/20 p-3">
         <div class="relative">
           <span class="i-mdi-magnify pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-stone-400" aria-hidden="true" />
@@ -193,10 +237,11 @@ function goToAlchemy() {
         <div class="flex flex-wrap gap-1" role="group" aria-label="Фильтр словаря">
           <button
             v-for="tab in ([
-              { id: 'all', label: `Все (${unlockedEntries.length})` },
+              { id: 'known', label: `Открыты (${inventory.unlockedCharacters.length})` },
+              { id: 'all', label: `Все (${entries.length})` },
               { id: 'due', label: 'Повтор' },
               { id: 'mastered', label: 'Освоены' },
-              { id: 'tier0', label: 'Ключи' },
+              { id: 'tier0', label: 'Базовые' },
               { id: 'composite', label: 'Сложные' },
             ] as const)"
             :key="tab.id"
@@ -210,12 +255,13 @@ function goToAlchemy() {
             {{ tab.label }}
           </button>
         </div>
+        <KitSelect v-model="levelFilter" label="Уровень HSK в словаре" :options="levelOptions" />
       </div>
 
-      <KitScrollbar variant="ink" class="min-h-0 flex-1">
+      <KitScrollbar variant="ink" class="min-h-0 flex-1 overflow-hidden" @ready="indexScroll = $event">
         <div class="flex flex-col gap-1.5 p-2.5">
           <KitCharacterCard
-            v-for="entry in filteredEntries"
+            v-for="entry in pageEntries"
             :key="entry.character.id"
             material="paper"
             :char="entry.character.char"
@@ -240,10 +286,29 @@ function goToAlchemy() {
             v-if="filteredEntries.length === 0"
             class="rounded-xl border border-dashed border-white/10 bg-black/20 px-4 py-8 text-center text-xs text-stone-400"
           >
-            Нет открытых знаков по этому фильтру.
+            Нет знаков по этому фильтру.
           </div>
         </div>
       </KitScrollbar>
+      <nav v-if="pageCount > 1" class="relative z-1 flex shrink-0 items-center justify-between gap-2 border-t border-white/8 bg-[#1c150f] p-2 text-xs text-stone-300" aria-label="Страницы словаря">
+        <button
+          type="button"
+          class="rounded-lg border border-white/12 px-2 py-1 enabled:hover:border-amber-300/50 disabled:opacity-40"
+          :disabled="page === 0"
+          @click="changePage(page - 1)"
+        >
+          Назад
+        </button>
+        <span class="font-mono">{{ page + 1 }}/{{ pageCount }}</span>
+        <button
+          type="button"
+          class="rounded-lg border border-white/12 px-2 py-1 enabled:hover:border-amber-300/50 disabled:opacity-40"
+          :disabled="page + 1 === pageCount"
+          @click="changePage(page + 1)"
+        >
+          Вперёд
+        </button>
+      </nav>
     </div>
 
     <!-- Right Column: Detailed Character Folio -->
@@ -300,6 +365,9 @@ function goToAlchemy() {
               <span class="rounded-md border border-white/12 bg-black/30 px-2 py-0.5 text-stone-300">
                 {{ formatHskLevel(selectedEntry.character.hskLevel) }}
               </span>
+              <span v-if="examWritingByGlyph.has(selectedEntry.character.char)" class="rounded-md border border-white/12 bg-black/30 px-2 py-0.5 text-stone-300">
+                Письмо HSK · {{ examWritingByGlyph.get(selectedEntry.character.char) }}
+              </span>
               <span class="rounded-md border border-white/12 bg-black/30 px-2 py-0.5 text-stone-300">
                 {{ formatTierStep(selectedEntry.character.tier) }}
               </span>
@@ -320,7 +388,7 @@ function goToAlchemy() {
         </div>
 
         <!-- Etymology / Historical Lore -->
-        <section class="rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
+        <section v-if="selectedEntry.isUnlocked" class="rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
           <h4 class="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-200/85">
             <span class="i-mdi-scroll-text-outline text-sm text-amber-300" aria-hidden="true" />
             <span>Этимология и смысл</span>
@@ -331,7 +399,7 @@ function goToAlchemy() {
         </section>
 
         <!-- Composition + Grammar Roles -->
-        <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div v-if="selectedEntry.isUnlocked" class="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <section class="rounded-xl border border-white/10 bg-black/22 p-3.5">
             <h4 class="m-0 text-xs font-semibold uppercase tracking-wider text-stone-300">
               Состав знака
@@ -350,7 +418,7 @@ function goToAlchemy() {
               </template>
             </div>
             <p v-else class="m-0 mt-2 text-xs text-stone-400">
-              Первичный ключ ступени 0 — основа для скрещивания более сложных идеограмм.
+              Табличку можно пополнить в Каллиграфии.
             </p>
           </section>
 
@@ -377,7 +445,7 @@ function goToAlchemy() {
         </div>
 
         <!-- SRS Memory Card Status & Quick Actions -->
-        <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
+        <section v-if="selectedEntry.isUnlocked" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
           <div class="space-y-1 text-xs">
             <div class="flex items-center gap-2">
               <span class="font-semibold text-amber-100">Память (SRS): {{ selectedEntry.masteryLabel }}</span>
@@ -398,7 +466,7 @@ function goToAlchemy() {
 
           <div class="flex flex-wrap gap-2">
             <button
-              v-if="uiStore.isScreenAvailable('writing')"
+              v-if="uiStore.isScreenAvailable('writing') && writableIds.has(selectedEntry.character.id)"
               type="button"
               class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
               @click="goToWriting"
@@ -417,10 +485,19 @@ function goToAlchemy() {
             </button>
           </div>
         </section>
+        <section v-else class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
+          <template v-if="canStudyCharacter(selectedEntry.character)">
+            <span class="text-xs text-stone-300">Откройте знак в занятии, чтобы получить табличку.</span>
+            <button type="button" class="rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25" @click="emit('studyCharacter', selectedEntry.character.id)">
+              Изучить знак
+            </button>
+          </template>
+          <span v-else class="text-xs text-stone-300">Знак откроется после синтеза, свитка или покупки в Лавке.</span>
+        </section>
       </div>
 
       <div v-else class="flex h-full items-center justify-center p-6 text-xs text-stone-400">
-        Выберите открытый иероглиф слева, чтобы прочесть его историю.
+        Выберите знак в списке.
       </div>
     </KitScrollbar>
   </div>

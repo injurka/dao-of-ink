@@ -5,15 +5,17 @@ import { mysteryScrolls as gameScrolls } from '@dao-of-ink/data'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
-import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
-import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
+import CharacterPickerDetail from '~/05.widgets/character-picker/ui/character-picker-detail.vue'
+import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.vue'
 
-defineProps<{
+interface Props {
   activeTab: 'symbols' | 'scrolls'
-}>()
+}
+
+defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'update:activeTab', value: 'symbols' | 'scrolls'): void
@@ -25,17 +27,14 @@ const emit = defineEmits<{
 const scrollStore = useResearchStore()
 const uiStore = useUiStore()
 
-const searchQuery = ref('')
-
 const selectedCharacter = computed(() => scrollStore.availableCharacters.find(item => item.char === scrollStore.selectedTablet))
-const filteredCharacters = computed(() => scrollStore.availableCharacters.filter(matchCharacterSearch(searchQuery.value)))
-
 const scrollEntries = computed(() => {
   const statusWeight: Record<MysteryScrollStatus, number> = {
     'ready': 0,
     'missing-components': 1,
     'completed': 2,
     'locked-merchant': 3,
+    'locked-study': 4,
   }
 
   return [...gameScrolls]
@@ -53,6 +52,9 @@ function canStudy(status: MysteryScrollStatus) {
 function scrollActionLabel(scroll: MysteryScrollData, status: MysteryScrollStatus) {
   if (status === 'locked-merchant')
     return 'У монаха в Лавке'
+
+  if (status === 'locked-study')
+    return 'Изучите главу HSK'
 
   if (status === 'missing-components')
     return 'Откройте ключи'
@@ -141,62 +143,30 @@ function selectSymbol(item: CharacterData) {
           </span>
         </button>
       </div>
-
-      <!-- Search (Symbols tab only) -->
-      <div v-if="activeTab === 'symbols'" class="mt-2.5 flex items-center gap-1.5">
-        <div class="relative min-w-0 flex-1">
-          <span class="i-mdi-magnify pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-stone-500" aria-hidden="true" />
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Знак или пиньинь"
-            aria-label="Поиск иероглифов"
-            class="w-full rounded-xl border border-white/10 bg-black/30 py-1.5 pl-8 pr-7 text-xs text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300/45"
-          >
-          <button
-            v-if="searchQuery"
-            type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-100"
-            aria-label="Очистить поиск"
-            @click="searchQuery = ''"
-          >
-            <span class="i-mdi-close text-xs" aria-hidden="true" />
-          </button>
-        </div>
-        <DictionaryLink v-if="selectedCharacter" :character-id="selectedCharacter.id" class="text-emerald-200" />
-      </div>
     </div>
 
-    <!-- TAB 1: SYMBOLS (matches WritingCompendium clean single-column UX) -->
-    <KitScrollbar v-if="activeTab === 'symbols'" variant="ink" class="min-h-0 flex-1">
-      <div class="flex flex-col gap-2 p-3">
+    <CharacterPicker v-if="activeTab === 'symbols'" scope="research" :entries="scrollStore.availableCharacters">
+      <template v-if="selectedCharacter" #detail>
+        <CharacterPickerDetail :character="selectedCharacter" />
+      </template>
+      <template #tile="{ item }">
         <KitCharacterCard
-          v-for="item in filteredCharacters"
-          :key="item.id"
+          layout="compact"
           material="jade"
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
           :selected="scrollStore.selectedTablet === item.char"
-          class="min-h-12 cursor-grab active:cursor-grabbing"
+          class="cursor-grab active:cursor-grabbing"
           @click="selectSymbol(item)"
           @pointerdown="emit('pointerdownSymbol', $event, item)"
         >
-          <span class="whitespace-nowrap rounded-md border px-1.5 py-0.25" :class="tierBadgeClass(item.tier)">
-            {{ item.tier === 0 ? 'Ключ' : `Уровень ${item.tier}` }}
-          </span>
-          <span class="whitespace-nowrap font-mono text-emerald-300">×{{ item.available }}</span>
+          <span v-if="item.available > 1" class="whitespace-nowrap font-mono text-emerald-300">×{{ item.available }}</span>
         </KitCharacterCard>
-
-        <div
-          v-if="filteredCharacters.length === 0"
-          class="rounded-xl border border-dashed border-white/10 bg-black/20 px-4 py-6 text-center text-xs text-stone-400"
-        >
-          {{ searchQuery
-            ? 'По этому запросу знаков не найдено.'
-            : 'Нет доступных плиток. Пополните инвентарь в Каллиграфии или Алхимии.' }}
-        </div>
-      </div>
-    </KitScrollbar>
+      </template>
+      <template #empty>
+        Нет доступных табличек. Пополните запас в Каллиграфии или Алхимии.
+      </template>
+    </CharacterPicker>
 
     <!-- TAB 2: MYSTERY SCROLLS -->
     <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
@@ -207,7 +177,7 @@ function selectSymbol(item: CharacterData) {
           class="flex flex-col gap-2.5 rounded-xl border p-3 transition-colors"
           :class="scrollStore.activeScroll?.id === scroll.id
             ? 'border-amber-400/60 bg-amber-400/12 shadow-[0_0_16px_rgba(245,158,11,0.14)]'
-            : status === 'locked-merchant'
+            : status === 'locked-merchant' || status === 'locked-study'
               ? 'border-dashed border-white/10 bg-black/25 opacity-70'
               : 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'"
         >
@@ -215,11 +185,11 @@ function selectSymbol(item: CharacterData) {
             <div class="flex min-w-0 items-center gap-2.5">
               <div
                 class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-2xl leading-none"
-                :class="status === 'locked-merchant'
+                :class="status === 'locked-merchant' || status === 'locked-study'
                   ? 'border-white/10 bg-black/35 text-stone-500'
                   : 'border-amber-300/35 bg-[#291f15] text-amber-100'"
               >
-                {{ status === 'locked-merchant' ? '？' : scroll.char }}
+                {{ status === 'locked-merchant' || status === 'locked-study' ? '？' : scroll.char }}
               </div>
               <div class="min-w-0">
                 <h3 class="m-0 flex items-center gap-1.5 text-xs font-semibold text-amber-100">
@@ -234,6 +204,9 @@ function selectSymbol(item: CharacterData) {
                 <div class="mt-0.5 truncate text-[11px] text-stone-400">
                   <template v-if="status === 'locked-merchant'">
                     Продаётся у Странствующего монаха
+                  </template>
+                  <template v-else-if="status === 'locked-study' && scroll.studyUnlock">
+                    Откройте {{ scroll.studyUnlock.opened }} знаков главы HSK {{ scroll.studyUnlock.level }}
                   </template>
                   <template v-else>
                     <span class="font-mono text-amber-300/85" lang="zh-Latn-pinyin">{{ formatPinyin(scroll.pinyin) }}</span>
@@ -258,7 +231,7 @@ function selectSymbol(item: CharacterData) {
               :class="status === 'locked-merchant'
                 ? 'border-white/15 bg-black/30 text-stone-300 hover:border-amber-300/40 hover:text-amber-100'
                 : 'border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24'"
-              :disabled="status === 'missing-components'"
+              :disabled="status === 'missing-components' || status === 'locked-study'"
               @click="selectScroll(scroll, status)"
             >
               <span
@@ -277,7 +250,7 @@ function selectSymbol(item: CharacterData) {
     <div class="scroll-panel-footer shrink-0 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] leading-snug text-stone-400">
       {{ activeTab === 'symbols'
         ? 'Перетащите знак на гексы стола или кликните для выбора.'
-        : 'Покупайте Загадочные Свитки у Странствующего монаха в Лавке.' }}
+        : 'Свитки открываются по главам HSK. Часть свитков продаёт монах.' }}
     </div>
   </aside>
 </template>
@@ -288,7 +261,6 @@ function selectSymbol(item: CharacterData) {
     padding: 8px 10px;
   }
 
-  .scroll-panel-subtitle,
   .scroll-panel-footer {
     display: none;
   }

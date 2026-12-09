@@ -1,5 +1,7 @@
 # Архитектура Данных и Игровые Механики "Dao of Ink"
 
+Диаграммы ниже описывают начальные страницы и базовые механики. Полный каталог и правила добавления контента изложены в [документации учебного прогресса](../hsk-progression.md).
+
 ## 1. Прогрессия Иероглифов и Направленный Ациклический Граф (DAG Crafting)
 
 ```mermaid
@@ -12,32 +14,32 @@ graph LR
 
     %% УРОВЕНЬ 0: Базовые Примитивы (Tier 0)
     subgraph Tier0["🟤 Tier 0: Базовые Примитивы"]
-        R_mu(["<b>木</b> (R-mu)<br>mu4 • 4 черты<br>Дерево<br>HSK 1 | noun"]):::primitive
-        R_huo(["<b>火</b> (R-huo)<br>huo3 • 4 черты<br>Огонь<br>HSK 1 | noun"]):::primitive
-        R_mu_eye(["<b>目</b> (R-mu-eye)<br>mu4 • 5 черт<br>Глаз<br>HSK 0 | noun"]):::primitive
-        R_xin(["<b>心</b> (R-xin)<br>xin1 • 4 черты<br>Сердце<br>HSK 1 | noun"]):::primitive
-        R_shi(["<b>士</b> (R-shi)<br>shi4 • 3 черты<br>Воин<br>HSK 0 | noun"]):::primitive
-        R_kou(["<b>口</b> (R-kou)<br>kou3 • 3 черты<br>Рот<br>HSK 1 | noun"]):::primitive
+        R_mu(["<b>木</b> (R-mu)<br>mu4 • 4 черты<br>Дерево<br>noun"]):::primitive
+        R_huo(["<b>火</b> (R-huo)<br>huo3 • 4 черты<br>Огонь<br>noun"]):::primitive
+        R_mu_eye(["<b>目</b> (R-mu-eye)<br>mu4 • 5 черт<br>Глаз<br>noun"]):::primitive
+        R_xin(["<b>心</b> (R-xin)<br>xin1 • 4 черты<br>Сердце<br>noun"]):::primitive
+        R_shi(["<b>士</b> (R-shi)<br>shi4 • 3 черты<br>Воин<br>noun"]):::primitive
+        R_kou(["<b>口</b> (R-kou)<br>kou3 • 3 черты<br>Рот<br>noun"]):::primitive
     end
 
     %% УРОВЕНЬ 1: Простые Композиты (Tier 1)
     subgraph Tier1["🟢 Tier 1: Простые Композиты"]
-        C_lin[["<b>林</b> (C-lin)<br>lin2 • 8 черт<br>Лес<br>HSK 2 | noun"]]:::t1
-        C_xiang[["<b>相</b> (C-xiang)<br>xiang1 • 9 черт<br>Взаимность<br>HSK 3 | adj, adv"]]:::t1
-        C_ji[["<b>吉</b> (C-ji)<br>ji2 • 6 черт<br>Удача<br>HSK 3 | adj, noun"]]:::t1
+        C_lin[["<b>林</b> (C-lin)<br>lin2 • 8 черт<br>Лес<br>noun"]]:::t1
+        C_xiang[["<b>相</b> (C-xiang)<br>xiang1 • 9 черт<br>Взаимность<br>adj, adv"]]:::t1
+        C_ji[["<b>吉</b> (C-ji)<br>ji2 • 6 черт<br>Удача<br>adj, noun"]]:::t1
     end
 
     %% УРОВЕНЬ 2: Сложные Композиты (Tier 2)
     subgraph Tier2["🔵 Tier 2: Сложные Композиты"]
-        C_fen{"<b>焚</b> (C-fen)<br>fen2 • 12 черт<br>Сжигать<br>HSK 3 | verb"}:::t2
-        C_sen{"<b>森</b> (C-sen)<br>sen1 • 12 черт<br>Чаща<br>HSK 3 | noun, adj"}:::t2
-        C_xiang_think{"<b>想</b> (C-xiang-think)<br>xiang3 • 13 черт<br>Думать / Желать<br>HSK 1 | verb"}:::t2
-        C_zhe{"<b>喆</b> (C-zhe)<br>zhe2 • 12 черт<br>Мудрость<br>HSK 3 | adj, noun"}:::t2
+        C_fen{"<b>焚</b> (C-fen)<br>fen2 • 12 черт<br>Сжигать<br>verb"}:::t2
+        C_sen{"<b>森</b> (C-sen)<br>sen1 • 12 черт<br>Чаща<br>noun, adj"}:::t2
+        C_xiang_think{"<b>想</b> (C-xiang-think)<br>xiang3 • 13 черт<br>Думать / Желать<br>verb"}:::t2
+        C_zhe{"<b>喆</b> (C-zhe)<br>zhe2 • 12 черт<br>Мудрость<br>adj, noun"}:::t2
     end
 
     %% УРОВЕНЬ 3: Глубокие Концепции (Tier 3)
     subgraph Tier3["🟣 Tier 3: Глубокие Концепции"]
-        C_xi{{"<b>囍</b> (C-xi)<br>xi3 • 24 черты<br>Двойное счастье<br>HSK 3 | noun, adj"}}:::t3
+        C_xi{{"<b>囍</b> (C-xi)<br>xi3 • 24 черты<br>Двойное счастье<br>noun, adj"}}:::t3
     end
 
     %% СВЯЗИ ДЛЯ TIER 1 (База + База = T1)
@@ -116,11 +118,11 @@ graph TD
     classDef target fill:#0D47A1,stroke:#64B5F6,stroke-width:2px,color:#fff;
     classDef grid fill:#212121,stroke:#757575,stroke-dasharray: 5 5,color:#fff;
 
-    Scroll["<b>📜 Таинственный Свиток</b><br>ID: scroll-sen<br>Требуемый HSK: 2<br>Цена: 30 меди"]:::scroll
+    Scroll["<b>📜 Таинственный Свиток</b><br>ID: scroll-sen<br>Дар на 2-й день или покупка за 30 меди"]:::scroll
     
     Hint["<b>💬 Подсказка</b><br><i>'Шепот свитков говорит о густой чаще...'</i>"]:::scroll
 
-    subgraph Grid["🧩 Сетка Расшифровки (gridSize: 3x3)"]
+    subgraph Grid["🧩 Сетка Расшифровки (радиус 3)"]
         Anchor1["<b>Якорь 1</b>: 木 (R-mu)"]:::anchor
         Anchor2["<b>Якорь 2</b>: 林 (C-lin)"]:::anchor
     end

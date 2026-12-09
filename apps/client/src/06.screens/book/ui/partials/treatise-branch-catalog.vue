@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import type { TreatiseBranchProgress } from '@dao-of-ink/domain'
+import type { TreatiseBranchNav } from '../../model'
+import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
+import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
+import { extraSignsOption, hskLevelOptions } from '../../model/hsk-level-options'
+import TreatiseBranchHeader from './treatise-branch-header.vue'
+
+interface Props {
+  branch: TreatiseBranchProgress
+  nav: TreatiseBranchNav
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<{
+  back: []
+  switchBranch: [groupId: string]
+  showTree: [level: string]
+  inspect: [characterId: string]
+}>()
+
+const list = useTemplateRef<HTMLElement>('list')
+const pageSize = 48
+const query = ref('')
+const chapter = ref('all')
+const progressFilter = ref('all')
+const chapterOptions = [{ value: 'all', label: 'Все главы' }, ...hskLevelOptions, extraSignsOption]
+const progressOptions = [
+  { value: 'all', label: 'Все знаки' },
+  { value: 'open', label: 'Открытые' },
+  { value: 'locked', label: 'Закрытые' },
+]
+const page = ref(0)
+
+const filtered = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  const matches = matchCharacterSearch(term, { includeTranslation: true })
+  const slots = props.branch.slots.filter(({ character, isUnlocked }) => {
+    if (chapter.value !== 'all' && chapter.value !== String(character.hskLevel || 'extra'))
+      return false
+
+    if (progressFilter.value !== 'all' && isUnlocked !== (progressFilter.value === 'open'))
+      return false
+
+    return matches(character) || character.translation.toLowerCase().includes(term)
+  })
+
+  return slots.sort((a, b) => Number(b.isUnlocked) - Number(a.isUnlocked))
+})
+const lastPage = computed(() => Math.max(0, Math.ceil(filtered.value.length / pageSize) - 1))
+const start = computed(() => page.value * pageSize)
+const visible = computed(() => filtered.value.slice(start.value, start.value + pageSize))
+
+watch([query, chapter, progressFilter, () => props.branch.group.id], () => changePage(0))
+watch(lastPage, (index) => {
+  if (page.value > index)
+    changePage(index)
+})
+
+function changePage(index: number) {
+  page.value = index
+  list.value?.scrollTo(0, 0)
+}
+</script>
+
+<template>
+  <section class="flex min-h-0 flex-1 flex-col overflow-hidden" :aria-label="`Ветвь «${branch.group.name}»`">
+    <TreatiseBranchHeader
+      :branch="branch"
+      :nav="nav"
+      @back="emit('back')"
+      @switch-branch="emit('switchBranch', $event)"
+    >
+      <button
+        type="button"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20"
+        @click="emit('showTree', chapter)"
+      >
+        <span class="i-mdi-file-tree-outline text-sm" aria-hidden="true" />
+        Древо связей
+      </button>
+    </TreatiseBranchHeader>
+
+    <div class="mx-auto flex w-full max-w-[68rem] shrink-0 flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
+      <input
+        v-model="query"
+        type="search"
+        placeholder="Знак, пиньинь или перевод"
+        aria-label="Поиск по знакам ветви"
+        class="min-w-[10rem] flex-1 rounded-lg border border-amber-200/20 bg-black/30 px-2.5 py-1.5 text-xs text-stone-100"
+      >
+      <KitSelect v-model="chapter" label="Глава знаков ветви" :options="chapterOptions" />
+      <KitSelect v-model="progressFilter" label="Состояние знаков ветви" :options="progressOptions" />
+    </div>
+
+    <div ref="list" class="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:#a68150_#22190f]">
+      <ul
+        v-if="visible.length"
+        aria-label="Знаки ветви"
+        class="mx-auto grid max-w-[68rem] list-none grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-1.5 px-3 pb-3 sm:gap-2 sm:px-5 sm:pb-5"
+      >
+        <li v-for="slot in visible" :key="slot.character.id" class="min-w-0">
+          <button
+            type="button"
+            :data-branch-sign="slot.character.id"
+            :title="slot.character.translation"
+            class="flex w-full min-w-0 items-center gap-2 rounded-lg border bg-[#231a13] p-1.5 text-left hover:border-amber-300/50 focus-visible:outline-2 focus-visible:outline-amber-300"
+            :class="slot.isUnlocked ? 'border-amber-200/20' : 'border-white/10'"
+            @click="emit('inspect', slot.character.id)"
+          >
+            <span lang="zh-Hans" class="grid size-9 shrink-0 place-items-center rounded-lg border text-xl" :class="slot.isUnlocked ? 'border-amber-200/30 bg-[#382817] text-amber-100' : 'border-white/10 bg-black/30 text-stone-400'">
+              {{ slot.character.char }}
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate text-xs text-amber-100" lang="zh-Latn-pinyin">{{ formatPinyin(slot.character.pinyin) }}</span>
+              <span class="block truncate text-[10px] text-stone-300">{{ slot.character.translation }}</span>
+              <span class="block truncate text-[10px]" :class="slot.isMastered ? 'text-emerald-300' : 'text-stone-400'">
+                {{ slot.isMastered ? 'Освоен' : slot.isUnlocked ? 'Открыт' : 'Закрыт' }}
+              </span>
+            </span>
+          </button>
+        </li>
+      </ul>
+      <p v-else class="m-0 p-6 text-center text-sm text-stone-400">
+        По этому фильтру знаков нет.
+      </p>
+    </div>
+
+    <nav aria-label="Страницы знаков ветви" class="flex shrink-0 items-center justify-between gap-2 border-t border-white/8 bg-black/20 px-3 py-2 text-xs text-stone-300 sm:px-5">
+      <span role="status" class="font-mono">
+        {{ visible.length ? start + 1 : 0 }}–{{ start + visible.length }} из {{ filtered.length }}
+      </span>
+      <div v-if="lastPage > 0" class="flex items-center gap-1.5">
+        <button
+          type="button"
+          class="rounded-lg border border-white/12 px-2 py-1 enabled:hover:border-amber-300/50 disabled:opacity-40"
+          :disabled="page === 0"
+          @click="changePage(page - 1)"
+        >
+          Назад
+        </button>
+        <span class="font-mono">{{ page + 1 }}/{{ lastPage + 1 }}</span>
+        <button
+          type="button"
+          class="rounded-lg border border-white/12 px-2 py-1 enabled:hover:border-amber-300/50 disabled:opacity-40"
+          :disabled="page === lastPage"
+          @click="changePage(page + 1)"
+        >
+          Вперёд
+        </button>
+      </div>
+    </nav>
+  </section>
+</template>
