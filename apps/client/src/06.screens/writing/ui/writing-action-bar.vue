@@ -12,11 +12,13 @@ interface Props {
   inkStock: number
   canGoToShop?: boolean
   hideTools?: boolean
+  showNext?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
   canGoToShop: true,
   hideTools: false,
+  showNext: false,
 })
 
 const emit = defineEmits<{
@@ -26,6 +28,7 @@ const emit = defineEmits<{
   toggleGuide: []
   goToShop: []
   submit: []
+  skipSrs: []
 }>()
 </script>
 
@@ -103,11 +106,11 @@ const emit = defineEmits<{
       <button
         type="button"
         data-coach="writing-submit"
-        class="writing-primary-btn inline-flex h-[2.875rem] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-5 text-sm font-semibold text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
+        class="writing-primary-btn inline-flex h-[2.875rem] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-2 text-sm font-semibold sm:px-5 text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
         :disabled="!canSubmit"
         aria-keyshortcuts="Enter"
         :title="inkCost === 0
-          ? 'Пробное письмо — тушь не расходуется'
+          ? 'Тушь не расходуется'
           : canAffordInk
             ? `Затратит ${inkCost} туши (в запасе ${inkStock})`
             : `Недостаточно туши: нужно ${inkCost}, в запасе ${inkStock}`"
@@ -135,6 +138,20 @@ const emit = defineEmits<{
           <span class="i-mdi-water-outline shrink-0 text-[11px]" aria-hidden="true" />
           <span class="leading-none">{{ inkCost }}</span>
         </span>
+      </button>
+
+      <button
+        v-if="showNext"
+        type="button"
+        data-coach="writing-next"
+        class="writing-next-btn inline-flex h-[2.875rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-amber-200/25 bg-[#18130e]/84 px-2 text-xs font-medium text-amber-100 transition-colors hover:border-amber-300/60 disabled:opacity-50"
+        title="Следующий знак без расхода туши"
+        aria-label="Далее, без расхода туши"
+        :disabled="isRecognizing"
+        @click="emit('skipSrs')"
+      >
+        <span>Далее</span>
+        <span class="i-mdi-skip-next hidden text-lg sm:inline-block" aria-hidden="true" />
       </button>
     </div>
 
@@ -174,8 +191,12 @@ const emit = defineEmits<{
     border-radius: 0.65rem;
   }
 
-  .writing-primary-btn {
+  .writing-primary-btn,
+  .writing-next-btn {
     height: 2.35rem;
+  }
+
+  .writing-primary-btn {
     padding-inline: 0.9rem;
     border-radius: 0.875rem;
     font-size: 0.78rem;

@@ -9,7 +9,7 @@ export interface PickerCharacter {
   masked?: boolean
 }
 
-export type PickerScope = 'writing' | 'alchemy' | 'research' | 'shop'
+export type PickerScope = 'writing' | 'amulet' | 'research' | 'shop'
 export type CharacterKind = 'all' | 'keys' | 'compounds'
 
 export interface PickerFilters {

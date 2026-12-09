@@ -36,11 +36,11 @@ export interface WritingEconomyConfig {
 }
 
 export const WRITING_ECONOMY: Readonly<WritingEconomyConfig> = {
-  srsInkCost: 6,
+  srsInkCost: 0,
   epiphanyInkCost: 10,
   freeInkCost: 14,
   missInkCost: 2,
-  morningInkFloor: 12,
+  morningInkFloor: 15,
   memoryTabletReward: 3,
   memoryReputationReward: 2,
   epiphanyTabletReward: 1,
@@ -256,10 +256,10 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         kind: 'miss',
         accepted: false,
         rewardedCharacterId: null,
-        inkCost: missInkCost,
+        inkCost: 0,
         tabletsEarned: 0,
         reputationEarned: 0,
-        srsQuality: input.targetCharacterId ? 1 : null,
+        srsQuality: input.targetCharacterId && !input.usedEpiphany ? 1 : null,
       }
     }
 
@@ -268,10 +268,10 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         kind: 'wrong-char',
         accepted: false,
         rewardedCharacterId: null,
-        inkCost: missInkCost,
+        inkCost: 0,
         tabletsEarned: 0,
         reputationEarned: 0,
-        srsQuality: 1,
+        srsQuality: input.usedEpiphany ? null : 1,
       }
     }
 
@@ -280,7 +280,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         kind: 'epiphany',
         accepted: true,
         rewardedCharacterId: input.targetCharacterId,
-        inkCost: waiveInk ? 0 : WRITING_ECONOMY.epiphanyInkCost,
+        inkCost: requiredInk,
         tabletsEarned: WRITING_ECONOMY.epiphanyTabletReward,
         reputationEarned: 0,
         srsQuality: 3,
@@ -291,7 +291,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
       kind: 'memory',
       accepted: true,
       rewardedCharacterId: input.targetCharacterId,
-      inkCost: waiveInk ? 0 : WRITING_ECONOMY.srsInkCost,
+      inkCost: requiredInk,
       tabletsEarned: WRITING_ECONOMY.memoryTabletReward,
       reputationEarned: WRITING_ECONOMY.memoryReputationReward,
       srsQuality: 5,

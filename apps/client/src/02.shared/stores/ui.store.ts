@@ -1,4 +1,4 @@
-export type ScreenName = 'shop' | 'game' | 'writing' | 'scroll' | 'book'
+export type ScreenName = 'shop' | 'amulet' | 'writing' | 'scroll' | 'book'
 
 interface DictionaryLookup {
   characterId: string
@@ -6,12 +6,13 @@ interface DictionaryLookup {
 }
 
 export const useUiStore = defineStore('ui', () => {
-  const screens: ScreenName[] = ['shop', 'game', 'writing', 'scroll', 'book']
+  const screens: ScreenName[] = ['shop', 'amulet', 'writing', 'scroll', 'book']
 
-  const currentScreen = ref<ScreenName>('game')
+  const currentScreen = ref<ScreenName>('scroll')
   const availableScreens = ref<ScreenName[]>([...screens])
   const dictionaryLookup = shallowRef<DictionaryLookup | null>(null)
   const writingTargetId = ref<string | null>(null)
+  const scrollTargetId = ref<string | null>(null)
 
   const currentScreenIndex = computed(() => screens.indexOf(currentScreen.value))
 
@@ -31,7 +32,7 @@ export const useUiStore = defineStore('ui', () => {
 
   function setAvailableScreens(next: readonly ScreenName[]) {
     const filtered = screens.filter(screen => next.includes(screen))
-    availableScreens.value = filtered.length > 0 ? filtered : ['game']
+    availableScreens.value = filtered.length > 0 ? filtered : ['scroll']
 
     if (!availableScreens.value.includes(currentScreen.value)) {
       dictionaryLookup.value = null
@@ -64,6 +65,21 @@ export const useUiStore = defineStore('ui', () => {
     return characterId
   }
 
+  function openScroll(characterId: string) {
+    if (!isScreenAvailable('scroll'))
+      return
+
+    scrollTargetId.value = characterId
+    setScreen('scroll')
+  }
+
+  function takeScrollTarget() {
+    const characterId = scrollTargetId.value
+    scrollTargetId.value = null
+
+    return characterId
+  }
+
   function nextScreen() {
     const visible = availableScreens.value
     const idx = visible.indexOf(currentScreen.value)
@@ -85,6 +101,7 @@ export const useUiStore = defineStore('ui', () => {
     availableScreens,
     dictionaryLookup,
     writingTargetId,
+    scrollTargetId,
     screens,
     currentScreenIndex,
     isScreenAvailable,
@@ -94,6 +111,8 @@ export const useUiStore = defineStore('ui', () => {
     returnFromDictionary,
     openWriting,
     takeWritingTarget,
+    openScroll,
+    takeScrollTarget,
     nextScreen,
     prevScreen,
   }

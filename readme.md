@@ -40,15 +40,15 @@ dao-of-ink/
 │   │   └── index.ts      # Экспорт DTO и интерфейсов
 │   │
 │   ├── domain/           # 🧠 ЯДРО ИГРЫ (Pure TypeScript, DDD)
-│   │   ├── alchemy/      # Bounded Context: Крафт и Графы
-│   │   │   ├── entities/          # Сущности (CharacterNode, Scroll)
-│   │   │   ├── value-objects/     # (HSKLevel, Elements)
-│   │   │   └── services/          # Pure-логика (GraphValidator, CraftService)
+│   │   ├── research/     # Bounded Context: Постижение свитков
+│   │   │   └── services/          # Pure-логика (ResearchService)
 │   │   │
-│   │   ├── economy/      # Bounded Context: Торговля
+│   │   ├── writing/      # Каллиграфия, распознавание и SRS
+│   │   ├── book/         # Трактат Дао и прогрессия HSK
+│   │   ├── economy/      # Bounded Context: Торговля, кампания и фазы дня
 │   │   │   └── services/          # TradeService
 │   │   │
-│   │   └── grammar/      # Bounded Context: Формулы
+│   │   └── grammar/      # Bounded Context: Формулы амулетов
 │   │
 │   └── infrastructure/   # ⚙️ ИНФРАСТРУКТУРА
 │       ├── database/     # Реализация репозиториев (Dexie.js)
@@ -86,28 +86,21 @@ dao-of-ink/
 
 #### 🧱 SOLID
 *   **S (Single Responsibility):** Компонент `ScrollMesh.vue` отвечает *только* за отрисовку свитка в 3D. Логика проверки, правильный ли иероглиф нарисован, находится в `GraphValidator.ts`.
-*   **O (Open/Closed):** Если вы добавите новую механику (например, "Tier 4: Божественные концепции"), вы просто расширяете JSON и добавляете новый класс-наследник в домен, не трогая существующий `CraftService`.
-*   **D (Dependency Inversion):** Vue-приложение (Pinia) сохраняет игру не через прямое обращение к `IndexedDB`, а через абстрактный интерфейс `ISaveRepository`. Инфраструктурный слой предоставляет класс `DexieSaveRepository`, реализующий этот интерфейс.
+*   **O (Open/Closed):** Если вы добавите новую главу или уровень знаков, вы расширяете JSON-каталог и правила домена, не переписывая существующую логику UI и воркеров.
+*   **D (Dependency Inversion):** Vue-приложение (Pinia) сохраняет игру не через прямое обращение к `IndexedDB`, а через абстрактный интерфейс `InventoryRepository`. Инфраструктурный слой предоставляет реализацию на `Dexie.js`.
 
 #### 🎯 GRASP
-*   **Controller:** Web Worker (`birpc`) выступает контроллером для тяжелых задач. Vue посылает команду -> Worker принимает, дергает `domain`, возвращает результат -> Vue обновляет UI.
-*   **Information Expert:** Кто должен вычислять стоимость продажи скрафченного амулета? Тот класс, который обладает информацией о его составе (Tier + кол-во черт). Эта логика инкапсулируется внутри сущности `Amulet`.
+*   **Controller:** Web Worker (`birpc`) выступает контроллером для тяжёлых задач. Vue посылает команду -> Worker принимает, вызывает `domain`, возвращает результат -> Vue обновляет UI.
+*   **Information Expert:** Стоимость и грамматическая валидность амулета рассчитываются в домене внутри сервисов `grammar` и `economy` по его формуле и составу знаков.
 
 ---
 
-### 4. Жизненный цикл действия (на примере Крафта)
+### 4. Жизненный цикл действия (на примере Постижения Свитка)
 
-Давайте проследим, как игрок крафтит иероглиф **森 (C-sen, Чаща)**:
+Давайте проследим, как игрок раскрывает иероглиф **森 (C-sen, Чаща)**:
 
-1. **[UI / Presentation]:** Игрок перетаскивает `R-mu` и `C-lin` в интерфейсе `ScrollGrid.vue`.
-2. **[Store / Application]:** Компонент вызывает `craftStore.requestCraft('C-sen', ['R-mu', 'C-lin'])` (Pinia).
-3. **[RPC / Infrastructure]:** Pinia отправляет эти данные в Web Worker через метод `birpc`: `workerApi.calculateCraft()`.
-4. **[Domain / Core]:** Внутри воркера вызывается чистая функция `AlchemyService.tryCraft()`.
-    *   Она берет `tier2.json`.
-    *   Проверяет направленный ациклический граф (DAG).
-    *   Возвращает `Result.Ok(new Item('C-sen'))` или `Result.Fail('Не хватает компонентов')`.
-5. **[RPC -> Store]:** Воркер возвращает результат в Pinia.
-6. **[Store -> UI/Scene]:** Pinia обновляет стейт `inventory`.
-    *   `Vue` реактивно обновляет UI (появляется иконка в инвентаре).
-    *   `TresJS` замечает изменение стейта и запускает 3D-анимацию `InkShader` — эффект красивого слияния чернил на экране.
-7. **[Infrastructure]:** Асинхронно вызывается `saveRepository.saveState()`, и новый инвентарь улетает в `Dexie.js` (IndexedDB).
+1. **[UI / Presentation]:** Игрок на экране `scroll-desktop.vue` выкладывает на гексы стола таблички (`R-mu`, `C-lin`) вокруг центрального знака.
+2. **[Store / Application]:** Компонент обращается к `researchStore.handleNodeDrop(...)` (Pinia), который резервирует таблички через `inventoryStore`.
+3. **[RPC / Infrastructure]:** Pinia отправляет сетку узлов в Web Worker через `birpc`: `rpc.evaluate(nodes, minDistinct)`.
+4. **[Domain / Core]:** Внутри воркера вызывается чистая функция `ResearchService.evaluate()`, проверяющая связность якорей и фантомного центра, после чего открытый знак `C-sen` сохраняется через `inventoryStore.completeScroll(...)`.
+5. **[Infrastructure]:** Асинхронно вызывается `inventoryRepository.saveState()`, и обновлённый инвентарь сохраняется в `Dexie.js` (IndexedDB).

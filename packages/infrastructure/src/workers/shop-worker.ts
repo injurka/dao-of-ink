@@ -1,14 +1,17 @@
 import type {
   CraftedAmulet,
+  DismissalEvaluation,
   MerchantOfferOverview,
   OfferEvaluation,
   ShopOrderOverview,
   ShopRankInfo,
   ShopVisitor,
 } from '@dao-of-ink/domain'
+import { customers as defaultCustomers } from '@dao-of-ink/data'
 import {
   appraiseAmuletOfferById,
   appraiseOfferById,
+  evaluateCustomerDismissal,
   generateDailyVisitors,
   getShopRank,
   listMerchantOffers,
@@ -27,6 +30,7 @@ export interface ShopWorkerAPI {
   ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
+  evaluateDismissal: (customerId: string, dismissedTodayCount: number) => DismissalEvaluation | null
   getRank: (reputation: number) => ShopRankInfo
   listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[]) => ShopOrderOverview[]
   listMerchant: (
@@ -66,6 +70,12 @@ const workerApi: ShopWorkerAPI = {
 
   appraiseAmuletOffer(customerId: string, amulet: CraftedAmulet) {
     return appraiseAmuletOfferById(customerId, amulet)
+  },
+
+  evaluateDismissal(customerId: string, dismissedTodayCount: number) {
+    const customer = defaultCustomers.find(c => c.id === customerId)
+
+    return customer ? evaluateCustomerDismissal(customer, dismissedTodayCount) : null
   },
 
   getRank(reputation: number) {

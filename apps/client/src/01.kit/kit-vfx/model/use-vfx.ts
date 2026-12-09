@@ -1,5 +1,4 @@
 import type {
-  AlchemyFusionPayload,
   CalligraphyCompletePayload,
   CalligraphyStrokePayload,
   DragBurstPayload,
@@ -53,14 +52,8 @@ const vfxFacade: VfxController = {
   inkMist(payload: InkMistPayload) {
     activeController?.inkMist(payload)
   },
-  alchemyPlace(payload: QiRipplePayload) {
-    activeController?.alchemyPlace(payload)
-  },
-  alchemyFusion(payload: AlchemyFusionPayload) {
-    activeController?.alchemyFusion(payload)
-  },
-  alchemyReject(payload: VfxPoint) {
-    activeController?.alchemyReject(payload)
+  qiRipple(payload: QiRipplePayload) {
+    activeController?.qiRipple(payload)
   },
   shopSale(payload: ShopSalePayload) {
     activeController?.shopSale(payload)

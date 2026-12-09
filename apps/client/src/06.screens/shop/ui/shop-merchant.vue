@@ -69,10 +69,6 @@ function handleFarewell() {
           {{ shop.currentMerchant.role }}
         </p>
       </div>
-
-      <span class="shrink-0 rounded-md border border-[#b78e58]/70 bg-[#e6cf9f]/80 px-2 py-0.5 font-mono text-[11px] font-bold text-[#5a3214]">
-        Гость {{ shop.visitorIndex + 1 }}/{{ shop.visitors.length }}
-      </span>
     </header>
 
     <p class="merchant-quote relative z-10 m-0 mt-2 shrink-0 text-xs font-medium leading-relaxed text-[#3a1f0c]">

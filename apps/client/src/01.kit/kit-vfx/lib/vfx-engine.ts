@@ -1,6 +1,5 @@
 import type { Ticker } from 'pixi.js'
 import type {
-  AlchemyFusionPayload,
   CalligraphyCompletePayload,
   CalligraphyStrokePayload,
   DragBurstPayload,
@@ -603,7 +602,7 @@ export class VfxEngine implements VfxController {
     this.wake()
   }
 
-  public alchemyPlace(payload: QiRipplePayload): void {
+  public qiRipple(payload: QiRipplePayload): void {
     if (!this.ready())
       return
 
@@ -640,157 +639,6 @@ export class VfxEngine implements VfxController {
           endScale: 0.02,
           alpha: 0.85,
           tint,
-        })
-      }
-    }
-
-    this.wake()
-  }
-
-  public alchemyFusion(payload: AlchemyFusionPayload): void {
-    if (!this.ready())
-      return
-
-    const {
-      x,
-      y,
-      char,
-      translation,
-      isDiscovery = false,
-      isComposite = false,
-      stepCount = 1,
-    } = payload
-    const primaryTint = isDiscovery ? 0xFF6B4A : isComposite ? 0x62C3FF : 0xF8C658
-    const secondaryTint = isDiscovery ? 0xFFD97D : 0xF5A83A
-
-    // 1. Staggered shockwave cascade
-    const ringCount = isDiscovery ? 3 : Math.min(3, Math.max(1, stepCount))
-
-    for (let i = 0; i < ringCount; i++) {
-      this.spawnRing({
-        x,
-        y,
-        tint: i % 2 === 0 ? primaryTint : secondaryTint,
-        startScale: 0.16,
-        endScale: 1.45 + i * 0.35,
-        life: 0.78 + i * 0.1,
-        delay: i * 0.11,
-        peakAlpha: 0.88 - i * 0.14,
-        spin: i % 2 === 0 ? 0.8 : -0.7,
-      })
-    }
-
-    // 2. Seal stamp on discovery or multi-step composite mastery
-    if (isDiscovery || isComposite) {
-      this.spawnSeal({
-        x: x + 70,
-        y: y + 46,
-        scale: isDiscovery ? 0.52 : 0.42,
-        life: 1.45,
-        delay: 0.14,
-        rotation: -0.12,
-      })
-    }
-
-    // 3. Ascending synthesized character banner
-    const caption = isDiscovery
-      ? `Открытие! ${translation ?? ''}`.trim()
-      : isComposite
-        ? `${stepCount} шага · ${translation ?? ''}`.trim()
-        : (translation ?? 'Слияние завершено')
-
-    this.spawnBanner({
-      x,
-      y: y - 10,
-      glyph: char,
-      caption,
-      glyphColor: isDiscovery ? 0xFFE6A8 : 0xFFF3D4,
-      strokeColor: isDiscovery ? 0x5C150C : 0x3D210B,
-      captionColor: isDiscovery ? 0xFFB085 : 0xF8D589,
-      life: isDiscovery ? 1.65 : 1.35,
-      rise: 64,
-      peakScale: isDiscovery ? 1.24 : 1.08,
-    })
-
-    if (this.prefersReducedMotion) {
-      this.wake()
-
-      return
-    }
-
-    // 4. Explosive Qi supernova + swirling stardust
-    const burstCount = isDiscovery ? 44 : 30
-
-    for (let i = 0; i < burstCount; i++) {
-      const angle = (Math.PI * 2 * i) / burstCount + randomRange(-0.14, 0.14)
-      const speed = randomRange(90, isDiscovery ? 300 : 230)
-      const isStar = i % 2 === 0
-
-      this.spawnParticle({
-        layer: 'add',
-        frame: isStar ? 'star' : 'orb',
-        x: x + Math.cos(angle) * 16,
-        y: y + Math.sin(angle) * 16,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 25,
-        gravity: 110,
-        drag: 0.94,
-        life: randomRange(0.65, 1.15),
-        startScale: isStar ? randomRange(0.28, 0.48) : randomRange(0.22, 0.38),
-        endScale: 0.02,
-        alpha: 0.98,
-        tint: i % 3 === 0 ? primaryTint : secondaryTint,
-        rotation: randomRange(0, Math.PI * 2),
-        vr: randomRange(-4.2, 4.2),
-      })
-    }
-
-    this.wake()
-  }
-
-  public alchemyReject(payload: VfxPoint): void {
-    if (!this.ready())
-      return
-
-    const { x, y } = payload
-
-    this.spawnRing({
-      x,
-      y,
-      tint: 0xD94336,
-      startScale: 0.25,
-      endScale: 0.95,
-      life: 0.46,
-      peakAlpha: 0.65,
-      spin: -0.6,
-    })
-
-    this.inkMist({
-      x,
-      y,
-      radius: 46,
-      tone: 'crimson',
-    })
-
-    if (!this.prefersReducedMotion) {
-      for (let i = 0; i < 14; i++) {
-        const angle = randomRange(0, Math.PI * 2)
-        const speed = randomRange(50, 145)
-
-        this.spawnParticle({
-          layer: 'add',
-          frame: 'orb',
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 15,
-          gravity: 130,
-          drag: 0.92,
-          life: randomRange(0.4, 0.7),
-          startScale: randomRange(0.18, 0.3),
-          endScale: 0.03,
-          alpha: 0.85,
-          tint: i % 2 === 0 ? 0xE64B3C : 0xFF9F5A,
         })
       }
     }
@@ -1020,6 +868,18 @@ export class VfxEngine implements VfxController {
       spin: -0.65,
     })
 
+    this.spawnRing({
+      x,
+      y,
+      tint: 0x6CE5A8,
+      startScale: 0.18,
+      endScale: 2.35,
+      life: 1.08,
+      delay: 0.24,
+      peakAlpha: 0.78,
+      spin: 0.4,
+    })
+
     this.spawnSeal({
       x: x + 76,
       y: y + 48,
@@ -1046,6 +906,7 @@ export class VfxEngine implements VfxController {
       for (let i = 0; i < 40; i++) {
         const angle = (Math.PI * 2 * i) / 40 + randomRange(-0.1, 0.1)
         const speed = randomRange(85, 280)
+        const tint = i % 4 === 0 ? 0xFF835B : i % 3 === 0 ? 0x74E3AC : 0xFBD26B
 
         this.spawnParticle({
           layer: 'add',
@@ -1060,7 +921,7 @@ export class VfxEngine implements VfxController {
           startScale: randomRange(0.26, 0.48),
           endScale: 0.02,
           alpha: 0.96,
-          tint: i % 4 === 0 ? 0xFF835B : 0xFBD26B,
+          tint,
           vr: randomRange(-4, 4),
         })
       }
@@ -1116,7 +977,7 @@ export class VfxEngine implements VfxController {
     const tone = DRAG_TONE_CONFIG[payload.tone ?? 'gold']
 
     if (payload.outcome === 'place') {
-      this.alchemyPlace({
+      this.qiRipple({
         x: payload.x,
         y: payload.y,
         tone: tone.placeTone,

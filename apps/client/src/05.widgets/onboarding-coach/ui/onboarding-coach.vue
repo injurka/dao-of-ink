@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { CoachPlacement } from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
+import { WRITING_ECONOMY } from '@dao-of-ink/domain'
 import KitCoachMark from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
-import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useResearchStore } from '~/04.features/research/model/research.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
+
+interface Props {
+  isResourceLegendOpen: boolean
+}
 
 interface CoachConfig {
   id?: string
@@ -17,79 +22,81 @@ interface CoachConfig {
   placement: CoachPlacement
   actionLabel?: string
   dismissLabel?: string
+  spotlight?: boolean
 }
+
+const props = defineProps<Props>()
 
 const ui = useUiStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
-const alchemy = useAlchemyStore()
+const research = useResearchStore()
 const writing = useWritingStore()
 const shop = useShopStore()
 
 const activeCoach = computed<CoachConfig | null>(() => {
-  if (!inventory.isLoaded)
+  if (!inventory.isLoaded || props.isResourceLegendOpen)
     return null
 
   const step = onboarding.step
   const screen = ui.currentScreen
 
-  if (step === 'craft') {
-    if (screen !== 'game')
-      return null
-
-    const slots = alchemy.tableSlots
-    const muCount = slots.filter(slot => slot.id === 'R-mu').length
-
-    if (muCount >= 2 && slots.length === 2) {
+  if (step === 'scroll') {
+    if (screen !== 'scroll') {
       return {
-        selectors: ['[data-coach="alchemy-fuse"]'],
-        title: 'Соедините два дерева',
-        text: 'Нажмите «Соединить» — из двух 木 родится новый знак.',
+        selectors: ['[data-coach="nav-scroll"]'],
+        title: 'Свиток первого дня',
+        text: 'Откройте раздел «Свитки», чтобы постичь знак 林 (Лес).',
         placement: 'top',
       }
     }
 
-    if (slots.length > 0 && muCount < slots.length) {
-      if (slots.length >= 2) {
-        return {
-          selectors: ['[data-coach="alchemy-fuse"]'],
-          title: 'Проверьте сочетание',
-          text: 'Можно попробовать соединить или нажать на табличку в круге, чтобы вернуть её на полку.',
-          placement: 'top',
-        }
-      }
+    if (research.isLoading)
+      return null
 
+    if (research.activeScroll?.id !== 'scroll-lin') {
       return {
-        selectors: ['[data-coach="alchemy-tablet-mu"]', '[data-coach="alchemy-shelf-toggle"]'],
-        title: 'Попробуйте два 木',
-        text: 'Положите рядом два 木 — чтобы убрать знак из круга, просто нажмите на него.',
-        placement: 'bottom',
+        selectors: [
+          '[data-coach="scrolls-tab"][aria-selected="false"]',
+          '[data-coach="mystery-scrolls"][aria-pressed="false"]',
+          '[data-coach="unroll-forest"]',
+          '[data-coach="scroll-panel-toggle"]',
+        ],
+        title: 'Раскройте свиток «Лес» (林)',
+        text: 'В панели «Знаки и свитки» откройте «Свитки» → «Именные свитки» и нажмите «Развернуть» у свитка Леса.',
+        placement: 'left',
       }
     }
 
-    if (muCount === 1) {
+    const hasPlacedTablet = research.activeGrid.some(node => node.type === 'empty' && Boolean(node.character))
+
+    if (!hasPlacedTablet) {
       return {
-        selectors: ['[data-coach="alchemy-tablet-mu"]', '[data-coach="alchemy-shelf-toggle"]'],
-        title: 'Добавьте второе 木',
-        text: 'Кликните по табличке 木 ещё раз или перетащите её в круг.',
-        placement: 'bottom',
+        selectors: ['[data-coach="scroll-tablet-bn"]', '[data-coach="symbols-tab"][aria-selected="false"]', '[data-coach="scroll-panel-toggle"]'],
+        title: 'Соедините знаки на столе',
+        text: 'Соедините верхнее и нижнее 木 с центром 林: чередуйте 木 и 本 в пустых гексах.',
+        placement: 'left',
       }
     }
 
-    return {
-      selectors: ['[data-coach="alchemy-tablet-mu"]', '[data-coach="alchemy-shelf-toggle"]'],
-      title: 'Два дерева — один лес',
-      text: 'Кликните или перетащите в круг две таблички 木. Значение и озвучка — над полкой.',
-      placement: 'bottom',
+    if (!research.isFinished) {
+      return {
+        selectors: ['.research-board-container'],
+        title: 'Доведите цепь до всех краёв',
+        text: 'Заполните оставшиеся гексы между обоими якорями 木 и центром 林 (чередуя 木 и 本).',
+        placement: 'right',
+      }
     }
+
+    return null
   }
 
   if (step === 'write') {
     if (screen !== 'writing') {
       return {
         selectors: ['[data-coach="go-to-writing"]', '[data-coach="nav-writing"]'],
-        title: 'Открылась кисть',
-        text: 'Перейдите в «Каллиграфию» и напишите второй экземпляр 林.',
+        title: 'Пора взять кисть',
+        text: 'Свиток раскрыт! Перейдите в «Каллиграфию» и напишите второй знак 林.',
         placement: 'top',
       }
     }
@@ -98,15 +105,15 @@ const activeCoach = computed<CoachConfig | null>(() => {
       return {
         selectors: ['[data-coach="writing-submit"]'],
         title: 'Завершите знак',
-        text: 'Нажмите «Создать», чтобы проверить рисунок, или сотрите и попробуйте снова.',
+        text: 'Нажмите «Создать», чтобы проверить начертание, или сотрите и попробуйте снова.',
         placement: 'top',
       }
     }
 
     return {
       selectors: ['[data-coach="writing-canvas"]'],
-      title: 'Напишите 林 кистью',
-      text: 'Повторите черты 林 по трафарету. На этом шаге попытки не тратят тушь.',
+      title: 'Напишите 林 по трафарету',
+      text: 'Повторите черты 林 кистью. В первый день тушь не расходуется.',
       placement: 'left',
     }
   }
@@ -138,8 +145,36 @@ const activeCoach = computed<CoachConfig | null>(() => {
     }
   }
 
-  // Одноразовые пояснения со 2-го дня (не блокируют свободу выбора)
-  if (onboarding.isMemoryWritingUnlocked && screen === 'writing' && !onboarding.hasSeenHint('writing-memory')) {
+  if (inventory.day >= 2 && !onboarding.hasSeenHint('day2-hud')) {
+    return {
+      selectors: ['[data-coach="hud-resources"]'],
+      title: 'Панель дня и ресурсов',
+      text: 'Нажмите на счётчики меди, туши и Дао, чтобы узнать, для чего нужен каждый ресурс.',
+      placement: 'bottom',
+      spotlight: true,
+    }
+  }
+
+  if (inventory.day === 2 && !onboarding.hasSeenHint('day2-memory-complete')) {
+    const memoryCoach = getMemoryCoach()
+
+    if (memoryCoach)
+      return memoryCoach
+  }
+
+  if (onboarding.isAmuletUnlocked && screen !== 'amulet' && !onboarding.hasSeenHint('amulet-unlocked')) {
+    return {
+      id: 'amulet-unlocked',
+      selectors: ['[data-coach="nav-amulet"]'],
+      title: 'Открыта мастерская амулетов',
+      text: 'У вас появилась первая грамматическая формула! Теперь можно составлять запечатанные фразы-амулеты для знатных гостей.',
+      placement: 'top',
+      actionLabel: 'В «Амулеты» →',
+      dismissLabel: 'Позже',
+    }
+  }
+
+  if (inventory.day > 2 && screen === 'writing' && writing.dueCharacterIds.length > 0 && !onboarding.hasSeenHint('writing-memory')) {
     return {
       id: 'writing-memory',
       selectors: ['[data-coach="writing-mode-memory"]'],
@@ -150,20 +185,77 @@ const activeCoach = computed<CoachConfig | null>(() => {
     }
   }
 
-  if (inventory.day >= 2 && screen !== 'writing' && !onboarding.hasSeenHint('day2-hud')) {
+  if (screen === 'book' && !onboarding.hasSeenHint('day2-book')) {
     return {
-      id: 'day2-hud',
-      selectors: ['[data-coach="hud-pill"]'],
-      title: 'Панель дня и ресурсов',
-      text: 'Слева — фаза дня (клик ведёт к делу), далее медь для монаха, тушь для кисти и Дао для роста лавки. Нажмите на счётчики, чтобы открыть справку.',
+      id: 'day2-book',
+      selectors: ['[data-coach="book-toolbar"]'],
+      title: 'Книга Дао и базовые ключи',
+      text: 'В «Словаре» можно бесплатно открыть ключи уровня 0 — из них в «Свитках» строятся новые составные иероглифы.',
       placement: 'bottom',
-      actionLabel: writing.dueCharacterIds.length > 0 ? 'К «Памяти» →' : undefined,
       dismissLabel: 'Понятно',
     }
   }
 
   return null
 })
+
+function getMemoryCoach(): CoachConfig | null {
+  const hasDueSigns = writing.dueCharacterIds.length > 0
+
+  if (ui.currentScreen !== 'writing') {
+    return hasDueSigns
+      ? {
+          selectors: ['[data-coach="nav-writing"]'],
+          title: 'Утро в каллиграфии',
+          text: 'Откройте «Каллиграфию». В разделе «Память» вас ждут знаки для повторения.',
+          placement: 'top',
+        }
+      : null
+  }
+
+  if (writing.mode !== 'srs') {
+    return {
+      selectors: ['[data-coach="writing-mode-memory"]'],
+      title: 'Откройте «Память»',
+      text: 'Здесь нужно вспомнить иероглиф по значению и пиньиню и написать его без образца.',
+      placement: 'bottom',
+    }
+  }
+
+  if (!hasDueSigns) {
+    return {
+      selectors: ['[data-coach="writing-memory-done"]'],
+      title: 'Утренняя практика завершена',
+      text: 'Вернитесь в лавку, чтобы заняться покупателями.',
+      placement: 'bottom',
+    }
+  }
+
+  if (writing.isSrsRetry) {
+    return {
+      selectors: ['[data-coach="writing-next"]'],
+      title: 'Ошибаться можно',
+      text: `Нажмите «Далее», чтобы отложить знак без расхода туши. Или напишите его целиком по образцу и нажмите «Запечатлеть». За успешный повтор спишется ${WRITING_ECONOMY.epiphanyInkCost} туши.`,
+      placement: 'top',
+    }
+  }
+
+  if (writing.hasDraftStrokes) {
+    return {
+      selectors: ['[data-coach="writing-submit"]'],
+      title: 'Запечатлейте знак',
+      text: 'Закончив все черты, нажмите «Запечатлеть», чтобы проверить, что удалось вспомнить.',
+      placement: 'top',
+    }
+  }
+
+  return {
+    selectors: ['[data-coach="writing-canvas"]'],
+    title: 'Вспомните иероглиф',
+    text: 'Посмотрите на значение и пиньинь в задании. Напишите знак по памяти на листе.',
+    placement: 'left',
+  }
+}
 
 function handleDismiss() {
   const id = activeCoach.value?.id
@@ -184,8 +276,8 @@ function handleAction() {
   playUiSound('select')
   void onboarding.markHintSeen(id)
 
-  if (id === 'day2-hud')
-    ui.setScreen('writing')
+  if (id === 'amulet-unlocked')
+    ui.setScreen('amulet')
 }
 </script>
 
@@ -198,6 +290,7 @@ function handleAction() {
     :placement="activeCoach.placement"
     :action-label="activeCoach.actionLabel"
     :dismiss-label="activeCoach.dismissLabel"
+    :spotlight="activeCoach.spotlight"
     @dismiss="handleDismiss"
     @action="handleAction"
   />

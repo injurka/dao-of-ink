@@ -1,6 +1,5 @@
 <script setup lang="ts">
 export type CoachPlacement = 'top' | 'bottom' | 'left' | 'right' | 'auto'
-
 interface Props {
   selectors: readonly string[]
   title: string
@@ -8,12 +7,12 @@ interface Props {
   placement?: CoachPlacement
   actionLabel?: string
   dismissLabel?: string
+  spotlight?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placement: 'auto',
 })
-
 const emit = defineEmits<{
   action: []
   dismiss: []
@@ -24,8 +23,21 @@ const bubbleRef = useTemplateRef<HTMLElement>('bubbleRef')
 const targetRect = ref<DOMRect | null>(null)
 const bubbleStyle = ref<Record<string, string>>({})
 const resolvedSide = ref<'top' | 'bottom' | 'left' | 'right'>('top')
-
 let rafId = 0
+
+const highlightStyle = computed(() => {
+  const rect = targetRect.value
+
+  if (!rect)
+    return {}
+
+  return {
+    left: `${Math.round(rect.left - 4)}px`,
+    top: `${Math.round(rect.top - 4)}px`,
+    width: `${Math.round(rect.width + 8)}px`,
+    height: `${Math.round(rect.height + 8)}px`,
+  }
+})
 
 function findVisibleTarget(): HTMLElement | null {
   for (const selector of props.selectors) {
@@ -51,7 +63,6 @@ function findVisibleTarget(): HTMLElement | null {
 
   return null
 }
-
 function chooseSide(
   rect: DOMRect,
   bubbleWidth: number,
@@ -81,7 +92,6 @@ function chooseSide(
 
   return candidates.reduce((best, side) => (space[side] > space[best] ? side : best), 'top')
 }
-
 function updatePosition() {
   const element = findVisibleTarget()
 
@@ -132,7 +142,6 @@ function updatePosition() {
     transform: `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`,
   }
 }
-
 function tick() {
   updatePosition()
   rafId = requestAnimationFrame(tick)
@@ -142,7 +151,6 @@ onMounted(() => {
   updatePosition()
   rafId = requestAnimationFrame(tick)
 })
-
 onBeforeUnmount(() => {
   cancelAnimationFrame(rafId)
 })
@@ -155,12 +163,14 @@ onBeforeUnmount(() => {
       <div
         aria-hidden="true"
         class="coach-ring fixed rounded-xl border-2 border-amber-300/85 shadow-[0_0_24px_rgba(251,191,36,0.42)]"
-        :style="{
-          left: `${Math.round(targetRect.left - 4)}px`,
-          top: `${Math.round(targetRect.top - 4)}px`,
-          width: `${Math.round(targetRect.width + 8)}px`,
-          height: `${Math.round(targetRect.height + 8)}px`,
-        }"
+        :style="highlightStyle"
+      />
+
+      <div
+        v-if="spotlight"
+        aria-hidden="true"
+        class="fixed rounded-xl shadow-[0_0_0_200vmax_rgba(0,0,0,0.65)]"
+        :style="highlightStyle"
       />
 
       <!-- Callout Bubble -->

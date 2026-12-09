@@ -1,6 +1,6 @@
 import { allCharacters } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { createCraftedAmulet, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
+import { createCraftedAmulet, SPELL_FORMULAS, validateAmuletLayout, validateAmuletSentence } from './grammar-service'
 
 describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
   it('validates SVO, Negation, and Time formulas accurately with stencils', () => {
@@ -35,6 +35,25 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     const badNeg = validateAmuletSentence(['R-wo', 'R-ai', 'R-he'], 'F-negation', allCharacters)
     expect(badNeg.valid).toBe(false)
     expect(badNeg.slotDiagnostics[1].valid).toBe(false)
+  })
+
+  it('keeps empty nests in place and allows a trailing optional nest to stay empty', () => {
+    const draft = validateAmuletLayout([null, 'R-ai', 'R-cha'], 'F-svo')
+    const negation = validateAmuletLayout(['R-wo', 'R-bu', 'R-he', null], 'F-negation')
+
+    expect(draft.valid).toBe(false)
+    expect(draft.slotDiagnostics.map(({ valid }) => valid)).toEqual([false, true, true])
+    expect(negation.text).toBe('我不喝')
+    expect(negation.valid).toBe(true)
+    expect(validateAmuletLayout(['R-wo', null, 'R-ai', 'R-cha'], null).valid).toBe(false)
+  })
+
+  it('validates dependent slots using the sign at its preserved position', () => {
+    expect(validateAmuletLayout(['R-wo', 'R-he', 'R-cha', 'C-ma'], 'F-question').valid).toBe(true)
+    const result = validateAmuletLayout(['R-wo', 'R-kan', 'R-cha', 'C-ma'], 'F-question')
+
+    expect(result.valid).toBe(false)
+    expect(result.slotDiagnostics[2].valid).toBe(false)
   })
 
   it('grants ×2 mastery value bonus when crafting a valid sentence without a stencil', () => {

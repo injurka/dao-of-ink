@@ -1,8 +1,6 @@
-import boardFrame from '~/05.widgets/research-board/ui/assets/frame.webp'
-import boardPaper from '~/05.widgets/research-board/ui/assets/parchment.webp'
 import background from '../assets/background.png'
 
-const urls = [background, boardFrame, boardPaper]
+const urls = [background]
 const images = new Map<string, HTMLImageElement>()
 
 export async function preloadGameAssets(onProgress: (ratio: number) => void) {

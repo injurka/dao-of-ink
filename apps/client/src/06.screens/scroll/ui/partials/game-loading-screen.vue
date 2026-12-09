@@ -36,11 +36,6 @@ const percent = computed(() => Math.round(Math.min(Math.max(props.ratio, 0), 1) 
 </template>
 
 <style lang="scss" scoped>
-/*
- * Экран загрузки намеренно не использует ни текстур, ни игровой шрифт —
- * и то, и другое грузится в этот самый момент. Только CSS и системный шрифт,
- * поэтому оверлей появляется в первом же кадре без мигания.
- */
 .game-loading {
   position: absolute;
   inset: 0;
@@ -53,11 +48,6 @@ const percent = computed(() => Math.round(Math.min(Math.max(props.ratio, 0), 1) 
   background: #05080f;
   background-image: radial-gradient(ellipse at 50% 45%, rgba(245, 158, 11, 0.09) 0%, rgba(5, 8, 15, 0) 62%);
   color: #e2e8f0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
   cursor: progress;
 }
 

@@ -2,6 +2,8 @@
 interface Props {
   char: string
   pinyin: string
+  translation?: string
+  quantity?: number
   layout?: 'row' | 'tile' | 'compact'
   material?: 'wood' | 'practice' | 'jade' | 'paper'
   selected?: boolean
@@ -21,17 +23,43 @@ const props = withDefaults(defineProps<Props>(), {
     :class="[`character-card--${props.material}`, { 'character-card--tile': props.layout !== 'row', 'character-card--compact': props.layout === 'compact' }]"
     :aria-pressed="props.selected"
   >
+    <span
+      v-if="props.quantity !== undefined"
+      :aria-label="`В запасе ${props.quantity}`"
+      class="absolute right-1.5 top-1 whitespace-nowrap font-mono text-[10px] leading-none text-emerald-300"
+    >X{{ props.quantity }}</span>
     <span class="character-card-glyph grid size-9 shrink-0 place-items-center rounded-lg border text-xl leading-none" lang="zh-Hans">{{ props.char }}</span>
-    <span class="min-w-0">
+    <span class="min-w-0" :class="props.layout === 'row' ? 'flex-1' : undefined">
       <span
-        class="block font-mono text-xs font-medium text-amber-200"
-        :class="props.layout === 'compact' ? 'truncate' : 'break-words'"
-        :title="props.layout === 'compact' ? props.pinyin : undefined"
-        lang="zh-Latn-pinyin"
-      >{{ props.pinyin }}</span>
-      <span v-if="$slots.default" class="character-card-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-stone-400">
-        <slot />
+        v-if="props.layout === 'row' && props.translation"
+        class="flex items-center justify-between gap-2"
+      >
+        <span
+          class="min-w-0 truncate font-mono text-xs font-medium text-amber-200"
+          lang="zh-Latn-pinyin"
+        >{{ props.pinyin }}</span>
+        <span
+          v-if="$slots.default"
+          class="character-card-meta flex shrink-0 items-center gap-1.5 text-[10px] leading-snug text-stone-400"
+        >
+          <slot />
+        </span>
       </span>
+      <template v-else>
+        <span
+          class="block font-mono text-xs font-medium text-amber-200"
+          :class="props.layout === 'compact' ? 'truncate' : 'break-words'"
+          :title="props.layout === 'compact' ? props.pinyin : undefined"
+          lang="zh-Latn-pinyin"
+        >{{ props.pinyin }}</span>
+        <span v-if="$slots.default" class="character-card-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-stone-400">
+          <slot />
+        </span>
+      </template>
+      <span
+        v-if="props.translation"
+        class="mt-0.5 block truncate text-[11px] leading-snug text-stone-200"
+      >{{ props.translation }}</span>
     </span>
   </button>
 </template>

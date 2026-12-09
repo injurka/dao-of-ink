@@ -2,7 +2,6 @@
 import type { WritingPracticeMode } from '@dao-of-ink/domain'
 import type { WritingOutcome } from '~/04.features/writing/model/writing.store'
 import { allCharacters } from '@dao-of-ink/data'
-import { getSrsMasteryLabel } from '@dao-of-ink/domain'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -17,9 +16,6 @@ interface CompendiumEntry {
   tier: number
   hskLevel: number | null
   strokeCount: number
-  quantity: number
-  isDue: boolean
-  masteryLabel: string
   masked: boolean
 }
 interface Props {
@@ -45,11 +41,9 @@ const picker = useCharacterPickerStore()
 
 const catalogMap = new Map(allCharacters.map(c => [c.id, c]))
 
-const dueSet = computed(() => new Set(props.dueIds))
 const entries = computed<CompendiumEntry[]>(() => {
   return writingStore.unlockedStrokes.map((stroke) => {
     const info = catalogMap.get(stroke.id)
-    const isDue = dueSet.value.has(stroke.id)
     const masked = props.mode === 'srs' && props.srsTargetId === stroke.id
 
     return {
@@ -59,9 +53,6 @@ const entries = computed<CompendiumEntry[]>(() => {
       tier: info?.tier ?? 0,
       hskLevel: info?.hskLevel ?? null,
       strokeCount: stroke.medians.length,
-      quantity: inventoryStore.quantity(stroke.id),
-      isDue,
-      masteryLabel: getSrsMasteryLabel(inventoryStore.srsProgress[stroke.id]),
       masked,
     }
   })
@@ -140,8 +131,7 @@ function toggleSelection(id: string) {
           :char="entry.masked ? '？' : entry.char"
           :pinyin="entry.masked ? '' : formatPinyin(entry.pinyin)"
           :selected="mode === 'free' ? selectedId === entry.id : undefined"
-          :aria-label="entry.masked ? 'Текущий знак' : `${entry.char}, ${formatPinyin(entry.pinyin)}, ${entry.strokeCount} черт, ${entry.isDue ? 'к повторению' : entry.masteryLabel}`"
-          :title="entry.masked ? undefined : entry.masteryLabel"
+          :aria-label="entry.masked ? 'Текущий знак' : `${entry.char}, ${formatPinyin(entry.pinyin)}, ${entry.strokeCount} черт`"
           :data-current="entry.masked || undefined"
           :data-compendium-char="entry.masked ? undefined : entry.char"
           :class="{
@@ -149,13 +139,7 @@ function toggleSelection(id: string) {
             'ring-1 ring-amber-300/30': !entry.masked && currentStrokeCount > 0 && entry.strokeCount === currentStrokeCount,
           }"
           @click="toggleSelection(entry.id)"
-        >
-          <template v-if="!entry.masked">
-            <span class="whitespace-nowrap">{{ entry.strokeCount }} ч.</span>
-            <span v-if="entry.isDue" class="text-sky-200">Повтор</span>
-            <span v-if="entry.quantity > 1" class="whitespace-nowrap font-mono text-emerald-300">×{{ entry.quantity }}</span>
-          </template>
-        </KitCharacterCard>
+        />
       </template>
       <template #empty>
         <template v-if="!inventoryStore.isLoaded">

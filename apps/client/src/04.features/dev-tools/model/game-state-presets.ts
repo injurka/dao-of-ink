@@ -46,29 +46,31 @@ const stages: readonly ProgressStage[] = [
   {
     id: 'start',
     title: 'Первый день · Старт',
-    description: 'На полке 木×2 и 水×1. Соберите 林, напишите второй экземпляр кистью и продайте первому гостю.',
+    description: 'На полке 木×3, 本×3 и 水×1. Раскройте свиток «Лес (林)», напишите второй экземпляр кистью и продайте первому гостю.',
     changes: {
       day: 1,
-      tutorialStep: 'craft',
+      tutorialStep: 'scroll',
       discoveredScreens: [],
     },
   },
   {
     id: 'first-day',
     title: 'Первый день · Лавка',
-    description: 'Знак 林 открыт и написан кистью (×2). В лавке ждёт крестьянин Ли с просьбой о лесе.',
+    description: 'Свиток 林 раскрыт и написан кистью (×2). В лавке ждёт крестьянин Ли с просьбой о лесе.',
     changes: {
       day: 1,
       tutorialStep: 'sell',
       discoveredScreens: ['book'],
-      quantities: { 'R-mu': 0, 'R-shui': 1, 'C-lin': 2 },
+      ownedScrollIds: ['scroll-lin'],
+      completedScrollIds: ['scroll-lin'],
+      quantities: { 'R-mu': 1, 'R-bn': 1, 'R-shui': 1, 'C-lin': 2 },
     },
   },
   {
     id: 'second-day',
     studied: 12,
     title: 'Второй день',
-    description: 'Первая смена завершена. Утром открыто письмо по памяти и пройдено первое занятие пути HSK, а днём монах подарит Свиток Чащи.',
+    description: 'Первая смена завершена. Утром открыто письмо по памяти и Книга Дао, а днём монах подарит Свиток Чащи.',
     changes: {
       day: 2,
       tutorialStep: 'done',
@@ -76,7 +78,7 @@ const stages: readonly ProgressStage[] = [
       ink: 30,
       coins: 28,
       reputation: 6,
-      quantities: { 'R-mu': 0, 'R-shui': 1, 'C-lin': 1 },
+      quantities: { 'R-mu': 1, 'R-bn': 1, 'R-shui': 1, 'C-lin': 1 },
     },
   },
   {
@@ -97,7 +99,7 @@ const stages: readonly ProgressStage[] = [
         'R-tu': 2,
         'C-lin': 2,
       },
-      ownedScrollIds: ['scroll-sen'],
+      ownedScrollIds: ['scroll-lin', 'scroll-sen'],
     },
   },
   {

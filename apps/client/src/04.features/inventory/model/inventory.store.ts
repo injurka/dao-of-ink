@@ -1,7 +1,7 @@
-import type { CraftedAmulet, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, InkPreparation, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
-import { campaignCompletionId, consumeCharacters, countCharacters, creditCharacters, exchangeCharacters, getMorningInkAfterDawn, hasCompletedCampaignScene, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { assessPreparedInk, campaignCompletionId, consumeCharacters, countCharacters, creditCharacters, exchangeCharacters, getMorningInkAfterDawn, hasCompletedCampaignScene, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { createInventoryRepository } from '@dao-of-ink/infrastructure'
 
 export interface WritingOutcomeRecordInput {
@@ -61,6 +61,8 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   let saving = Promise.resolve()
 
+  const inkReceipts = new WeakMap<InkPreparation, { saving: Promise<void> | null }>()
+
   function quantity(id: string) {
     return quantities.value[id] ?? 0
   }
@@ -78,7 +80,8 @@ export const useInventoryStore = defineStore('inventory', () => {
     coins.value = state.coins
     reputation.value = state.reputation ?? initialInventory.reputation
     day.value = state.day ?? initialInventory.day
-    tutorialStep.value = state.tutorialStep ?? 'done'
+    const rawStep = state.tutorialStep as string | undefined
+    tutorialStep.value = rawStep === 'craft' ? 'scroll' : (state.tutorialStep ?? 'done')
     discoveredScreens.value = [...(state.discoveredScreens ?? [])]
     seenHints.value = [...(state.seenHints ?? [])]
     completedOrderIds.value = [...(state.completedOrderIds ?? [])]
@@ -217,22 +220,22 @@ export const useInventoryStore = defineStore('inventory', () => {
   async function sellCharacter(
     characterId: string,
     copperReward: number,
-    reputationReward: number,
+    reputationDelta: number,
     owner?: string,
     storyCustomerId?: string,
   ) {
     await load()
 
     if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
-      return false
+      return null
 
     if (!catalog.has(characterId) || availableQuantity(characterId, owner) < 1)
-      return false
+      return null
 
     const next = consumeCharacters(quantities.value, [characterId])
 
     if (!next)
-      return false
+      return null
 
     quantities.value = next
 
@@ -240,14 +243,16 @@ export const useInventoryStore = defineStore('inventory', () => {
       release(owner)
 
     coins.value = Math.max(0, coins.value + Math.max(0, Math.round(copperReward)))
-    reputation.value = Math.max(0, reputation.value + Math.max(0, Math.round(reputationReward)))
+    const nextReputation = Math.max(0, reputation.value + Math.round(reputationDelta))
+    const appliedReputationDelta = nextReputation - reputation.value
+    reputation.value = nextReputation
 
     if (storyCustomerId)
       completedOrderIds.value = [...completedOrderIds.value, campaignCompletionId(storyCustomerId, day.value)]
 
     await save()
 
-    return true
+    return appliedReputationDelta
   }
 
   async function fulfillOrder(
@@ -336,9 +341,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
-  async function craftAmulet(amulet: CraftedAmulet, ingredientIds: string[], owner?: string) {
-    await load()
-
+  function consumeAvailableCharacters(ingredientIds: string[], owner?: string) {
     const needed = countCharacters(ingredientIds)
 
     if (Object.entries(needed).some(([id, count]) => !catalog.has(id) || availableQuantity(id, owner) < count))
@@ -353,6 +356,15 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     if (owner)
       release(owner)
+
+    return true
+  }
+
+  async function craftAmulet(amulet: CraftedAmulet, ingredientIds: string[], owner?: string) {
+    await load()
+
+    if (!consumeAvailableCharacters(ingredientIds, owner))
+      return false
 
     craftedAmulets.value = [{ ...amulet, characterIds: [...amulet.characterIds] }, ...craftedAmulets.value]
 
@@ -387,6 +399,32 @@ export const useInventoryStore = defineStore('inventory', () => {
     await save()
 
     return true
+  }
+
+  async function collectPreparedInk(preparation: InkPreparation) {
+    await load()
+
+    const result = assessPreparedInk(preparation)
+
+    if (!result)
+      return null
+
+    let receipt = inkReceipts.get(preparation)
+
+    if (!receipt) {
+      receipt = { saving: null }
+      inkReceipts.set(preparation, receipt)
+      ink.value += result.amount
+    }
+
+    receipt.saving ??= save().catch((cause) => {
+      // The credit is already included in the live inventory. Retry the save only.
+      receipt.saving = null
+      throw cause
+    })
+    await receipt.saving
+
+    return result
   }
 
   async function recordWritingOutcome(record: WritingOutcomeRecordInput) {
@@ -486,6 +524,20 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     tutorialStep.value = step
     await save()
+  }
+
+  async function adjustReputation(delta: number) {
+    await load()
+    const nextReputation = Math.max(0, reputation.value + Math.round(delta))
+    const appliedDelta = nextReputation - reputation.value
+
+    if (appliedDelta === 0)
+      return 0
+
+    reputation.value = nextReputation
+    await save()
+
+    return appliedDelta
   }
 
   async function discoverScreen(screen: string) {
@@ -614,11 +666,14 @@ export const useInventoryStore = defineStore('inventory', () => {
     sellCharacter,
     fulfillOrder,
     purchaseMerchantOffer,
+    consumeAvailableCharacters,
     craftAmulet,
     sellAmulet,
+    collectPreparedInk,
     recordWritingOutcome,
     completeScroll,
     setTutorialStep,
+    adjustReputation,
     discoverScreen,
     markHintSeen,
     advanceDay,

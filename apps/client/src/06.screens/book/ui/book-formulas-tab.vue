@@ -12,7 +12,7 @@ const amulet = useAmuletStore()
 
 function openAmuletDesk() {
   playUiSound('select')
-  uiStore.setScreen('game')
+  uiStore.setScreen('amulet')
 }
 </script>
 

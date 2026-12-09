@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { PuzzleNode } from '~/04.features/research/types'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import { useResearchStore } from '~/04.features/research/model/research.store'
-import AnchorInfoPopover from './anchor-info-popover.vue'
 
 interface Props {
   node: PuzzleNode
@@ -18,24 +17,16 @@ const emit = defineEmits<{
 }>()
 
 const scrollStore = useResearchStore()
-const infoPopover = useTemplateRef<InstanceType<typeof AnchorInfoPopover>>('infoPopover')
 
 const isDragOver = ref(false)
-const isInfoOpen = ref(false)
 
-const isInteractive = computed(() => props.node.type === 'anchor' || (props.node.type === 'empty' && !props.isFinished))
+const isInteractive = computed(() => props.node.type === 'empty' && !props.isFinished)
 const width = computed(() => props.hexSize * Math.sqrt(3))
 const height = computed(() => props.hexSize * 2)
 const xOffset = computed(() => props.hexSize * Math.sqrt(3) * (props.node.q + props.node.r / 2))
 const yOffset = computed(() => props.hexSize * (3 / 2) * props.node.r)
 
-function handleClick(event: MouseEvent | KeyboardEvent) {
-  if (props.node.type === 'anchor' && event.currentTarget instanceof HTMLElement) {
-    infoPopover.value?.toggle(event.currentTarget)
-
-    return
-  }
-
+function handleClick() {
   if (isInteractive.value)
     emit('click', props.node)
 }
@@ -79,9 +70,9 @@ function handleDragLeave() {
       `cell-${node.type}`,
       {
         'filled': !!node.character,
-        'finished-cell': isFinished && (node.type === 'anchor' || !!node.character),
+        'finished-cell': isFinished && (node.type === 'anchor' || node.type === 'target' || !!node.character),
+        'dimmed-cell': isFinished && node.type === 'empty' && !node.character,
         'interactive': isInteractive,
-        'info-open': isInfoOpen,
         'selected-target': isSelectedTarget && node.type === 'empty' && !isFinished,
         'drag-over-cell': (isDragOver || scrollStore.hoveredNodeId === node.id) && node.type === 'empty' && !isFinished,
       },
@@ -93,10 +84,7 @@ function handleDragLeave() {
     }"
     :role="isInteractive ? 'button' : undefined"
     :tabindex="isInteractive ? 0 : undefined"
-    :aria-label="node.type === 'anchor' ? `О символе ${node.character}` : node.character || 'Пустая ячейка'"
-    :aria-expanded="node.type === 'anchor' ? isInfoOpen : undefined"
-    :aria-haspopup="node.type === 'anchor' ? 'dialog' : undefined"
-    :aria-controls="node.type === 'anchor' ? infoPopover?.getId() : undefined"
+    :aria-label="node.character || 'Пустая ячейка'"
     @dragover="handleDragOver"
     @dragenter.prevent="isDragOver = true"
     @dragleave="handleDragLeave"
@@ -105,12 +93,6 @@ function handleDragLeave() {
     @keydown.space.self.prevent="handleClick"
     @click="handleClick"
   >
-    <AnchorInfoPopover
-      v-if="node.type === 'anchor'"
-      ref="infoPopover"
-      :node="node"
-      @open-change="isInfoOpen = $event"
-    />
     <div class="hex-cell-inner">
       <div class="cell-surface" />
 
@@ -162,8 +144,8 @@ function handleDragLeave() {
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: #c6ae89;
-  border: 1px solid #a38b6a;
+  background: #a0b2a2;
+  border: 1px solid #6a8271;
   pointer-events: none;
   transition:
     width 0.16s ease-out,
@@ -177,7 +159,7 @@ function handleDragLeave() {
 
 .hex-char {
   position: relative;
-  color: #382719;
+  color: #293d30;
   font-family: 'Maple Mono CN', monospace;
   font-weight: 500;
   text-align: center;
@@ -189,57 +171,91 @@ function handleDragLeave() {
   width: 66%;
   height: 57%;
   border-radius: 7px;
-  background: #fff5df;
-  border-color: #bba078;
-  box-shadow: 0 2px 4px rgba(69, 38, 12, 0.16);
+  background: #eef3ec;
+  border-color: #819b88;
+  box-shadow: 0 2px 4px rgba(34, 58, 44, 0.16);
 }
 
 .cell-anchor {
   .cell-surface {
-    background: #f6e0c4;
-    border-color: #a75c36;
+    background: #d7e5d9;
+    border-color: #567661;
     box-shadow:
-      0 2px 4px rgba(69, 38, 12, 0.18),
-      inset 0 3px #a75c36;
+      0 2px 4px rgba(34, 58, 44, 0.18),
+      inset 0 3px #567661;
   }
 
   .hex-char {
-    color: #74351e;
+    color: #2b4a37;
     font-weight: 600;
   }
 }
 
-.info-open .cell-surface,
+.cell-target {
+  .cell-surface {
+    background: rgba(255, 240, 210, 0.56);
+    border: 1.5px dashed #9d6833;
+    box-shadow:
+      0 0 0 3px rgba(180, 120, 48, 0.14),
+      inset 0 0 10px rgba(217, 152, 68, 0.18);
+  }
+
+  .hex-char {
+    color: rgba(116, 53, 30, 0.72);
+    font-weight: 600;
+  }
+}
+
 .interactive:hover .cell-surface,
 .hex-cell:focus-visible .cell-surface,
 .selected-target:not(.filled) .cell-surface {
-  background: #ffe6b6;
-  border-color: #a66b2d;
-  box-shadow: 0 0 0 3px rgba(166, 107, 45, 0.15);
+  background: #dcefe1;
+  border-color: #5d856c;
+  box-shadow: 0 0 0 3px rgba(67, 110, 86, 0.15);
 }
 
 .drag-over-cell .cell-surface {
   width: 66%;
   height: 57%;
   border-radius: 7px;
-  background: #ffe6b6;
-  border-color: #8e541e;
-  box-shadow: 0 2px 7px rgba(69, 38, 12, 0.2);
+  background: #dcefe1;
+  border-color: #436e56;
+  box-shadow: 0 2px 7px rgba(34, 58, 44, 0.2);
   transform: scale(1.03);
 }
 
 .finished-cell {
   .cell-surface {
-    background: #f0edd2;
-    border-color: #7d8545;
+    background: #e4f2e5;
+    border-color: #4f7e62;
     box-shadow:
-      0 2px 4px rgba(69, 38, 12, 0.16),
-      inset 0 3px #7d8545;
+      0 2px 10px rgba(64, 130, 92, 0.28),
+      0 0 0 1px rgba(200, 155, 75, 0.25),
+      inset 0 3px #59836b;
   }
 
   .hex-char {
-    color: #414a24;
+    color: #294735;
   }
+}
+
+.cell-target.finished-cell {
+  .cell-surface {
+    background: linear-gradient(145deg, #f8eccb 0%, #e7d4a5 100%);
+    border: 1.5px solid #b5843b;
+    box-shadow:
+      0 0 16px rgba(212, 168, 83, 0.42),
+      0 2px 6px rgba(56, 38, 18, 0.22);
+  }
+
+  .hex-char {
+    color: #5a2b14;
+    font-weight: 700;
+  }
+}
+
+.dimmed-cell .cell-surface {
+  opacity: 0.36;
 }
 .placement-enter-active {
   animation: glyph-stamp 480ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -269,14 +285,14 @@ function handleDragLeave() {
 
 @keyframes placement-pulse {
   0% {
-    box-shadow: 0 0 0 0 #b8824580;
-    background: #ffe6b6;
+    box-shadow: 0 0 0 0 #66977680;
+    background: #dcefe1;
   }
   55% {
-    box-shadow: 0 0 0 9px #b8824520;
+    box-shadow: 0 0 0 9px #66977620;
   }
   100% {
-    box-shadow: 0 0 0 15px #b8824500;
+    box-shadow: 0 0 0 15px #66977600;
   }
 }
 </style>

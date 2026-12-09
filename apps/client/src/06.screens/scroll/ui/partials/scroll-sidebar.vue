@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 import type { MysteryScrollStatus } from '~/04.features/research/model/research.store'
-import { mysteryScrolls as gameScrolls } from '@dao-of-ink/data'
+import { allCharacters, mysteryScrolls as gameScrolls } from '@dao-of-ink/data'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
@@ -10,6 +10,7 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 import CharacterPickerDetail from '~/05.widgets/character-picker/ui/character-picker-detail.vue'
 import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.vue'
+import ScrollPaperMark from './scroll-paper-mark.vue'
 
 interface Props {
   activeTab: 'symbols' | 'scrolls'
@@ -27,7 +28,24 @@ const emit = defineEmits<{
 const scrollStore = useResearchStore()
 const uiStore = useUiStore()
 
+const characterById = new Map(allCharacters.map(item => [item.id, item]))
+const scrollScope = ref<'mystery' | 'treatise'>('mystery')
+const compositeQuery = ref('')
+const compositeLimit = ref(80)
+
 const selectedCharacter = computed(() => scrollStore.availableCharacters.find(item => item.char === scrollStore.selectedTablet))
+const filteredCompositeEntries = computed(() => {
+  const query = compositeQuery.value.trim().toLowerCase()
+
+  if (!query)
+    return scrollStore.compositeStudyEntries
+
+  return scrollStore.compositeStudyEntries
+    .filter(entry =>
+      entry.character.char.includes(query)
+      || entry.character.pinyin.toLowerCase().includes(query)
+      || entry.character.translation.toLowerCase().includes(query))
+})
 const scrollEntries = computed(() => {
   const statusWeight: Record<MysteryScrollStatus, number> = {
     'ready': 0,
@@ -41,44 +59,42 @@ const scrollEntries = computed(() => {
     .map(scroll => ({
       scroll,
       status: scrollStore.getScrollStatus(scroll),
+      target: characterById.get(scroll.targetCharacterId),
     }))
     .sort((a, b) => statusWeight[a.status] - statusWeight[b.status] || a.scroll.tier - b.scroll.tier)
 })
 
-function canStudy(status: MysteryScrollStatus) {
-  return status === 'ready' || status === 'completed'
+watch(compositeQuery, () => {
+  compositeLimit.value = 80
+})
+
+function openCompositeScroll(character: CharacterData) {
+  if (!scrollStore.canStudyCharacterScroll(character))
+    return
+
+  void scrollStore.loadCharacterScroll(character)
+  playUiSound('select')
+  emit('scrollSelected')
+  emit('update:activeTab', 'symbols')
+}
+
+function getMissingComponents(character: CharacterData | undefined): CharacterData[] {
+  if (!character)
+    return []
+
+  return character.components
+    .map(id => characterById.get(id))
+    .filter((comp): comp is CharacterData => Boolean(comp))
 }
 
 function scrollActionLabel(scroll: MysteryScrollData, status: MysteryScrollStatus) {
   if (status === 'locked-merchant')
-    return 'У монаха в Лавке'
-
-  if (status === 'locked-study')
-    return 'Изучите главу HSK'
-
-  if (status === 'missing-components')
-    return 'Откройте ключи'
+    return 'Перейти в Лавку'
 
   if (scrollStore.activeScroll?.id === scroll.id)
     return 'Текущий'
 
-  if (status === 'completed')
-    return 'Повторить'
-
   return 'Развернуть'
-}
-
-function tierBadgeClass(tier: number): string {
-  if (tier === 1)
-    return 'border-emerald-400/35 bg-emerald-500/12 text-emerald-200'
-
-  if (tier === 2)
-    return 'border-amber-400/35 bg-amber-500/12 text-amber-200'
-
-  if (tier >= 3)
-    return 'border-purple-400/35 bg-purple-500/12 text-purple-200'
-
-  return 'border-white/10 bg-white/6 text-stone-300'
 }
 
 function selectScroll(scroll: MysteryScrollData, status: MysteryScrollStatus) {
@@ -89,7 +105,7 @@ function selectScroll(scroll: MysteryScrollData, status: MysteryScrollStatus) {
     return
   }
 
-  if (!canStudy(status))
+  if (status !== 'ready')
     return
 
   void scrollStore.loadScroll(scroll)
@@ -117,6 +133,7 @@ function selectSymbol(item: CharacterData) {
           type="button"
           role="tab"
           :aria-selected="activeTab === 'symbols'"
+          data-coach="symbols-tab"
           class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
           :class="activeTab === 'symbols' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
           @click="emit('update:activeTab', 'symbols')"
@@ -129,6 +146,7 @@ function selectSymbol(item: CharacterData) {
           type="button"
           role="tab"
           :aria-selected="activeTab === 'scrolls'"
+          data-coach="scrolls-tab"
           class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
           :class="activeTab === 'scrolls' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
           @click="emit('update:activeTab', 'scrolls')"
@@ -155,102 +173,196 @@ function selectSymbol(item: CharacterData) {
           material="jade"
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
+          :quantity="item.available > 1 ? item.available : undefined"
           :selected="scrollStore.selectedTablet === item.char"
+          :data-coach="item.id === 'R-bn' ? 'scroll-tablet-bn' : (item.id === 'R-mu' ? 'scroll-tablet-mu' : undefined)"
           class="cursor-grab active:cursor-grabbing"
           @click="selectSymbol(item)"
           @pointerdown="emit('pointerdownSymbol', $event, item)"
-        >
-          <span v-if="item.available > 1" class="whitespace-nowrap font-mono text-emerald-300">×{{ item.available }}</span>
-        </KitCharacterCard>
+        />
       </template>
       <template #empty>
-        Нет доступных табличек. Пополните запас в Каллиграфии или Алхимии.
+        Нет доступных табличек. Пополните запас в Каллиграфии или у монаха в Лавке.
       </template>
     </CharacterPicker>
 
-    <!-- TAB 2: MYSTERY SCROLLS -->
+    <!-- TAB 2: MYSTERY SCROLLS & TREATISE COMPOSITE SIGNS -->
     <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
       <div class="flex flex-col gap-2.5 p-3">
-        <article
-          v-for="{ scroll, status } in scrollEntries"
-          :key="scroll.id"
-          class="flex flex-col gap-2.5 rounded-xl border p-3 transition-colors"
-          :class="scrollStore.activeScroll?.id === scroll.id
-            ? 'border-amber-400/60 bg-amber-400/12 shadow-[0_0_16px_rgba(245,158,11,0.14)]'
-            : status === 'locked-merchant' || status === 'locked-study'
-              ? 'border-dashed border-white/10 bg-black/25 opacity-70'
-              : 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex min-w-0 items-center gap-2.5">
-              <div
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-2xl leading-none"
-                :class="status === 'locked-merchant' || status === 'locked-study'
-                  ? 'border-white/10 bg-black/35 text-stone-500'
-                  : 'border-amber-300/35 bg-[#291f15] text-amber-100'"
-              >
-                {{ status === 'locked-merchant' || status === 'locked-study' ? '？' : scroll.char }}
-              </div>
-              <div class="min-w-0">
-                <h3 class="m-0 flex items-center gap-1.5 text-xs font-semibold text-amber-100">
-                  <span class="truncate">{{ scroll.title }}</span>
-                  <span
-                    v-if="status === 'completed'"
-                    class="i-mdi-check-circle shrink-0 text-sm text-emerald-400"
-                    title="Постигнуто"
-                    aria-hidden="true"
-                  />
-                </h3>
-                <div class="mt-0.5 truncate text-[11px] text-stone-400">
-                  <template v-if="status === 'locked-merchant'">
-                    Продаётся у Странствующего монаха
-                  </template>
-                  <template v-else-if="status === 'locked-study' && scroll.studyUnlock">
-                    Откройте {{ scroll.studyUnlock.opened }} знаков главы HSK {{ scroll.studyUnlock.level }}
-                  </template>
-                  <template v-else>
-                    <span class="font-mono text-amber-300/85" lang="zh-Latn-pinyin">{{ formatPinyin(scroll.pinyin) }}</span>
-                  </template>
+        <div class="grid grid-cols-2 gap-1 rounded-lg border border-white/8 bg-black/25 p-1" role="group" aria-label="Вид свитков">
+          <button
+            type="button"
+            class="rounded-md px-2 py-1 text-[11px] font-medium transition-colors"
+            :class="scrollScope === 'mystery' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            :aria-pressed="scrollScope === 'mystery'"
+            data-coach="mystery-scrolls"
+            @click="scrollScope = 'mystery'"
+          >
+            Именные свитки
+          </button>
+          <button
+            type="button"
+            class="rounded-md px-2 py-1 text-[11px] font-medium transition-colors"
+            :class="scrollScope === 'treatise' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            :aria-pressed="scrollScope === 'treatise'"
+            @click="scrollScope = 'treatise'"
+          >
+            Составные знаки
+          </button>
+        </div>
+
+        <template v-if="scrollScope === 'mystery'">
+          <article
+            v-for="{ scroll, status, target } in scrollEntries"
+            :key="scroll.id"
+            class="flex flex-col gap-2.5 rounded-xl border p-3 transition-colors"
+            :class="scrollStore.activeScroll?.id === scroll.id
+              ? 'border-amber-400/60 bg-amber-400/12 shadow-[0_0_16px_rgba(245,158,11,0.14)]'
+              : status === 'locked-merchant' || status === 'locked-study'
+                ? 'border-dashed border-white/10 bg-black/25 opacity-70'
+                : 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <ScrollPaperMark :character="scroll.char" :sealed="status === 'locked-merchant' || status === 'locked-study'" />
+                <div class="min-w-0">
+                  <h3 class="m-0 flex items-center gap-1.5 text-xs font-semibold text-amber-100">
+                    <span>{{ scroll.title }}</span>
+                    <span
+                      v-if="status === 'completed'"
+                      class="i-mdi-check-circle shrink-0 text-sm text-emerald-400"
+                      title="Постигнуто"
+                      aria-hidden="true"
+                    />
+                  </h3>
+                  <div class="mt-0.5 text-[11px] text-stone-400">
+                    <template v-if="status === 'locked-merchant'">
+                      Продаётся у Странствующего монаха
+                    </template>
+                    <template v-else-if="status === 'locked-study' && scroll.studyUnlock">
+                      Откройте {{ scroll.studyUnlock.opened }} знаков главы HSK {{ scroll.studyUnlock.level }}
+                    </template>
+                    <template v-else>
+                      <span class="font-mono text-amber-300/85" lang="zh-Latn-pinyin">{{ formatPinyin(scroll.pinyin) }}</span>
+                    </template>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <span class="shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px]" :class="tierBadgeClass(scroll.tier)">
-              T{{ scroll.tier }}
-            </span>
-          </div>
+            <p class="m-0 border-l border-amber-200/30 pl-2.5 text-[11px] italic leading-relaxed text-stone-300">
+              «{{ scroll.hintText }}»
+            </p>
 
-          <p class="m-0 rounded-lg border border-white/6 bg-black/25 px-2.5 py-1.5 text-[11px] italic leading-snug text-stone-400">
-            «{{ scroll.hintText }}»
-          </p>
-
-          <div class="flex justify-end">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-              :class="status === 'locked-merchant'
-                ? 'border-white/15 bg-black/30 text-stone-300 hover:border-amber-300/40 hover:text-amber-100'
-                : 'border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24'"
-              :disabled="status === 'missing-components' || status === 'locked-study'"
-              @click="selectScroll(scroll, status)"
+            <div
+              v-if="status === 'missing-components' && target"
+              class="flex flex-wrap items-center gap-1.5 text-[11px] text-amber-200/85"
             >
-              <span
-                :class="status === 'locked-merchant' ? 'i-mdi-storefront-outline' : 'i-mdi-play'"
-                class="text-xs"
-                aria-hidden="true"
-              />
-              <span>{{ scrollActionLabel(scroll, status) }}</span>
+              <span>Откройте ключи:</span>
+              <button
+                v-for="comp in getMissingComponents(target)"
+                :key="comp.id"
+                type="button"
+                class="rounded border border-amber-300/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs text-amber-100 hover:bg-amber-500/20"
+                @click="uiStore.openDictionary(comp.id)"
+              >
+                {{ comp.char }}
+              </button>
+            </div>
+
+            <div v-if="status === 'ready' || status === 'locked-merchant'" class="flex justify-end">
+              <button
+                type="button"
+                :data-coach="scroll.id === 'scroll-lin' && status === 'ready' ? 'unroll-forest' : undefined"
+                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-medium transition-colors"
+                :class="status === 'locked-merchant'
+                  ? 'border-white/15 bg-black/30 text-stone-300 hover:border-amber-300/40 hover:text-amber-100'
+                  : 'border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24'"
+                @click="selectScroll(scroll, status)"
+              >
+                <span
+                  :class="status === 'locked-merchant' ? 'i-mdi-storefront-outline' : 'i-mdi-play'"
+                  class="text-xs"
+                  aria-hidden="true"
+                />
+                <span>{{ scrollActionLabel(scroll, status) }}</span>
+              </button>
+            </div>
+          </article>
+        </template>
+
+        <template v-else>
+          <input
+            v-model="compositeQuery"
+            type="search"
+            aria-label="Поиск составных знаков"
+            placeholder="Иероглиф, пиньинь или перевод…"
+            class="w-full rounded-lg border border-white/12 bg-black/35 px-2.5 py-1.5 text-xs text-amber-100 placeholder-stone-500 outline-none focus:border-amber-300/50"
+          >
+          <article
+            v-for="entry in filteredCompositeEntries.slice(0, compositeLimit)"
+            :key="entry.character.id"
+            class="flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-colors"
+            :class="scrollStore.activeTargetChar?.id === entry.character.id
+              ? 'border-amber-400/60 bg-amber-400/12'
+              : entry.canStudy
+                ? 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'
+                : 'border-dashed border-white/8 bg-black/20 opacity-65'"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <ScrollPaperMark :character="entry.character.char" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-100">
+                  <span class="truncate">{{ entry.character.translation }}</span>
+                  <span
+                    v-if="entry.isUnlocked"
+                    class="i-mdi-check-circle shrink-0 text-xs text-emerald-400"
+                    title="Открыт"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div class="mt-0.5 truncate text-[10px] text-stone-400">
+                  <span class="font-mono text-amber-300/80">{{ formatPinyin(entry.character.pinyin) }}</span>
+                  · {{ getMissingComponents(entry.character).map(item => item.char).join(' + ') }}
+                </div>
+              </div>
+            </div>
+
+            <button
+              v-if="entry.canStudy"
+              type="button"
+              class="shrink-0 rounded-lg border border-amber-300/40 bg-amber-400/14 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-400/24"
+              @click="openCompositeScroll(entry.character)"
+            >
+              {{ scrollStore.activeTargetChar?.id === entry.character.id ? 'Текущий' : 'Развернуть' }}
             </button>
-          </div>
-        </article>
+            <button
+              v-else-if="entry.missingComponents[0]"
+              type="button"
+              class="shrink-0 rounded-lg border border-white/12 bg-black/30 px-2 py-1 text-[10px] text-stone-300 hover:border-amber-300/40 hover:text-amber-100"
+              @click="uiStore.openDictionary(entry.missingComponents[0].id)"
+            >
+              Ключ {{ entry.missingComponents[0].char }}
+            </button>
+          </article>
+          <p v-if="!filteredCompositeEntries.length" class="m-0 py-3 text-center text-xs text-stone-400">
+            Составные знаки не найдены.
+          </p>
+          <button
+            v-if="filteredCompositeEntries.length > compositeLimit"
+            type="button"
+            class="rounded-lg border border-amber-300/30 px-3 py-2 text-xs text-amber-100 hover:bg-amber-400/14"
+            @click="compositeLimit += 80"
+          >
+            Показать ещё
+          </button>
+        </template>
       </div>
     </KitScrollbar>
 
     <!-- Footer Tip -->
-    <div class="scroll-panel-footer shrink-0 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] leading-snug text-stone-400">
-      {{ activeTab === 'symbols'
-        ? 'Перетащите знак на гексы стола или кликните для выбора.'
-        : 'Свитки открываются по главам HSK. Часть свитков продаёт монах.' }}
+    <div v-if="activeTab === 'symbols'" class="scroll-panel-footer shrink-0 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] leading-snug text-stone-400">
+      Перетащите знак на гексы стола или кликните для выбора.
     </div>
   </aside>
 </template>

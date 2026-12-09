@@ -12,10 +12,12 @@ import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { providePixiApp } from '~/03.scene/scroll/lib/use-shared-pixi'
 import { useResearchStore } from '~/04.features/research/model/research.store'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import ResearchBoard from '~/05.widgets/research-board/ui/research-board.vue'
 import { preloadGameAssets } from '../lib/game-assets'
 import GameLoadingScreen from './partials/game-loading-screen.vue'
 import ScrollSidebar from './partials/scroll-sidebar.vue'
+import ScrollStudyCard from './partials/scroll-study-card.vue'
 import ScrollBackground from './scroll-background.vue'
 
 const store = useResearchStore()
@@ -41,7 +43,6 @@ const isRevealed = ref(false)
 const activeTab = ref<'symbols' | 'scrolls'>('symbols')
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const pendingNodeId = ref<string | null>(null)
-
 let loadingDelay: ReturnType<typeof setTimeout> | undefined
 let loadingTimeout: ReturnType<typeof setTimeout> | undefined
 
@@ -77,17 +78,42 @@ watch(() => store.isFinished, (finished) => {
   if (!finished || ui.currentScreen !== 'scroll' || !store.activeTargetChar)
     return
 
-  const center = getElementCenter('.scroll-workspace')
+  const center = getElementCenter('.research-board-circle') ?? getElementCenter('.scroll-workspace')
 
   if (center) {
     vfx.scrollMastery({
       x: center.x,
       y: center.y,
       char: store.activeTargetChar.char,
-      label: formatPinyin(store.activeTargetChar.pinyin),
+      label: `${formatPinyin(store.activeTargetChar.pinyin)} · Свиток постигнут`,
     })
   }
+
+  for (const node of store.activeGrid) {
+    if (node.type !== 'target' && !node.character)
+      continue
+
+    const nodeCenter = getElementCenter(`[data-node-id="${node.id}"]`)
+
+    if (nodeCenter) {
+      vfx.qiRipple({
+        x: nodeCenter.x,
+        y: nodeCenter.y,
+        tone: node.type === 'target' ? 'gold' : 'jade',
+        scale: node.type === 'target' ? 1.05 : 0.62,
+      })
+    }
+  }
 })
+watch(() => ui.scrollTargetId, async (targetId) => {
+  if (!targetId)
+    return
+
+  const id = ui.takeScrollTarget()
+
+  if (id)
+    await store.openCharacterById(id)
+}, { immediate: true })
 
 function findScrollNode(x: number, y: number): PuzzleNode | undefined {
   const element = document.elementFromPoint(x, y)?.closest('[data-node-id]')
@@ -99,7 +125,7 @@ function triggerNodePlaceVfx(nodeId: string) {
   const center = getElementCenter(`[data-node-id="${nodeId}"]`)
 
   if (center) {
-    vfx.alchemyPlace({
+    vfx.qiRipple({
       x: center.x,
       y: center.y,
       tone: 'jade',
@@ -156,7 +182,11 @@ onMounted(() => {
   loadingTimeout = setTimeout(() => loadingSettled.value = true, 12000)
   void preloadGameAssets(ratio => loadRatio.value = ratio).then(() => assetsReady.value = true)
 
-  if (!store.activeWord && !store.isLoading)
+  const pendingTarget = ui.takeScrollTarget()
+
+  if (pendingTarget)
+    void store.openCharacterById(pendingTarget)
+  else if (!store.activeWord && !store.isLoading)
     void store.initGrid()
 })
 onBeforeUnmount(() => {
@@ -173,7 +203,7 @@ onBeforeUnmount(() => {
     :split-drawer="isSplitDrawer"
     :main-class="mainContainerClass"
     wide-sides
-    drawer-backdrop-label="Закрыть знаки и свитки"
+    :drawer-backdrop-label="activeDrawer === 'left' ? 'Закрыть изучаемый свиток' : 'Закрыть знаки и свитки'"
     class="scroll-desktop-view bg-slate-950 text-stone-200 select-none"
     :class="{ 'is-gated': !isRevealed }"
   >
@@ -185,18 +215,78 @@ onBeforeUnmount(() => {
     </template>
 
     <template #header>
-      <KitSectionHeader
-        seal="悟"
-        title="Постижение"
-        subtitle="Соедините все доступные ключи потоками Ци"
-        placement="flow"
-      />
+      <div class="flex flex-col items-center">
+        <KitSectionHeader
+          seal="悟"
+          title="Постижение"
+          placement="flow"
+        />
+        <div
+          v-if="store.activeTargetChar"
+          class="scroll-header-status mt-0.5 flex min-h-7 items-center justify-center"
+          :class="{ 'is-finished': store.isFinished }"
+        >
+          <Transition name="mastery-badge" mode="out-in">
+            <div
+              v-if="store.isFinished"
+              key="finished"
+              role="status"
+              aria-live="polite"
+              class="flex flex-wrap items-center justify-center gap-2"
+            >
+              <div class="mastery-pill inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-[#18261e]/92 px-3 py-0.5 text-xs shadow-[0_0_20px_rgba(92,184,132,0.24)] backdrop-blur-sm">
+                <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
+                <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">
+                  Свиток постигнут
+                </span>
+                <span
+                  v-if="store.lastCompletionWasFirstTime"
+                  class="rounded-full bg-amber-300/18 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                >
+                  +3 Дао
+                </span>
+                <span class="text-stone-400" aria-hidden="true">·</span>
+                <span lang="zh" class="text-sm font-bold leading-none text-amber-100">
+                  {{ store.activeTargetChar.char }}
+                </span>
+                <span lang="zh-Latn-pinyin" class="text-[11px] text-amber-200/85">
+                  {{ formatPinyin(store.activeTargetChar.pinyin) }}
+                </span>
+              </div>
+
+              <DictionaryLink
+                :character-id="store.activeTargetChar.id"
+                class="border-emerald-200/30 bg-[#18261e]/88 text-emerald-100 hover:border-amber-200/45 hover:bg-emerald-300/15 hover:text-amber-100"
+              />
+            </div>
+
+            <p
+              v-else
+              key="studying"
+              class="scroll-header-subtitle m-0 max-w-240 text-center text-xs font-medium leading-relaxed text-[#ffebc2]/90 drop-shadow-[0_1px_4px_rgba(20,8,2,0.9)]"
+            >
+              Соедините все доступные ключи потоками Ци
+            </p>
+          </Transition>
+        </div>
+      </div>
     </template>
 
     <template #actions>
       <button
+        v-if="isCompact && !isShortLandscape && store.activeTargetChar"
+        type="button"
+        class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 bg-[#211b14]/90 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur transition-colors hover:border-amber-200/45 aria-expanded:border-amber-300/65"
+        :aria-expanded="activeDrawer === 'left'"
+        @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
+      >
+        <span lang="zh" class="text-amber-300">{{ store.activeTargetChar.char }}</span>
+        <span>О свитке</span>
+      </button>
+      <button
         v-if="isCompact && !isShortLandscape"
         type="button"
+        data-coach="scroll-panel-toggle"
         class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition-colors"
         :class="activeDrawer === 'right'
           ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
@@ -210,6 +300,15 @@ onBeforeUnmount(() => {
       </button>
     </template>
 
+    <template #left>
+      <ScrollStudyCard
+        v-if="store.activeTargetChar"
+        :character="store.activeTargetChar"
+        :scroll="store.activeScroll"
+        :finished="store.isFinished"
+      />
+    </template>
+
     <div class="scroll-workspace relative z-10 flex h-full w-full min-h-0 flex-col items-center justify-center">
       <p v-if="store.isLoading" role="status" class="text-amber-200">
         Разворачиваем свиток…
@@ -217,8 +316,22 @@ onBeforeUnmount(() => {
       <p v-if="store.error" role="alert" class="px-4 text-red-300">
         {{ store.error }}
       </p>
-      <p v-if="store.activeScroll?.studyUnlock" class="m-0 shrink-0 rounded-lg bg-[#241b12]/90 px-2.5 py-1 text-center text-xs text-amber-100" role="status">
+      <p
+        v-if="store.activeScroll?.studyUnlock"
+        class="m-0 shrink-0 rounded-lg bg-[#241b12]/90 px-2.5 py-1 text-center text-xs text-amber-100 transition-opacity duration-200"
+        :class="{ 'pointer-events-none opacity-0': store.isFinished }"
+        :aria-hidden="store.isFinished"
+        role="status"
+      >
         {{ store.activeScroll.title }} · Разных знаков в общей цепочке {{ store.connectedDistinctCount }}/{{ store.activeScroll.studyUnlock.minDistinctTablets }}
+      </p>
+      <p
+        v-else-if="store.activeTargetChar && (isCompact || !store.activeScroll?.hintText)"
+        class="m-0 shrink-0 rounded-lg bg-[#241b12]/85 px-2.5 py-1 text-center text-[11px] text-amber-100/85 transition-opacity duration-200"
+        :class="{ 'pointer-events-none opacity-0': store.isFinished }"
+        :aria-hidden="store.isFinished"
+      >
+        {{ store.activeScroll?.hintText ?? `Соедините ключи с центром «${store.activeTargetChar.char}» знаками той же ветви или с общим элементом` }}
       </p>
       <ResearchBoard :select-on-click="isCompact" @request-symbol="requestSymbol" />
     </div>
@@ -292,10 +405,38 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+.mastery-badge-enter-active,
+.mastery-badge-leave-active {
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mastery-badge-enter-from {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.mastery-badge-leave-to {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
 @media (max-height: 540px) {
+  .scroll-header-status:not(.is-finished) {
+    display: none;
+  }
+
   .scroll-top-pill {
     padding: 0.25rem 0.65rem;
     font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-badge-enter-active,
+  .mastery-badge-leave-active {
+    transition: none;
   }
 }
 </style>

@@ -11,12 +11,16 @@ interface Props {
   srsMasteryLabel: string
   dueCount: number
   selectedFreeCharacter: CharacterData | null
+  isSrsRetry?: boolean
+  isRecognizing?: boolean
   waiveInk?: boolean
   showShopCta?: boolean
   embedded?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
+  isSrsRetry: false,
+  isRecognizing: false,
   waiveInk: false,
   showShopCta: false,
   embedded: false,
@@ -42,9 +46,10 @@ const emit = defineEmits<{
       <div class="flex min-w-0 items-center gap-2.5">
         <div
           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#251b13] text-lg font-bold leading-none text-amber-300/90"
-          title="Напишите иероглиф по памяти"
+          :title="isSrsRetry ? 'Образец иероглифа' : 'Напишите иероглиф по памяти'"
+          lang="zh"
         >
-          ?
+          {{ isSrsRetry ? srsCharacter.char : '?' }}
         </div>
 
         <div class="min-w-0">
@@ -60,13 +65,19 @@ const emit = defineEmits<{
             </span>
           </div>
           <div class="mt-0.5 truncate text-[11px] text-emerald-300/90">
-            +{{ WRITING_ECONOMY.memoryTabletReward }} табл. · +{{ WRITING_ECONOMY.memoryReputationReward }} Дао
+            <template v-if="isSrsRetry">
+              По образцу · +{{ WRITING_ECONOMY.epiphanyTabletReward }} табл.
+            </template>
+            <template v-else>
+              +{{ WRITING_ECONOMY.memoryTabletReward }} табл. · +{{ WRITING_ECONOMY.memoryReputationReward }} Дао
+            </template>
           </div>
         </div>
       </div>
 
       <button
-        v-if="dueCount > 1"
+        v-if="dueCount > 1 && !isSrsRetry"
+        :disabled="isRecognizing"
         type="button"
         class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-black/30 text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100"
         title="Отложить этот знак и взять следующий"
@@ -88,7 +99,7 @@ const emit = defineEmits<{
             Утренняя практика завершена
           </div>
           <div class="truncate text-[11px] text-stone-400">
-            Новые повторения откроются завтра.
+            В очереди больше нет знаков.
           </div>
         </div>
       </div>
@@ -96,6 +107,7 @@ const emit = defineEmits<{
       <div class="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
+          data-coach="writing-memory-done"
           class="rounded-xl border border-amber-300/45 bg-amber-400/18 px-2.5 py-1 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/28"
           @click="emit('goToShop')"
         >

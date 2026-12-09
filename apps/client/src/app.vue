@@ -7,7 +7,7 @@ import KitVfxStage from '~/01.kit/kit-vfx/ui/kit-vfx-stage.vue'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
-import AlchemyDesktop from '~/06.screens/alchemy/ui/alchemy-desktop.vue'
+import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
 import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
 import ScrollDesktop from '~/06.screens/scroll/ui/scroll-desktop.vue'
 import ShopDesktop from '~/06.screens/shop/ui/shop-desktop.vue'
@@ -19,10 +19,11 @@ const screenStage = useTemplateRef('screenStage')
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const isDevMenuOpen = ref(false)
+const isResourceLegendOpen = ref(false)
 const DevMenu = import.meta.env.DEV ? defineAsyncComponent(() => import('~/05.widgets/dev-menu/ui/dev-menu.vue')) : null
 const screenComponents = {
   shop: ShopDesktop,
-  game: AlchemyDesktop,
+  amulet: AmuletDesktop,
   writing: WritingDesktop,
   scroll: ScrollDesktop,
   book: BookDesktop,
@@ -77,9 +78,9 @@ onMounted(() => {
     </div>
 
     <!-- Global UI: Resource HUD, Screen Navigation & Overlay Portal (below KitCursor) -->
-    <ResourceHud />
+    <ResourceHud v-model:legend-open="isResourceLegendOpen" />
     <ScreenNavigation />
-    <OnboardingCoach />
+    <OnboardingCoach :is-resource-legend-open="isResourceLegendOpen" />
     <KitVfxStage />
     <div id="game-overlays" class="pointer-events-none fixed inset-0 z-[80]" />
     <component :is="DevMenu" v-if="DevMenu" v-model="isDevMenuOpen" />
@@ -107,6 +108,9 @@ onMounted(() => {
 }
 
 html {
+  --font-ui: 'Maple Mono CN', monospace;
+
+  font-family: var(--font-ui);
   padding: 0;
   margin: 0;
   border: none;
@@ -129,18 +133,24 @@ html {
 }
 
 body {
+  font-family: var(--font-ui);
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   border: none;
   overflow-y: auto;
   overscroll-behavior-y: none;
+}
 
-  font-family:
-    'Maple Mono CN',
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+button,
+input,
+select,
+textarea,
+code,
+kbd,
+pre,
+samp {
+  font-family: inherit;
 }
 
 *,

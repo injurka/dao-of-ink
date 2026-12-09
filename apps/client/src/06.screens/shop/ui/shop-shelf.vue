@@ -111,7 +111,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
         <div v-if="inventory.craftedAmulets.length === 0" class="flex flex-col items-center gap-2 p-4 text-center text-[11px] text-stone-400">
           <span class="i-mdi-script-text-outline text-xl text-rose-300/75" aria-hidden="true" />
           <p class="m-0 leading-snug">
-            Запечатанных амулетов пока нет — соберите предложение в разделе «Алхимия → Амулеты».
+            Запечатанных амулетов пока нет — соберите предложение в разделе «Амулеты».
           </p>
         </div>
       </div>
@@ -130,14 +130,13 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           layout="compact"
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
+          :quantity="item.available"
           :disabled="item.available <= 0 || !canOfferNow"
           :selected="shop.counterTabletId === item.id"
           :data-coach="item.id === 'C-lin' ? 'shop-tablet-lin' : undefined"
           @click="handleClickTablet(item)"
           @pointerdown="item.available > 0 && canOfferNow && emit('pointerdownTablet', $event, item)"
-        >
-          <span :aria-label="`В запасе ${item.available}`" class="whitespace-nowrap font-mono text-emerald-300">×{{ item.available }}</span>
-        </KitCharacterCard>
+        />
       </template>
       <template #empty>
         {{ inventory.isLoaded ? 'Полки пусты. Напишите знаки в Каллиграфии.' : 'Открываем полки…' }}

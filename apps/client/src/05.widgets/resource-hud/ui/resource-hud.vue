@@ -8,6 +8,8 @@ import { useInventoryStore } from '~/04.features/inventory/model/inventory.store
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 
+const isLegendOpen = defineModel<boolean>('legendOpen', { required: true })
+
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
@@ -16,14 +18,13 @@ const { summary: dayCycle } = useDayCycle()
 const hudRef = useTemplateRef<HTMLElement>('hudRef')
 const pillRef = useTemplateRef<HTMLElement>('pillRef')
 
-const isLegendOpen = ref(false)
 const isCoinsPulsing = ref(false)
 const isInkPulsing = ref(false)
 const coinsPulseDelay = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const coinsPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const inkPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-const showInk = computed(() => onboarding.step !== 'craft')
+const showInk = computed(() => onboarding.step !== 'scroll')
 const showShopResources = computed(() => onboarding.step === 'sell' || onboarding.step === 'done')
 
 const phaseToneClass = computed(() => {
@@ -69,9 +70,6 @@ watch(() => inventory.ink, (next, prev) => {
 function handlePhaseClick() {
   isLegendOpen.value = false
 
-  if (!onboarding.isTutorialActive)
-    void onboarding.markHintSeen('day2-hud')
-
   const target = dayCycle.value.recommendedScreen
 
   if (uiStore.currentScreen === target || !uiStore.isScreenAvailable(target))
@@ -82,10 +80,11 @@ function handlePhaseClick() {
 }
 
 function toggleLegend() {
-  isLegendOpen.value = !isLegendOpen.value
+  const open = !isLegendOpen.value
+  isLegendOpen.value = open
   playUiSound('select')
 
-  if (isLegendOpen.value && !onboarding.isTutorialActive)
+  if (open && !onboarding.isTutorialActive)
     void onboarding.markHintSeen('day2-hud')
 }
 
@@ -127,14 +126,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div v-if="isLegendOpen" class="fixed inset-0 z-[55] bg-black/65" aria-hidden="true" />
   <aside
     ref="hudRef"
     aria-label="Ресурсы и прогресс"
-    class="global-resource-hud pointer-events-auto absolute left-3 top-3 z-30"
+    class="global-resource-hud pointer-events-auto absolute left-3 top-3"
+    :class="isLegendOpen ? 'z-[60]' : 'z-30'"
   >
     <div
       ref="pillRef"
-      data-coach="hud-pill"
       class="resource-hud-pill flex items-center gap-2 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/92 px-2.5 py-1.5 text-xs font-semibold text-[#fce9c4] shadow-lg backdrop-blur-sm"
     >
       <button
@@ -154,6 +154,7 @@ onBeforeUnmount(() => {
         <span class="text-[#784b26]">|</span>
         <button
           type="button"
+          data-coach="hud-resources"
           class="inline-flex items-center gap-2 rounded-lg px-0.5 py-0.5 transition-colors hover:bg-white/6"
           :aria-expanded="isLegendOpen"
           aria-label="Справка по ресурсам и прогрессу"
@@ -196,7 +197,7 @@ onBeforeUnmount(() => {
         v-if="isLegendOpen"
         role="dialog"
         aria-label="Обозначения верхней панели"
-        class="mt-2 w-[min(19.5rem,calc(100vw-1.5rem))] rounded-xl border border-amber-300/35 bg-[#1c130b]/96 p-3 text-xs text-stone-200 shadow-[0_18px_40px_rgba(0,0,0,0.7)] backdrop-blur-md"
+        class="absolute left-0 top-full mt-2 max-h-[calc(100dvh-var(--hud-safe-top)-0.75rem)] w-[min(19.5rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-300/35 bg-[#1c130b]/96 p-3 text-xs text-stone-200 shadow-[0_18px_40px_rgba(0,0,0,0.7)] backdrop-blur-md"
       >
         <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
           <span class="font-semibold text-amber-200">Панель мастерской</span>

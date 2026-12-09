@@ -18,7 +18,7 @@ const uiStore = useUiStore()
 
 const screenTitles: Record<ScreenName, string> = {
   shop: 'Лавка',
-  game: 'Алхимия',
+  amulet: 'Амулеты',
   writing: 'Каллиграфия',
   scroll: 'Свитки',
   book: 'Книга Дао',

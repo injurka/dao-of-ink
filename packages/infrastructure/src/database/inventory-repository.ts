@@ -18,16 +18,22 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
       const state = await db.gameState.get(1)
 
       if (state) {
+        const rawStep = state.tutorialStep as string | undefined
+        const normalizedStep = rawStep === 'craft' ? 'scroll' : (state.tutorialStep ?? 'done')
+        const ownedScrollIds = state.ownedScrollIds ?? [...initialInventory.ownedScrollIds]
+
         return {
           ...state,
           reputation: state.reputation ?? initialInventory.reputation,
           day: state.day ?? initialInventory.day,
-          tutorialStep: state.tutorialStep ?? 'done',
+          tutorialStep: normalizedStep,
           discoveredScreens: state.discoveredScreens ?? ['book', 'scroll'],
           seenHints: state.seenHints ?? [],
           completedOrderIds: state.completedOrderIds ?? [],
           srsProgress: state.srsProgress ?? {},
-          ownedScrollIds: state.ownedScrollIds ?? [...initialInventory.ownedScrollIds],
+          ownedScrollIds: normalizedStep === 'scroll' && !ownedScrollIds.includes('scroll-lin')
+            ? [...ownedScrollIds, 'scroll-lin']
+            : ownedScrollIds,
           completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
           ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
           craftedAmulets: state.craftedAmulets ?? [],

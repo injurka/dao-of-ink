@@ -10,7 +10,7 @@ import type {
 } from '@dao-of-ink/domain'
 import type { ShopWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters } from '@dao-of-ink/data'
-import { getShopCampaignProgress } from '@dao-of-ink/domain'
+import { evaluateCustomerDismissal, getCampaignChronicle, getShopCampaignProgress } from '@dao-of-ink/domain'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -155,9 +155,19 @@ export const useShopStore = defineStore('shop', () => {
   })
 
   const hasCounterOffering = computed(() => Boolean(counterTablet.value || counterAmulet.value))
+  const nextDismissPenalty = computed(() => {
+    const customer = currentVisitor.value
+
+    if (!customer || inventory.reputation <= 0)
+      return 0
+
+    return Math.min(inventory.reputation, Math.abs(evaluateCustomerDismissal(customer, dayStats.value.dismissedCount).reputationDelta))
+  })
 
   const claimableOrdersCount = computed(() => orders.value.filter(o => o.canFulfill).length)
   const campaign = computed(() => getShopCampaignProgress(inventory.completedOrderIds))
+  const activeStoryVisitor = computed(() => (currentVisitor.value?.campaign ? currentVisitor.value : null))
+  const campaignChronicle = computed(() => getCampaignChronicle(inventory.completedOrderIds, activeStoryVisitor.value))
 
   function availableStockSnapshot(): Record<string, number> {
     const stock: Record<string, number> = {}
@@ -247,6 +257,18 @@ export const useShopStore = defineStore('shop', () => {
     initializedForDay.value = day
     await refreshDerived()
   }
+
+  watch(lastFeedback, (feedback, _, onCleanup) => {
+    if (feedback?.kind !== 'dismissed')
+      return
+
+    const timer = setTimeout(() => {
+      if (lastFeedback.value === feedback)
+        lastFeedback.value = null
+    }, 4000)
+
+    onCleanup(() => clearTimeout(timer))
+  })
 
   watch(() => [
     inventory.isLoaded,
@@ -418,46 +440,49 @@ export const useShopStore = defineStore('shop', () => {
       if (!appraisal || !offeredChar)
         return null
 
+      const reputationDelta = await inventory.sellCharacter(
+        offeredId,
+        appraisal.copperReward,
+        appraisal.reputationReward,
+        RESERVATION_OWNER,
+        appraisal.accepted ? storyCustomerId : undefined,
+      )
+
+      if (reputationDelta === null)
+        return null
+
+      counterTabletId.value = null
+      visitorIndex.value += 1
+      dayStats.value.reputationEarned += reputationDelta
+
       if (!appraisal.accepted) {
-        clearCounter()
+        dayStats.value.dismissedCount += 1
         const rejected: ShopDealFeedback = {
           kind: 'rejected',
           verdict: 'rejected',
           customerName: visitor.name,
           char: offeredChar.char,
-          dialogue: appraisal.dialogue,
+          reputationDelta,
+          dialogue: `${visitor.name} ушёл. Табличка ${offeredChar.char} потеряна.`,
           timestamp: Date.now(),
         }
         lastFeedback.value = rejected
+        await refreshDerived()
 
         return rejected
       }
 
-      const sold = await inventory.sellCharacter(
-        offeredId,
-        appraisal.copperReward,
-        appraisal.reputationReward,
-        RESERVATION_OWNER,
-        storyCustomerId,
-      )
-
-      if (!sold)
-        return null
-
-      counterTabletId.value = null
-      visitorIndex.value += 1
       dayStats.value.servedCount += 1
 
       if (appraisal.verdict === 'perfect')
         dayStats.value.perfectCount += 1
 
       dayStats.value.copperEarned += appraisal.copperReward
-      dayStats.value.reputationEarned += appraisal.reputationReward
       pushLog({
         label: visitor.name,
         char: offeredChar.char,
         copperDelta: appraisal.copperReward,
-        reputationDelta: appraisal.reputationReward,
+        reputationDelta,
         kind: 'sale',
       })
 
@@ -468,7 +493,7 @@ export const useShopStore = defineStore('shop', () => {
         char: offeredChar.char,
         bonusLabel: appraisal.bonusLabel,
         copperDelta: appraisal.copperReward,
-        reputationDelta: appraisal.reputationReward,
+        reputationDelta,
         dialogue: appraisal.dialogue,
         timestamp: Date.now(),
       }
@@ -483,7 +508,7 @@ export const useShopStore = defineStore('shop', () => {
     }
   }
 
-  function dismissVisitor() {
+  async function dismissVisitor() {
     if (isBusy.value || !currentVisitorEntry.value)
       return
 
@@ -496,7 +521,7 @@ export const useShopStore = defineStore('shop', () => {
 
     if (entry.type === 'merchant') {
       lastFeedback.value = {
-        kind: 'merchant',
+        kind: 'dismissed',
         customerName: entry.merchant.name,
         dialogue: entry.merchant.farewellDialogue,
         timestamp: Date.now(),
@@ -505,14 +530,29 @@ export const useShopStore = defineStore('shop', () => {
       return
     }
 
-    dayStats.value.dismissedCount += 1
-    lastFeedback.value = {
-      kind: 'dismissed',
-      customerName: entry.customer.name,
-      dialogue: entry.customer.campaign
-        ? 'Гость заглянет завтра за той же надписью.'
-        : `${entry.customer.name} вежливо поклонился и пообещал заглянуть в другой день.`,
-      timestamp: Date.now(),
+    isBusy.value = true
+
+    try {
+      const dismissal = evaluateCustomerDismissal(entry.customer, dayStats.value.dismissedCount)
+      const appliedDelta = await inventory.adjustReputation(dismissal.reputationDelta)
+
+      dayStats.value.dismissedCount += 1
+      dayStats.value.reputationEarned += appliedDelta
+      lastFeedback.value = {
+        kind: 'dismissed',
+        customerName: entry.customer.name,
+        reputationDelta: appliedDelta < 0 ? appliedDelta : undefined,
+        dialogue: appliedDelta < 0
+          ? dismissal.dialogue
+          : entry.customer.campaign
+            ? 'Гость ушёл разочарованным, но пообещал заглянуть завтра.'
+            : `${entry.customer.name} покинул лавку ни с чем.`,
+        timestamp: Date.now(),
+      }
+      await refreshDerived()
+    }
+    finally {
+      isBusy.value = false
     }
   }
 
@@ -660,12 +700,15 @@ export const useShopStore = defineStore('shop', () => {
     counterAmuletId,
     counterAmulet,
     hasCounterOffering,
+    nextDismissPenalty,
     isBusy,
     lastFeedback,
     rank,
     orders,
     claimableOrdersCount,
     campaign,
+    activeStoryVisitor,
+    campaignChronicle,
     merchantOffers,
     dayStats,
     initDay,

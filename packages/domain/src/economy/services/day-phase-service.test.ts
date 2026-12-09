@@ -3,17 +3,17 @@ import { computeDayCycleSummary } from './day-phase-service'
 
 describe('Day Phase Service', () => {
   it('guides the player through scripted day 1 steps before normal day phases', () => {
-    const craft = computeDayCycleSummary({
+    const scroll = computeDayCycleSummary({
       morningDueCount: 2,
       shopRemainingVisitors: 1,
       shopServedCount: 0,
       eveningScrollsCount: 0,
-      tutorialStep: 'craft',
+      tutorialStep: 'scroll',
     })
-    expect(craft.phase).toBe('tutorial')
-    expect(craft.recommendedScreen).toBe('game')
-    expect(craft.morningDueCount).toBe(0)
-    expect(craft.shopWaitingCount).toBe(0)
+    expect(scroll.phase).toBe('tutorial')
+    expect(scroll.recommendedScreen).toBe('scroll')
+    expect(scroll.morningDueCount).toBe(0)
+    expect(scroll.shopWaitingCount).toBe(0)
 
     const write = computeDayCycleSummary({
       morningDueCount: 3,

@@ -100,18 +100,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ShopDaySummary v-if="shop.isDayComplete" />
+  <div v-if="shop.isDayComplete || shop.currentMerchant || shop.currentVisitor" class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
+    <ShopDaySummary v-if="shop.isDayComplete" />
 
-  <div v-else-if="shop.currentMerchant || shop.currentVisitor" class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
     <!-- Wandering Monk visiting right at the same counter! -->
-    <ShopMerchant v-if="shop.currentMerchant" />
+    <ShopMerchant v-else-if="shop.currentMerchant" />
 
     <!-- Carved Walnut & Cream Parchment Speech Scroll for Buyer -->
     <article
       v-else-if="shop.currentVisitor"
       class="parchment-scroll relative flex flex-col rounded-2xl border-[4px] bg-gradient-to-b from-[#f7ead0] via-[#f0deb8] to-[#e4ca9a] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
       :class="[
-        shop.currentVisitor.kind === 'special' ? 'border-[#6d2618]' : 'border-[#4d2911]',
+        shop.currentVisitor.kind === 'special'
+          ? 'border-[#6d2618]'
+          : shop.currentVisitor.campaign
+            ? 'border-[#7c4d14] ring-2 ring-[#e5b34b]/45'
+            : 'border-[#4d2911]',
         isRejectShaking ? 'scroll-reject' : '',
       ]"
     >
@@ -119,7 +123,11 @@ onBeforeUnmount(() => {
       <span
         aria-hidden="true"
         class="speech-tail pointer-events-none absolute -left-[13px] top-12 hidden h-6 w-6 rotate-45 border-b-[4px] border-l-[4px] bg-[#f3e3c2] md:block"
-        :class="shop.currentVisitor.kind === 'special' ? 'border-[#6d2618]' : 'border-[#4d2911]'"
+        :class="shop.currentVisitor.kind === 'special'
+          ? 'border-[#6d2618]'
+          : shop.currentVisitor.campaign
+            ? 'border-[#7c4d14]'
+            : 'border-[#4d2911]'"
       />
 
       <!-- Decorative Red Chinese Seal mounted at top center -->
@@ -139,9 +147,10 @@ onBeforeUnmount(() => {
             </h3>
             <span
               v-if="shop.currentVisitor.campaign"
-              class="rounded border border-[#8c4b26]/55 bg-[#f3dab0] px-1.5 py-0.5 text-[10px] font-bold text-[#623611]"
+              class="inline-flex items-center gap-1 rounded border border-[#9a621a]/65 bg-gradient-to-r from-[#fae29c]/90 to-[#edd08a]/90 px-1.5 py-0.5 text-[10px] font-extrabold text-[#572d08] shadow-sm"
             >
-              Глава {{ shop.currentVisitor.campaign.chapter }} · {{ shop.currentVisitor.campaign.sceneTitle }}
+              <span class="i-mdi-compass-rose text-xs text-[#9c341d]" aria-hidden="true" />
+              <span>История · Глава {{ shop.currentVisitor.campaign.chapter }} · {{ shop.currentVisitor.campaign.sceneTitle }}</span>
             </span>
             <span
               v-if="shop.currentVisitor.kind === 'special'"
@@ -160,10 +169,6 @@ onBeforeUnmount(() => {
             {{ shop.currentVisitor.role }}
           </p>
         </div>
-
-        <span class="shrink-0 rounded-md border border-[#b78e58]/70 bg-[#e6cf9f]/80 px-2 py-0.5 font-mono text-[11px] font-bold text-[#5a3214]">
-          Гость {{ shop.visitorIndex + 1 }}/{{ shop.visitors.length }}
-        </span>
       </header>
 
       <!-- Dialogue Story -->
@@ -281,12 +286,18 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- Tilted Red Stamp for Special VIP Guest (Image 3 motif!) -->
+          <!-- Tilted Red Stamp for Special VIP or Story Guest -->
           <div
             v-if="shop.currentVisitor.kind === 'special'"
             class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#b93324]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#b93324]/90 sm:block"
           >
             Важный<br>гость
+          </div>
+          <div
+            v-else-if="shop.currentVisitor.campaign"
+            class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#9a5414]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#7c3d0c]/90 sm:block"
+          >
+            Встреча<br>Глава {{ shop.currentVisitor.campaign.chapter }}
           </div>
         </div>
       </div>
@@ -304,7 +315,7 @@ onBeforeUnmount(() => {
           @click="handleDismiss"
         >
           <span class="i-mdi-close text-sm" aria-hidden="true" />
-          <span>Отказать</span>
+          <span>{{ shop.nextDismissPenalty > 0 ? `Отказать (−${shop.nextDismissPenalty} Дао)` : 'Отказать' }}</span>
         </button>
 
         <button
@@ -320,8 +331,7 @@ onBeforeUnmount(() => {
       </div>
     </article>
 
-    <!-- Fixed-Height Reaction Banner below Scroll (zero layout shift!) -->
-    <div class="scroll-feedback mt-2 h-[44px] shrink-0">
+    <div class="scroll-feedback shrink-0" :class="{ 'mt-2 min-h-[44px]': !shop.isDayComplete }">
       <Transition
         enter-active-class="transition-opacity duration-150 ease-out"
         enter-from-class="opacity-0"
@@ -330,20 +340,23 @@ onBeforeUnmount(() => {
         mode="out-in"
       >
         <div
-          v-if="shop.lastFeedback"
+          v-if="shop.lastFeedback && (!shop.isDayComplete || shop.lastFeedback.kind === 'dismissed')"
           :key="shop.lastFeedback.timestamp"
           role="status"
-          class="flex h-full items-center justify-between gap-2.5 overflow-hidden rounded-xl border-2 px-3 py-1.5 text-xs shadow-lg backdrop-blur-md"
+          class="flex min-h-[44px] items-center justify-between gap-2.5 rounded-xl border-2 px-3 py-1.5 text-xs shadow-lg backdrop-blur-md"
           :class="shop.lastFeedback.kind === 'rejected'
             ? 'border-[#8f2c20] bg-[#3b1410]/92 text-[#fde4dc]'
             : shop.lastFeedback.kind === 'dismissed'
-              ? 'border-[#613c20] bg-[#2a190d]/90 text-[#e8d2ad]'
+              ? ['border-[#613c20] bg-[#2a190d]/90 text-[#e8d2ad]', { 'mt-2': shop.isDayComplete }]
               : 'border-[#c48d34] bg-[#291b0d]/92 text-[#fef0cc]'"
         >
-          <p class="m-0 min-w-0 flex-1 truncate font-medium">
+          <p class="m-0 min-w-0 flex-1 break-words font-medium">
             <strong v-if="shop.lastFeedback.bonusLabel" class="mr-1.5 text-[#ffd56b]">★ {{ shop.lastFeedback.bonusLabel }}:</strong>
             {{ shop.lastFeedback.dialogue }}
           </p>
+          <span v-if="(shop.lastFeedback.reputationDelta ?? 0) < 0" class="shrink-0 font-mono text-[11px] font-bold text-rose-300">
+            {{ shop.lastFeedback.reputationDelta }} Дао
+          </span>
           <span
             v-if="shop.lastFeedback.copperDelta"
             class="shrink-0 font-mono text-[11px] font-bold"

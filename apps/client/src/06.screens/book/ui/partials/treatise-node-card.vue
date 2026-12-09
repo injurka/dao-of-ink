@@ -2,11 +2,12 @@
 import type { TreatiseBranchGraph, TreatiseBranchProgress, TreatiseGraphNode } from '@dao-of-ink/domain'
 import type { TreatiseCompositionPart } from '../../model'
 import { mysteryScrolls } from '@dao-of-ink/data'
-import { canStudyCharacter, formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
+import { formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useResearchStore } from '~/04.features/research/model/research.store'
 import { getBranchIconClass } from '../../lib/branch-icons'
 
 interface Props {
@@ -29,16 +30,17 @@ const emit = defineEmits<{
   (event: 'close'): void
   (event: 'inspect', characterId: string): void
   (event: 'goToBranch', groupId: string, characterId: string): void
-  (event: 'goToScrolls'): void
-  (event: 'goToAlchemy'): void
+  (event: 'goToScrolls', characterId?: string): void
   (event: 'goToWriting'): void
 }>()
 
 const inventory = useInventoryStore()
+const researchStore = useResearchStore()
 const uiStore = useUiStore()
 
 const isUnlocked = computed(() => props.node?.slot.isUnlocked ?? false)
-const hasStudyRoute = computed(() => props.node !== null && canStudyCharacter(props.node.character))
+const canOpenInDictionary = computed(() => props.node?.character.tier === 0)
+const canStudyScroll = computed(() => uiStore.isScreenAvailable('scroll') && researchStore.canStudyCharacterScroll(props.node?.character))
 const hasScroll = computed(() => uiStore.isScreenAvailable('scroll') && mysteryScrolls.some(scroll => scroll.targetCharacterId === props.node?.character.id))
 
 const parts = computed<TreatiseCompositionPart[]>(() => {
@@ -327,12 +329,16 @@ const memoryClass = computed(() => {
       </div>
 
       <p class="m-0 mt-3 text-xs leading-relaxed text-stone-300">
-        {{ hasStudyRoute ? 'Найдите знак в словаре и откройте его на занятии.' : 'Составьте знак в Алхимии или расшифруйте его свиток, чтобы восстановить страницу.' }}
+        {{ canOpenInDictionary
+          ? 'Базовый знак можно найти в Лавке и изучить его карточку в словаре.'
+          : canStudyScroll
+            ? 'Все ключевые элементы готовы — откройте этот знак на столе Свитков.'
+            : 'Добудьте ключевые элементы этого знака, а затем постигните его в Свитках.' }}
       </p>
 
       <div class="mt-3 flex flex-wrap gap-2">
         <button
-          v-if="hasStudyRoute"
+          v-if="canOpenInDictionary"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25"
           @click="emit('inspect', node.character.id)"
@@ -341,28 +347,25 @@ const memoryClass = computed(() => {
           Найти в словаре
         </button>
         <button
-          v-if="node.character.components.length > 0"
+          v-else
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
-          @click="emit('goToAlchemy')"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 hover:border-amber-200/40"
+          @click="emit('inspect', node.character.id)"
         >
-          <span
-            class="i-mdi-flask-round-bottom text-sm text-amber-300"
-            aria-hidden="true"
-          />
-          Алхимия
+          <span class="i-mdi-magnify text-sm" aria-hidden="true" />
+          Ключи в словаре
         </button>
         <button
-          v-if="hasScroll"
+          v-if="canStudyScroll || hasScroll"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-amber-200/40"
-          @click="emit('goToScrolls')"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
+          @click="emit('goToScrolls', node.character.id)"
         >
           <span
             class="i-mdi-script-text-outline text-sm text-amber-300"
             aria-hidden="true"
           />
-          Свитки
+          {{ canStudyScroll ? 'Постичь в Свитках' : 'К Свиткам' }}
         </button>
       </div>
     </template>

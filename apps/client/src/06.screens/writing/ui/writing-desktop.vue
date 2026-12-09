@@ -14,11 +14,12 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useDevToolsStore } from '~/04.features/dev-tools/model/dev-tools.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useInkCanvas } from '~/04.features/writing/lib/use-ink-canvas'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
-import { useInkCanvas } from '../lib/use-ink-canvas'
 import WritingActionBar from './writing-action-bar.vue'
 import WritingBackground from './writing-background.vue'
 import WritingCompendium from './writing-compendium.vue'
+import WritingInkstone from './writing-inkstone.vue'
 import WritingPromptBar from './writing-prompt-bar.vue'
 
 const uiStore = useUiStore()
@@ -61,12 +62,12 @@ const {
   },
 })
 
+const inkstoneOpen = ref(false)
 const selectedCharacterId = ref<string | null>(null)
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const frameFeedback = ref<'idle' | 'success' | 'miss'>('idle')
 const outcomeTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const feedbackTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
-const clearDelayTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const catalogById = new Map(allCharacters.map(item => [item.id, item]))
 const debugBridge: WritingDebugBridge = {
   getStrokes: () => serializeStrokes(),
@@ -101,7 +102,9 @@ const selectedFreeCharacter = computed(() => {
 
   return catalogById.get(id) ?? null
 })
-const activeGuideCharacterId = computed(() => isSrsMode.value ? null : selectedFreeCharacter.value?.id ?? null)
+const activeGuideCharacterId = computed(() => isSrsMode.value
+  ? writingStore.isSrsRetry ? writingStore.activeSrsTargetId : null
+  : selectedFreeCharacter.value?.id ?? null)
 const hasMatchingStrokeCount = computed(() => {
   if (strokes.value.length === 0)
     return true
@@ -113,7 +116,7 @@ const hasMatchingStrokeCount = computed(() => {
 const isSuccessOutcome = computed(() => {
   const status = writingStore.lastOutcome?.status
 
-  return status === 'memory' || status === 'free'
+  return status === 'memory' || status === 'epiphany' || status === 'free'
 })
 const outcomeFailureMessage = computed(() => {
   const outcome = writingStore.lastOutcome
@@ -124,10 +127,13 @@ const outcomeFailureMessage = computed(() => {
   const inkSuffix = outcome.inkSpent > 0 ? ` (−${outcome.inkSpent} туши)` : ''
 
   if (outcome.status === 'insufficient-ink')
-    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Купите тушь у монаха в Лавке.`
+    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Приготовьте тушь в тушечнице или купите у монаха в Лавке.`
+
+  if (writingStore.isSrsRetry)
+    return 'Перепишите знак по трафарету или нажмите «Далее», чтобы пропустить без расхода туши.'
 
   if (outcome.status === 'unknown-char')
-    return `Этот знак ещё не открыт — изучайте новые знаки в алхимии и свитках${inkSuffix}.`
+    return `Этот знак ещё не открыт — изучайте новые знаки в Свитках и Книге Дао${inkSuffix}.`
 
   if (outcome.status === 'wrong-char') {
     const drawn = outcome.char ? `«${outcome.char}»` : 'другой знак'
@@ -158,6 +164,9 @@ const canSubmitCanvas = computed(() => {
 
 watch(() => uiStore.currentScreen, (screen, previousScreen) => {
   if (previousScreen === 'writing' && screen !== 'writing' && isSrsMode.value) {
+    if (inventoryStore.day === 2 && writingStore.dueCharacterIds.length === 0)
+      void onboarding.markHintSeen('day2-memory-complete')
+
     writingStore.renewMemoryChallenge()
     resetPracticeCanvas()
   }
@@ -191,7 +200,7 @@ watch(activeGuideCharacterId, (id) => {
   guideStrokes.value = entry ? mediansToScreenStrokes(entry.medians) : null
 
   if (isSrsMode.value)
-    showGuide.value = false
+    showGuide.value = writingStore.isSrsRetry
 }, { immediate: true })
 watch([() => uiStore.currentScreen, () => uiStore.writingTargetId], ([screen, target]) => {
   if (screen !== 'writing' || !target)
@@ -228,6 +237,9 @@ function triggerFrameFeedback(state: 'success' | 'miss', duration: number) {
   }, duration)
 }
 function handlePointerDown(e: PointerEvent) {
+  if (writingStore.isRecognizing)
+    return
+
   writingStore.clearOutcome()
   onPointerDown(e)
 }
@@ -277,12 +289,14 @@ function handleModeChange(nextMode: 'srs' | 'free') {
   playUiSound('select')
 }
 function handleSkipSrs() {
+  if (writingStore.isRecognizing)
+    return
+
   writingStore.skipSrsTarget()
   resetPracticeCanvas()
   playUiSound('select')
 }
 function resetPracticeCanvas() {
-  clearTimeout(clearDelayTimer.value)
   clearTimeout(feedbackTimer.value)
   frameFeedback.value = 'idle'
   clear()
@@ -324,7 +338,7 @@ async function create() {
 
   const center = getElementCenter(containerRef.value)
 
-  if (outcome.status === 'memory' || outcome.status === 'free') {
+  if (outcome.status === 'memory' || outcome.status === 'epiphany' || outcome.status === 'free') {
     playUiSound('place')
     triggerFrameFeedback('success', 720)
 
@@ -346,12 +360,14 @@ async function create() {
       })
     }
 
-    clearTimeout(clearDelayTimer.value)
-    clearDelayTimer.value = setTimeout(clear, 110)
+    clear()
   }
   else {
     playUiSound('remove')
     triggerFrameFeedback('miss', 420)
+
+    if (writingStore.isSrsRetry && outcome.status !== 'insufficient-ink')
+      clear()
 
     if (center) {
       vfx.inkMist({
@@ -364,7 +380,7 @@ async function create() {
   }
 }
 function handleKeydown(event: KeyboardEvent) {
-  if (uiStore.currentScreen !== 'writing' || event.defaultPrevented)
+  if (uiStore.currentScreen !== 'writing' || inkstoneOpen.value || event.defaultPrevented)
     return
 
   const target = event.target
@@ -415,7 +431,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(outcomeTimer.value)
   clearTimeout(feedbackTimer.value)
-  clearTimeout(clearDelayTimer.value)
 
   if (import.meta.env.DEV)
     devToolsStore.unregisterWritingDebug(debugBridge)
@@ -561,7 +576,7 @@ onBeforeUnmount(() => {
         </button>
 
         <button
-          v-if="Boolean(activeGuideCharacterId)"
+          v-if="!isSrsMode && Boolean(activeGuideCharacterId)"
           type="button"
           class="inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-all active:scale-95"
           :class="showGuide
@@ -592,6 +607,8 @@ onBeforeUnmount(() => {
         class="writing-prompt-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
         :is-srs-mode="isSrsMode"
         :srs-character="srsCharacter"
+        :is-srs-retry="writingStore.isSrsRetry"
+        :is-recognizing="writingStore.isRecognizing"
         :srs-mastery-label="srsMasteryLabel"
         :due-count="writingStore.dueCharacterIds.length"
         :selected-free-character="selectedFreeCharacter"
@@ -629,6 +646,16 @@ onBeforeUnmount(() => {
               @pointercancel="onPointerUp"
             />
 
+            <button
+              type="button"
+              class="absolute left-3 top-3 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-amber-900/40 bg-[#2c2118]/95 px-2 text-xs font-medium text-amber-100 shadow-sm transition-colors hover:bg-[#493322]"
+              aria-haspopup="dialog"
+              @click="inkstoneOpen = true"
+            >
+              <span class="i-mdi-fountain-pen-tip text-sm text-amber-300" aria-hidden="true" />
+              <span>Тушечница</span>
+            </button>
+
             <!-- Floating Stroke Count Chip in Canvas Corner -->
             <span
               class="pointer-events-none absolute right-3 top-3 inline-flex h-5 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none shadow-sm backdrop-blur-sm transition-colors"
@@ -654,18 +681,20 @@ onBeforeUnmount(() => {
         :stroke-count="strokes.length"
         :show-grid="showGrid"
         :show-guide="showGuide"
-        :has-guide="Boolean(activeGuideCharacterId)"
+        :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
         :can-afford-ink="writingStore.canAffordInk"
         :can-submit="canSubmitCanvas"
         :is-recognizing="writingStore.isRecognizing"
         :ink-cost="writingStore.currentInkCost"
         :ink-stock="inventoryStore.ink"
         :can-go-to-shop="uiStore.isScreenAvailable('shop')"
+        :show-next="writingStore.isSrsRetry"
         @undo="handleUndo"
         @clear="handleClear"
         @toggle-grid="showGrid = !showGrid"
         @toggle-guide="showGuide = !showGuide"
         @go-to-shop="goToShop"
+        @skip-srs="handleSkipSrs"
         @submit="create"
       />
     </section>
@@ -676,6 +705,8 @@ onBeforeUnmount(() => {
         <WritingPromptBar
           :is-srs-mode="true"
           :srs-character="srsCharacter"
+          :is-srs-retry="writingStore.isSrsRetry"
+          :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
           :due-count="writingStore.dueCharacterIds.length"
           :selected-free-character="null"
@@ -691,7 +722,7 @@ onBeforeUnmount(() => {
           :stroke-count="strokes.length"
           :show-grid="showGrid"
           :show-guide="showGuide"
-          :has-guide="Boolean(activeGuideCharacterId)"
+          :has-guide="false"
           :can-afford-ink="writingStore.canAffordInk"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
@@ -699,11 +730,13 @@ onBeforeUnmount(() => {
           :ink-stock="inventoryStore.ink"
           :can-go-to-shop="uiStore.isScreenAvailable('shop')"
           hide-tools
+          :show-next="writingStore.isSrsRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
           @go-to-shop="goToShop"
+          @skip-srs="handleSkipSrs"
           @submit="create"
         />
       </div>
@@ -744,7 +777,7 @@ onBeforeUnmount(() => {
             :stroke-count="strokes.length"
             :show-grid="showGrid"
             :show-guide="showGuide"
-            :has-guide="Boolean(activeGuideCharacterId)"
+            :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
             :can-afford-ink="writingStore.canAffordInk"
             :can-submit="canSubmitCanvas"
             :is-recognizing="writingStore.isRecognizing"
@@ -777,6 +810,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template #overlays>
+      <WritingInkstone v-if="inkstoneOpen" @close="inkstoneOpen = false" />
       <!-- Zero-layout-shift floating feedback toast -->
       <Transition
         enter-active-class="transition-all duration-200 ease-out"
@@ -799,6 +833,9 @@ onBeforeUnmount(() => {
                 {{ formatPinyin(writingStore.lastOutcome.pinyin ?? '') }}
                 <span v-if="writingStore.lastOutcome.status === 'memory'" class="ml-1 text-emerald-300">
                   · По памяти!
+                </span>
+                <span v-else-if="writingStore.lastOutcome.status === 'epiphany'" class="ml-1 text-emerald-300">
+                  · С подсказкой
                 </span>
               </div>
               <div class="text-emerald-300">

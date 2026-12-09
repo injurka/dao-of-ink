@@ -104,7 +104,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     ref="trigger"
     type="button"
     aria-label="Dev"
-    class="dev-menu-trigger fixed top-3 right-3 z-[102] inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-[#211b14]/90 px-3.5 py-2 text-xs font-semibold tracking-wide text-amber-100 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:border-amber-200/45 hover:bg-[#302518] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+    class="dev-menu-trigger fixed bottom-3 left-3 z-[102] inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-[#211b14]/90 px-3.5 py-2 text-xs font-semibold tracking-wide text-amber-100 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:border-amber-200/45 hover:bg-[#302518] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
     :aria-expanded="isOpen"
     aria-controls="dev-menu-panel"
     @click="isOpen = !isOpen"
@@ -142,8 +142,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <style scoped>
 @media (max-height: 540px) {
   .dev-menu-trigger {
-    top: 6px;
-    right: 8px;
+    bottom: 6px;
+    left: 8px;
     padding: 4px 10px;
     font-size: 11px;
     gap: 6px;

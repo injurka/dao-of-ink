@@ -24,6 +24,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 export type WritingOutcomeStatus
   = | 'memory'
     | 'free'
+    | 'epiphany'
     | 'wrong-char'
     | 'unknown-char'
     | 'not-found'
@@ -82,6 +83,8 @@ export const useWritingStore = defineStore('writing', () => {
 
   const mode = ref<WritingPracticeMode>('srs')
   const activeSrsTargetId = ref<string | null>(null)
+  const revealedSrsIds = ref<string[]>([])
+  const deferredSrsIds = ref<string[]>([])
   const hasDraftStrokes = ref(false)
   const isRecognizing = ref(false)
   const lastOutcome = ref<WritingOutcome | null>(null)
@@ -108,7 +111,7 @@ export const useWritingStore = defineStore('writing', () => {
       writableIds,
       inventoryStore.srsProgress,
       inventoryStore.day,
-    )
+    ).filter(id => !deferredSrsIds.value.includes(id))
   })
 
   const activeSrsCharacter = computed<CharacterData | null>(() => {
@@ -125,7 +128,8 @@ export const useWritingStore = defineStore('writing', () => {
     return inventoryStore.srsProgress[activeSrsTargetId.value]
   })
 
-  const currentInkCost = computed(() => getWritingInkCost(mode.value, false, onboarding.isWritingFreeInk))
+  const isSrsRetry = computed(() => mode.value === 'srs' && activeSrsTargetId.value !== null && revealedSrsIds.value.includes(activeSrsTargetId.value))
+  const currentInkCost = computed(() => getWritingInkCost(mode.value, isSrsRetry.value, onboarding.isWritingFreeInk))
 
   const canAffordInk = computed(() => inventoryStore.ink >= currentInkCost.value)
 
@@ -150,6 +154,11 @@ export const useWritingStore = defineStore('writing', () => {
       activeSrsTargetId.value = dueIds[0]
     }
   }, { immediate: true })
+
+  watch(() => inventoryStore.day, () => {
+    deferredSrsIds.value = []
+    revealedSrsIds.value = []
+  })
 
   function pushDebugEntry(entryMode: 'create' | 'inspect', result: WritingRecognition, durationMs: number) {
     historySeq += 1
@@ -190,6 +199,7 @@ export const useWritingStore = defineStore('writing', () => {
 
   function renewMemoryChallenge() {
     resetPracticeAttempt()
+    deferredSrsIds.value = []
 
     const dueIds = dueCharacterIds.value
     const alternatives = dueIds.filter(id => id !== activeSrsTargetId.value)
@@ -197,6 +207,16 @@ export const useWritingStore = defineStore('writing', () => {
   }
 
   function skipSrsTarget() {
+    if (isRecognizing.value)
+      return
+
+    if (isSrsRetry.value && activeSrsTargetId.value) {
+      deferredSrsIds.value = [...deferredSrsIds.value, activeSrsTargetId.value]
+      resetPracticeAttempt()
+
+      return
+    }
+
     const dueIds = dueCharacterIds.value
 
     if (dueIds.length <= 1)
@@ -224,6 +244,9 @@ export const useWritingStore = defineStore('writing', () => {
   }
 
   async function recognize(strokes: DrawnStroke[], freeTargetId: string | null = null, options?: Partial<RecognizerOptions>): Promise<WritingOutcome | null> {
+    if (isRecognizing.value)
+      return null
+
     isRecognizing.value = true
 
     const practiceMode = mode.value
@@ -246,7 +269,8 @@ export const useWritingStore = defineStore('writing', () => {
 
       const targetId = practiceMode === 'srs' ? activeSrsTargetId.value : freeTargetId
       const waiveInk = onboarding.isWritingFreeInk
-      const requiredInk = getWritingInkCost(practiceMode, false, waiveInk)
+      const usedEpiphany = isSrsRetry.value
+      const requiredInk = getWritingInkCost(practiceMode, usedEpiphany, waiveInk)
 
       if (inventoryStore.ink < requiredInk) {
         return publishOutcome({
@@ -278,7 +302,7 @@ export const useWritingStore = defineStore('writing', () => {
         mode: practiceMode,
         targetCharacterId: targetId,
         recognizedCharacterId: recognizedId,
-        usedEpiphany: false,
+        usedEpiphany,
         currentInk: inventoryStore.ink,
         knownCharacterIds: unlockedIds,
         waiveInk,
@@ -293,7 +317,7 @@ export const useWritingStore = defineStore('writing', () => {
           )
         : null
 
-      const recorded = await inventoryStore.recordWritingOutcome({
+      const recorded = evaluation.kind !== 'insufficient-ink' && await inventoryStore.recordWritingOutcome({
         characterId: evaluation.rewardedCharacterId,
         tabletsEarned: evaluation.tabletsEarned,
         inkCost: evaluation.inkCost,
@@ -316,6 +340,9 @@ export const useWritingStore = defineStore('writing', () => {
       const expectedInfo = targetId ? catalogById.get(targetId) : undefined
 
       if (!evaluation.accepted) {
+        if (practiceMode === 'srs' && targetId && !usedEpiphany && session === practiceSession)
+          revealedSrsIds.value = [...revealedSrsIds.value, targetId]
+
         const unlockedSet = new Set(inventoryStore.unlockedCharacters)
         const visibleCandidates = result.candidates.filter(candidate => unlockedSet.has(candidate.id))
 
@@ -359,7 +386,7 @@ export const useWritingStore = defineStore('writing', () => {
       const rewardedInfo = evaluation.rewardedCharacterId ? catalogById.get(evaluation.rewardedCharacterId) : undefined
 
       return publishOutcome({
-        status: evaluation.kind === 'memory' ? 'memory' : 'free',
+        status: usedEpiphany ? 'epiphany' : evaluation.kind === 'memory' ? 'memory' : 'free',
         reason: result.reason,
         char: rewardedInfo?.char ?? result.match?.char,
         pinyin: rewardedInfo?.pinyin,
@@ -396,6 +423,8 @@ export const useWritingStore = defineStore('writing', () => {
 
   function resetSession() {
     resetPracticeAttempt()
+    deferredSrsIds.value = []
+    revealedSrsIds.value = []
     mode.value = onboarding.isMemoryWritingUnlocked ? 'srs' : 'free'
     activeSrsTargetId.value = dueCharacterIds.value[0] ?? null
   }
@@ -408,6 +437,7 @@ export const useWritingStore = defineStore('writing', () => {
     hasDraftStrokes,
     dueCharacterIds,
     unlockedStrokes,
+    isSrsRetry,
     currentInkCost,
     canAffordInk,
     isRecognizing,

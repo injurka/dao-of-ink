@@ -69,7 +69,6 @@ declare global {
   const toValue: typeof import('vue').toValue
   const triggerRef: typeof import('vue').triggerRef
   const unref: typeof import('vue').unref
-  const useAlchemyStore: typeof import('./src/04.features/alchemy/model/alchemy.store').useAlchemyStore
   const useAmuletStore: typeof import('./src/04.features/amulet/model/amulet.store').useAmuletStore
   const useAttrs: typeof import('vue').useAttrs
   const useCssModule: typeof import('vue').useCssModule
@@ -99,12 +98,6 @@ declare global {
   // @ts-ignore
   export type { ScreenName } from './src/02.shared/stores/ui.store'
   import('./src/02.shared/stores/ui.store')
-  // @ts-ignore
-  export type { AlchemyTableSlot, AlchemyOutcome, AlchemyJournalEntry } from './src/04.features/alchemy/model/alchemy.store'
-  import('./src/04.features/alchemy/model/alchemy.store')
-  // @ts-ignore
-  export type { AmuletSlotItem } from './src/04.features/amulet/model/amulet.store'
-  import('./src/04.features/amulet/model/amulet.store')
   // @ts-ignore
   export type { DevSectionId, DevSectionDefinition, WritingDebugBridge } from './src/04.features/dev-tools/model/dev-tools.store'
   import('./src/04.features/dev-tools/model/dev-tools.store')
@@ -194,7 +187,6 @@ declare module 'vue' {
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
     readonly unref: UnwrapRef<typeof import('vue')['unref']>
-    readonly useAlchemyStore: UnwrapRef<typeof import('./src/04.features/alchemy/model/alchemy.store')['useAlchemyStore']>
     readonly useAmuletStore: UnwrapRef<typeof import('./src/04.features/amulet/model/amulet.store')['useAmuletStore']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
     readonly useCssModule: UnwrapRef<typeof import('vue')['useCssModule']>

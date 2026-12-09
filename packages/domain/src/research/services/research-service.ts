@@ -9,7 +9,7 @@ export interface PuzzleNode {
   id: string
   q: number
   r: number
-  type: 'empty' | 'anchor'
+  type: 'empty' | 'anchor' | 'target'
   character?: string
 }
 
@@ -86,13 +86,15 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
     for (let q = -radius; q <= radius; q++) {
       for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
         const id = `${q},${r}`
-        const character = anchors.get(id)
+        const anchorCharacter = anchors.get(id)
+        const isCenterTarget = q === 0 && r === 0
+
         nodes.push({
           id,
           q,
           r,
-          type: character ? 'anchor' : 'empty',
-          character,
+          type: isCenterTarget ? 'target' : (anchorCharacter ? 'anchor' : 'empty'),
+          character: isCenterTarget ? target.char : anchorCharacter,
         })
       }
     }
@@ -129,8 +131,10 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
     }
 
     const anchors = nodes.filter(node => node.type === 'anchor')
+    const targetNode = nodes.find(node => node.type === 'target')
+    const startNode = targetNode ?? anchors[0]
     const visited = new Set<string>()
-    const queue = anchors[0] ? [`${anchors[0].q},${anchors[0].r}`] : []
+    const queue = startNode ? [`${startNode.q},${startNode.r}`] : []
 
     for (let index = 0; index < queue.length; index++) {
       const id = queue[index]!
@@ -154,7 +158,10 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
     return {
       connections,
       connectedDistinctCount: distinctTablets.size,
-      isFinished: anchors.length > 1 && distinctTablets.size >= minDistinctTablets && anchors.every(node => visited.has(`${node.q},${node.r}`)),
+      isFinished: anchors.length > 1
+        && distinctTablets.size >= minDistinctTablets
+        && (!targetNode || visited.has(`${targetNode.q},${targetNode.r}`))
+        && anchors.every(node => visited.has(`${node.q},${node.r}`)),
     }
   }
 

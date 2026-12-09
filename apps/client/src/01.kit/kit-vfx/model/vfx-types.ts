@@ -26,14 +26,6 @@ export interface QiRipplePayload extends VfxPoint {
   scale?: number
 }
 
-export interface AlchemyFusionPayload extends VfxPoint {
-  char: string
-  translation?: string
-  isDiscovery?: boolean
-  isComposite?: boolean
-  stepCount?: number
-}
-
 export interface ShopSalePayload extends VfxPoint {
   copper: number
   reputation: number
@@ -67,9 +59,7 @@ export interface VfxController {
   calligraphyStroke: (payload: CalligraphyStrokePayload) => void
   calligraphyComplete: (payload: CalligraphyCompletePayload) => void
   inkMist: (payload: InkMistPayload) => void
-  alchemyPlace: (payload: QiRipplePayload) => void
-  alchemyFusion: (payload: AlchemyFusionPayload) => void
-  alchemyReject: (payload: VfxPoint) => void
+  qiRipple: (payload: QiRipplePayload) => void
   shopSale: (payload: ShopSalePayload) => void
   shopPurchase: (payload: ShopPurchasePayload) => void
   scrollMastery: (payload: ScrollMasteryPayload) => void

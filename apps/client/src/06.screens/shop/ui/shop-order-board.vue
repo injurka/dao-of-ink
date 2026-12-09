@@ -5,12 +5,14 @@ import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
-import ShopCampaignJournal from './shop-campaign-journal.vue'
 
 const shop = useShopStore()
 const vfx = useVfx()
 
 const charById = new Map(allCharacters.map(c => [c.id, c]))
+const visibleOrders = computed(() =>
+  shop.orders.filter(item => !item.order.afterSceneId || item.isUnlocked || item.isCompleted))
+const completedVisibleCount = computed(() => visibleOrders.value.filter(o => o.isCompleted).length)
 
 function charInfo(id: string) {
   return charById.get(id)
@@ -51,16 +53,15 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
           </p>
         </div>
         <span class="rounded border border-[#b93324]/60 bg-[#b93324]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[#9c281b]">
-          {{ shop.orders.filter(o => o.isCompleted).length }}/{{ shop.orders.length }}
+          {{ completedVisibleCount }}/{{ visibleOrders.length }}
         </span>
       </div>
     </header>
 
     <KitScrollbar variant="ink" class="mt-2.5 min-h-0 flex-1">
       <div class="board-grid grid grid-cols-1 gap-2.5 pr-1 sm:grid-cols-2">
-        <ShopCampaignJournal class="sm:col-span-2" />
         <div
-          v-for="item in shop.orders"
+          v-for="item in visibleOrders"
           :key="item.order.id"
           class="relative flex flex-col justify-between gap-2 rounded-xl border-2 p-3 shadow-md transition-all"
           :class="item.isCompleted
@@ -118,7 +119,7 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
               Запечатано
             </span>
             <span v-else-if="!item.isUnlocked" class="text-[10px] font-semibold text-[#7a4b22]">
-              {{ item.order.afterSceneId ? 'После первой встречи главы' : `Нужно ${item.order.minReputation} Дао` }}
+              Нужно {{ item.order.minReputation }} Дао
             </span>
             <button
               v-else

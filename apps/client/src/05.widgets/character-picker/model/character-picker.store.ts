@@ -8,6 +8,7 @@ function createPickerState() {
 
   return {
     filters,
+    collapsedChapters: new Set<string>(),
     limit: batchSize,
     scrollTop: 0,
   }
@@ -17,7 +18,7 @@ export const useCharacterPickerStore = defineStore('character-picker', () => {
   const byChapter = useLocalStorage('dao-of-ink:character-picker-by-chapter', false)
   const panels = reactive<Record<PickerScope, ReturnType<typeof createPickerState>>>({
     writing: createPickerState(),
-    alchemy: createPickerState(),
+    amulet: createPickerState(),
     research: createPickerState(),
     shop: createPickerState(),
   })

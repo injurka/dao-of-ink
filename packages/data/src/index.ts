@@ -25,6 +25,7 @@ import tier1Data from './tier/tier1.json'
 import tier2Data from './tier/tier2.json'
 import tier3Data from './tier/tier3.json'
 
+export { type DictionaryNote, dictionaryNotes } from './book/dictionary-notes'
 export type { HskCurriculumLevel } from './curriculum/hsk-exam-2025'
 export { hskCurriculum, hskWriting } from './curriculum/hsk-exam-2025'
 export * from './initial-inventory'

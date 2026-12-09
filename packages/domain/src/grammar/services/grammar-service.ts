@@ -153,7 +153,7 @@ export function getSpellFormulaById(id: string): SpellFormulaDefinition | undefi
   return SPELL_FORMULAS.find(formula => formula.id === id)
 }
 
-function matchesSlot(character: CharacterData, slot: SpellFormulaSlot, characters: readonly CharacterData[]): boolean {
+function matchesSlot(character: CharacterData, slot: SpellFormulaSlot, characters: readonly (CharacterData | null)[]): boolean {
   if (slot.agreesWith) {
     const previous = characters[slot.agreesWith.slotIndex]?.char
     const allowed = previous && slot.agreesWith.allowedByGlyph[previous]
@@ -170,7 +170,7 @@ function matchesSlot(character: CharacterData, slot: SpellFormulaSlot, character
   return character.partOfSpeech.some(pos => slot.allowedPartsOfSpeech.includes(pos))
 }
 
-function evaluateAgainstFormula(characters: readonly CharacterData[], formula: SpellFormulaDefinition): { valid: boolean, diagnostics: AmuletSlotDiagnostic[], firstError: string | null } {
+function evaluateAgainstFormula(characters: readonly (CharacterData | null)[], formula: SpellFormulaDefinition): { valid: boolean, diagnostics: AmuletSlotDiagnostic[], firstError: string | null } {
   const requiredCount = formula.slots.filter(slot => !slot.optional).length
   const maxCount = formula.slots.length
   const diagnostics: AmuletSlotDiagnostic[] = []
@@ -236,12 +236,16 @@ function evaluateAgainstFormula(characters: readonly CharacterData[], formula: S
  * известных формул и даёт бонус ×2 к стоимости за сборку по памяти.
  */
 export function validateAmuletSentence(characterIds: readonly string[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
+  return validateAmuletLayout(characterIds, selectedFormulaId, catalog)
+}
+
+export function validateAmuletLayout(characterIds: readonly (string | null)[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
   const catalogById = catalog === allCharacters
     ? defaultCharactersById
     : new Map(catalog.map(character => [character.id, character]))
-  const resolved = characterIds
-    .map(id => catalogById.get(id))
-    .filter((item): item is CharacterData => Boolean(item))
+  const last = characterIds.findLastIndex(id => id !== null)
+  const positions = characterIds.slice(0, last + 1).map(id => id === null ? null : catalogById.get(id) ?? null)
+  const resolved = positions.filter((item): item is CharacterData => item !== null)
 
   const text = resolved.map(c => c.char).join('')
   const studyReading = studyReadings.get(text)
@@ -250,7 +254,7 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
   const translation = studyReading?.translation ?? formulaReading?.exampleTranslation ?? resolved.map(c => c.translation).join(' · ')
   const withoutStencil = selectedFormulaId === null
 
-  if (resolved.length !== characterIds.length) {
+  if (characterIds.some((id, index) => id !== null && !positions[index])) {
     return {
       valid: false,
       matchedFormula: null,
@@ -307,7 +311,7 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
       }
     }
 
-    const check = evaluateAgainstFormula(resolved, formula)
+    const check = evaluateAgainstFormula(positions, formula)
     const tierBonus = resolved.reduce((sum, c) => sum + c.tier * 4, 0)
     const estimatedCopperValue = check.valid ? formula.baseValueCopper + tierBonus : 0
 
@@ -328,7 +332,7 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
 
   // Режим «Без трафарета» (по памяти → бонус ×2!)
   for (const formula of SPELL_FORMULAS) {
-    const check = evaluateAgainstFormula(resolved, formula)
+    const check = evaluateAgainstFormula(positions, formula)
 
     if (check.valid) {
       const tierBonus = resolved.reduce((sum, c) => sum + c.tier * 4, 0)
@@ -355,7 +359,7 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
     bestFeedback = 'Для заклинания-амулета нужно минимум 3 знака (например: 我 + 爱 + 茶).'
   }
   else {
-    const fallback = evaluateAgainstFormula(resolved, SPELL_FORMULAS[0])
+    const fallback = evaluateAgainstFormula(positions, SPELL_FORMULAS[0])
 
     if (fallback.firstError)
       bestFeedback = `${fallback.firstError} (Или начните со слова времени / используйте отрицание 不 после сущности.)`
@@ -365,10 +369,10 @@ export function validateAmuletSentence(characterIds: readonly string[], selected
     valid: false,
     matchedFormula: null,
     withoutStencil: true,
-    slotDiagnostics: resolved.map((char, index) => ({
+    slotDiagnostics: positions.map((char, index) => ({
       slotIndex: index,
       expectedLabel: `Слот ${index + 1}`,
-      characterId: char.id,
+      characterId: char?.id ?? null,
       valid: false,
       message: null,
     })),

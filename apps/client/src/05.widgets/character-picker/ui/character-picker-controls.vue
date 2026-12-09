@@ -61,7 +61,7 @@ onClickOutside(controls, () => {
           v-model="query"
           type="text"
           autocomplete="off"
-          class="w-full rounded-xl border border-white/10 bg-black/30 py-1.5 pl-8 pr-7 text-xs text-stone-100 outline-none placeholder:text-stone-400 focus:border-amber-300/55"
+          class="block h-8 w-full rounded-xl border border-white/10 bg-black/30 pl-8 pr-7 text-xs text-stone-100 outline-none placeholder:text-stone-400 focus:border-amber-300/55"
           placeholder="Иероглиф или пиньинь"
           aria-label="Иероглиф или пиньинь"
         >
@@ -80,7 +80,7 @@ onClickOutside(controls, () => {
         <button
           ref="toggle"
           type="button"
-          class="flex h-8 items-center gap-1.5 rounded-xl border px-2 text-xs transition-colors hover:border-amber-300/50"
+          class="flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-xs transition-colors hover:border-amber-300/50 hover:bg-amber-300/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
           :class="open || kind !== 'all' || chapter !== 'all' || byChapter
             ? 'border-amber-300/38 bg-amber-300/10 text-amber-100'
             : 'border-white/10 bg-black/30 text-stone-300'"
@@ -92,37 +92,39 @@ onClickOutside(controls, () => {
           <span>Фильтры</span>
         </button>
 
-        <div
-          v-if="open"
-          :id="filterId"
-          ref="filterPanel"
-          class="picker-filters absolute right-0 top-full z-20 mt-1.5 grid w-56 max-w-[calc(100vw-2rem)] gap-2 overflow-auto rounded-xl border border-amber-200/22 bg-[#231b14] p-2.5 text-xs text-stone-200 shadow-xl"
-        >
-          <div class="grid gap-1">
-            Тип знака
-            <KitSelect
-              :model-value="kind"
-              label="Тип знака"
-              :options="kindOptions"
-              @update:model-value="setKind"
-            />
-          </div>
-          <div class="grid gap-1">
-            Глава HSK
-            <KitSelect v-model="chapter" label="Глава HSK" :options="chapterOptions" />
-          </div>
-          <button
-            type="button"
-            class="rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-            :class="byChapter
-              ? 'border-amber-400/35 bg-amber-400/15 font-medium text-amber-100'
-              : 'border-transparent text-stone-400 hover:bg-white/5 hover:text-amber-100'"
-            :aria-pressed="byChapter"
-            @click="byChapter = !byChapter"
+        <Transition name="picker-popover">
+          <div
+            v-if="open"
+            :id="filterId"
+            ref="filterPanel"
+            class="picker-filters absolute right-0 top-full z-20 mt-1.5 grid w-56 max-w-[calc(100vw-2rem)] gap-2 overflow-auto rounded-xl border border-amber-200/22 bg-[#231b14] p-2.5 text-xs text-stone-200 shadow-xl"
           >
-            Группировка по главам HSK
-          </button>
-        </div>
+            <div class="grid gap-1">
+              Тип знака
+              <KitSelect
+                :model-value="kind"
+                label="Тип знака"
+                :options="kindOptions"
+                @update:model-value="setKind"
+              />
+            </div>
+            <div class="grid gap-1">
+              Глава HSK
+              <KitSelect v-model="chapter" label="Глава HSK" :options="chapterOptions" />
+            </div>
+            <button
+              type="button"
+              class="rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              :class="byChapter
+                ? 'border-amber-400/35 bg-amber-400/15 font-medium text-amber-100'
+                : 'border-transparent text-stone-400 hover:bg-white/5 hover:text-amber-100'"
+              :aria-pressed="byChapter"
+              @click="byChapter = !byChapter"
+            >
+              Группировка по главам HSK
+            </button>
+          </div>
+        </Transition>
       </div>
     </div>
 
@@ -158,6 +160,30 @@ onClickOutside(controls, () => {
 .picker-filters {
   max-height: min(13.5rem, 42dvh);
   overscroll-behavior: contain;
+}
+
+.picker-popover-enter-active,
+.picker-popover-leave-active {
+  transition:
+    opacity 160ms ease,
+    transform 180ms ease-out;
+}
+
+.picker-popover-leave-active {
+  pointer-events: none;
+}
+
+.picker-popover-enter-from,
+.picker-popover-leave-to {
+  opacity: 0;
+  transform: translateY(-0.3rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-popover-enter-active,
+  .picker-popover-leave-active {
+    transition: none;
+  }
 }
 
 .picker-filter {

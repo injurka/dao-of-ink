@@ -3,14 +3,15 @@ export const initialInventory = {
   coins: 12,
   reputation: 0,
   day: 1,
-  tutorialStep: 'craft' as const,
+  tutorialStep: 'scroll' as const,
   discoveredScreens: [] as string[],
   seenHints: [] as string[],
-  ownedScrollIds: [] as string[],
+  ownedScrollIds: ['scroll-lin'],
   completedScrollIds: [] as string[],
   ownedFormulaIds: [] as string[],
   quantities: {
-    'R-mu': 2,
+    'R-mu': 3,
+    'R-bn': 3,
     'R-shui': 1,
   },
 }

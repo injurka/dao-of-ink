@@ -32,8 +32,7 @@ const emit = defineEmits<{
   (event: 'select', characterId: string | null): void
   (event: 'inspect', characterId: string): void
   (event: 'goToBranch', groupId: string, characterId: string): void
-  (event: 'goToScrolls'): void
-  (event: 'goToAlchemy'): void
+  (event: 'goToScrolls', characterId?: string): void
   (event: 'goToWriting'): void
 }>()
 
@@ -316,8 +315,7 @@ onBeforeUnmount(() => growth.value?.stop())
           @select="emit('select', $event)"
           @inspect="emit('inspect', $event)"
           @go-to-branch="handleGoToBranch"
-          @go-to-scrolls="emit('goToScrolls')"
-          @go-to-alchemy="emit('goToAlchemy')"
+          @go-to-scrolls="emit('goToScrolls', $event)"
           @go-to-writing="emit('goToWriting')"
         />
       </div>
@@ -475,30 +473,19 @@ onBeforeUnmount(() => growth.value?.stop())
                     Древо ещё не проросло
                   </p>
                   <p class="m-0 max-w-xs text-[11px] leading-relaxed text-stone-400">
-                    Связи появляются, когда открыт составной знак. Составьте знак из двух на столе алхимии или расшифруйте свиток.
+                    Связи появляются, когда открыт составной знак. Откройте ключи в словаре и постигните знак в Свитках.
                   </p>
                   <div class="mt-1 flex flex-wrap justify-center gap-2">
                     <button
                       type="button"
                       class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
-                      @click="emit('goToAlchemy')"
-                    >
-                      <span
-                        class="i-mdi-flask-round-bottom text-sm text-amber-300"
-                        aria-hidden="true"
-                      />
-                      Алхимия
-                    </button>
-                    <button
-                      type="button"
-                      class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-amber-200/40"
                       @click="emit('goToScrolls')"
                     >
                       <span
                         class="i-mdi-script-text-outline text-sm text-amber-300"
                         aria-hidden="true"
                       />
-                      Свитки
+                      Открыть Свитки
                     </button>
                   </div>
                 </div>
@@ -593,8 +580,7 @@ onBeforeUnmount(() => growth.value?.stop())
           @close="selectNode(null)"
           @inspect="emit('inspect', $event)"
           @go-to-branch="handleGoToBranch"
-          @go-to-scrolls="emit('goToScrolls')"
-          @go-to-alchemy="emit('goToAlchemy')"
+          @go-to-scrolls="emit('goToScrolls', $event)"
           @go-to-writing="emit('goToWriting')"
         />
       </div>

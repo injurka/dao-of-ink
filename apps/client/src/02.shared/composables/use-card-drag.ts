@@ -11,11 +11,13 @@ export interface CardDragOptions<TItem extends { char: string }, TTarget> {
   vfxTone?: DragVfxTone
   baseScale?: number
   emitPlaceBurst?: boolean
-  resolveTarget: (x: number, y: number) => TTarget | null | undefined
+  allowTouch?: boolean
+  resolveTarget: (x: number, y: number, item: TItem) => TTarget | null | undefined
   onDrop: (item: TItem, target: TTarget, point: CardDragPoint) => boolean
   onPrepare?: (item: TItem) => void
   onDragStart?: (item: TItem) => void
   onHoverChange?: (target: TTarget | null) => void
+  sounds?: { place: Parameters<typeof playUiSound>[0], miss: Parameters<typeof playUiSound>[0] }
 }
 
 const DRAG_THRESHOLD_PX = 6
@@ -30,7 +32,7 @@ function suppressTrailingClick(event: MouseEvent): void {
 }
 
 /**
- * Shared pointer-based drag-and-drop composable for character cards across Scroll, Alchemy, and Shop.
+ * Shared pointer-based drag-and-drop composable for character cards across Scroll, Amulet, and Shop.
  * Handles drag threshold, spring rotation & 3D tilt, body cursor hiding, and pooled Pixi trail/burst VFX.
  */
 export function useCardDrag<TItem extends { char: string }, TTarget = Element>(options: CardDragOptions<TItem, TTarget>) {
@@ -67,8 +69,7 @@ export function useCardDrag<TItem extends { char: string }, TTarget = Element>(o
     if (event.button !== 0 && event.pointerType === 'mouse')
       return
 
-    // Keep touch free for native scrolling and tap-to-place flows.
-    if (event.pointerType === 'touch')
+    if (event.pointerType === 'touch' && !options.allowTouch)
       return
 
     cancelDrag?.()
@@ -103,7 +104,7 @@ export function useCardDrag<TItem extends { char: string }, TTarget = Element>(o
     }
 
     function updateHover(x: number, y: number): TTarget | null {
-      const target = options.resolveTarget(x, y) ?? null
+      const target = options.resolveTarget(x, y, item) ?? null
       isOverTarget.value = Boolean(target)
       options.onHoverChange?.(target)
 
@@ -129,12 +130,12 @@ export function useCardDrag<TItem extends { char: string }, TTarget = Element>(o
       dragPos.x = next.clientX
       dragPos.y = next.clientY
 
-      const target = updateHover(next.clientX, next.clientY)
+      updateHover(next.clientX, next.clientY)
       vfx.dragTrail({
         x: next.clientX,
         y: next.clientY,
         tone,
-        boosted: Boolean(target),
+        boosted: isOverTarget.value,
       })
     }
 
@@ -170,12 +171,12 @@ export function useCardDrag<TItem extends { char: string }, TTarget = Element>(o
         return
 
       if (isDragging.value) {
-        const target = options.resolveTarget(next.clientX, next.clientY) ?? null
+        const target = options.resolveTarget(next.clientX, next.clientY, item) ?? null
         const placed = target
           ? options.onDrop(item, target, { x: next.clientX, y: next.clientY })
           : false
 
-        playUiSound(placed ? 'place' : 'remove')
+        playUiSound(placed ? options.sounds?.place ?? 'place' : options.sounds?.miss ?? 'remove')
 
         if (!placed) {
           vfx.dragBurst({

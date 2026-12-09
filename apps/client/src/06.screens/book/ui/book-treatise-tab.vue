@@ -22,8 +22,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (event: 'inspectCharacter', characterId: string): void
-  (event: 'goToScrolls'): void
-  (event: 'goToStudy'): void
+  (event: 'goToScrolls', characterId?: string): void
 }>()
 
 const uiStore = useUiStore()
@@ -132,12 +131,8 @@ function goToReview() {
   playUiSound('select')
   uiStore.setScreen('writing')
 }
-function goToAlchemy() {
-  playUiSound('select')
-  uiStore.setScreen('game')
-}
-function goToScrolls() {
-  emit('goToScrolls')
+function goToScrolls(characterId?: string) {
+  emit('goToScrolls', characterId)
 }
 function onKeydown(event: KeyboardEvent) {
   if (!props.active || event.key !== 'Escape' || event.defaultPrevented || !activeBranchId.value || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
@@ -185,7 +180,6 @@ useEventListener(window, 'keydown', onKeydown)
       @inspect="emit('inspectCharacter', $event)"
       @go-to-branch="goToBranch"
       @go-to-scrolls="goToScrolls"
-      @go-to-alchemy="goToAlchemy"
       @go-to-writing="goToReview"
     >
       <template #scope>
@@ -212,7 +206,6 @@ useEventListener(window, 'keydown', onKeydown)
       @select-branch="openBranch"
       @go-to-review="goToReview"
       @go-to-scrolls="goToScrolls"
-      @go-to-study="emit('goToStudy')"
     />
   </div>
 </template>

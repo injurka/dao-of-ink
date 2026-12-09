@@ -70,8 +70,35 @@ export function createDaoDatabase() {
       else {
         state.day = 1
         const hasLin = Array.isArray(state.unlockedCharacters) && state.unlockedCharacters.includes('C-lin')
-        state.tutorialStep ??= hasLin ? 'write' : 'craft'
+        state.tutorialStep ??= hasLin ? 'write' : 'scroll'
         state.discoveredScreens ??= []
+      }
+    })
+  })
+
+  db.version(7).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      const legacyStep = state.tutorialStep as string | undefined
+
+      if (legacyStep === 'craft')
+        state.tutorialStep = 'scroll'
+
+      if (state.tutorialStep === 'scroll') {
+        const owned = Array.isArray(state.ownedScrollIds) ? state.ownedScrollIds as string[] : []
+
+        if (!owned.includes('scroll-lin'))
+          state.ownedScrollIds = [...owned, 'scroll-lin']
+
+        if (state.quantities && typeof state.quantities['R-bn'] !== 'number')
+          state.quantities['R-bn'] = 3
+
+        if (state.quantities && typeof state.quantities['R-mu'] === 'number' && state.quantities['R-mu'] < 3)
+          state.quantities['R-mu'] = 3
+
+        const unlocked = Array.isArray(state.unlockedCharacters) ? state.unlockedCharacters as string[] : []
+
+        if (!unlocked.includes('R-bn'))
+          state.unlockedCharacters = [...unlocked, 'R-bn']
       }
     })
   })

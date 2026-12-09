@@ -54,6 +54,7 @@ const variantClasses: Record<DragPreviewVariant, {
 }
 
 const theme = computed(() => variantClasses[props.variant])
+const paperGlyphs = computed(() => props.variant === 'paper' ? Array.from(props.char ?? '') : [])
 const formattedPinyin = computed(() => props.pinyin ? formatPinyin(props.pinyin) : '')
 const effectiveScale = computed(() => props.scale * (props.isOverTarget ? 1.08 : 0.96))
 const cardStyle = computed(() => ({
@@ -79,7 +80,14 @@ const cardStyle = computed(() => ({
           class="pointer-events-none absolute inset-[3px] rounded-lg border"
           :class="theme.frame"
         />
-        <span class="relative text-[1.85rem] font-bold leading-none" lang="zh-Hans">
+        <span
+          v-if="paperGlyphs.length"
+          class="relative grid justify-items-center gap-0.5 py-1.5 text-[1.5rem] font-medium leading-[1.15] [font-family:'Maple_Mono_CN',serif]"
+          lang="zh-Hans"
+        >
+          <span v-for="(glyph, index) in paperGlyphs" :key="index">{{ glyph }}</span>
+        </span>
+        <span v-else class="relative text-[1.85rem] font-bold leading-none" lang="zh-Hans">
           {{ props.char }}
         </span>
         <span

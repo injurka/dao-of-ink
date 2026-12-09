@@ -2,7 +2,7 @@ import type { ShopVisitor } from './trade-service'
 import { allCharacters, customers, merchantOffers, shopOrders } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { createCraftedAmulet, getSpellFormulaById, validateAmuletSentence } from '../../grammar/services/grammar-service'
-import { campaignCompletionId, getShopCampaignProgress } from './campaign-service'
+import { campaignCompletionId, getCampaignChronicle, getShopCampaignProgress } from './campaign-service'
 import { evaluateCustomerAmuletOffer, evaluateCustomerOffer, generateDailyVisitors, listShopOrders } from './trade-service'
 
 const characterByGlyph = new Map(allCharacters.map(character => [character.char, character]))
@@ -40,8 +40,19 @@ describe('Дорога через перевал', () => {
 
     const firstOnly = [campaignCompletionId('NPC-road-01-1', 60)]
     expect(getShopCampaignProgress(firstOnly).nextDay).toBe(61)
-    expect(storyVisitors(dailyQueue(60, 200, firstOnly))).toEqual([])
-    expect(storyVisitors(dailyQueue(61, 200, firstOnly))).toEqual(['NPC-road-01-2'])
+    expect(storyVisitors(dailyQueue(
+      60,
+      200,
+      firstOnly,
+      ['F-question'],
+    ))).toEqual([])
+    expect(storyVisitors(dailyQueue(61, 200, firstOnly))).toEqual([])
+    expect(storyVisitors(dailyQueue(
+      61,
+      200,
+      firstOnly,
+      ['F-question'],
+    ))).toEqual(['NPC-road-01-2'])
     const withTemplate = dailyQueue(61, 200, firstOnly).find(visitor => visitor.type === 'merchant')
     expect(withTemplate?.merchant.offerIds).toContain('M-formula-question')
   })
@@ -53,12 +64,32 @@ describe('Дорога через перевал', () => {
     for (const customer of allScenes) {
       const scene = customer.campaign!
       const progress = getShopCampaignProgress(completions)
+      const formulas = customer.requiredFormulaId ? [customer.requiredFormulaId] : []
       expect(progress.nextCustomer?.id).toBe(customer.id)
       expect(progress.nextDay).toBe(scene.minDay)
-      expect(storyVisitors(dailyQueue(scene.minDay, customer.minReputation, completions))).toEqual([customer.id])
+      expect(storyVisitors(dailyQueue(
+        scene.minDay,
+        customer.minReputation,
+        completions,
+        formulas,
+      ))).toEqual([customer.id])
+
+      if (customer.requestKind === 'amulet' && customer.requiredFormulaId) {
+        expect(storyVisitors(dailyQueue(
+          scene.minDay,
+          customer.minReputation,
+          completions,
+          [],
+        ))).toEqual([])
+      }
 
       if (customer.minReputation > 0) {
-        expect(storyVisitors(dailyQueue(scene.minDay, customer.minReputation - 1, completions))).toEqual([])
+        expect(storyVisitors(dailyQueue(
+          scene.minDay,
+          customer.minReputation - 1,
+          completions,
+          formulas,
+        ))).toEqual([])
       }
 
       if (scene.scene === 1) {
@@ -121,5 +152,31 @@ describe('Дорога через перевал', () => {
 
     for (const order of shopOrders)
       expect(order.requirements.every(req => allCharacters.some(character => character.id === req.characterId))).toBeTrue()
+  })
+
+  it('builds chronicle only for active or completed story encounters without future spoilers', () => {
+    const empty = getCampaignChronicle([])
+    expect(empty.completedCount).toBe(0)
+    expect(empty.totalCount).toBe(27)
+    expect(empty.hasActiveVisitor).toBeFalse()
+    expect(empty.chapters).toEqual([])
+
+    const firstCustomer = customers.find(c => c.id === 'NPC-road-01-1')!
+    const whileWaiting = getCampaignChronicle([], firstCustomer)
+    expect(whileWaiting.completedCount).toBe(0)
+    expect(whileWaiting.hasActiveVisitor).toBeTrue()
+    expect(whileWaiting.chapters).toHaveLength(1)
+    expect(whileWaiting.chapters[0].chapter).toBe(1)
+    expect(whileWaiting.chapters[0].scenes).toHaveLength(1)
+    expect(whileWaiting.chapters[0].scenes[0].status).toBe('current')
+    expect(whileWaiting.chapters[0].scenes[0].completedDay).toBeNull()
+
+    const afterFirst = getCampaignChronicle([campaignCompletionId('NPC-road-01-1', 3)], firstCustomer)
+    expect(afterFirst.completedCount).toBe(1)
+    expect(afterFirst.hasActiveVisitor).toBeFalse()
+    expect(afterFirst.chapters[0].completedCount).toBe(1)
+    expect(afterFirst.chapters[0].totalScenes).toBe(3)
+    expect(afterFirst.chapters[0].scenes[0].status).toBe('completed')
+    expect(afterFirst.chapters[0].scenes[0].completedDay).toBe(3)
   })
 })

@@ -8,12 +8,12 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import bookBg from '../assets/book-bg.png'
 import { writableCharacterIds } from '../lib/writable-characters'
+import BookChronicleTab from './book-chronicle-tab.vue'
 import BookDictionaryTab from './book-dictionary-tab.vue'
 import BookFormulasTab from './book-formulas-tab.vue'
-import BookStudyTab from './book-study-tab.vue'
 import BookTreatiseTab from './book-treatise-tab.vue'
 
-type BookTab = 'treatise' | 'study' | 'dictionary' | 'formulas'
+type BookTab = 'treatise' | 'dictionary' | 'formulas' | 'chronicle'
 
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
@@ -22,7 +22,6 @@ const shop = useShopStore()
 
 const activeTab = ref<BookTab>('treatise')
 const selectedCharacterId = ref<string | null>(null)
-const studyTargetId = ref<string | null>(null)
 
 const overview = computed(() => buildTreatiseOverview({
   unlockedCharacters: inventory.unlockedCharacters,
@@ -33,6 +32,7 @@ const overview = computed(() => buildTreatiseOverview({
 }))
 
 const overallPercent = computed(() => Math.round(overview.value.overallProgress * 100))
+const hasChronicle = computed(() => shop.campaignChronicle.chapters.length > 0)
 
 watch(() => uiStore.dictionaryLookup, (lookup) => {
   if (lookup) {
@@ -46,20 +46,16 @@ watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
     activeTab.value = 'treatise'
 }, { immediate: true })
 
+watch(hasChronicle, (visible) => {
+  if (!visible && activeTab.value === 'chronicle')
+    activeTab.value = 'treatise'
+}, { immediate: true })
+
 function setTab(tab: BookTab) {
   if (activeTab.value === tab)
     return
 
-  if (tab === 'study')
-    studyTargetId.value = null
-
   activeTab.value = tab
-  playUiSound('select')
-}
-
-function handleStudyCharacter(characterId: string) {
-  studyTargetId.value = characterId
-  activeTab.value = 'study'
   playUiSound('select')
 }
 
@@ -73,9 +69,19 @@ function handleSelectCharacter(characterId: string) {
   selectedCharacterId.value = characterId
 }
 
-function goToScrolls() {
+function goToScrolls(characterId?: string) {
   playUiSound('select')
-  uiStore.setScreen('scroll')
+
+  if (characterId)
+    uiStore.openScroll(characterId)
+  else
+    uiStore.setScreen('scroll')
+}
+
+function goToShop() {
+  playUiSound('select')
+  shop.setSection('counter')
+  uiStore.setScreen('shop')
 }
 
 function returnToActivity() {
@@ -102,11 +108,11 @@ function returnToActivity() {
     </div>
 
     <div class="book-shell relative z-10 mx-auto flex min-h-0 w-full max-w-[74rem] flex-1 flex-col gap-3 px-3 sm:px-5">
-      <div class="shrink-0">
+      <div class="book-heading shrink-0">
         <KitSectionHeader
           seal="道"
           title="Книга Дао"
-          subtitle="Небесный Трактат, путь HSK и библиотека формул"
+          subtitle="Небесный Трактат, словарь и библиотека формул"
           placement="flow"
         />
       </div>
@@ -118,7 +124,7 @@ function returnToActivity() {
         :class="activeTab === 'treatise' && 'has-[.treatise-overview]:flex-[0_1_auto]'"
       >
         <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
-        <header class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
+        <header data-coach="book-toolbar" class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
           <div class="flex w-full rounded-xl border border-amber-200/15 bg-black/35 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Разделы Книги Дао">
             <button
               type="button"
@@ -140,20 +146,6 @@ function returnToActivity() {
               >
                 {{ overview.dueCount }}
               </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="activeTab === 'study'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
-              :class="activeTab === 'study'
-                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
-                : 'text-stone-400 hover:text-stone-200'"
-              @click="setTab('study')"
-            >
-              <span class="i-mdi-school-outline hidden shrink-0 text-sm sm:inline-block" aria-hidden="true" />
-              <span class="whitespace-nowrap"><span class="hidden sm:inline">Путь </span>HSK</span>
             </button>
 
             <button
@@ -186,6 +178,32 @@ function returnToActivity() {
             >
               <span class="i-mdi-auto-fix shrink-0 text-sm" aria-hidden="true" />
               <span class="truncate">Формулы</span>
+            </button>
+
+            <button
+              v-if="hasChronicle"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'chronicle'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'chronicle'
+                ? 'bg-amber-400/22 text-amber-100 shadow-sm'
+                : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('chronicle')"
+            >
+              <span class="i-mdi-compass-outline shrink-0 text-sm" aria-hidden="true" />
+              <span class="truncate">Летопись</span>
+              <span
+                v-if="shop.campaignChronicle.hasActiveVisitor"
+                class="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300"
+                aria-hidden="true"
+              />
+              <span
+                v-else-if="shop.campaignChronicle.completedCount > 0"
+                class="shrink-0 rounded-full bg-black/35 px-1.5 py-0.25 font-mono text-[10px] text-amber-200"
+              >
+                {{ shop.campaignChronicle.completedCount }}
+              </span>
             </button>
           </div>
 
@@ -225,24 +243,23 @@ function returnToActivity() {
           :active="activeTab === 'treatise' && uiStore.currentScreen === 'book'"
           :overview="overview"
           @inspect-character="handleInspectCharacter"
-          @go-to-study="setTab('study')"
           @go-to-scrolls="goToScrolls"
         />
 
-        <BookStudyTab
-          v-if="activeTab === 'study'"
-          :target-id="studyTargetId"
-          @inspect="handleInspectCharacter"
-        />
-
         <BookDictionaryTab
-          v-else-if="activeTab === 'dictionary'"
+          v-if="activeTab === 'dictionary'"
           :selected-character-id="selectedCharacterId"
           @select-character="handleSelectCharacter"
-          @study-character="handleStudyCharacter"
         />
 
         <BookFormulasTab v-else-if="activeTab === 'formulas'" />
+
+        <BookChronicleTab
+          v-else-if="activeTab === 'chronicle'"
+          :chronicle="shop.campaignChronicle"
+          @inspect-character="handleInspectCharacter"
+          @go-to-shop="goToShop"
+        />
       </section>
     </div>
   </div>
@@ -250,8 +267,25 @@ function returnToActivity() {
 
 <style scoped>
 .book-shell {
-  padding-top: var(--hud-safe-top);
   padding-bottom: calc(var(--nav-safe-bottom, 4.75rem) + 0.5rem);
+}
+
+.book-heading {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 640px) and (min-height: 541px), (max-width: 559px) {
+  .book-heading {
+    padding-top: 0;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 540px) {
+  .book-heading {
+    display: grid;
+    align-items: center;
+    min-height: var(--hud-safe-top);
+  }
 }
 
 @media (max-height: 540px) {

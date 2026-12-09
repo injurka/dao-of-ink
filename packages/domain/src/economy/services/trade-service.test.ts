@@ -4,6 +4,7 @@ import { createCraftedAmulet, validateAmuletSentence } from '../../grammar/servi
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
 import {
   evaluateCustomerAmuletOffer,
+  evaluateCustomerDismissal,
   evaluateCustomerOffer,
   generateDailyVisitors,
   getShopRank,
@@ -12,6 +13,18 @@ import {
 } from './trade-service'
 
 describe('Shop TradeService', () => {
+  it('charges a reputation penalty for a wrong sign on the first day', () => {
+    const farmer = customers.find(c => c.id === 'NPC-farmer-day1')!
+    const fire = allCharacters.find(c => c.id === 'R-huo')!
+
+    expect(evaluateCustomerOffer(farmer, fire)).toMatchObject({
+      verdict: 'rejected',
+      accepted: false,
+      copperReward: 0,
+      reputationReward: -1,
+    })
+  })
+
   it('evaluates exact, preferred bonus, creative semantic, and rejected customer offers', () => {
     const blacksmith = customers.find(c => c.id === 'NPC-blacksmith-01')!
     const huo = allCharacters.find(c => c.id === 'R-huo')!
@@ -33,6 +46,7 @@ describe('Shop TradeService', () => {
     expect(rejected.accepted).toBe(false)
     expect(rejected.verdict).toBe('rejected')
     expect(rejected.copperReward).toBe(0)
+    expect(rejected.reputationReward).toBe(-1)
 
     // Semantic match: Крестьянин Ли (water/protection) получает 士 (protection) как творческое решение
     const farmer = customers.find(c => c.id === 'NPC-farmer-01')!
@@ -212,5 +226,44 @@ describe('Shop TradeService', () => {
     )
     expect(offers.find(o => o.offer.id === 'M-formula-svo')?.isOwned).toBe(true)
     expect(offers.find(o => o.offer.id === 'M-formula-negation')?.canBuy).toBe(true)
+  })
+
+  it('never spawns amulet requests before a matching formula is unlocked', () => {
+    for (let day = 1; day <= 30; day++) {
+      const visitors = generateDailyVisitors(
+        day,
+        250,
+        customers,
+        merchantOffers,
+        [],
+        [],
+        [],
+      )
+      const amuletVisitors = visitors.filter(v => v.type === 'customer' && v.customer.requestKind === 'amulet')
+      expect(amuletVisitors).toHaveLength(0)
+    }
+
+    const withSvo = generateDailyVisitors(
+      5,
+      250,
+      customers,
+      merchantOffers,
+      [],
+      [],
+      ['F-svo'],
+    )
+    const amuletGuests = withSvo.filter(v => v.type === 'customer' && v.customer.requestKind === 'amulet')
+    expect(amuletGuests.every(v => v.type === 'customer' && (!v.customer.requiredFormulaId || v.customer.requiredFormulaId === 'F-svo'))).toBeTrue()
+  })
+
+  it('penalizes customer dismissal and escalates within the same day', () => {
+    const regular = customers.find(c => c.kind === 'regular')!
+    const special = customers.find(c => c.kind === 'special')!
+
+    expect(evaluateCustomerDismissal(regular, 0).reputationDelta).toBe(-2)
+    expect(evaluateCustomerDismissal(regular, 1).reputationDelta).toBe(-3)
+    expect(evaluateCustomerDismissal(regular, 5).reputationDelta).toBe(-5)
+    expect(evaluateCustomerDismissal(special, 0).reputationDelta).toBe(-3)
+    expect(evaluateCustomerDismissal(special, 2).reputationDelta).toBe(-5)
   })
 })

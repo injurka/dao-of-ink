@@ -26,12 +26,12 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
     subtitle: 'Посетители, заказы и торговец',
     icon: 'i-mdi-storefront-outline',
   },
-  game: {
-    id: 'game',
-    title: 'Алхимия',
-    hanzi: '炼金',
-    subtitle: 'Стол слияния иероглифов',
-    icon: 'i-mdi-flask-round-bottom',
+  amulet: {
+    id: 'amulet',
+    title: 'Амулеты',
+    hanzi: '灵符',
+    subtitle: 'Составление запечатанных амулетов-фраз',
+    icon: 'i-mdi-auto-fix',
   },
   writing: {
     id: 'writing',

@@ -88,7 +88,7 @@ describe('Writing SRS & Ink Economy Service', () => {
   })
 
   it('evaluates ink costs and rewards for memory, epiphany, free practice, wrong char, and low ink', () => {
-    expect(getWritingInkCost('srs', false)).toBe(WRITING_ECONOMY.srsInkCost)
+    expect(getWritingInkCost('srs', false)).toBe(0)
     expect(getWritingInkCost('srs', true)).toBe(WRITING_ECONOMY.epiphanyInkCost)
     expect(getWritingInkCost('free', false)).toBe(WRITING_ECONOMY.freeInkCost)
 
@@ -97,13 +97,13 @@ describe('Writing SRS & Ink Economy Service', () => {
       targetCharacterId: 'R-huo',
       recognizedCharacterId: 'R-huo',
       usedEpiphany: false,
-      currentInk: 50,
+      currentInk: 0,
     })
     expect(memoryOk.kind).toBe('memory')
     expect(memoryOk.accepted).toBe(true)
     expect(memoryOk.tabletsEarned).toBe(WRITING_ECONOMY.memoryTabletReward)
     expect(memoryOk.reputationEarned).toBe(WRITING_ECONOMY.memoryReputationReward)
-    expect(memoryOk.inkCost).toBe(WRITING_ECONOMY.srsInkCost)
+    expect(memoryOk.inkCost).toBe(0)
     expect(memoryOk.srsQuality).toBe(5)
 
     const epiphanyOk = evaluateWritingAttempt({
@@ -124,12 +124,23 @@ describe('Writing SRS & Ink Economy Service', () => {
       targetCharacterId: 'R-huo',
       recognizedCharacterId: 'R-mu',
       usedEpiphany: false,
-      currentInk: 50,
+      currentInk: 0,
     })
     expect(wrongChar.kind).toBe('wrong-char')
     expect(wrongChar.accepted).toBe(false)
-    expect(wrongChar.inkCost).toBe(WRITING_ECONOMY.missInkCost)
+    expect(wrongChar.inkCost).toBe(0)
     expect(wrongChar.srsQuality).toBe(1)
+
+    const assistedMiss = evaluateWritingAttempt({
+      mode: 'srs',
+      targetCharacterId: 'R-huo',
+      recognizedCharacterId: null,
+      usedEpiphany: true,
+      currentInk: WRITING_ECONOMY.epiphanyInkCost,
+    })
+    expect(assistedMiss.accepted).toBe(false)
+    expect(assistedMiss.inkCost).toBe(0)
+    expect(assistedMiss.srsQuality).toBeNull()
 
     const freeOk = evaluateWritingAttempt({
       mode: 'free',

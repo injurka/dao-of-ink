@@ -36,8 +36,8 @@ async function handleNextDay() {
           {{ isFirstDaySummary ? 'Первая смена завершена' : `Итоги дня ${inventory.day}` }}
         </h3>
         <p class="day-summary-sub m-0 text-[11px] font-medium text-[#754822]">
-          {{ isFirstDaySummary
-            ? 'Вы собрали, написали и продали свой первый знак. С утра откроется повторение по памяти и придут новые гости.'
+          {{ isFirstDaySummary && shop.dayStats.servedCount > 0
+            ? 'Вы раскрыли свиток, написали и продали свой первый знак.'
             : 'Фонари зажглись над деревней — подведите счёт перед новым рассветом.' }}
         </p>
       </div>
@@ -84,7 +84,7 @@ async function handleNextDay() {
           Дао
         </div>
         <div class="font-mono text-sm font-extrabold text-[#2c4f69]">
-          +{{ shop.dayStats.reputationEarned }}
+          {{ shop.dayStats.reputationEarned >= 0 ? `+${shop.dayStats.reputationEarned}` : shop.dayStats.reputationEarned }}
         </div>
       </div>
     </div>
@@ -113,11 +113,26 @@ async function handleNextDay() {
     </div>
 
     <p
+      v-if="shop.lastFeedback?.kind === 'rejected'"
+      role="status"
+      class="m-0 rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2.5 py-1.5 text-xs text-[#a3281b]"
+    >
+      {{ shop.lastFeedback.dialogue }}
+    </p>
+
+    <p
       v-if="willRefillMorningInk"
       class="m-0 flex items-center justify-center gap-1.5 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1 text-[11px] font-medium text-[#5a3214]"
     >
       <span class="i-mdi-water-outline text-sm text-[#8c4f0a]" aria-hidden="true" />
       <span>На рассвете запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
+    </p>
+
+    <p
+      v-if="isFirstDaySummary && inventory.tutorialStep === 'done'"
+      class="m-0 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1.5 text-xs text-[#5a3214]"
+    >
+      После рассвета загляните в «Каллиграфия → Память» и попробуйте написать знакомый знак по смыслу и пиньиню.
     </p>
 
     <button

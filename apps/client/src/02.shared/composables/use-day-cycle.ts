@@ -18,7 +18,7 @@ export function useDayCycle() {
     shopRemainingVisitors: shop.remainingVisitorsCount,
     shopServedCount: shop.dayStats.servedCount + shop.dayStats.dismissedCount,
     eveningScrollsCount: onboarding.isScrollUnlocked ? research.uncompletedOwnedScrolls.length : 0,
-    tutorialStep: inventory.isLoaded ? inventory.tutorialStep : 'craft',
+    tutorialStep: inventory.isLoaded ? inventory.tutorialStep : 'scroll',
   }))
 
   return {

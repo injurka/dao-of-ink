@@ -9,10 +9,8 @@ import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
-import shopBgDay from '../assets/shop-bg-day.jpg'
-import shopBgDusk from '../assets/shop-bg-dusk.jpg'
-import shopCounterFgDay from '../assets/shop-counter-fg-day.webp'
-import shopCounterFgDusk from '../assets/shop-counter-fg-dusk.webp'
+import shopBg from '../assets/shop-bg.png'
+import shopCounterBg from '../assets/shop-counter-bg.png'
 import { getCustomerSprite, MERCHANT_SPRITE } from '../lib/npc-portraits'
 import ShopCounter from './shop-counter.vue'
 import ShopOrderBoard from './shop-order-board.vue'
@@ -27,31 +25,19 @@ const drag = useCardDrag<CharacterData>({
   resolveTarget: (x, y) => document.elementFromPoint(x, y)?.closest('[data-shop-scales]'),
   onDrop: item => shop.placeOnCounter(item.id),
 })
-
 const isWideShelf = useMediaQuery('(min-width: 48rem)')
 
 const isShelfDrawerOpen = ref(false)
 const shelfSection = ref<'signs' | 'amulets'>('signs')
-
 const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
   { id: 'counter', label: 'Прилавок', icon: 'i-mdi-storefront-outline' },
   { id: 'orders', label: 'Заказы', icon: 'i-mdi-clipboard-text-outline' },
 ]
+const announcedStoryKey = ref<string | null>(null)
 
 const visibleSectionTabs = computed(() => onboarding.isTutorialActive
   ? sectionTabs.filter(tab => tab.id === 'counter')
   : sectionTabs)
-
-const isDuskAtmosphere = computed(() => {
-  if (shop.isDayComplete)
-    return true
-
-  if (shop.activeSection === 'counter' && shop.currentMerchant)
-    return true
-
-  return shop.currentVisitor?.kind === 'special'
-})
-
 const headerSubtitle = computed(() => {
   if (shop.activeSection === 'orders')
     return 'Выполняйте поручения гильдий и Нефритового Дворца'
@@ -59,12 +45,17 @@ const headerSubtitle = computed(() => {
   if (shop.currentMerchant)
     return 'Странствующий монах заглянул к прилавку с редкой тушью и табличками'
 
+  if (shop.currentVisitor?.campaign) {
+    const { chapter, chapterTitle } = shop.currentVisitor.campaign
+
+    return `Особая встреча · Глава ${chapter}: «${chapterTitle}»`
+  }
+
   if (shop.currentVisitor?.kind === 'special')
     return 'Особые гости приносят особые возможности'
 
   return 'Помогайте жителям деревни — получайте награды'
 })
-
 const activeCharacterSprite = computed(() => {
   if (shop.activeSection !== 'counter' || shop.isDayComplete)
     return null
@@ -83,18 +74,40 @@ const activeCharacterSprite = computed(() => {
       key: `${shop.currentVisitor.id}-${shop.visitorIndex}`,
       src: getCustomerSprite(shop.currentVisitor),
       alt: shop.currentVisitor.name,
-      isLarge: shop.currentVisitor.kind === 'special',
+      isLarge: shop.currentVisitor.kind === 'special' || Boolean(shop.currentVisitor.campaign),
     }
   }
 
   return null
 })
 
+watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, shop.activeSection, uiStore.currentScreen] as const, async ([storyId, index, section, screen]) => {
+  if (!storyId || section !== 'counter' || screen !== 'shop')
+    return
+
+  const key = `${storyId}-${index}`
+
+  if (announcedStoryKey.value === key)
+    return
+
+  announcedStoryKey.value = key
+  await nextTick()
+
+  const origin = getElementCenter('.parchment-scroll')
+
+  if (origin) {
+    vfx.qiRipple({
+      x: origin.x,
+      y: origin.y,
+      tone: 'gold',
+      scale: 0.95,
+    })
+  }
+}, { immediate: true })
 watch(() => onboarding.isTutorialActive, (active) => {
   if (active && shop.activeSection !== 'counter')
     shop.setSection('counter')
 }, { immediate: true })
-
 watch(() => shop.counterTabletId, (id) => {
   if (!id || uiStore.currentScreen !== 'shop')
     return
@@ -102,7 +115,7 @@ watch(() => shop.counterTabletId, (id) => {
   const origin = getElementCenter('[data-shop-scales]') ?? getElementCenter('.parchment-scroll')
 
   if (origin) {
-    vfx.alchemyPlace({
+    vfx.qiRipple({
       x: origin.x,
       y: origin.y,
       tone: 'gold',
@@ -110,7 +123,6 @@ watch(() => shop.counterTabletId, (id) => {
     })
   }
 })
-
 watch(() => shop.lastFeedback?.timestamp, (ts) => {
   if (!ts || uiStore.currentScreen !== 'shop')
     return
@@ -152,7 +164,6 @@ function selectSection(section: ShopSection) {
   playUiSound('select')
   shop.setSection(section)
 }
-
 function handleKeydown(event: KeyboardEvent) {
   if (uiStore.currentScreen !== 'shop')
     return
@@ -198,7 +209,6 @@ onMounted(() => {
   void shop.initDay()
   window.addEventListener('keydown', handleKeydown)
 })
-
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
@@ -206,19 +216,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shop-scene relative flex h-full w-full flex-col overflow-hidden bg-[#1a1008] select-none">
-    <!-- LAYER 0: Full-Viewport Illustrated Pavilion Background (Day <-> Dusk crossfade) -->
+    <!-- LAYER 0: Full-Viewport Illustrated Pavilion Background -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0">
       <img
-        :src="shopBgDay"
+        :src="shopBg"
         alt=""
-        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-700"
-        :class="isDuskAtmosphere ? 'opacity-0' : 'opacity-100'"
-      >
-      <img
-        :src="shopBgDusk"
-        alt=""
-        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-700"
-        :class="isDuskAtmosphere ? 'opacity-100' : 'opacity-0'"
+        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom"
       >
       <div
         class="absolute inset-0"
@@ -226,17 +229,17 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- LAYER 1: Ambient Floating Golden Sunbeams / Dusk Lantern Embers -->
+    <!-- LAYER 1: Ambient Floating Golden Sunbeams -->
     <div aria-hidden="true" class="ambient-motes pointer-events-none absolute inset-0 z-[2] overflow-hidden">
-      <span class="mote mote-1" :class="isDuskAtmosphere ? 'is-dusk' : ''" />
-      <span class="mote mote-2" :class="isDuskAtmosphere ? 'is-dusk' : ''" />
-      <span class="mote mote-3" :class="isDuskAtmosphere ? 'is-dusk' : ''" />
-      <span class="mote mote-4" :class="isDuskAtmosphere ? 'is-dusk' : ''" />
-      <span class="mote mote-5" :class="isDuskAtmosphere ? 'is-dusk' : ''" />
+      <span class="mote mote-1" />
+      <span class="mote mote-2" />
+      <span class="mote mote-3" />
+      <span class="mote mote-4" />
+      <span class="mote mote-5" />
     </div>
 
     <!-- LAYER 2: Living Illustrated NPC Character (Buyer or Wandering Monk) standing BEHIND the wooden counter -->
-    <div class="npc-stage pointer-events-none absolute inset-0 z-[5]">
+    <div class="npc-stage pointer-events-none absolute inset-0 z-[5] mx-auto max-w-[1260px]">
       <Transition
         enter-active-class="transition-all duration-450 ease-out"
         enter-from-class="opacity-0 -translate-x-10 scale-95"
@@ -249,7 +252,7 @@ onBeforeUnmount(() => {
           :key="activeCharacterSprite.key"
           :src="activeCharacterSprite.src"
           :alt="activeCharacterSprite.alt"
-          class="npc-sprite absolute bottom-[17%] left-[3%] object-contain drop-shadow-[0_12px_24px_rgba(18,8,2,0.55)] sm:left-[6%] lg:left-[8%]"
+          class="npc-sprite absolute object-contain object-bottom drop-shadow-[0_12px_24px_rgba(18,8,2,0.55)]"
           :class="activeCharacterSprite.isLarge ? 'npc-sprite-large' : 'npc-sprite-regular'"
         >
       </Transition>
@@ -258,16 +261,9 @@ onBeforeUnmount(() => {
     <!-- LAYER 3: Foreground Wooden Counter Edge Overlay (genuine 2.5D depth over NPC waist!) -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[8]">
       <img
-        :src="shopCounterFgDay"
+        :src="shopCounterBg"
         alt=""
-        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-700"
-        :class="isDuskAtmosphere ? 'opacity-0' : 'opacity-100'"
-      >
-      <img
-        :src="shopCounterFgDusk"
-        alt=""
-        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-700"
-        :class="isDuskAtmosphere ? 'opacity-100' : 'opacity-0'"
+        class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom"
       >
     </div>
 
@@ -302,6 +298,13 @@ onBeforeUnmount(() => {
             <span :class="tab.icon" class="text-xs" aria-hidden="true" />
             <span>{{ tab.label }}</span>
             <span
+              v-if="tab.id === 'counter' && shop.activeStoryVisitor && shop.activeSection !== 'counter'"
+              class="inline-flex items-center gap-1 rounded-full bg-[#d9942a] px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-[#2c1504] shadow-sm"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-[#8f1f14]" aria-hidden="true" />
+              Встреча
+            </span>
+            <span
               v-if="tab.id === 'orders' && shop.claimableOrdersCount > 0"
               class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b93324] px-1 font-mono text-[9px] font-bold leading-none text-amber-50"
             >
@@ -328,7 +331,7 @@ onBeforeUnmount(() => {
       <div
         v-if="activeCharacterSprite"
         aria-hidden="true"
-        class="npc-spacer hidden shrink-0 md:block md:w-[24%] lg:w-[27%]"
+        class="npc-spacer hidden shrink-0 w-[24%] md:block lg:w-[27%]"
       />
 
       <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) OR Notice Board -->
@@ -386,15 +389,20 @@ onBeforeUnmount(() => {
   image-rendering: auto;
 }
 
-.npc-sprite-regular {
-  height: clamp(230px, 54vh, 450px);
+.npc-sprite {
+  bottom: 0;
+  left: 15%;
   width: auto;
+  translate: -50% 0;
+}
+
+.npc-sprite-regular {
+  height: 86%;
   animation: npc-breathe 4.4s ease-in-out infinite;
 }
 
 .npc-sprite-large {
-  height: clamp(250px, 62vh, 520px);
-  width: auto;
+  height: 91%;
   animation: npc-breathe 5.2s ease-in-out infinite;
 }
 
@@ -406,13 +414,6 @@ onBeforeUnmount(() => {
   background: radial-gradient(circle, rgba(255, 245, 198, 0.9) 0%, rgba(255, 210, 110, 0) 70%);
   animation: mote-drift 11s ease-in-out infinite;
   opacity: 0.65;
-}
-
-.mote.is-dusk {
-  width: 7px;
-  height: 7px;
-  background: radial-gradient(circle, rgba(255, 186, 82, 0.95) 0%, rgba(220, 82, 36, 0) 72%);
-  opacity: 0.85;
 }
 
 .mote-1 {
@@ -507,18 +508,6 @@ onBeforeUnmount(() => {
     font-size: 10px;
   }
 
-  .npc-sprite-regular {
-    height: 62vh;
-    bottom: 14%;
-    left: 2%;
-  }
-
-  .npc-sprite-large {
-    height: 68vh;
-    bottom: 14%;
-    left: 1%;
-  }
-
   .shop-stage {
     padding: 0.5rem 0.625rem var(--nav-safe-bottom);
     gap: 0.625rem;
@@ -536,6 +525,36 @@ onBeforeUnmount(() => {
   .shop-rack-slot {
     height: 100%;
     width: clamp(13.5rem, 30%, 17.5rem);
+  }
+}
+
+@media (width < 48rem), (max-height: 540px) {
+  .npc-sprite {
+    left: 12%;
+  }
+}
+
+@media (width < 48rem) {
+  .npc-spacer {
+    display: block;
+    width: 19%;
+  }
+}
+
+@media (width < 35rem) {
+  .npc-spacer {
+    display: none;
+  }
+
+  .npc-sprite {
+    top: calc(var(--hud-safe-top) + 4.25rem);
+    bottom: auto;
+    left: 50%;
+    height: min(56%, 25rem);
+  }
+
+  .shop-stage:has(.npc-spacer) {
+    padding-top: clamp(0px, calc(100dvh - 500px), 13rem);
   }
 }
 

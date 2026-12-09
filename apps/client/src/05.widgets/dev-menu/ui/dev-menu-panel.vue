@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useAlchemyStore } from '~/04.features/alchemy/model/alchemy.store'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { DEV_SECTIONS, useDevToolsStore } from '~/04.features/dev-tools/model/dev-tools.store'
 import { useGameStateTools } from '~/04.features/dev-tools/model/use-game-state-tools'
@@ -20,17 +19,15 @@ const devToolsStore = useDevToolsStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const research = useResearchStore()
-const alchemy = useAlchemyStore()
 const amulet = useAmuletStore()
 const shop = useShopStore()
 const writing = useWritingStore()
 
 const tools = useGameStateTools({
   inventory,
-  isGameplayBusy: () => research.isEvaluating || alchemy.isCrafting || amulet.isSealing || shop.isBusy || writing.isRecognizing,
+  isGameplayBusy: () => research.isEvaluating || amulet.isSealing || shop.isBusy || writing.isRecognizing,
   resetSession: () => {
     research.resetSession()
-    alchemy.resetSession()
     amulet.resetSession()
     shop.resetSession()
     writing.resetSession()

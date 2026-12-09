@@ -1,8 +1,8 @@
 export type DayPhase = 'tutorial' | 'morning' | 'day' | 'evening' | 'complete'
 
-export type TutorialStep = 'craft' | 'write' | 'sell' | 'done'
+export type TutorialStep = 'scroll' | 'write' | 'sell' | 'done'
 
-export type DayRecommendedScreen = 'game' | 'writing' | 'shop' | 'scroll'
+export type DayRecommendedScreen = 'amulet' | 'writing' | 'shop' | 'scroll'
 
 export interface DayCycleInput {
   morningDueCount: number
@@ -31,12 +31,12 @@ const TUTORIAL_PHASE_META: Record<Exclude<TutorialStep, 'done'>, {
   icon: string
   recommendedScreen: DayRecommendedScreen
 }> = {
-  craft: {
-    label: 'День 1 · Алхимия',
-    shortLabel: 'Слияние',
-    hint: 'Соедините две таблички 木 за алхимическим столом',
-    icon: 'i-mdi-flask-outline',
-    recommendedScreen: 'game',
+  scroll: {
+    label: 'День 1 · Свиток',
+    shortLabel: 'Свиток',
+    hint: 'Соедините ключи 木 и 本 с центром 林 на свитке',
+    icon: 'i-mdi-script-text',
+    recommendedScreen: 'scroll',
   },
   write: {
     label: 'День 1 · Каллиграфия',

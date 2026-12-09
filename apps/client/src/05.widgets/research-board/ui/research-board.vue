@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import type { GridConnection, PuzzleNode } from '~/04.features/research/types'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import KitParchmentCircle from '~/01.kit/kit-parchment-circle/ui/kit-parchment-circle.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
-import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
-import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import HexCell from './hex-cell.vue'
 
 interface Props {
@@ -21,23 +20,11 @@ const uiStore = useUiStore()
 const vfx = useVfx()
 
 const viewportRef = ref<HTMLDivElement | null>(null)
-const boardWidth = 620
-const boardHeight = boardWidth
+const boardSize = 710
 const boardScale = ref(1)
 let resizeObserver: ResizeObserver | undefined
 
-const boardStyle = computed(() => ({ transform: `scale(${boardScale.value})` }))
-const hasMoreReadyScrolls = computed(() => {
-  return scrollStore.readyScrolls.some(scroll => scroll.id !== scrollStore.activeScroll?.id)
-})
-const unlockedRecipeFormula = computed(() => {
-  if (!scrollStore.activeTargetChar || scrollStore.activeTargetComponents.length === 0)
-    return null
-
-  const parts = scrollStore.activeTargetComponents.map(item => `${item.char} (${formatPinyin(item.pinyin)})`).join(' + ')
-
-  return `${parts} → ${scrollStore.activeTargetChar.char}`
-})
+const boardStyle = computed(() => ({ width: `${boardSize}px`, transform: `translate(-50%, -50%) scale(${boardScale.value})` }))
 
 function updateBoardScale() {
   const viewport = viewportRef.value
@@ -46,7 +33,7 @@ function updateBoardScale() {
     return
 
   const { width, height } = viewport.getBoundingClientRect()
-  boardScale.value = Math.max(0, Math.min(width / boardWidth, height / boardHeight, 1))
+  boardScale.value = Math.max(0, Math.min(width / boardSize, height / boardSize, 1))
 }
 function getLinePos(q: number, r: number) {
   const size = scrollStore.hexSize
@@ -96,7 +83,7 @@ function onNodeClick(node: PuzzleNode) {
       const center = getElementCenter(`[data-node-id="${node.id}"]`)
 
       if (center) {
-        vfx.alchemyPlace({
+        vfx.qiRipple({
           x: center.x,
           y: center.y,
           tone: 'jade',
@@ -110,10 +97,6 @@ function onNodeClick(node: PuzzleNode) {
 function goToShop() {
   playUiSound('select')
   uiStore.setScreen('shop')
-}
-function goToAlchemy() {
-  playUiSound('select')
-  uiStore.setScreen('game')
 }
 
 onMounted(() => {
@@ -130,8 +113,23 @@ onUnmounted(() => resizeObserver?.disconnect())
 <template>
   <div class="board-viewport">
     <div ref="viewportRef" class="board-stage">
-      <div class="research-board-container pointer-events-auto" :style="boardStyle">
-        <div class="research-board-frame" aria-hidden="true" />
+      <div
+        class="research-board-container pointer-events-auto"
+        :class="{ 'is-finished': scrollStore.isFinished }"
+        :style="boardStyle"
+      >
+        <KitParchmentCircle
+          class="research-board-circle pointer-events-none inset-0 p-[3.5%] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+          :class="{ 'is-finished-circle': scrollStore.isFinished }"
+          :ring-accent-color="scrollStore.isFinished ? '#c89b4b' : '#536c5c'"
+          aria-hidden="true"
+        />
+
+        <div
+          v-if="scrollStore.isFinished"
+          class="finished-aura pointer-events-none"
+          aria-hidden="true"
+        />
 
         <template v-if="scrollStore.activeWord">
           <!-- Grid Container -> Origin centered -->
@@ -170,15 +168,15 @@ onUnmounted(() => resizeObserver?.disconnect())
             <span class="i-mdi-yin-yang inline-block " aria-hidden="true" />
           </div>
           <h2 class="empty-title">
-            {{ scrollStore.studyableScrolls.length > 0 ? 'Стол постижения ждёт свиток' : 'Нет новых свитков для постижения' }}
+            {{ scrollStore.readyScrolls.length > 0 ? 'Стол постижения ждёт свиток' : 'Нет новых свитков для постижения' }}
           </h2>
           <p class="empty-subtitle">
-            {{ scrollStore.studyableScrolls.length > 0
+            {{ scrollStore.readyScrolls.length > 0
               ? 'Разверните приобретённый свиток, чтобы соединить ключи и открыть новый рецепт.'
               : 'Загляните к Странствующему монаху в Лавке, чтобы приобрести новые Загадочные Свитки.' }}
           </p>
           <button
-            v-if="scrollStore.studyableScrolls.length > 0"
+            v-if="scrollStore.readyScrolls.length > 0"
             class="start-btn"
             @click="scrollStore.initGrid"
           >
@@ -194,49 +192,6 @@ onUnmounted(() => resizeObserver?.disconnect())
         </div>
       </div>
     </div>
-
-    <Transition name="victory">
-      <section
-        v-if="scrollStore.isFinished"
-        class="victory-panel pointer-events-auto"
-        aria-live="polite"
-      >
-        <div class="victory-card">
-          <div class="victory-seal" aria-hidden="true">
-            <span class="i-mdi-check inline-block " aria-hidden="true" />
-          </div>
-          <div class="victory-copy">
-            <div class="victory-heading">
-              <span class="victory-title">
-                {{ scrollStore.lastCompletionWasFirstTime ? 'Свиток постигнут · +3 Дао' : 'Свиток постигнут' }}
-              </span>
-              <span class="victory-char">{{ scrollStore.activeTargetChar?.char }}</span>
-              <span class="victory-pinyin" lang="zh-Latn-pinyin">{{ formatPinyin(scrollStore.activeTargetChar?.pinyin ?? '') }}</span>
-            </div>
-            <p v-if="unlockedRecipeFormula" class="victory-recipe">
-              Рецепт открыт в Книге Алхимии: {{ unlockedRecipeFormula }}
-            </p>
-            <DictionaryLink v-if="scrollStore.activeTargetChar" :character-id="scrollStore.activeTargetChar.id" class="mt-1 text-amber-200" />
-          </div>
-          <button
-            v-if="hasMoreReadyScrolls"
-            class="next-btn"
-            @click="scrollStore.loadRandomScroll()"
-          >
-            Следующий свиток
-            <span class="i-mdi-arrow-right inline-block btn-icon" aria-hidden="true" />
-          </button>
-          <button
-            v-else
-            class="next-btn"
-            @click="goToAlchemy"
-          >
-            В Алхимию
-            <span class="i-mdi-flask-round-bottom inline-block btn-icon" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-    </Transition>
   </div>
 </template>
 
@@ -259,33 +214,19 @@ onUnmounted(() => resizeObserver?.disconnect())
   width: 100%;
   min-height: 0;
   position: relative;
-  overflow: clip;
 }
 
 .research-board-container {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin-left: -310px;
-  margin-top: -310px;
   transform-origin: center;
   flex-shrink: 0;
-  width: 620px;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   isolation: isolate;
-
-  &::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset: 4%;
-    background: #efdbaf url('./assets/parchment.webp') center / cover no-repeat;
-    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 22px rgba(0, 0, 0, 0.3));
-  }
 }
 
 @container scroll-study (min-width: 901px) {
@@ -294,15 +235,42 @@ onUnmounted(() => resizeObserver?.disconnect())
   }
 }
 
-.research-board-frame {
+.research-board-circle {
+  --parchment-frame: radial-gradient(circle at 50% 45%, #46564e 0%, #2f3c35 72%, #222b27 100%);
+  --parchment-surface: radial-gradient(circle at 48% 44%, #e4e9e1 0%, #cbd6c9 68%, #a9bbac 100%);
+  --parchment-edge: #65796b;
+  --parchment-shadow: rgb(37 55 44 / 0.32);
+
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: url('./assets/frame.webp') center / contain no-repeat;
-  /* Balance the atlas's 10px top and 41px bottom transparent margins. */
-  transform: translateY(1.24%);
-  image-rendering: pixelated;
+  border-color: #64796c;
+  transition:
+    box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+
+.research-board-circle.is-finished-circle {
+  --parchment-edge: #9b8955;
+  --parchment-shadow: rgb(62 110 78 / 0.28);
+
+  border-color: #b79b5c;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.75),
+    0 0 38px rgba(108, 198, 146, 0.28),
+    0 0 18px rgba(212, 170, 92, 0.24);
+}
+
+.finished-aura {
+  position: absolute;
+  inset: 7%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(220, 186, 108, 0.16) 0%,
+    rgba(96, 175, 130, 0.12) 48%,
+    transparent 74%
+  );
+  z-index: 5;
+  animation: aura-breathe 3.6s ease-in-out infinite;
 }
 
 .grid-center {
@@ -325,10 +293,20 @@ onUnmounted(() => resizeObserver?.disconnect())
 }
 
 .connection-line {
-  stroke: #a66b2d;
+  stroke: #4d6c58;
   stroke-width: 3px;
   stroke-linecap: round;
   opacity: 0.85;
+  transition:
+    stroke 0.35s ease,
+    filter 0.35s ease;
+}
+
+.is-finished .connection-line {
+  stroke: #3f845e;
+  opacity: 0.96;
+  filter: drop-shadow(0 0 5px rgba(90, 180, 132, 0.55));
+  animation: connection-pulse 2.8s ease-in-out infinite;
 }
 
 .empty-state {
@@ -341,7 +319,7 @@ onUnmounted(() => resizeObserver?.disconnect())
   text-align: center;
   max-width: 360px;
   padding: 0 16px;
-  color: rgba(69, 26, 3, 0.9);
+  color: #26392e;
 }
 
 .yin-yang-icon {
@@ -358,164 +336,35 @@ onUnmounted(() => resizeObserver?.disconnect())
   font-size: 1.5rem;
   font-weight: 600;
   margin: 0 0 8px;
-  color: #451a03;
+  color: #25392e;
 }
 
 .empty-subtitle {
   font-size: 0.875rem;
   line-height: 1.5;
-  color: rgba(69, 26, 3, 0.8);
+  color: #3c5143;
   margin: 0 0 24px;
 }
 
 .start-btn {
   padding: 12px 32px;
-  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
-  color: #fef3c7;
+  background: linear-gradient(180deg, #496251 0%, #304539 100%);
+  color: #eef4ed;
   border-radius: 10px;
   font-weight: 600;
   font-size: 0.95rem;
-  border: 1px solid #d97706;
+  border: 1px solid #587563;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+    background: linear-gradient(180deg, #587563 0%, #415b4a 100%);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
   }
 
   &:active {
     transform: scale(0.96);
-  }
-}
-
-.victory-panel {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 35%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 0 12px;
-  box-sizing: border-box;
-}
-
-.victory-card {
-  width: min(520px, 100%);
-  min-width: 0;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  color: #4b2d18;
-  background:
-    linear-gradient(rgba(255, 248, 229, 0.3), rgba(132, 81, 39, 0.06)),
-    url('./assets/parchment.webp') center / cover no-repeat;
-  border: 1px solid rgba(91, 55, 29, 0.62);
-  border-left: 3px solid #935b32;
-  border-radius: 3px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
-
-  .victory-seal {
-    width: 30px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    border: 1px solid rgba(111, 66, 34, 0.45);
-    border-radius: 50%;
-    color: #80502d;
-    background: rgba(255, 245, 219, 0.48);
-    font-size: 1rem;
-  }
-
-  .victory-copy {
-    min-width: 0;
-  }
-
-  .victory-heading {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    min-width: 0;
-  }
-
-  .victory-title {
-    color: #795331;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .victory-char {
-    color: #652f1c;
-    font-size: 1.3rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  .victory-pinyin {
-    margin-left: 3px;
-    white-space: nowrap;
-    color: #745b40;
-    font-weight: 500;
-  }
-
-  .victory-recipe {
-    margin: 3px 0 0;
-    color: #5b3117;
-    font-size: 0.7rem;
-    font-weight: 600;
-  }
-
-  .next-btn {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 8px 11px;
-    background: rgba(103, 59, 32, 0.94);
-    border: 1px solid #56331e;
-    color: #f8ebcd;
-    border-radius: 2px;
-    font-weight: 600;
-    font-size: 0.72rem;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-
-    &:hover {
-      background: #80502d;
-    }
-
-    &:active {
-      transform: scale(0.96);
-    }
-
-    .btn-icon {
-      font-size: 0.9rem;
-    }
-  }
-}
-
-@container scroll-study (max-width: 600px) {
-  .victory-card {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 8px;
-    padding: 9px 11px;
-
-    .next-btn {
-      grid-column: 2;
-      justify-self: start;
-    }
   }
 }
 
@@ -528,15 +377,34 @@ onUnmounted(() => resizeObserver?.disconnect())
   }
 }
 
-.victory-enter-active,
-.victory-leave-active {
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.99);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
 }
-.victory-enter-from,
-.victory-leave-to {
-  opacity: 0;
-  transform: translateY(10px);
+
+@keyframes connection-pulse {
+  0%,
+  100% {
+    stroke-width: 3px;
+    opacity: 0.92;
+  }
+  50% {
+    stroke-width: 3.6px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finished-aura,
+  .is-finished .connection-line {
+    animation: none;
+  }
 }
 </style>

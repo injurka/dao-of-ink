@@ -9,7 +9,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const inventory = useInventoryStore()
   const ui = useUiStore()
 
-  const step = computed<TutorialStep>(() => inventory.isLoaded ? inventory.tutorialStep : 'craft')
+  const step = computed<TutorialStep>(() => inventory.isLoaded ? inventory.tutorialStep : 'scroll')
 
   const isTutorialActive = computed(() => inventory.isLoaded && inventory.tutorialStep !== 'done')
 
@@ -23,7 +23,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     if (!inventory.isLoaded)
       return false
 
-    if (inventory.ownedScrollIds.length > 0 || inventory.completedScrollIds.length > 0 || inventory.discoveredScreens.includes('scroll'))
+    if (inventory.tutorialStep === 'scroll' || inventory.ownedScrollIds.length > 0 || inventory.completedScrollIds.length > 0 || inventory.discoveredScreens.includes('scroll'))
       return true
 
     const counts = getStudyChapterCounts(allCharacters, new Set(inventory.unlockedCharacters))
@@ -31,7 +31,9 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     return mysteryScrolls.some(scroll => isStudyScrollDiscovered(scroll, counts))
   })
 
-  const isBookUnlocked = computed(() => inventory.isLoaded && inventory.discoveredScreens.includes('book'))
+  const isBookUnlocked = computed(() =>
+    inventory.isLoaded
+    && (inventory.tutorialStep === 'done' || inventory.day >= 2 || inventory.discoveredScreens.includes('book')))
 
   const availableScreens = computed<ScreenName[]>(() => {
     const screens: ScreenName[] = []
@@ -39,9 +41,10 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     if (step.value === 'sell' || step.value === 'done')
       screens.push('shop')
 
-    screens.push('game')
+    if (isAmuletUnlocked.value)
+      screens.push('amulet')
 
-    if (step.value !== 'craft')
+    if (step.value !== 'scroll')
       screens.push('writing')
 
     if (isScrollUnlocked.value)
@@ -56,8 +59,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   function syncScreenForState() {
     ui.setAvailableScreens(availableScreens.value)
 
-    if (step.value === 'craft') {
-      ui.setScreen('game', { force: true })
+    if (step.value === 'scroll') {
+      ui.setScreen('scroll', { force: true })
     }
     else if (step.value === 'write') {
       ui.setScreen('writing', { force: true })
@@ -79,8 +82,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
       syncScreenForState()
   }, { immediate: true })
 
-  async function onCharacterCrafted(characterId: string) {
-    if (inventory.tutorialStep === 'craft' && characterId === 'C-lin')
+  async function onScrollCompleted(characterId: string) {
+    if (inventory.tutorialStep === 'scroll' && characterId === 'C-lin')
       await inventory.setTutorialStep('write')
   }
 
@@ -116,7 +119,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     isBookUnlocked,
     availableScreens,
     syncScreenForState,
-    onCharacterCrafted,
+    onScrollCompleted,
     onCharacterWritten,
     onFirstSaleCompleted,
     discoverBook,

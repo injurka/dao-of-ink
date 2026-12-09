@@ -1,45 +1,53 @@
 import type { CustomerData } from '@dao-of-ink/data'
-import npcCraftsman from '../assets/npc-craftsman.webp'
-import npcFarmer from '../assets/npc-farmer.webp'
-import npcImperial from '../assets/npc-imperial.webp'
-import npcMonk from '../assets/npc-monk.webp'
-import npcScholar from '../assets/npc-scholar.webp'
+import npcGardener from '../assets/npc-gardener.png'
+import npcMonk from '../assets/npc-monk.png'
+import npcScrollKeeper from '../assets/npc-scroll-keeper.png'
+import npcTraveler from '../assets/npc-traveler.png'
+import npcVillager from '../assets/npc-villager.png'
 
 const CUSTOMER_SPRITES: Record<string, string> = {
-  'NPC-farmer-day1': npcFarmer,
-  'NPC-farmer-01': npcFarmer,
-  'NPC-carpenter-01': npcFarmer,
-  'NPC-gardener-01': npcFarmer,
-  'NPC-forester-01': npcFarmer,
-  'NPC-blacksmith-01': npcCraftsman,
-  'NPC-herald-01': npcCraftsman,
-  'NPC-guard-01': npcCraftsman,
-  'NPC-miner-01': npcCraftsman,
-  'NPC-poet-01': npcScholar,
-  'NPC-scout-01': npcScholar,
-  'NPC-vip-matchmaker': npcImperial,
-  'NPC-vip-general': npcMonk,
-  'NPC-vip-scholar': npcScholar,
-  'NPC-vip-envoy': npcImperial,
-  'NPC-amulet-tea': npcCraftsman,
+  'NPC-farmer-day1': npcTraveler,
+  'NPC-farmer-01': npcTraveler,
+  'NPC-carpenter-01': npcTraveler,
+  'NPC-gardener-01': npcGardener,
+  'NPC-forester-01': npcTraveler,
+  'NPC-blacksmith-01': npcTraveler,
+  'NPC-herald-01': npcTraveler,
+  'NPC-guard-01': npcTraveler,
+  'NPC-miner-01': npcTraveler,
+  'NPC-poet-01': npcScrollKeeper,
+  'NPC-scout-01': npcScrollKeeper,
+  'NPC-vip-matchmaker': npcVillager,
+  'NPC-vip-general': npcTraveler,
+  'NPC-vip-scholar': npcScrollKeeper,
+  'NPC-vip-envoy': npcScrollKeeper,
+  'NPC-amulet-tea': npcTraveler,
   'NPC-amulet-neg': npcMonk,
-  'NPC-amulet-time': npcScholar,
-  'NPC-amulet-vip': npcImperial,
+  'NPC-amulet-time': npcScrollKeeper,
+  'NPC-amulet-vip': npcScrollKeeper,
+}
+
+const ROLE_SPRITES: Record<string, string> = {
+  'i-mdi-terrain': npcGardener,
+  'i-mdi-basket-outline': npcVillager,
+  'i-mdi-sail-boat': npcTraveler,
+  'i-mdi-book-open-variant': npcScrollKeeper,
+  'i-mdi-fire': npcTraveler,
+  'i-mdi-hammer': npcTraveler,
+  'i-mdi-shield-outline': npcTraveler,
+  'i-mdi-bullhorn-outline': npcTraveler,
 }
 
 export const MERCHANT_SPRITE = npcMonk
 
-const CAMPAIGN_SPRITES = { farmer: npcFarmer, craftsman: npcCraftsman, scholar: npcScholar }
+const CAMPAIGN_SPRITES = { farmer: npcTraveler, craftsman: npcTraveler, scholar: npcScrollKeeper }
 
 export function getCustomerSprite(customer: CustomerData | null): string {
   if (!customer)
-    return npcFarmer
+    return npcVillager
 
-  if (customer.campaign)
-    return CAMPAIGN_SPRITES[customer.campaign.portrait]
-
-  if (CUSTOMER_SPRITES[customer.id])
-    return CUSTOMER_SPRITES[customer.id]
-
-  return customer.kind === 'special' ? npcMonk : npcFarmer
+  return CUSTOMER_SPRITES[customer.id]
+    ?? ROLE_SPRITES[customer.icon]
+    ?? (customer.campaign && CAMPAIGN_SPRITES[customer.campaign.portrait])
+    ?? npcVillager
 }

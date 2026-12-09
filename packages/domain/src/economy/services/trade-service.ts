@@ -21,6 +21,11 @@ export interface OfferEvaluation {
   dialogue: string
 }
 
+export interface DismissalEvaluation {
+  reputationDelta: number
+  dialogue: string
+}
+
 export interface ShopRankInfo {
   level: number
   title: string
@@ -98,6 +103,8 @@ const CHARACTER_MEANING_TAGS: Record<string, string[]> = {
   // Рыба состоит в ветви «Живая природа», но тега смысла не несёт — как и до объединения ветвей.
   'R-yu-fish': [],
 }
+
+const REJECTED_CHARACTER_REPUTATION_DELTA = -1
 
 const SHOP_RANKS: { level: number, minRep: number, title: string }[] = [
   { level: 1, minRep: 0, title: 'Ученик лавки' },
@@ -180,11 +187,14 @@ export function getShopRank(reputation: number): ShopRankInfo {
  * - preferredItemIds: превосходное совпадение (+35% меди, +2 репутации)
  * - acceptedItemIds: точное выполнение запроса (100% награды)
  * - совпадение по semantic meaningTags: творческое решение (75% меди, 60% репутации)
- * - иначе: вежливый отказ без потери таблички
+ * - иначе: потеря таблички и штраф к репутации
  */
 export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: CharacterData): OfferEvaluation {
-  if (customer.studyLine)
-    return evaluateStudyOffer(customer, customer.requestKind !== 'amulet' && customer.studyLine.target === offeredCharacter.char)
+  if (customer.studyLine) {
+    const appraisal = evaluateStudyOffer(customer, customer.requestKind !== 'amulet' && customer.studyLine.target === offeredCharacter.char)
+
+    return appraisal.accepted ? appraisal : { ...appraisal, reputationReward: REJECTED_CHARACTER_REPUTATION_DELTA }
+  }
 
   if (customer.preferredItemIds.includes(offeredCharacter.id)) {
     const isHigherBonus = customer.acceptedItemIds.length > 1 || offeredCharacter.tier >= 2
@@ -238,7 +248,7 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
     accepted: false,
     relevanceScore: 15,
     copperReward: 0,
-    reputationReward: 0,
+    reputationReward: REJECTED_CHARACTER_REPUTATION_DELTA,
     bonusLabel: null,
     dialogue: customer.rejectDialogue,
   }
@@ -418,6 +428,35 @@ function pickDailyMerchantOffers(
   return picked.map(o => o.id)
 }
 
+function canCustomerSpawnWithFormulas(customer: CustomerData, ownedFormulaIds: readonly string[]): boolean {
+  if (customer.requestKind !== 'amulet')
+    return true
+
+  if (ownedFormulaIds.length === 0)
+    return false
+
+  return !customer.requiredFormulaId || ownedFormulaIds.includes(customer.requiredFormulaId)
+}
+
+/**
+ * Штраф к репутации за отказ обслуживать гостя в лавке.
+ * Повторные отказы в течение одного дня усиливают падение Дао,
+ * чтобы нельзя было бесплатно пропускать очередь или дни.
+ */
+export function evaluateCustomerDismissal(customer: CustomerData, dismissedTodayCount = 0): DismissalEvaluation {
+  const basePenalty = customer.kind === 'regular' ? 2 : 3
+  const escalation = Math.min(3, Math.max(0, Math.floor(dismissedTodayCount)))
+  const penalty = basePenalty + escalation
+  const dialogue = customer.campaign
+    ? `${customer.name} ушёл разочарованным (Дао −${penalty}), но пообещал вернуться завтра.`
+    : `${customer.name} покинул лавку с досадой. Молва о вашем отказе снизила Дао на ${penalty}.`
+
+  return {
+    reputationDelta: -penalty,
+    dialogue,
+  }
+}
+
 /**
  * Детерминированно формирует очередь посетителей лавки на конкретный день
  * с учётом текущей репутации Дао: обычные покупатели, особый гость и визит странствующего монаха-торговца.
@@ -438,8 +477,9 @@ export function generateDailyVisitors(
     return []
 
   const eligible = catalog.filter(c =>
-    !c.campaign && c.minReputation <= reputation
-    && (!c.requiredFormulaId || c.requestKind !== 'amulet' || ownedFormulaIds.includes(c.requiredFormulaId)))
+    !c.campaign
+    && c.minReputation <= reputation
+    && canCustomerSpawnWithFormulas(c, ownedFormulaIds))
   const queue: ShopVisitor[] = []
   const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 
@@ -457,7 +497,11 @@ export function generateDailyVisitors(
     const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
     const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
     const story = campaign.nextCustomer
-    const hasStory = story && campaign.nextDay !== null && safeDay >= campaign.nextDay && reputation >= story.minReputation
+    const hasStory = story
+      && campaign.nextDay !== null
+      && safeDay >= campaign.nextDay
+      && reputation >= story.minReputation
+      && canCustomerSpawnWithFormulas(story, ownedFormulaIds)
     const regularCount = 4 - Number(specials.length > 0) - Number(hasStory)
 
     if (hasStory)

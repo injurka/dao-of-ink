@@ -18,7 +18,6 @@ const emit = defineEmits<{
   (event: 'selectBranch', groupId: string): void
   (event: 'goToReview'): void
   (event: 'goToScrolls'): void
-  (event: 'goToStudy'): void
 }>()
 
 const uiStore = useUiStore()
@@ -62,15 +61,6 @@ const restoredBranchCount = computed(() => props.overview.branches.filter(branch
             />
             Повторения сделаны
           </span>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-stone-300 hover:bg-amber-200/10 hover:text-amber-100"
-            @click="emit('goToStudy')"
-          >
-            <span class="i-mdi-school-outline text-sm text-amber-200/80" aria-hidden="true" />
-            Путь HSK 1–9
-          </button>
 
           <button
             v-if="uiStore.isScreenAvailable('scroll')"

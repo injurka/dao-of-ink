@@ -83,21 +83,36 @@ describe('scroll research rules', () => {
           .filter(c => c.hskLevel && c.hskLevel <= level && c.id !== scroll.targetCharacterId)
           .map(c => c.char)
         const start = board.find(node => node.q === 0 && node.r === -3)?.character
+        const centerTarget = board.find(node => node.q === 0 && node.r === 0)
         const end = board.find(node => node.q === 0 && node.r === 3)?.character
         const minDistinct = scroll.studyUnlock!.minDistinctTablets
 
         expect(start).toBeDefined()
+        expect(centerTarget?.type).toBe('target')
+        expect(centerTarget?.character).toBe(scroll.char)
         expect(end).toBeDefined()
 
-        function findPath(from: string, chosen: string[]): string[] | null {
-          if (chosen.length === 5)
-            return game.isRelatedSymbols(from, end!) ? chosen : null
+        function findChain(
+          from: string,
+          goal: string,
+          remaining: number,
+          forbidden: Set<string>,
+          chosen: string[],
+        ): string[] | null {
+          if (remaining === 0)
+            return game.isRelatedSymbols(from, goal) ? chosen : null
 
           for (const glyph of pool) {
-            if (chosen.includes(glyph) || !game.isRelatedSymbols(from, glyph))
+            if (forbidden.has(glyph) || chosen.includes(glyph) || !game.isRelatedSymbols(from, glyph))
               continue
 
-            const result = findPath(glyph, [...chosen, glyph])
+            const result = findChain(
+              glyph,
+              goal,
+              remaining - 1,
+              forbidden,
+              [...chosen, glyph],
+            )
 
             if (result)
               return result
@@ -106,12 +121,35 @@ describe('scroll research rules', () => {
           return null
         }
 
-        const path = findPath(start!, [])
+        const upperChain = findChain(
+          start!,
+          scroll.char,
+          2,
+          new Set(),
+          [],
+        )
+        const lowerChain = upperChain
+          ? findChain(
+              scroll.char,
+              end!,
+              2,
+              new Set(upperChain),
+              [],
+            )
+          : null
 
-        expect(path).not.toBeNull()
+        expect(upperChain).not.toBeNull()
+        expect(lowerChain).not.toBeNull()
+
+        const pathByR = new Map<number, string>([
+          [-2, upperChain![0]!],
+          [-1, upperChain![1]!],
+          [1, lowerChain![0]!],
+          [2, lowerChain![1]!],
+        ])
 
         const solution = board.map(node => node.q === 0 && node.type === 'empty'
-          ? { ...node, character: path?.[node.r + 2] }
+          ? { ...node, character: pathByR.get(node.r) }
           : node)
 
         expect(game.evaluate(solution, minDistinct).isFinished).toBe(true)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
-import { allCharacters, formulas, hskWriting, radicalGroups } from '@dao-of-ink/data'
-import { canStudyCharacter, formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered } from '@dao-of-ink/domain'
+import { allCharacters, dictionaryNotes, hskWriting, radicalGroups, strokeData } from '@dao-of-ink/data'
+import { formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered } from '@dao-of-ink/domain'
 import { useMediaQuery } from '@vueuse/core'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
@@ -12,21 +12,24 @@ import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
-import { writableCharacterIds } from '../lib/writable-characters'
+import { useResearchStore } from '~/04.features/research/model/research.store'
 import { extraSignsOption, hskLevelOptions } from '../model/hsk-level-options'
+import BookDictionaryPractice from './partials/book-dictionary-practice.vue'
+import BookDictionaryStructure from './partials/book-dictionary-structure.vue'
+import BookDictionaryTone from './partials/book-dictionary-tone.vue'
+import BookDictionaryUsage from './partials/book-dictionary-usage.vue'
 
 interface Props {
   selectedCharacterId: string | null
 }
 
 const props = defineProps<Props>()
-
 const emit = defineEmits<{
   (event: 'selectCharacter', id: string): void
-  (event: 'studyCharacter', id: string): void
 }>()
 
 const inventory = useInventoryStore()
+const researchStore = useResearchStore()
 const uiStore = useUiStore()
 const compact = useMediaQuery('(max-width: 767px)')
 const entryHeading = useTemplateRef<HTMLElement>('entryHeading')
@@ -35,18 +38,15 @@ const searchField = useTemplateRef<HTMLInputElement>('searchField')
 const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
 const indexScroll = shallowRef<HTMLElement | null>(null)
-
 const searchQuery = ref('')
 const activeFilter = ref<'known' | 'all' | 'mastered' | 'due' | 'tier0' | 'composite'>('known')
 const levelFilter = ref('all')
 const levelOptions = [{ value: 'all', label: 'Все уровни' }, ...hskLevelOptions, extraSignsOption]
 const page = ref(0)
 const pageSize = 40
-
 const charById = new Map(allCharacters.map(c => [c.id, c]))
 const groupById = new Map(radicalGroups.map(g => [g.id, g]))
-const formulaById = new Map(formulas.map(f => [f.id, f]))
-const writableIds = new Set(writableCharacterIds)
+const strokesById = new Map(strokeData.map(profile => [profile.id, profile]))
 const examWritingByGlyph = new Map(hskWriting.flatMap(group => group.characters.map(glyph => [glyph, group.level] as const)))
 
 const entries = computed(() => {
@@ -57,7 +57,7 @@ const entries = computed(() => {
       const isUnlocked = unlockedSet.has(character.id)
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
-      const isDue = isUnlocked && writableIds.has(character.id) && isSrsDue(card, inventory.day)
+      const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day)
       const isMastered = isSrsMastered(card)
 
       return {
@@ -72,7 +72,6 @@ const entries = computed(() => {
     })
     .sort((a, b) => a.character.tier - b.character.tier || a.character.strokeCount - b.character.strokeCount)
 })
-
 const filteredEntries = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const matches = matchCharacterSearch(q, { includeTranslation: true })
@@ -99,13 +98,11 @@ const filteredEntries = computed(() => {
     return matches(entry.character)
   })
 })
-
 const pageCount = computed(() => Math.ceil(filteredEntries.value.length / pageSize))
 const pageEntries = computed(() => filteredEntries.value.slice(page.value * pageSize, (page.value + 1) * pageSize))
 const selectedEntry = computed(() => filteredEntries.value.find(entry => entry.character.id === props.selectedCharacterId)
   ?? pageEntries.value[0]
   ?? null)
-
 const selectedComponents = computed<CharacterData[]>(() => {
   if (!selectedEntry.value)
     return []
@@ -114,29 +111,17 @@ const selectedComponents = computed<CharacterData[]>(() => {
     .map(id => charById.get(id))
     .filter((item): item is CharacterData => Boolean(item))
 })
-
 const selectedGroup = computed(() => {
   if (!selectedEntry.value)
     return null
 
   return groupById.get(selectedEntry.value.character.themeGroupId) ?? null
 })
-
-const selectedPartsOfSpeech = computed(() => {
-  if (!selectedEntry.value)
-    return []
-
-  return selectedEntry.value.character.partOfSpeech.map((posId) => {
-    const found = formulaById.get(posId)
-
-    return found ?? {
-      id: posId,
-      name: posId,
-      chineseName: '',
-      color: '#a8a29e',
-    }
-  })
-})
+const selectedNote = computed(() => selectedEntry.value?.isUnlocked ? dictionaryNotes[selectedEntry.value.character.char] : undefined)
+const selectedStrokes = computed(() => selectedEntry.value?.isUnlocked ? strokesById.get(selectedEntry.value.character.id) : undefined)
+const selectedEtymology = computed(() => selectedEntry.value?.isUnlocked ? selectedEntry.value.character.etymology : '')
+const canStudySelectedScroll = computed(() =>
+  selectedEntry.value ? researchStore.canStudyCharacterScroll(selectedEntry.value.character) : false)
 
 watch([searchQuery, activeFilter, levelFilter], () => changePage(0))
 watch(pageCount, (count) => {
@@ -150,24 +135,20 @@ watch(() => props.selectedCharacterId, (id) => {
   else if (id && compact.value)
     openArticle()
 }, { immediate: true })
-
 watch(() => selectedEntry.value?.character.id, () => articleScroll.value?.scrollTo(0, 0))
 
 function openArticle() {
   showArticle.value = true
   void nextTick(() => entryHeading.value?.focus({ preventScroll: true }))
 }
-
 function showIndex() {
   showArticle.value = false
   void nextTick(() => searchField.value?.focus({ preventScroll: true }))
 }
-
 function changePage(nextPage: number) {
   page.value = nextPage
   indexScroll.value?.scrollTo(0, 0)
 }
-
 function revealEntry(id: string) {
   if (!filteredEntries.value.some(entry => entry.character.id === id)) {
     searchQuery.value = ''
@@ -185,7 +166,6 @@ function revealEntry(id: string) {
   if (compact.value)
     openArticle()
 }
-
 function selectEntry(id: string) {
   playUiSound('select')
   emit('selectCharacter', id)
@@ -193,7 +173,12 @@ function selectEntry(id: string) {
   if (compact.value)
     openArticle()
 }
+function selectRelatedEntry(id: string) {
+  selectEntry(id)
 
+  if (!compact.value)
+    void nextTick(() => entryHeading.value?.focus({ preventScroll: true }))
+}
 function goToWriting() {
   if (!selectedEntry.value)
     return
@@ -201,15 +186,17 @@ function goToWriting() {
   playUiSound('select')
   uiStore.openWriting(selectedEntry.value.character.id)
 }
+function goToScroll() {
+  if (!selectedEntry.value)
+    return
 
-function goToAlchemy() {
   playUiSound('select')
-  uiStore.setScreen('game')
+  uiStore.openScroll(selectedEntry.value.character.id)
 }
 </script>
 
 <template>
-  <div class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[minmax(15rem,21rem)_minmax(0,1fr)]">
+  <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(15rem,21rem)_minmax(0,1fr)]">
     <!-- Left Column: Search + Unlocked Character List -->
     <div v-show="!compact || !showArticle" class="flex min-h-0 flex-col overflow-hidden border-white/8 md:border-r">
       <div class="shrink-0 space-y-2 border-b border-white/8 bg-black/20 p-3">
@@ -258,14 +245,16 @@ function goToAlchemy() {
         <KitSelect v-model="levelFilter" label="Уровень HSK в словаре" :options="levelOptions" />
       </div>
 
-      <KitScrollbar variant="ink" class="min-h-0 flex-1 overflow-hidden" @ready="indexScroll = $event">
-        <div class="flex flex-col gap-1.5 p-2.5">
+      <KitScrollbar variant="ink" class="min-h-0 flex-1" @ready="indexScroll = $event">
+        <div class="flex flex-col gap-1.5 p-2.5 pr-4">
           <KitCharacterCard
             v-for="entry in pageEntries"
             :key="entry.character.id"
             material="paper"
             :char="entry.character.char"
             :pinyin="formatPinyin(entry.character.pinyin)"
+            :translation="entry.character.translation"
+            :title="entry.character.translation"
             :selected="selectedEntry?.character.id === entry.character.id"
             @click="selectEntry(entry.character.id)"
           >
@@ -387,63 +376,27 @@ function goToAlchemy() {
           </div>
         </div>
 
-        <!-- Etymology / Historical Lore -->
-        <section v-if="selectedEntry.isUnlocked" class="rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
-          <h4 class="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-200/85">
-            <span class="i-mdi-scroll-text-outline text-sm text-amber-300" aria-hidden="true" />
-            <span>Этимология и смысл</span>
-          </h4>
-          <p class="m-0 mt-2 text-xs leading-relaxed text-stone-200">
-            {{ selectedEntry.character.etymology }}
-          </p>
-        </section>
-
-        <!-- Composition + Grammar Roles -->
-        <div v-if="selectedEntry.isUnlocked" class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <section class="rounded-xl border border-white/10 bg-black/22 p-3.5">
-            <h4 class="m-0 text-xs font-semibold uppercase tracking-wider text-stone-300">
-              Состав знака
-            </h4>
-            <div v-if="selectedComponents.length > 0" class="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <template v-for="(comp, index) in selectedComponents" :key="`${comp.id}-${index}`">
-                <span v-if="index > 0" class="font-mono text-xs text-stone-500">+</span>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200/20 bg-[#251b12] px-2.5 py-1 text-xs text-amber-100 transition-colors hover:border-amber-300/50"
-                  @click="selectEntry(comp.id)"
-                >
-                  <span class="text-base leading-none">{{ comp.char }}</span>
-                  <span class="text-[11px] text-stone-300">{{ comp.translation }}</span>
-                </button>
-              </template>
-            </div>
-            <p v-else class="m-0 mt-2 text-xs text-stone-400">
-              Табличку можно пополнить в Каллиграфии.
-            </p>
-          </section>
-
-          <section class="rounded-xl border border-white/10 bg-black/22 p-3.5">
-            <h4 class="m-0 text-xs font-semibold uppercase tracking-wider text-stone-300">
-              Грамматическая роль
-            </h4>
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
-              <span
-                v-for="pos in selectedPartsOfSpeech"
-                :key="pos.id"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2.5 py-1 text-xs text-stone-100"
-              >
-                <span
-                  class="h-2 w-2 rounded-full"
-                  :style="{ backgroundColor: pos.color }"
-                  aria-hidden="true"
-                />
-                <span>{{ pos.name }}</span>
-                <span v-if="pos.chineseName" class="text-[11px] text-stone-400">{{ pos.chineseName }}</span>
-              </span>
-            </div>
-          </section>
+        <div
+          class="grid items-stretch gap-3"
+          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology }"
+        >
+          <BookDictionaryStructure
+            :components="selectedComponents"
+            :etymology="selectedEtymology"
+            :locked="!selectedEntry.isUnlocked"
+            :structure="selectedNote?.structure"
+            @select="selectRelatedEntry"
+          />
+          <BookDictionaryTone :pinyin="selectedEntry.character.pinyin" />
         </div>
 
+        <BookDictionaryPractice v-if="selectedStrokes" :key="selectedStrokes.id" :profile="selectedStrokes" />
+        <BookDictionaryUsage
+          v-if="selectedEntry.isUnlocked"
+          :character="selectedEntry.character"
+          :note="selectedNote"
+          @select="selectRelatedEntry"
+        />
         <!-- SRS Memory Card Status & Quick Actions -->
         <section v-if="selectedEntry.isUnlocked" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
           <div class="space-y-1 text-xs">
@@ -466,7 +419,7 @@ function goToAlchemy() {
 
           <div class="flex flex-wrap gap-2">
             <button
-              v-if="uiStore.isScreenAvailable('writing') && writableIds.has(selectedEntry.character.id)"
+              v-if="uiStore.isScreenAvailable('writing') && selectedStrokes"
               type="button"
               class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
               @click="goToWriting"
@@ -475,24 +428,30 @@ function goToAlchemy() {
               <span>Каллиграфия</span>
             </button>
             <button
-              v-if="selectedEntry.character.tier > 0"
+              v-if="selectedEntry.character.tier > 0 && canStudySelectedScroll && uiStore.isScreenAvailable('scroll')"
               type="button"
               class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-amber-200/40"
-              @click="goToAlchemy"
+              @click="goToScroll"
             >
-              <span class="i-mdi-flask-round-bottom text-sm text-amber-300" aria-hidden="true" />
-              <span>Алхимия</span>
+              <span class="i-mdi-script-text-outline text-sm text-amber-300" aria-hidden="true" />
+              <span>Постичь в Свитках</span>
             </button>
           </div>
         </section>
-        <section v-else class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
-          <template v-if="canStudyCharacter(selectedEntry.character)">
-            <span class="text-xs text-stone-300">Откройте знак в занятии, чтобы получить табличку.</span>
-            <button type="button" class="rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25" @click="emit('studyCharacter', selectedEntry.character.id)">
-              Изучить знак
+        <section v-if="!selectedEntry.isUnlocked" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
+          <template v-if="canStudySelectedScroll && uiStore.isScreenAvailable('scroll')">
+            <span class="text-xs text-stone-300">Ключи уже открыты — разверните свиток для этого знака.</span>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-400/25"
+              @click="goToScroll"
+            >
+              <span class="i-mdi-script-text-outline text-sm" aria-hidden="true" />
+              <span>Постичь в Свитках</span>
             </button>
           </template>
-          <span v-else class="text-xs text-stone-300">Знак откроется после синтеза, свитка или покупки в Лавке.</span>
+          <span v-else-if="selectedEntry.character.tier === 0" class="text-xs text-stone-300">Базовый знак откроется, когда вы получите его табличку в Лавке.</span>
+          <span v-else class="text-xs text-stone-300">Добудьте составные ключи выше или приобретите свиток, чтобы постичь этот знак.</span>
         </section>
       </div>
 
