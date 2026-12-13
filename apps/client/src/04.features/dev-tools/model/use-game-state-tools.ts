@@ -34,6 +34,7 @@ export interface GameStateCharacterState {
 
 export interface GameStateInventoryPort {
   ink: number
+  inkCapacity: number
   coins: number
   reputation: number
   day: number
@@ -194,6 +195,9 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     await run(async () => {
       if (![state.ink, state.coins, state.reputation, state.day].every(value => Number.isSafeInteger(value) && value >= 0))
         throw new Error('Укажите целые неотрицательные значения')
+
+      if (state.ink > inventory.inkCapacity)
+        throw new Error(`Вместимость флакона — ${inventory.inkCapacity}`)
 
       inventory.ink = state.ink
       inventory.coins = state.coins

@@ -1,5 +1,6 @@
 import type { DaoDatabaseType, GameState } from './dao-database'
 import { initialInventory } from '@dao-of-ink/data'
+import { createProgressionState } from '@dao-of-ink/domain'
 import { createDaoDatabase } from './dao-database'
 
 export interface InventoryRepository {
@@ -10,8 +11,16 @@ export interface InventoryRepository {
 export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabase()): InventoryRepository {
   return {
     saveState: async (state: Omit<GameState, 'id'>): Promise<void> => {
-      // Сохраняем всегда под ID = 1 (один слот сохранения)
-      await db.gameState.put({ id: 1, ...state })
+      // Сохраняем всегда под ID = 1 (один слот сохранения).
+      // Запись перезаписывает слот целиком, поэтому прогресс шагов, которого ещё нет
+      // в снимке клиента, переносим из базы, а не теряем вместе со старой записью.
+      const existing = await db.gameState.get(1)
+
+      await db.gameState.put({
+        id: 1,
+        ...state,
+        progression: state.progression ?? existing?.progression ?? createProgressionState(),
+      })
     },
 
     loadState: async (): Promise<GameState> => {
@@ -19,7 +28,8 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
 
       if (state) {
         const rawStep = state.tutorialStep as string | undefined
-        const normalizedStep = rawStep === 'craft' ? 'scroll' : (state.tutorialStep ?? 'done')
+        // 'scroll' — шаг старого туториала (林): в новой главе он заменён на пропись первого знака.
+        const normalizedStep = rawStep === 'craft' || rawStep === 'scroll' ? 'write' : (state.tutorialStep ?? 'done')
         const ownedScrollIds = state.ownedScrollIds ?? [...initialInventory.ownedScrollIds]
 
         return {
@@ -31,12 +41,11 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
           seenHints: state.seenHints ?? [],
           completedOrderIds: state.completedOrderIds ?? [],
           srsProgress: state.srsProgress ?? {},
-          ownedScrollIds: normalizedStep === 'scroll' && !ownedScrollIds.includes('scroll-lin')
-            ? [...ownedScrollIds, 'scroll-lin']
-            : ownedScrollIds,
+          ownedScrollIds,
           completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
           ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
           craftedAmulets: state.craftedAmulets ?? [],
+          progression: state.progression ?? createProgressionState(),
         }
       }
 
@@ -44,6 +53,7 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
       const defaultState: GameState = {
         id: 1,
         ink: initialInventory.ink,
+        inkCapacity: initialInventory.inkCapacity,
         coins: initialInventory.coins,
         reputation: initialInventory.reputation,
         day: initialInventory.day,
@@ -58,6 +68,7 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
         completedScrollIds: [...initialInventory.completedScrollIds],
         ownedFormulaIds: [...initialInventory.ownedFormulaIds],
         craftedAmulets: [],
+        progression: createProgressionState(),
       }
 
       await db.gameState.add(defaultState)

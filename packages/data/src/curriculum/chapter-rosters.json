@@ -1,0 +1,494 @@
+[
+  {
+    "chapter": 1,
+    "title": "Чай под дождём",
+    "fromDay": 1,
+    "toDay": 8,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 2,
+    "maxHskLevel": 1,
+    "merchantDays": [
+      6
+    ],
+    "lessons": [
+      {
+        "day": 1,
+        "characters": [
+          "R-shui"
+        ]
+      },
+      {
+        "day": 2,
+        "characters": [
+          "R-ri"
+        ]
+      },
+      {
+        "day": 3,
+        "characters": [
+          "R-yue"
+        ]
+      },
+      {
+        "day": 4,
+        "characters": [
+          "C-ming"
+        ],
+        "scrollId": "scroll-ming"
+      },
+      {
+        "day": 5,
+        "characters": [
+          "R-wo",
+          "R-ni"
+        ]
+      },
+      {
+        "day": 6,
+        "characters": [
+          "R-he",
+          "R-cha"
+        ],
+        "formulaId": "F-question",
+        "merchant": true
+      },
+      {
+        "day": 7,
+        "characters": [
+          "C-ma"
+        ]
+      },
+      {
+        "day": 8,
+        "characters": [
+          "R-bu"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": 2,
+    "title": "Вещи переправы",
+    "fromDay": 9,
+    "toDay": 15,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 3,
+    "maxHskLevel": 2,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 9,
+        "characters": [
+          "R-men"
+        ]
+      },
+      {
+        "day": 10,
+        "characters": [
+          "R-shu"
+        ]
+      },
+      {
+        "day": 11,
+        "characters": [
+          "C-de"
+        ],
+        "formulaId": "F-possession"
+      },
+      {
+        "day": 12,
+        "characters": [
+          "R-mai"
+        ]
+      },
+      {
+        "day": 13,
+        "characters": [
+          "R-nv",
+          "R-zi"
+        ]
+      },
+      {
+        "day": 14,
+        "characters": [
+          "R-yu-fish",
+          "C-hao"
+        ],
+        "scrollId": "scroll-hao"
+      },
+      {
+        "day": 15,
+        "characters": [
+          "R-ta",
+          "C-t-11"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": 3,
+    "title": "Колокол тумана",
+    "fromDay": 16,
+    "toDay": 24,
+    "maxNewPerDay": 3,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 3,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 16,
+        "characters": [
+          "R-shan"
+        ]
+      },
+      {
+        "day": 17,
+        "characters": [
+          "C-hn-4"
+        ]
+      },
+      {
+        "day": 18,
+        "characters": [
+          "C-go-5"
+        ],
+        "formulaId": "F-degree"
+      },
+      {
+        "day": 19,
+        "characters": [
+          "R-da"
+        ]
+      },
+      {
+        "day": 20,
+        "characters": [
+          "R-feng"
+        ]
+      },
+      {
+        "day": 21,
+        "characters": [
+          "R-yu"
+        ]
+      },
+      {
+        "day": 22,
+        "characters": [
+          "R-tian"
+        ]
+      },
+      {
+        "day": 23,
+        "characters": [
+          "R-lai",
+          "R-qu"
+        ]
+      },
+      {
+        "day": 24,
+        "characters": [
+          "C-zu-6",
+          "R-ren",
+          "C-cong"
+        ],
+        "scrollId": "scroll-cong"
+      }
+    ]
+  },
+  {
+    "chapter": 4,
+    "title": "Замысел школы",
+    "fromDay": 25,
+    "toDay": 34,
+    "maxNewPerDay": 3,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 3,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 25,
+        "characters": [
+          "R-xue"
+        ]
+      },
+      {
+        "day": 26,
+        "characters": [
+          "C-yo-5"
+        ]
+      },
+      {
+        "day": 27,
+        "characters": [
+          "R-kan"
+        ],
+        "formulaId": "F-modal"
+      },
+      {
+        "day": 28,
+        "characters": [
+          "R-jin-now"
+        ]
+      },
+      {
+        "day": 29,
+        "characters": [
+          "R-mei"
+        ]
+      },
+      {
+        "day": 30,
+        "characters": [
+          "R-jia"
+        ]
+      },
+      {
+        "day": 31,
+        "characters": [
+          "R-ma"
+        ]
+      },
+      {
+        "day": 32,
+        "characters": [
+          "R-mi"
+        ]
+      },
+      {
+        "day": 33,
+        "characters": [
+          "R-chi"
+        ]
+      },
+      {
+        "day": 34,
+        "characters": [
+          "C-fn-7",
+          "R-xin"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": 5,
+    "title": "Фонарь у переправы",
+    "fromDay": 35,
+    "toDay": 39,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 3,
+    "maxHskLevel": 3,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 35,
+        "characters": [
+          "C-zi"
+        ]
+      },
+      {
+        "day": 36,
+        "characters": [
+          "C-dng-21"
+        ]
+      },
+      {
+        "day": 37,
+        "characters": [],
+        "formulaId": "F-progressive"
+      }
+    ]
+  },
+  {
+    "chapter": 6,
+    "title": "Мост через ущелье",
+    "fromDay": 40,
+    "toDay": 44,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 4,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 40,
+        "characters": [
+          "R-b"
+        ]
+      },
+      {
+        "day": 41,
+        "characters": [
+          "C-qio-4"
+        ]
+      },
+      {
+        "day": 42,
+        "characters": [],
+        "formulaId": "F-comparison"
+      }
+    ]
+  },
+  {
+    "chapter": 7,
+    "title": "Дождь и снег",
+    "fromDay": 45,
+    "toDay": 51,
+    "maxNewPerDay": 3,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 2,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 45,
+        "characters": [
+          "C-xi-23"
+        ]
+      },
+      {
+        "day": 46,
+        "characters": [
+          "C-xu-2",
+          "C-lng-13"
+        ]
+      },
+      {
+        "day": 47,
+        "characters": [
+          "C-r",
+          "C-yn-44",
+          "R-wi-3"
+        ]
+      },
+      {
+        "day": 48,
+        "characters": [
+          "C-su-13",
+          "R-y-7"
+        ]
+      },
+      {
+        "day": 49,
+        "characters": [],
+        "formulaId": "F-cause"
+      }
+    ]
+  },
+  {
+    "chapter": 8,
+    "title": "Дорога и уступка",
+    "fromDay": 52,
+    "toDay": 57,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 2,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 52,
+        "characters": [
+          "C-l-45"
+        ]
+      },
+      {
+        "day": 53,
+        "characters": [
+          "C-su-11",
+          "C-rn-6"
+        ]
+      },
+      {
+        "day": 54,
+        "characters": [
+          "C-dn-12",
+          "C-hi-8"
+        ]
+      },
+      {
+        "day": 55,
+        "characters": [],
+        "formulaId": "F-concession"
+      }
+    ]
+  },
+  {
+    "chapter": 9,
+    "title": "Письмо на перевал",
+    "fromDay": 58,
+    "toDay": 63,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 3,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 58,
+        "characters": [
+          "C-xn-15"
+        ]
+      },
+      {
+        "day": 59,
+        "characters": [
+          "C-r-2",
+          "C-gu-20"
+        ]
+      },
+      {
+        "day": 60,
+        "characters": [
+          "C-ji-38"
+        ]
+      },
+      {
+        "day": 61,
+        "characters": [],
+        "formulaId": "F-conditional"
+      }
+    ]
+  },
+  {
+    "chapter": 10,
+    "title": "Трактат: ключи",
+    "fromDay": 64,
+    "toDay": 70,
+    "maxNewPerDay": 2,
+    "visitorsPerDay": 4,
+    "maxHskLevel": 9,
+    "merchantDays": null,
+    "lessons": [
+      {
+        "day": 64,
+        "characters": [
+          "R-mu",
+          "R-mu-eye"
+        ]
+      },
+      {
+        "day": 65,
+        "characters": [
+          "R-shi",
+          "R-kou"
+        ]
+      },
+      {
+        "day": 66,
+        "characters": [
+          "R-huo",
+          "R-tu"
+        ]
+      },
+      {
+        "day": 67,
+        "characters": [
+          "R-jin"
+        ]
+      },
+      {
+        "day": 68,
+        "characters": [
+          "R-ai"
+        ]
+      }
+    ]
+  }
+]

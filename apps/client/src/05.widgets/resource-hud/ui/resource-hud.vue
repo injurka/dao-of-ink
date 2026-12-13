@@ -27,18 +27,10 @@ const inkPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const showInk = computed(() => onboarding.step !== 'scroll')
 const showShopResources = computed(() => onboarding.step === 'sell' || onboarding.step === 'done')
 
-const phaseToneClass = computed(() => {
-  if (dayCycle.value.phase === 'morning')
-    return 'border-amber-300/35 bg-amber-400/12 text-amber-200 hover:bg-amber-400/20'
-
-  if (dayCycle.value.phase === 'evening')
-    return 'border-sky-300/35 bg-sky-400/12 text-sky-200 hover:bg-sky-400/20'
-
-  if (dayCycle.value.phase === 'complete')
-    return 'border-rose-300/40 bg-rose-500/18 text-rose-100 hover:bg-rose-500/26'
-
-  return 'border-amber-200/25 bg-white/5 text-[#fce9c4] hover:bg-white/10'
-})
+/** Пока день не закрыт — янтарный, когда все дела сделаны — багряный. */
+const dayToneClass = computed(() => dayCycle.value.allDone
+  ? 'border-rose-300/40 bg-rose-500/18 text-rose-100 hover:bg-rose-500/26'
+  : 'border-amber-200/25 bg-white/5 text-[#fce9c4] hover:bg-white/10')
 
 watch(() => inventory.coins, (next, prev) => {
   if (!inventory.isLoaded || next <= prev)
@@ -139,15 +131,14 @@ onBeforeUnmount(() => {
     >
       <button
         type="button"
-        data-coach="hud-phase"
+        data-coach="hud-day"
         class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px] font-semibold transition-colors"
-        :class="phaseToneClass"
+        :class="dayToneClass"
         :title="`${dayCycle.label} — ${dayCycle.hint}`"
         @click="handlePhaseClick"
       >
         <span :class="dayCycle.icon" class="text-sm" aria-hidden="true" />
-        <span class="font-mono">Д{{ inventory.day }}</span>
-        <span class="hud-phase-label hidden sm:inline">· {{ dayCycle.shortLabel }}</span>
+        <span class="font-mono">{{ dayCycle.label }}</span>
       </button>
 
       <template v-if="showInk || showShopResources">
@@ -216,10 +207,10 @@ onBeforeUnmount(() => {
             <span :class="dayCycle.icon" class="mt-0.5 shrink-0 text-sm text-amber-200" aria-hidden="true" />
             <div>
               <dt class="font-semibold text-amber-100">
-                Д{{ inventory.day }} · {{ dayCycle.shortLabel }}
+                {{ dayCycle.label }}
               </dt>
               <dd class="m-0 text-stone-300">
-                {{ dayCycle.hint }}. Нажмите на кнопку фазы, чтобы перейти к делу.
+                {{ dayCycle.hint }}. Нажмите на день, чтобы перейти к делу.
               </dd>
             </div>
           </div>
@@ -243,7 +234,7 @@ onBeforeUnmount(() => {
                 Тушь ({{ inventory.ink }})
               </dt>
               <dd class="m-0 text-stone-300">
-                Тратится на письмо кистью. Утром пополняется минимум до {{ WRITING_ECONOMY.morningInkFloor }}.
+                Тратится на письмо кистью. С новым днём пополняется минимум до {{ WRITING_ECONOMY.morningInkFloor }}.
               </dd>
             </div>
           </div>
@@ -322,10 +313,6 @@ onBeforeUnmount(() => {
     padding-top: 1px;
     padding-bottom: 1px;
     font-size: 10px;
-  }
-
-  .hud-phase-label {
-    display: none !important;
   }
 }
 

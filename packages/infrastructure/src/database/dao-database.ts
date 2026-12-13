@@ -1,10 +1,12 @@
-import type { CraftedAmulet, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
+import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
 
 export interface GameState {
   id?: number
   ink: number
+  inkCapacity?: number
   coins: number
   reputation: number
   day: number
@@ -19,6 +21,12 @@ export interface GameState {
   completedScrollIds: string[]
   ownedFormulaIds: string[]
   craftedAmulets: CraftedAmulet[]
+  /**
+   * Прогресс по учебным шагам. Отсутствует у сохранений до перехода на постепенное
+   * обучение: такие записи переносятся миграцией схемы, а старый календарь остаётся
+   * в полях `day` и `tutorialStep`.
+   */
+  progression?: ProgressionState
 }
 
 export function createDaoDatabase() {
@@ -100,6 +108,19 @@ export function createDaoDatabase() {
         if (!unlocked.includes('R-bn'))
           state.unlockedCharacters = [...unlocked, 'R-bn']
       }
+    })
+  })
+
+  db.version(8).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      state.progression ??= migrateProgressionFromLegacy({
+        unlockedCharacterIds: state.unlockedCharacters ?? [],
+        srsProgress: state.srsProgress ?? {},
+        completedScrollIds: state.completedScrollIds ?? [],
+        completedOrderIds: state.completedOrderIds ?? [],
+        craftedAmuletTexts: (state.craftedAmulets ?? []).map((amulet: CraftedAmulet) => amulet.text),
+        firstTradeSceneId: 'NPC-farmer-day1',
+      })
     })
   })
 

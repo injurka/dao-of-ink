@@ -133,7 +133,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           :quantity="item.available"
           :disabled="item.available <= 0 || !canOfferNow"
           :selected="shop.counterTabletId === item.id"
-          :data-coach="item.id === 'C-lin' ? 'shop-tablet-lin' : undefined"
+          :data-coach="item.id === 'R-shui' ? 'shop-tablet-shui' : undefined"
           @click="handleClickTablet(item)"
           @pointerdown="item.available > 0 && canOfferNow && emit('pointerdownTablet', $event, item)"
         />

@@ -27,12 +27,13 @@ export interface ShopWorkerAPI {
     completedScrollIds?: string[],
     ownedFormulaIds?: string[],
     completedOrderIds?: string[],
+    unlockedCharacterIds?: string[],
   ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
   evaluateDismissal: (customerId: string, dismissedTodayCount: number) => DismissalEvaluation | null
   getRank: (reputation: number) => ShopRankInfo
-  listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[]) => ShopOrderOverview[]
+  listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[], unlockedCharacterIds?: string[]) => ShopOrderOverview[]
   listMerchant: (
     coins: number,
     reputation: number,
@@ -40,6 +41,8 @@ export interface ShopWorkerAPI {
     ownedScrollIds?: string[],
     completedScrollIds?: string[],
     ownedFormulaIds?: string[],
+    inkCapacity?: number,
+    ink?: number,
   ) => MerchantOfferOverview[]
 }
 
@@ -51,6 +54,7 @@ const workerApi: ShopWorkerAPI = {
     completedScrollIds: string[] = [],
     ownedFormulaIds: string[] = [],
     completedOrderIds: string[] = [],
+    unlockedCharacterIds: string[] = [],
   ) {
     return generateDailyVisitors(
       day,
@@ -61,6 +65,7 @@ const workerApi: ShopWorkerAPI = {
       completedScrollIds,
       ownedFormulaIds,
       completedOrderIds,
+      unlockedCharacterIds,
     )
   },
 
@@ -82,8 +87,19 @@ const workerApi: ShopWorkerAPI = {
     return getShopRank(reputation)
   },
 
-  listOrders(stock: Record<string, number>, reputation: number, completedOrderIds: string[]) {
-    return listShopOrders(stock, reputation, completedOrderIds)
+  listOrders(
+    stock: Record<string, number>,
+    reputation: number,
+    completedOrderIds: string[],
+    unlockedCharacterIds?: string[],
+  ) {
+    return listShopOrders(
+      stock,
+      reputation,
+      completedOrderIds,
+      undefined,
+      unlockedCharacterIds,
+    )
   },
 
   listMerchant(
@@ -93,6 +109,8 @@ const workerApi: ShopWorkerAPI = {
     ownedScrollIds: string[] = [],
     completedScrollIds: string[] = [],
     ownedFormulaIds: string[] = [],
+    inkCapacity?: number,
+    ink?: number,
   ) {
     return listMerchantOffers(
       coins,
@@ -102,6 +120,8 @@ const workerApi: ShopWorkerAPI = {
       ownedScrollIds,
       completedScrollIds,
       ownedFormulaIds,
+      inkCapacity,
+      ink,
     )
   },
 }

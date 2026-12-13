@@ -4,6 +4,8 @@ interface Props {
   pinyin: string
   translation?: string
   quantity?: number
+  /** Знак открыт без ограничений: вместо счётчика показывается X∞. */
+  endless?: boolean
   layout?: 'row' | 'tile' | 'compact'
   material?: 'wood' | 'practice' | 'jade' | 'paper'
   selected?: boolean
@@ -19,15 +21,16 @@ const props = withDefaults(defineProps<Props>(), {
 <template>
   <button
     type="button"
-    class="character-card relative flex min-w-0 items-center gap-2 rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55"
+    class="character-card relative flex w-full min-w-0 items-center gap-2 rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55"
     :class="[`character-card--${props.material}`, { 'character-card--tile': props.layout !== 'row', 'character-card--compact': props.layout === 'compact' }]"
     :aria-pressed="props.selected"
   >
     <span
-      v-if="props.quantity !== undefined"
-      :aria-label="`В запасе ${props.quantity}`"
-      class="absolute right-1.5 top-1 whitespace-nowrap font-mono text-[10px] leading-none text-emerald-300"
-    >X{{ props.quantity }}</span>
+      v-if="props.endless || props.quantity !== undefined"
+      :aria-label="props.endless ? 'Знак текущего урока: пополняется письмом' : `В запасе ${props.quantity}`"
+      class="absolute right-1.5 top-1 whitespace-nowrap font-mono text-[10px] leading-none"
+      :class="props.endless ? 'text-sky-300/90' : 'text-emerald-300'"
+    >{{ props.endless ? 'X∞' : `X${props.quantity}` }}</span>
     <span class="character-card-glyph grid size-9 shrink-0 place-items-center rounded-lg border text-xl leading-none" lang="zh-Hans">{{ props.char }}</span>
     <span class="min-w-0" :class="props.layout === 'row' ? 'flex-1' : undefined">
       <span

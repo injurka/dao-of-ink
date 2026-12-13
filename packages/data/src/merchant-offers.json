@@ -1,11 +1,36 @@
 [
   {
+    "id": "M-ink-bottle",
+    "kind": "ink-capacity",
+    "title": "Дорожный флакон",
+    "subtitle": "Увеличивает вместимость до 120 единиц туши",
+    "icon": "i-mdi-bottle-tonic-outline",
+    "priceCopper": 24,
+    "chapter": 1,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "inkCapacity": 120
+  },
+  {
+    "id": "M-ink-bottle-large",
+    "kind": "ink-capacity",
+    "title": "Большой флакон",
+    "subtitle": "Увеличивает вместимость до 240 единиц туши",
+    "icon": "i-mdi-bottle-tonic-outline",
+    "priceCopper": 56,
+    "chapter": 2,
+    "minReputation": 10,
+    "stockPerDay": 1,
+    "inkCapacity": 240
+  },
+  {
     "id": "M-ink-small",
     "kind": "ink",
     "title": "Сосновая тушь",
     "subtitle": "Ароматная тушь для утренней практики (+30 туши)",
     "icon": "i-mdi-water-outline",
     "priceCopper": 12,
+    "chapter": 1,
     "minReputation": 0,
     "stockPerDay": 4,
     "inkAmount": 30
@@ -17,6 +42,7 @@
     "subtitle": "Выдержанный брусок туши с киноварью (+85 туши)",
     "icon": "i-mdi-bottle-tonic-plus-outline",
     "priceCopper": 28,
+    "chapter": 2,
     "minReputation": 10,
     "stockPerDay": 2,
     "inkAmount": 85
@@ -24,17 +50,22 @@
   {
     "id": "M-bundle-elements",
     "kind": "bundle",
-    "title": "Набор стихий",
-    "subtitle": "По 1 табличке: Дерево (木), Огонь (火), Вода (水), Земля (土)",
+    "title": "Набор воды и чая",
+    "subtitle": "Пополнение: Вода (水) ×2 и Чай (茶) ×1",
     "icon": "i-mdi-package-variant-closed",
-    "priceCopper": 22,
+    "priceCopper": 14,
+    "chapter": 1,
     "minReputation": 0,
     "stockPerDay": 2,
     "items": [
-      { "characterId": "R-mu", "quantity": 1 },
-      { "characterId": "R-huo", "quantity": 1 },
-      { "characterId": "R-shui", "quantity": 1 },
-      { "characterId": "R-tu", "quantity": 1 }
+      {
+        "characterId": "R-shui",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-cha",
+        "quantity": 1
+      }
     ]
   },
   {
@@ -44,10 +75,14 @@
     "subtitle": "Вырезаны из тёплой терракоты и ореха",
     "icon": "i-mdi-terrain",
     "priceCopper": 11,
+    "chapter": 10,
     "minReputation": 0,
     "stockPerDay": 3,
     "items": [
-      { "characterId": "R-tu", "quantity": 2 }
+      {
+        "characterId": "R-tu",
+        "quantity": 2
+      }
     ]
   },
   {
@@ -57,10 +92,14 @@
     "subtitle": "Редкий ключ для знака Взаимности (相)",
     "icon": "i-mdi-eye-outline",
     "priceCopper": 14,
+    "chapter": 10,
     "minReputation": 0,
     "stockPerDay": 3,
     "items": [
-      { "characterId": "R-mu-eye", "quantity": 2 }
+      {
+        "characterId": "R-mu-eye",
+        "quantity": 2
+      }
     ]
   },
   {
@@ -70,10 +109,14 @@
     "subtitle": "Слитки древней мудрости горных мастеров",
     "icon": "i-mdi-gold",
     "priceCopper": 16,
+    "chapter": 10,
     "minReputation": 5,
     "stockPerDay": 3,
     "items": [
-      { "characterId": "R-jin", "quantity": 2 }
+      {
+        "characterId": "R-jin",
+        "quantity": 2
+      }
     ]
   },
   {
@@ -83,10 +126,14 @@
     "subtitle": "Уровень 1 — экономит время при сложных композициях",
     "icon": "i-mdi-forest",
     "priceCopper": 26,
+    "chapter": 10,
     "minReputation": 15,
     "stockPerDay": 2,
     "items": [
-      { "characterId": "C-lin", "quantity": 1 }
+      {
+        "characterId": "C-lin",
+        "quantity": 1
+      }
     ]
   },
   {
@@ -96,10 +143,14 @@
     "subtitle": "Уровень 1 — основа для Мудрости (喆) и Двойного счастья (囍)",
     "icon": "i-mdi-seal-variant",
     "priceCopper": 28,
+    "chapter": 10,
     "minReputation": 20,
     "stockPerDay": 2,
     "items": [
-      { "characterId": "C-ji", "quantity": 1 }
+      {
+        "characterId": "C-ji",
+        "quantity": 1
+      }
     ]
   },
   {
@@ -109,6 +160,7 @@
     "subtitle": "Загадочный свиток (Ур. 1) — откроет тайну знака «Лес» на столе постижения",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 18,
+    "chapter": 10,
     "minReputation": 0,
     "stockPerDay": 1,
     "scrollId": "scroll-lin"
@@ -120,6 +172,7 @@
     "subtitle": "Загадочный свиток (Ур. 1) — мудрое слово из уст учёного мужа",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 22,
+    "chapter": 10,
     "minReputation": 0,
     "stockPerDay": 1,
     "scrollId": "scroll-ji"
@@ -131,20 +184,10 @@
     "subtitle": "Загадочный свиток (Ур. 1) — созерцание гармонии Дерева и Глаза",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 24,
+    "chapter": 10,
     "minReputation": 5,
     "stockPerDay": 1,
     "scrollId": "scroll-xiang"
-  },
-  {
-    "id": "M-scroll-sen-gift",
-    "kind": "scroll",
-    "title": "Свиток Чащи",
-    "subtitle": "Дар монаха на начало пути — откроет на столе постижения новый знак густой чащи",
-    "icon": "i-mdi-script-text-outline",
-    "priceCopper": 0,
-    "minReputation": 0,
-    "stockPerDay": 1,
-    "scrollId": "scroll-sen"
   },
   {
     "id": "M-scroll-sen",
@@ -153,6 +196,7 @@
     "subtitle": "Загадочный свиток (Ур. 2) — шёпот древнего непроходимого леса",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 30,
+    "chapter": 10,
     "minReputation": 10,
     "stockPerDay": 1,
     "scrollId": "scroll-sen"
@@ -164,6 +208,7 @@
     "subtitle": "Загадочный свиток (Ур. 2) — огонь, охватывающий густую чащу",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 34,
+    "chapter": 10,
     "minReputation": 15,
     "stockPerDay": 1,
     "scrollId": "scroll-fen"
@@ -175,6 +220,7 @@
     "subtitle": "Загадочный свиток (Ур. 2) — образ, взращённый в глубине сердца",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 36,
+    "chapter": 10,
     "minReputation": 20,
     "stockPerDay": 1,
     "scrollId": "scroll-think"
@@ -186,6 +232,7 @@
     "subtitle": "Загадочный свиток (Ур. 2) — двойное знамение глубокой мудрости",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 42,
+    "chapter": 10,
     "minReputation": 30,
     "stockPerDay": 1,
     "scrollId": "scroll-zhe"
@@ -197,6 +244,7 @@
     "subtitle": "Загадочный свиток (Ур. 3) — вершина постижения Дао",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 65,
+    "chapter": 10,
     "minReputation": 50,
     "stockPerDay": 1,
     "scrollId": "scroll-xi"
@@ -208,6 +256,7 @@
     "subtitle": "Трафарет амулетов: Сущность → Действие → Объект",
     "icon": "i-mdi-auto-fix",
     "priceCopper": 15,
+    "chapter": 3,
     "minReputation": 0,
     "stockPerDay": 1,
     "formulaId": "F-svo"
@@ -219,6 +268,7 @@
     "subtitle": "Трафарет амулетов: Сущность → 不/没 → Действие (→ Объект)",
     "icon": "i-mdi-auto-fix",
     "priceCopper": 24,
+    "chapter": 4,
     "minReputation": 0,
     "stockPerDay": 1,
     "formulaId": "F-negation"
@@ -230,6 +280,7 @@
     "subtitle": "Трафарет амулетов: Когда → Сущность → Действие (→ Объект)",
     "icon": "i-mdi-auto-fix",
     "priceCopper": 30,
+    "chapter": 4,
     "minReputation": 5,
     "stockPerDay": 1,
     "formulaId": "F-time"
@@ -241,13 +292,26 @@
     "subtitle": "По 2 таблички: 我 (Я), 爱 (Любить), 茶 (Чай), 喝 (Пить)",
     "icon": "i-mdi-package-variant-closed",
     "priceCopper": 18,
+    "chapter": 10,
     "minReputation": 0,
     "stockPerDay": 2,
     "items": [
-      { "characterId": "R-wo", "quantity": 2 },
-      { "characterId": "R-ai", "quantity": 2 },
-      { "characterId": "R-cha", "quantity": 2 },
-      { "characterId": "R-he", "quantity": 2 }
+      {
+        "characterId": "R-wo",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-ai",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-cha",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-he",
+        "quantity": 2
+      }
     ]
   },
   {
@@ -257,14 +321,30 @@
     "subtitle": "По 2 таблички: 今 (Сегодня), 没 (Нет), 买 (Покупать), 家 (Дом), 马 (Лошадь)",
     "icon": "i-mdi-package-variant-closed",
     "priceCopper": 22,
+    "chapter": 4,
     "minReputation": 0,
     "stockPerDay": 2,
     "items": [
-      { "characterId": "R-jin-now", "quantity": 2 },
-      { "characterId": "R-mei", "quantity": 2 },
-      { "characterId": "R-mai", "quantity": 2 },
-      { "characterId": "R-jia", "quantity": 2 },
-      { "characterId": "R-ma", "quantity": 2 }
+      {
+        "characterId": "R-jin-now",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-mei",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-mai",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-jia",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-ma",
+        "quantity": 2
+      }
     ]
   },
   {
@@ -274,6 +354,7 @@
     "subtitle": "Трафарет амулета · 你喝茶吗",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 16,
+    "chapter": 1,
     "minReputation": 0,
     "stockPerDay": 1,
     "formulaId": "F-question"
@@ -285,6 +366,7 @@
     "subtitle": "Трафарет амулета · 我的书",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 24,
+    "chapter": 2,
     "minReputation": 12,
     "stockPerDay": 1,
     "formulaId": "F-possession"
@@ -296,6 +378,7 @@
     "subtitle": "Трафарет амулета · 山很高",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 31,
+    "chapter": 3,
     "minReputation": 30,
     "stockPerDay": 1,
     "formulaId": "F-degree"
@@ -307,6 +390,7 @@
     "subtitle": "Трафарет амулета · 我想买书",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 38,
+    "chapter": 4,
     "minReputation": 49,
     "stockPerDay": 1,
     "formulaId": "F-modal"
@@ -318,6 +402,7 @@
     "subtitle": "Трафарет амулета · 他在看书",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 45,
+    "chapter": 5,
     "minReputation": 70,
     "stockPerDay": 1,
     "formulaId": "F-progressive"
@@ -329,6 +414,7 @@
     "subtitle": "Трафарет амулета · 他比我高",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 53,
+    "chapter": 6,
     "minReputation": 95,
     "stockPerDay": 1,
     "formulaId": "F-comparison"
@@ -340,6 +426,7 @@
     "subtitle": "Трафарет амулета · 因为下雨所以我不去",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 64,
+    "chapter": 7,
     "minReputation": 120,
     "stockPerDay": 1,
     "formulaId": "F-cause"
@@ -351,6 +438,7 @@
     "subtitle": "Трафарет амулета · 虽然下雨但我还去",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 76,
+    "chapter": 8,
     "minReputation": 150,
     "stockPerDay": 1,
     "formulaId": "F-concession"
@@ -362,6 +450,7 @@
     "subtitle": "Трафарет амулета · 如果下雨我就不去",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 90,
+    "chapter": 9,
     "minReputation": 180,
     "stockPerDay": 1,
     "formulaId": "F-conditional"

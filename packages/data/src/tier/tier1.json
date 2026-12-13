@@ -11,7 +11,7 @@
     "themeGroupId": "TG-flora",
     "etymology": "Два дерева, стоящие рядом, образуют небольшую рощу.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 2,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -26,7 +26,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Глаз, смотрящий на дерево. Внимательное наблюдение и взаимодействие.",
     "partOfSpeech": ["adjective", "adverb"],
-    "hskLevel": 3,
+    "hskLevel": null,
     "strokeCount": 9
   },
   {
@@ -41,7 +41,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Слова (рот), произнесенные мудрецом (воином/ученым), приносят благие вести.",
     "partOfSpeech": ["adjective", "noun"],
-    "hskLevel": 3,
+    "hskLevel": null,
     "strokeCount": 6
   }
 ]

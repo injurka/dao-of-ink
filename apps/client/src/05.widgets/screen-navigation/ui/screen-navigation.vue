@@ -37,14 +37,14 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
     id: 'writing',
     title: 'Каллиграфия',
     hanzi: '书法',
-    subtitle: 'Утренняя практика памяти и письмо тушью',
+    subtitle: 'Практика памяти и письмо кистью',
     icon: 'i-mdi-brush',
   },
   scroll: {
     id: 'scroll',
     title: 'Свитки',
     hanzi: '悟道',
-    subtitle: 'Вечернее постижение загадочных свитков',
+    subtitle: 'Постижение загадочных свитков',
     icon: 'i-mdi-script-text',
   },
   book: {
@@ -58,17 +58,17 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
 
 function getScreenBadge(screen: ScreenName): number | string | null {
   if (screen === 'writing')
-    return dayCycle.value.morningDueCount > 0 ? dayCycle.value.morningDueCount : null
+    return dayCycle.value.dueReviewCount > 0 ? dayCycle.value.dueReviewCount : null
 
   if (screen === 'shop') {
     if (dayCycle.value.shopWaitingCount > 0)
       return dayCycle.value.shopWaitingCount
 
-    return dayCycle.value.phase === 'complete' ? 'Итог' : null
+    return dayCycle.value.allDone ? 'Итог' : null
   }
 
   if (screen === 'scroll')
-    return dayCycle.value.eveningScrollsCount > 0 ? dayCycle.value.eveningScrollsCount : null
+    return dayCycle.value.uncompletedScrollCount > 0 ? dayCycle.value.uncompletedScrollCount : null
 
   return null
 }
@@ -80,20 +80,20 @@ function getScreenBadgeTone(screen: ScreenName): 'amber' | 'vermilion' | 'sky' {
   if (screen === 'scroll')
     return 'sky'
 
-  return dayCycle.value.phase === 'complete' ? 'vermilion' : 'amber'
+  return dayCycle.value.allDone ? 'vermilion' : 'amber'
 }
 
 function getScreenTitle(screen: ScreenName): string {
   const base = screenConfigs[screen].subtitle
 
-  if (screen === 'writing' && dayCycle.value.morningDueCount > 0)
-    return `${base} · к повторению: ${dayCycle.value.morningDueCount}`
+  if (screen === 'writing' && dayCycle.value.dueReviewCount > 0)
+    return `${base} · к повторению: ${dayCycle.value.dueReviewCount}`
 
   if (screen === 'shop' && dayCycle.value.shopWaitingCount > 0)
     return `${base} · ждут гостей: ${dayCycle.value.shopWaitingCount}`
 
-  if (screen === 'scroll' && dayCycle.value.eveningScrollsCount > 0)
-    return `${base} · нерасшифровано: ${dayCycle.value.eveningScrollsCount}`
+  if (screen === 'scroll' && dayCycle.value.uncompletedScrollCount > 0)
+    return `${base} · нерасшифровано: ${dayCycle.value.uncompletedScrollCount}`
 
   return base
 }

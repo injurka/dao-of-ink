@@ -17,6 +17,9 @@ interface CompendiumEntry {
   hskLevel: number | null
   strokeCount: number
   masked: boolean
+  /** Планшетов в запасе; у знака текущего урока счётчик не ограничен. */
+  quantity: number
+  lesson: boolean
 }
 interface Props {
   mode: WritingPracticeMode
@@ -54,6 +57,8 @@ const entries = computed<CompendiumEntry[]>(() => {
       hskLevel: info?.hskLevel ?? null,
       strokeCount: stroke.medians.length,
       masked,
+      quantity: inventoryStore.quantity(stroke.id),
+      lesson: inventoryStore.openCharacters.includes(stroke.id),
     }
   })
 })
@@ -125,21 +130,25 @@ function toggleSelection(id: string) {
         </button>
       </template>
       <template #tile="{ item: entry }">
-        <KitCharacterCard
-          layout="compact"
-          material="practice"
-          :char="entry.masked ? '？' : entry.char"
-          :pinyin="entry.masked ? '' : formatPinyin(entry.pinyin)"
-          :selected="mode === 'free' ? selectedId === entry.id : undefined"
-          :aria-label="entry.masked ? 'Текущий знак' : `${entry.char}, ${formatPinyin(entry.pinyin)}, ${entry.strokeCount} черт`"
-          :data-current="entry.masked || undefined"
-          :data-compendium-char="entry.masked ? undefined : entry.char"
-          :class="{
-            'ring-1 ring-emerald-400/65': lastOutcome && ['memory', 'free'].includes(lastOutcome.status) && lastOutcome.char === entry.char,
-            'ring-1 ring-amber-300/30': !entry.masked && currentStrokeCount > 0 && entry.strokeCount === currentStrokeCount,
-          }"
-          @click="toggleSelection(entry.id)"
-        />
+        <div class="relative">
+          <KitCharacterCard
+            layout="compact"
+            material="practice"
+            :char="entry.masked ? '？' : entry.char"
+            :pinyin="entry.masked ? '' : formatPinyin(entry.pinyin)"
+            :endless="entry.lesson"
+            :quantity="entry.lesson ? undefined : entry.quantity"
+            :selected="mode === 'free' ? selectedId === entry.id : undefined"
+            :aria-label="entry.masked ? 'Текущий знак' : `${entry.char}, ${formatPinyin(entry.pinyin)}, ${entry.strokeCount} черт`"
+            :data-current="entry.masked || undefined"
+            :data-compendium-char="entry.masked ? undefined : entry.char"
+            :class="{
+              'ring-1 ring-emerald-400/65': lastOutcome && ['memory', 'free'].includes(lastOutcome.status) && lastOutcome.char === entry.char,
+              'ring-1 ring-amber-300/30': !entry.masked && currentStrokeCount > 0 && entry.strokeCount === currentStrokeCount,
+            }"
+            @click="toggleSelection(entry.id)"
+          />
+        </div>
       </template>
       <template #empty>
         <template v-if="!inventoryStore.isLoaded">

@@ -132,7 +132,9 @@ describe('Дорога через перевал', () => {
       }
 
       const formula = getSpellFormulaById(customer.requiredFormulaId ?? '')
-      expect(formula?.minReputation).toBe(customer.minReputation)
+      expect(formula).toBeDefined()
+      // Сцену открывает календарь, формулу — репутация: порог формулы не ниже порога сцены.
+      expect(formula!.minReputation).toBeGreaterThanOrEqual(customer.minReputation)
       expect(merchantOffers.some(offer => offer.formulaId === formula?.id && offer.priceCopper === formula?.priceCopper)).toBeTrue()
       expect(studyLine.chinese.replace(/[，。！？]/g, '')).toBe(studyLine.target)
 

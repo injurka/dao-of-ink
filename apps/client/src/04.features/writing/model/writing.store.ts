@@ -8,7 +8,7 @@ import type {
   WritingRecognition,
 } from '@dao-of-ink/domain'
 import type { WritingWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters, strokeData } from '@dao-of-ink/data'
+import { allCharacters, getChapterNumber, strokeData } from '@dao-of-ink/data'
 import {
   DEFAULT_RECOGNIZER_OPTIONS,
   evaluateWritingAttempt,
@@ -86,6 +86,8 @@ export const useWritingStore = defineStore('writing', () => {
   const revealedSrsIds = ref<string[]>([])
   const deferredSrsIds = ref<string[]>([])
   const hasDraftStrokes = ref(false)
+  /** Выбранный образец для прописи по трафарету: общий для экрана и подсказок обучения. */
+  const freeTargetId = ref<string | null>(null)
   const isRecognizing = ref(false)
   const lastOutcome = ref<WritingOutcome | null>(null)
   const lastRecognition = ref<WritingRecognition | null>(null)
@@ -129,7 +131,14 @@ export const useWritingStore = defineStore('writing', () => {
   })
 
   const isSrsRetry = computed(() => mode.value === 'srs' && activeSrsTargetId.value !== null && revealedSrsIds.value.includes(activeSrsTargetId.value))
-  const currentInkCost = computed(() => getWritingInkCost(mode.value, isSrsRetry.value, onboarding.isWritingFreeInk))
+  /** Глава идёт от учебных шагов: день остался календарём для SRS и экономики. */
+  const chapter = computed(() => inventoryStore.progressionStep?.chapter ?? (inventoryStore.isLoaded ? getChapterNumber(inventoryStore.day) : 1))
+  const currentInkCost = computed(() => getWritingInkCost(
+    mode.value,
+    isSrsRetry.value,
+    onboarding.isWritingFreeInk,
+    chapter.value,
+  ))
 
   const canAffordInk = computed(() => inventoryStore.ink >= currentInkCost.value)
 
@@ -270,7 +279,12 @@ export const useWritingStore = defineStore('writing', () => {
       const targetId = practiceMode === 'srs' ? activeSrsTargetId.value : freeTargetId
       const waiveInk = onboarding.isWritingFreeInk
       const usedEpiphany = isSrsRetry.value
-      const requiredInk = getWritingInkCost(practiceMode, usedEpiphany, waiveInk)
+      const requiredInk = getWritingInkCost(
+        practiceMode,
+        usedEpiphany,
+        waiveInk,
+        chapter.value,
+      )
 
       if (inventoryStore.ink < requiredInk) {
         return publishOutcome({
@@ -300,6 +314,7 @@ export const useWritingStore = defineStore('writing', () => {
       const recognizedId = result.found && result.match ? result.match.id : null
       const evaluation = evaluateWritingAttempt({
         mode: practiceMode,
+        chapter: chapter.value,
         targetCharacterId: targetId,
         recognizedCharacterId: recognizedId,
         usedEpiphany,
@@ -323,6 +338,9 @@ export const useWritingStore = defineStore('writing', () => {
         inkCost: evaluation.inkCost,
         reputationEarned: evaluation.reputationEarned,
         srsCard,
+        learningAction: evaluation.accepted
+          ? (evaluation.kind === 'memory' ? 'recall' : 'trace')
+          : undefined,
       })
 
       if (!recorded) {
@@ -409,6 +427,10 @@ export const useWritingStore = defineStore('writing', () => {
     hasDraftStrokes.value = value
   }
 
+  function setFreeTarget(id: string | null) {
+    freeTargetId.value = id
+  }
+
   function resetDebugOptions() {
     debugOptions.value = { ...DEFAULT_RECOGNIZER_OPTIONS }
   }
@@ -435,6 +457,7 @@ export const useWritingStore = defineStore('writing', () => {
     activeSrsCharacter,
     activeSrsCard,
     hasDraftStrokes,
+    freeTargetId,
     dueCharacterIds,
     unlockedStrokes,
     isSrsRetry,
@@ -452,6 +475,7 @@ export const useWritingStore = defineStore('writing', () => {
     inspect,
     recognize,
     setHasDraftStrokes,
+    setFreeTarget,
     resetDebugOptions,
     clearDebugHistory,
     clearOutcome,

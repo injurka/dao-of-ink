@@ -91,6 +91,25 @@ describe('Writing SRS & Ink Economy Service', () => {
     expect(getWritingInkCost('srs', false)).toBe(0)
     expect(getWritingInkCost('srs', true)).toBe(WRITING_ECONOMY.epiphanyInkCost)
     expect(getWritingInkCost('free', false)).toBe(WRITING_ECONOMY.freeInkCost)
+    // Первая глава — мягче: дни повторения не выжигают запас туши.
+    expect(getWritingInkCost(
+      'free',
+      false,
+      false,
+      1,
+    )).toBe(WRITING_ECONOMY.firstChapterFreeInkCost)
+    expect(getWritingInkCost(
+      'free',
+      false,
+      false,
+      2,
+    )).toBe(WRITING_ECONOMY.freeInkCost)
+    expect(getWritingInkCost(
+      'free',
+      false,
+      true,
+      1,
+    )).toBe(0)
 
     const memoryOk = evaluateWritingAttempt({
       mode: 'srs',

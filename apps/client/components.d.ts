@@ -89,7 +89,8 @@ declare module 'vue' {
     WritingBackground: typeof import('./src/06.screens/writing/ui/writing-background.vue')['default']
     WritingCompendium: typeof import('./src/06.screens/writing/ui/writing-compendium.vue')['default']
     WritingDesktop: typeof import('./src/06.screens/writing/ui/writing-desktop.vue')['default']
-    WritingInkstone: typeof import('./src/06.screens/writing/ui/writing-inkstone.vue')['default']
+    WritingInkGauge: typeof import('./src/06.screens/writing/ui/writing-ink-gauge.vue')['default']
     WritingPromptBar: typeof import('./src/06.screens/writing/ui/writing-prompt-bar.vue')['default']
+    WritingReview: typeof import('./src/06.screens/writing/ui/writing-review.vue')['default']
   }
 }

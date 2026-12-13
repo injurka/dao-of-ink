@@ -58,7 +58,7 @@ const entries = computed(() => {
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
       const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day)
-      const isMastered = isSrsMastered(card)
+      const isMastered = isUnlocked && isSrsMastered(card)
 
       return {
         character,
@@ -66,7 +66,7 @@ const entries = computed(() => {
         isUnlocked,
         isDue,
         isMastered,
-        masteryLabel: isUnlocked ? getSrsMasteryLabel(card) : 'Не изучен',
+        masteryLabel: isUnlocked ? getSrsMasteryLabel(card) : 'Закрыт',
         quantity: inventory.quantity(character.id),
       }
     })
@@ -80,7 +80,7 @@ const filteredEntries = computed(() => {
     if (levelFilter.value !== 'all' && levelFilter.value !== String(entry.character.hskLevel || 'extra'))
       return false
 
-    if (activeFilter.value === 'known' && !q && !entry.isUnlocked)
+    if (!entry.isUnlocked && (activeFilter.value === 'known' || q))
       return false
 
     if (activeFilter.value === 'mastered' && !entry.isMastered)
@@ -206,7 +206,7 @@ function goToScroll() {
             ref="searchField"
             v-model="searchQuery"
             type="text"
-            placeholder="Поиск: иероглиф, пиньинь, перевод…"
+            placeholder="Поиск по открытым знакам…"
             aria-label="Поиск в словаре"
             class="w-full rounded-xl border border-amber-200/18 bg-black/35 py-1.5 pl-8 pr-7 text-xs text-amber-50 placeholder:text-stone-500 focus:border-amber-300/50 focus:outline-none"
           >
@@ -250,11 +250,11 @@ function goToScroll() {
           <KitCharacterCard
             v-for="entry in pageEntries"
             :key="entry.character.id"
-            material="paper"
-            :char="entry.character.char"
-            :pinyin="formatPinyin(entry.character.pinyin)"
-            :translation="entry.character.translation"
-            :title="entry.character.translation"
+            :material="entry.isUnlocked ? 'paper' : 'wood'"
+            :char="entry.isUnlocked ? entry.character.char : '?'"
+            :pinyin="entry.isUnlocked ? formatPinyin(entry.character.pinyin) : ''"
+            :translation="entry.isUnlocked ? entry.character.translation : 'Неизвестный знак'"
+            :title="entry.isUnlocked ? entry.character.translation : undefined"
             :selected="selectedEntry?.character.id === entry.character.id"
             @click="selectEntry(entry.character.id)"
           >
@@ -268,7 +268,7 @@ function goToScroll() {
             >
               {{ entry.masteryLabel }}
             </span>
-            <span class="font-mono">{{ formatHskLevel(entry.character.hskLevel) }}</span>
+            <span v-if="entry.isUnlocked" class="font-mono">{{ formatHskLevel(entry.character.hskLevel) }}</span>
           </KitCharacterCard>
 
           <div
@@ -320,21 +320,28 @@ function goToScroll() {
       <div v-if="selectedEntry" class="flex flex-col gap-4 p-4 sm:p-5">
         <!-- Hero Row -->
         <div class="flex flex-wrap items-start gap-4 rounded-2xl border border-amber-200/18 bg-gradient-to-br from-[#281e15]/85 to-[#17120e]/85 p-4">
-          <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 border-[#b2875a] bg-[#ead7ac] text-5xl leading-none text-[#392116] shadow-inner" lang="zh-Hans">
-            {{ selectedEntry.character.char }}
+          <div
+            class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 text-5xl leading-none shadow-inner"
+            :class="selectedEntry.isUnlocked
+              ? 'border-[#b2875a] bg-[#ead7ac] text-[#392116]'
+              : 'border-amber-200/20 bg-black/25 text-amber-200/70'"
+            :lang="selectedEntry.isUnlocked ? 'zh-Hans' : undefined"
+            :aria-hidden="!selectedEntry.isUnlocked"
+          >
+            {{ selectedEntry.isUnlocked ? selectedEntry.character.char : '?' }}
           </div>
 
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3 ref="entryHeading" tabindex="-1" class="m-0 text-lg font-bold text-amber-100">
-                {{ selectedEntry.character.translation }}
+                {{ selectedEntry.isUnlocked ? selectedEntry.character.translation : 'Неизвестный знак' }}
               </h3>
-              <span class="rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-200" lang="zh-Latn-pinyin">
+              <span v-if="selectedEntry.isUnlocked" class="rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-200" lang="zh-Latn-pinyin">
                 {{ formatPinyin(selectedEntry.character.pinyin) }}
               </span>
             </div>
 
-            <div class="mt-2 flex flex-wrap items-center gap-2">
+            <div v-if="selectedEntry.isUnlocked" class="mt-2 flex flex-wrap items-center gap-2">
               <KitSpeakBtn
                 :text="selectedEntry.character.char"
                 :character-id="selectedEntry.character.id"
@@ -350,7 +357,7 @@ function goToScroll() {
               />
             </div>
 
-            <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div v-if="selectedEntry.isUnlocked" class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span class="rounded-md border border-white/12 bg-black/30 px-2 py-0.5 text-stone-300">
                 {{ formatHskLevel(selectedEntry.character.hskLevel) }}
               </span>
@@ -377,8 +384,9 @@ function goToScroll() {
         </div>
 
         <div
+          v-if="selectedEntry.isUnlocked || selectedComponents.length > 0"
           class="grid items-stretch gap-3"
-          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology }"
+          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedEntry.isUnlocked && (selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology) }"
         >
           <BookDictionaryStructure
             :components="selectedComponents"
@@ -387,7 +395,7 @@ function goToScroll() {
             :structure="selectedNote?.structure"
             @select="selectRelatedEntry"
           />
-          <BookDictionaryTone :pinyin="selectedEntry.character.pinyin" />
+          <BookDictionaryTone v-if="selectedEntry.isUnlocked" :pinyin="selectedEntry.character.pinyin" />
         </div>
 
         <BookDictionaryPractice v-if="selectedStrokes" :key="selectedStrokes.id" :profile="selectedStrokes" />

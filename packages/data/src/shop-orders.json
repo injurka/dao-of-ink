@@ -6,8 +6,14 @@
     "description": "Полям нужны вода и плодородная земля к началу посевной.",
     "minReputation": 0,
     "requirements": [
-      { "characterId": "R-shui", "quantity": 2 },
-      { "characterId": "R-tu", "quantity": 1 }
+      {
+        "characterId": "R-shui",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-tu",
+        "quantity": 1
+      }
     ],
     "reward": {
       "copper": 34,
@@ -21,8 +27,14 @@
     "description": "Для перекрытия крыши требуются балки Дерева и символ рощи (林).",
     "minReputation": 0,
     "requirements": [
-      { "characterId": "R-mu", "quantity": 2 },
-      { "characterId": "C-lin", "quantity": 1 }
+      {
+        "characterId": "R-mu",
+        "quantity": 2
+      },
+      {
+        "characterId": "C-lin",
+        "quantity": 1
+      }
     ],
     "reward": {
       "copper": 44,
@@ -36,8 +48,14 @@
     "description": "Приготовьте печати Удачи (吉) и ясной речи (口) для праздничного приёма.",
     "minReputation": 10,
     "requirements": [
-      { "characterId": "C-ji", "quantity": 2 },
-      { "characterId": "R-kou", "quantity": 1 }
+      {
+        "characterId": "C-ji",
+        "quantity": 2
+      },
+      {
+        "characterId": "R-kou",
+        "quantity": 1
+      }
     ],
     "reward": {
       "copper": 58,
@@ -51,8 +69,14 @@
     "description": "Заставе нужны огненные обереги и знак «Сжигать» (焚).",
     "minReputation": 20,
     "requirements": [
-      { "characterId": "C-fen", "quantity": 1 },
-      { "characterId": "R-huo", "quantity": 2 }
+      {
+        "characterId": "C-fen",
+        "quantity": 1
+      },
+      {
+        "characterId": "R-huo",
+        "quantity": 2
+      }
     ],
     "reward": {
       "copper": 72,
@@ -66,8 +90,14 @@
     "description": "Старцы просят соединить уединение Чащи (森) и ясность размышления (想).",
     "minReputation": 30,
     "requirements": [
-      { "characterId": "C-sen", "quantity": 1 },
-      { "characterId": "C-xiang-think", "quantity": 1 }
+      {
+        "characterId": "C-sen",
+        "quantity": 1
+      },
+      {
+        "characterId": "C-xiang-think",
+        "quantity": 1
+      }
     ],
     "reward": {
       "copper": 98,
@@ -81,8 +111,14 @@
     "description": "Высший императорский заказ: древняя Мудрость (喆) и Двойное счастье (囍).",
     "minReputation": 50,
     "requirements": [
-      { "characterId": "C-zhe", "quantity": 1 },
-      { "characterId": "C-xi", "quantity": 1 }
+      {
+        "characterId": "C-zhe",
+        "quantity": 1
+      },
+      {
+        "characterId": "C-xi",
+        "quantity": 1
+      }
     ],
     "reward": {
       "copper": 175,
@@ -116,16 +152,12 @@
     "title": "Бирки для найденных вещей",
     "patron": "Лодочник Юй",
     "description": "Юй сложит найденное под одной крышей и обозначит полки по их содержимому.",
-    "minReputation": 12,
+    "minReputation": 0,
     "afterSceneId": "NPC-road-02-1",
     "requirements": [
       {
         "characterId": "R-shu",
-        "quantity": 1
-      },
-      {
-        "characterId": "R-jia",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "characterId": "R-men",
@@ -142,7 +174,7 @@
     "title": "Указатели на холм",
     "patron": "Учительница У",
     "description": "В тумане детям легче ориентироваться по крупным резным знакам, чем по старой краске.",
-    "minReputation": 30,
+    "minReputation": 0,
     "afterSceneId": "NPC-road-03-1",
     "requirements": [
       {
@@ -150,7 +182,7 @@
         "quantity": 2
       },
       {
-        "characterId": "R-xiao",
+        "characterId": "R-men",
         "quantity": 1
       }
     ],
@@ -164,7 +196,7 @@
     "title": "Класс у западного окна",
     "patron": "Учительница У",
     "description": "Одно утро школа будет мастерить вывески. Подготовьте знак для двери и таблички для упражнения с книгой.",
-    "minReputation": 49,
+    "minReputation": 0,
     "afterSceneId": "NPC-road-04-1",
     "requirements": [
       {
@@ -198,7 +230,7 @@
         "quantity": 2
       },
       {
-        "characterId": "R-huo",
+        "characterId": "C-dng-21",
         "quantity": 1
       },
       {
@@ -220,16 +252,12 @@
     "afterSceneId": "NPC-road-06-1",
     "requirements": [
       {
-        "characterId": "R-mu",
-        "quantity": 3
+        "characterId": "C-qio-4",
+        "quantity": 2
       },
       {
-        "characterId": "R-jin",
-        "quantity": 1
-      },
-      {
-        "characterId": "R-tu",
-        "quantity": 1
+        "characterId": "R-shan",
+        "quantity": 2
       }
     ],
     "reward": {
@@ -272,7 +300,7 @@
     "afterSceneId": "NPC-road-08-1",
     "requirements": [
       {
-        "characterId": "R-huo",
+        "characterId": "C-dng-21",
         "quantity": 2
       },
       {
@@ -310,7 +338,7 @@
         "quantity": 1
       },
       {
-        "characterId": "C-lin",
+        "characterId": "R-yu",
         "quantity": 1
       }
     ],

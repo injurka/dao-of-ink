@@ -4,9 +4,11 @@ import type {
   MerchantOfferData,
   ShopOrderData,
 } from '@dao-of-ink/data'
+import type { AvailabilityInput } from '../../book/services/chapter-pacing'
 import type { CraftedAmulet } from '../../grammar/entities/amulet'
 import type { CharacterStock } from '../../inventory/inventory-service'
-import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders } from '@dao-of-ink/data'
+import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
+import { canCustomerSpawn } from '../../book/services/chapter-pacing'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 
 export type OfferVerdict = 'perfect' | 'accepted' | 'creative' | 'rejected'
@@ -391,9 +393,11 @@ function pickDailyMerchantOffers(
   const inkOffers = deterministicShuffle(eligible.filter(o => o.kind === 'ink'), day * 3571 + 11)
   const availableFormulaOffers = deterministicShuffle(eligible.filter(o => o.kind === 'formula' && (!o.formulaId || !ownedFormulaSet.has(o.formulaId))), day * 7127 + 13)
   const availableScrollOffers = deterministicShuffle(eligible.filter(o => o.kind === 'scroll' && (!o.scrollId || !ownedScrollSet.has(o.scrollId))), day * 6133 + 19)
-  const regularOffers = deterministicShuffle(eligible.filter(o => o.kind !== 'ink' && o.kind !== 'scroll' && o.kind !== 'formula'), day * 5381 + 29)
+  const regularOffers = deterministicShuffle(eligible.filter(o => o.kind !== 'ink' && o.kind !== 'ink-capacity' && o.kind !== 'scroll' && o.kind !== 'formula'), day * 5381 + 29)
 
   const picked: MerchantOfferData[] = []
+  const bottles = eligible.filter(offer => offer.kind === 'ink-capacity')
+  const bottle = bottles.length ? bottles[day % bottles.length] : undefined
 
   if (inkOffers.length > 0)
     picked.push(inkOffers[0])
@@ -403,6 +407,9 @@ function pickDailyMerchantOffers(
 
   if (availableScrollOffers.length > 0)
     picked.push(availableScrollOffers[0])
+
+  if (bottle)
+    picked.push(bottle)
 
   for (const offer of regularOffers) {
     if (picked.length >= 4)
@@ -458,8 +465,8 @@ export function evaluateCustomerDismissal(customer: CustomerData, dismissedToday
 }
 
 /**
- * Детерминированно формирует очередь посетителей лавки на конкретный день
- * с учётом текущей репутации Дао: обычные покупатели, особый гость и визит странствующего монаха-торговца.
+ * Детерминированно формирует очередь посетителей лавки на конкретный день.
+ * Состав очереди задаёт ростер главы: число гостей, доступность просьб и визит монаха.
  */
 export function generateDailyVisitors(
   day: number,
@@ -470,24 +477,30 @@ export function generateDailyVisitors(
   completedScrollIds: readonly string[] = [],
   ownedFormulaIds: readonly string[] = [],
   completedOrderIds: readonly string[] = [],
+  unlockedCharacterIds: readonly string[] = [],
 ): ShopVisitor[] {
   const safeDay = Math.max(0, Math.floor(day))
 
   if (safeDay === 0)
     return []
 
-  const eligible = catalog.filter(c =>
-    !c.campaign
-    && c.minReputation <= reputation
-    && canCustomerSpawnWithFormulas(c, ownedFormulaIds))
+  const availability: AvailabilityInput = { unlockedCharacterIds, ownedFormulaIds }
+  const roster = getChapterRoster(safeDay)
+  const chapter = getChapterNumber(safeDay)
+  const visitorsPerDay = roster?.visitorsPerDay ?? 4
   const queue: ShopVisitor[] = []
   const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 
+  const eligible = catalog.filter(customer =>
+    !customer.campaign
+    && customer.minReputation <= reputation
+    && canCustomerSpawn(customer, availability))
+
   if (safeDay <= 2) {
-    const starterCustomerIds = safeDay === 1 ? ['NPC-farmer-day1'] : ['NPC-carpenter-01', 'NPC-farmer-01']
+    const starterCustomerIds = safeDay === 1 ? ['NPC-farmer-day1'] : ['NPC-farmer-01']
 
     for (const id of starterCustomerIds) {
-      const customer = eligible.find(c => c.id === id)
+      const customer = catalog.find(item => item.id === id)
 
       if (customer)
         queue.push({ type: 'customer', customer })
@@ -497,30 +510,34 @@ export function generateDailyVisitors(
     const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
     const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
     const story = campaign.nextCustomer
-    const hasStory = story
+    const hasStory = Boolean(story)
       && campaign.nextDay !== null
-      && safeDay >= campaign.nextDay
-      && reputation >= story.minReputation
-      && canCustomerSpawnWithFormulas(story, ownedFormulaIds)
-    const regularCount = 4 - Number(specials.length > 0) - Number(hasStory)
+      && safeDay >= campaign.nextDay!
+      && reputation >= story!.minReputation
+      && canCustomerSpawnWithFormulas(story!, ownedFormulaIds)
+    const regularCount = Math.max(1, visitorsPerDay - Number(specials.length > 0) - Number(hasStory))
 
     if (hasStory)
-      queue.push({ type: 'customer', customer: story })
+      queue.push({ type: 'customer', customer: story! })
 
     for (const client of regulars.slice(0, regularCount))
       queue.push({ type: 'customer', customer: client })
 
     if (specials.length > 0)
-      queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: specials[0] })
+      queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: specials[0]! })
   }
 
   if (safeDay === 1)
     return queue
 
-  // Странствующий монах-торговец неожиданно заходит прямо к прилавку в середине/конце очереди
-  const dailyOffers = safeDay === 2
-    ? offersCatalog.filter(offer => ['M-ink-small', 'M-bundle-elements', 'M-scroll-sen-gift'].includes(offer.id))
-    : offersCatalog.filter(offer => offer.id !== 'M-scroll-sen-gift')
+  // Монах приходит в дни, заданные ростером главы (null — каждый день).
+  const merchantDays = roster?.merchantDays
+  const merchantArrives = merchantDays === null || merchantDays === undefined || merchantDays.includes(safeDay)
+
+  if (!merchantArrives)
+    return queue
+
+  const dailyOffers = offersCatalog.filter(offer => offer.chapter <= chapter)
   const upcomingChapter = campaign.nextCustomer?.campaign?.chapter
   const priorityFormulaId = upcomingChapter === undefined
     ? undefined
@@ -535,27 +552,28 @@ export function generateDailyVisitors(
     priorityFormulaId,
   )
 
-  if (offerIds.length > 0) {
-    const rand = mulberry32(safeDay * 9973 + 7)
-    const minSlot = Math.min(1, queue.length)
-    const maxSlot = Math.min(queue.length, 3)
-    const merchantPos = minSlot + Math.floor(rand() * (maxSlot - minSlot + 1))
-    const greeting = safeDay === 2
-      ? 'Мир твоей мастерской! Принёс сосновую тушь, таблички стихий и дарю тебе Свиток Чащи для постижения.'
-      : MERCHANT_GREETINGS[(safeDay - 1) % MERCHANT_GREETINGS.length]
+  if (offerIds.length === 0)
+    return queue
 
-    queue.splice(merchantPos, 0, {
-      type: 'merchant',
-      merchant: {
-        id: `NPC-merchant-day-${safeDay}`,
-        name: 'Странствующий монах Лянь',
-        role: 'Странствующий торговец тушью',
-        dialogue: greeting,
-        farewellDialogue: 'Пусть кисть твоя будет легка, мастер. До новой встречи!',
-        offerIds,
-      },
-    })
-  }
+  const rand = mulberry32(safeDay * 9973 + 7)
+  const minSlot = Math.min(1, queue.length)
+  const maxSlot = Math.min(queue.length, 3)
+  const merchantPos = minSlot + Math.floor(rand() * (maxSlot - minSlot + 1))
+  const greeting = safeDay === 6
+    ? 'Мир твоей мастерской! Принёс сосновую тушь и чертёж Вопроса с 吗 — он откроет амулеты.'
+    : MERCHANT_GREETINGS[(safeDay - 1) % MERCHANT_GREETINGS.length]
+
+  queue.splice(merchantPos, 0, {
+    type: 'merchant',
+    merchant: {
+      id: `NPC-merchant-day-${safeDay}`,
+      name: 'Странствующий монах Лянь',
+      role: 'Странствующий торговец тушью',
+      dialogue: greeting,
+      farewellDialogue: 'Пусть кисть твоя будет легка, мастер. До новой встречи!',
+      offerIds,
+    },
+  })
 
   return queue
 }
@@ -565,11 +583,16 @@ export function listShopOrders(
   reputation: number,
   completedOrderIds: readonly string[],
   orders: readonly ShopOrderData[] = defaultShopOrders,
+  unlockedCharacterIds?: readonly string[],
 ): ShopOrderOverview[] {
   const completedSet = new Set(completedOrderIds)
+  const unlocked = unlockedCharacterIds ? new Set(unlockedCharacterIds) : null
 
   return orders.map((order) => {
-    const isUnlocked = reputation >= order.minReputation
+    // Контракт не показывается, пока игрок не открыл все его знаки.
+    const hasKnownSigns = !unlocked || order.requirements.every(requirement => unlocked.has(requirement.characterId))
+    const isUnlocked = hasKnownSigns
+      && reputation >= order.minReputation
       && (!order.afterSceneId || hasCompletedCampaignScene(completedOrderIds, order.afterSceneId))
     const isCompleted = completedSet.has(order.id)
     const requirements: ShopOrderRequirementStatus[] = order.requirements.map((req) => {
@@ -602,18 +625,22 @@ export function listMerchantOffers(
   ownedScrollIds: readonly string[] = [],
   completedScrollIds: readonly string[] = [],
   ownedFormulaIds: readonly string[] = [],
+  inkCapacity = 0,
+  ink = 0,
 ): MerchantOfferOverview[] {
   const ownedScrollSet = new Set([...ownedScrollIds, ...completedScrollIds])
   const ownedFormulaSet = new Set(ownedFormulaIds)
 
   return offers.map((offer) => {
     const isUnlocked = reputation >= offer.minReputation
-    const isOwned = Boolean((offer.kind === 'scroll' && offer.scrollId && ownedScrollSet.has(offer.scrollId))
+    const isOwned = Boolean((offer.inkCapacity && inkCapacity >= offer.inkCapacity)
+      || (offer.kind === 'scroll' && offer.scrollId && ownedScrollSet.has(offer.scrollId))
       || (offer.kind === 'formula' && offer.formulaId && ownedFormulaSet.has(offer.formulaId)))
     const purchased = boughtToday[offer.id] ?? 0
     const remainingStock = isOwned ? 0 : Math.max(0, offer.stockPerDay - purchased)
     const canAfford = coins >= offer.priceCopper
     const canBuy = isUnlocked && !isOwned && remainingStock > 0 && canAfford
+      && (!offer.inkAmount || ink < inkCapacity || inkCapacity === 0)
 
     return {
       offer,

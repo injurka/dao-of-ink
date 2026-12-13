@@ -17,6 +17,7 @@ export function buildChapterScrolls(catalog: readonly CharacterData[]): MysteryS
       pinyin: character.pinyin,
       translation: character.translation,
       tier: character.tier,
+      chapter: level,
       title,
       hintText,
       studyUnlock: {

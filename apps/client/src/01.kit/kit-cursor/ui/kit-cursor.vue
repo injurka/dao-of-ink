@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { useKitCursor } from '../composables/use-kit-cursor'
 
+const isTouchDevice = useMediaQuery('(hover: none), (pointer: coarse)')
 const { x, y, isPointerDown, isDragging } = useKitCursor()
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport v-if="!isTouchDevice" to="body">
     <!-- Custom Ink Cursor (Dot + Focus Ring on Click) -->
     <div
       class="fixed inset-0 pointer-events-none z-[200] overflow-hidden transition-opacity duration-200"

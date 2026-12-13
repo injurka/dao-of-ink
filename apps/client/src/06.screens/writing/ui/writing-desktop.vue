@@ -19,8 +19,9 @@ import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import WritingActionBar from './writing-action-bar.vue'
 import WritingBackground from './writing-background.vue'
 import WritingCompendium from './writing-compendium.vue'
-import WritingInkstone from './writing-inkstone.vue'
+import WritingInkGauge from './writing-ink-gauge.vue'
 import WritingPromptBar from './writing-prompt-bar.vue'
+import WritingReview from './writing-review.vue'
 
 const uiStore = useUiStore()
 const devToolsStore = useDevToolsStore()
@@ -62,8 +63,7 @@ const {
   },
 })
 
-const inkstoneOpen = ref(false)
-const selectedCharacterId = ref<string | null>(null)
+const isReviewOpen = ref(false)
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const frameFeedback = ref<'idle' | 'success' | 'miss'>('idle')
 const outcomeTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -78,6 +78,11 @@ const debugBridge: WritingDebugBridge = {
   injectStrokes: handleInjectStrokes,
 }
 
+/** Выбранный образец живёт в сторовом состоянии: его же читают подсказки обучения. */
+const selectedCharacterId = computed<string | null>({
+  get: () => writingStore.freeTargetId,
+  set: id => writingStore.setFreeTarget(id),
+})
 const isSrsMode = computed(() => writingStore.mode === 'srs')
 const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const mainContainerClass = computed(() => {
@@ -127,7 +132,7 @@ const outcomeFailureMessage = computed(() => {
   const inkSuffix = outcome.inkSpent > 0 ? ` (−${outcome.inkSpent} туши)` : ''
 
   if (outcome.status === 'insufficient-ink')
-    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Приготовьте тушь в тушечнице или купите у монаха в Лавке.`
+    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Пополните запас в режиме «Повторение».`
 
   if (writingStore.isSrsRetry)
     return 'Перепишите знак по трафарету или нажмите «Далее», чтобы пропустить без расхода туши.'
@@ -186,14 +191,13 @@ watch(selectedFreeCharacter, (character) => {
   if (!character)
     selectedCharacterId.value = null
 })
-watch([() => onboarding.step, () => uiStore.currentScreen, () => writingStore.unlockedStrokes], ([step, screen, unlocked]) => {
-  if (step === 'write' && unlocked.some(item => item.id === 'C-lin')) {
-    if (selectedCharacterId.value !== 'C-lin')
-      selectedCharacterId.value = 'C-lin'
+watch([() => onboarding.step, () => uiStore.currentScreen], ([step, screen]) => {
+  if (step !== 'write' || screen !== 'writing')
+    return
 
-    if (screen === 'writing')
-      showGuide.value = true
-  }
+  // Первая смена: без выбранного знака лист пуст, поэтому сразу показываем прописи.
+  if (!writingStore.freeTargetId && activeDrawer.value !== 'right')
+    activeDrawer.value = 'right'
 }, { immediate: true })
 watch(activeGuideCharacterId, (id) => {
   const entry = id ? strokeData.find(item => item.id === id) : undefined
@@ -280,7 +284,15 @@ function handleClear() {
     })
   }
 }
+function openReview() {
+  activeDrawer.value = null
+  writingStore.clearOutcome()
+  isReviewOpen.value = true
+  playUiSound('select')
+}
 function handleModeChange(nextMode: 'srs' | 'free') {
+  isReviewOpen.value = false
+
   if (writingStore.mode === nextMode)
     return
 
@@ -302,6 +314,9 @@ function resetPracticeCanvas() {
   clear()
 }
 function handleSelectCharacter(id: string | null) {
+  if (id)
+    isReviewOpen.value = false
+
   if (id && isSrsMode.value) {
     writingStore.setMode('free')
     resetPracticeCanvas()
@@ -380,8 +395,15 @@ async function create() {
   }
 }
 function handleKeydown(event: KeyboardEvent) {
-  if (uiStore.currentScreen !== 'writing' || inkstoneOpen.value || event.defaultPrevented)
+  if (uiStore.currentScreen !== 'writing' || event.defaultPrevented)
     return
+
+  if (isReviewOpen.value) {
+    if (event.key === 'Escape')
+      handleModeChange(writingStore.mode)
+
+    return
+  }
 
   const target = event.target
 
@@ -456,32 +478,34 @@ onBeforeUnmount(() => {
     <template #header>
       <div class="flex flex-col items-center gap-1.5">
         <KitSectionHeader
-          v-if="!isShortLandscape || !onboarding.isMemoryWritingUnlocked"
+          v-if="!isShortLandscape"
           seal="书"
           title="Каллиграфия"
-          :subtitle="isSrsMode
-            ? 'Утренняя практика по памяти — закрепляйте знаки за повышенную награду'
-            : 'Свободное письмо тушью и прописи для пополнения полок'"
+          :subtitle="isReviewOpen
+            ? 'Вспоминайте значения изученных знаков и пополняйте тушь'
+            : isSrsMode
+              ? 'Утренняя практика по памяти — закрепляйте знаки за повышенную награду'
+              : 'Свободное письмо тушью и прописи для пополнения полок'"
           placement="flow"
         />
 
         <div
-          v-if="onboarding.isMemoryWritingUnlocked"
           class="inline-flex rounded-full border border-amber-200/20 bg-[#211b14]/92 p-0.5 shadow-lg backdrop-blur"
           role="group"
           aria-label="Режим каллиграфии"
         >
           <button
+            v-if="onboarding.isMemoryWritingUnlocked"
             type="button"
             data-coach="writing-mode-memory"
-            :aria-pressed="isSrsMode"
+            :aria-pressed="isSrsMode && !isReviewOpen"
             class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
-            :class="isSrsMode ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            :class="isSrsMode && !isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
             @click="handleModeChange('srs')"
           >
             <span
               class="i-mdi-brain text-sm"
-              :class="isSrsMode ? 'text-amber-300' : 'text-stone-400'"
+              :class="isSrsMode && !isReviewOpen ? 'text-amber-300' : 'text-stone-400'"
               aria-hidden="true"
             />
             <span>Память</span>
@@ -495,17 +519,27 @@ onBeforeUnmount(() => {
 
           <button
             type="button"
-            :aria-pressed="!isSrsMode"
+            :aria-pressed="!isSrsMode && !isReviewOpen"
             class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
-            :class="!isSrsMode ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            :class="!isSrsMode && !isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
             @click="handleModeChange('free')"
           >
             <span
               class="i-mdi-brush-variant text-sm"
-              :class="!isSrsMode ? 'text-amber-300' : 'text-stone-400'"
+              :class="!isSrsMode && !isReviewOpen ? 'text-amber-300' : 'text-stone-400'"
               aria-hidden="true"
             />
             <span>Свободно</span>
+          </button>
+          <button
+            type="button"
+            :aria-pressed="isReviewOpen"
+            class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-300"
+            :class="isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            @click="openReview"
+          >
+            <span class="i-mdi-cards-outline text-sm" aria-hidden="true" />
+            <span>Повторение</span>
           </button>
         </div>
       </div>
@@ -513,7 +547,7 @@ onBeforeUnmount(() => {
 
     <template #actions>
       <button
-        v-if="isCompact && !isSrsMode && !isShortLandscape"
+        v-if="isCompact && !isSrsMode && !isShortLandscape && !isReviewOpen"
         type="button"
         class="writing-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition-colors"
         :class="activeDrawer === 'right'
@@ -528,7 +562,7 @@ onBeforeUnmount(() => {
       </button>
     </template>
 
-    <template #docked-left>
+    <template v-if="!isReviewOpen" #docked-left>
       <div
         class="writing-side-rail inline-flex flex-col items-center gap-1 rounded-2xl border border-amber-200/18 bg-[#18130e]/84 p-1.5 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md"
         role="toolbar"
@@ -596,110 +630,104 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <section
-      aria-label="Стол каллиграфии"
-      class="writing-desk flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 sm:gap-3.5"
-      :class="{ 'is-docked-landscape': isShortLandscape }"
-    >
-      <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
-      <WritingPromptBar
-        v-if="!isShortLandscape"
-        class="writing-prompt-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
-        :is-srs-mode="isSrsMode"
-        :srs-character="srsCharacter"
-        :is-srs-retry="writingStore.isSrsRetry"
-        :is-recognizing="writingStore.isRecognizing"
-        :srs-mastery-label="srsMasteryLabel"
-        :due-count="writingStore.dueCharacterIds.length"
-        :selected-free-character="selectedFreeCharacter"
-        :waive-ink="onboarding.isWritingFreeInk"
-        :show-shop-cta="onboarding.step === 'sell'"
-        @skip-srs="handleSkipSrs"
-        @go-to-shop="goToShop"
-        @switch-to-free="handleModeChange('free')"
-        @clear-selection="handleSelectCharacter(null)"
-      />
+    <div class="flex h-full min-h-0 w-full items-center gap-2 sm:gap-4">
+      <WritingInkGauge :ink="inventoryStore.ink" :capacity="inventoryStore.inkCapacity" />
+      <WritingReview v-if="isReviewOpen" />
+      <section
+        v-show="!isReviewOpen"
+        aria-label="Стол каллиграфии"
+        class="writing-desk flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 sm:gap-3.5"
+        :class="{ 'is-docked-landscape': isShortLandscape }"
+      >
+        <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
+        <WritingPromptBar
+          v-if="!isShortLandscape"
+          class="writing-prompt-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
+          :is-srs-mode="isSrsMode"
+          :srs-character="srsCharacter"
+          :is-srs-retry="writingStore.isSrsRetry"
+          :is-recognizing="writingStore.isRecognizing"
+          :srs-mastery-label="srsMasteryLabel"
+          :due-count="writingStore.dueCharacterIds.length"
+          :selected-free-character="selectedFreeCharacter"
+          :waive-ink="onboarding.isWritingFreeInk"
+          :show-shop-cta="onboarding.step === 'sell'"
+          @skip-srs="handleSkipSrs"
+          @go-to-shop="goToShop"
+          @switch-to-free="handleModeChange('free')"
+          @clear-selection="handleSelectCharacter(null)"
+        />
 
-      <!-- Hero Square Rice-Paper Sheet -->
-      <div class="writing-canvas-stage flex shrink-0 items-center justify-center">
-        <div
-          data-coach="writing-canvas"
-          class="writing-frame pointer-events-auto relative flex aspect-square items-center justify-center rounded-2xl border bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,220,160,0.16)] transition-[border-color,box-shadow] duration-200"
-          :class="frameFeedback === 'success'
-            ? 'writing-frame-success border-amber-300/80 shadow-[0_0_42px_rgba(246,196,91,0.42),0_22px_54px_rgba(0,0,0,0.72)]'
-            : frameFeedback === 'miss'
-              ? 'writing-frame-miss border-rose-500/75 shadow-[0_0_32px_rgba(225,75,60,0.34),0_22px_54px_rgba(0,0,0,0.72)]'
-              : isDrawing
-                ? 'border-amber-300/45 shadow-[0_0_26px_rgba(246,196,91,0.18),0_22px_54px_rgba(0,0,0,0.72)]'
-                : 'border-amber-300/24'"
-        >
+        <!-- Hero Square Rice-Paper Sheet -->
+        <div class="writing-canvas-stage flex shrink-0 items-center justify-center">
           <div
-            ref="containerRef"
-            class="relative h-full w-full overflow-hidden rounded-lg shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"
+            data-coach="writing-canvas"
+            class="writing-frame pointer-events-auto relative flex aspect-square items-center justify-center rounded-2xl border bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,220,160,0.16)] transition-[border-color,box-shadow] duration-200"
+            :class="frameFeedback === 'success'
+              ? 'writing-frame-success border-amber-300/80 shadow-[0_0_42px_rgba(246,196,91,0.42),0_22px_54px_rgba(0,0,0,0.72)]'
+              : frameFeedback === 'miss'
+                ? 'writing-frame-miss border-rose-500/75 shadow-[0_0_32px_rgba(225,75,60,0.34),0_22px_54px_rgba(0,0,0,0.72)]'
+                : isDrawing
+                  ? 'border-amber-300/45 shadow-[0_0_26px_rgba(246,196,91,0.18),0_22px_54px_rgba(0,0,0,0.72)]'
+                  : 'border-amber-300/24'"
           >
-            <canvas
-              ref="canvasRef"
-              class="block h-full w-full touch-none"
-              @pointerdown="handlePointerDown"
-              @pointermove="onPointerMove"
-              @pointerup="onPointerUp"
-              @pointercancel="onPointerUp"
-            />
-
-            <button
-              type="button"
-              class="absolute left-3 top-3 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-amber-900/40 bg-[#2c2118]/95 px-2 text-xs font-medium text-amber-100 shadow-sm transition-colors hover:bg-[#493322]"
-              aria-haspopup="dialog"
-              @click="inkstoneOpen = true"
+            <div
+              ref="containerRef"
+              class="relative h-full w-full overflow-hidden rounded-lg shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"
             >
-              <span class="i-mdi-fountain-pen-tip text-sm text-amber-300" aria-hidden="true" />
-              <span>Тушечница</span>
-            </button>
+              <canvas
+                ref="canvasRef"
+                class="block h-full w-full touch-none"
+                @pointerdown="handlePointerDown"
+                @pointermove="onPointerMove"
+                @pointerup="onPointerUp"
+                @pointercancel="onPointerUp"
+              />
 
-            <!-- Floating Stroke Count Chip in Canvas Corner -->
-            <span
-              class="pointer-events-none absolute right-3 top-3 inline-flex h-5 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none shadow-sm backdrop-blur-sm transition-colors"
-              :class="strokes.length === 0
-                ? 'border-[#5c3a1d]/30 bg-[#23170d]/55 text-[#f7e7c8]/80'
-                : hasMatchingStrokeCount
-                  ? 'border-amber-400/50 bg-[#23170d]/78 text-amber-100'
-                  : 'border-rose-400/60 bg-rose-950/80 text-rose-100'"
-              aria-label="Количество штрихов"
-            >
-              <span class="i-mdi-draw-pen shrink-0 text-xs" aria-hidden="true" />
-              <strong class="translate-y-[0.5px] font-mono leading-none">{{ strokes.length }}</strong>
-            </span>
+              <!-- Floating Stroke Count Chip in Canvas Corner -->
+              <span
+                class="pointer-events-none absolute right-3 top-3 inline-flex h-5 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none shadow-sm backdrop-blur-sm transition-colors"
+                :class="strokes.length === 0
+                  ? 'border-[#5c3a1d]/30 bg-[#23170d]/55 text-[#f7e7c8]/80'
+                  : hasMatchingStrokeCount
+                    ? 'border-amber-400/50 bg-[#23170d]/78 text-amber-100'
+                    : 'border-rose-400/60 bg-rose-950/80 text-rose-100'"
+                aria-label="Количество штрихов"
+              >
+                <span class="i-mdi-draw-pen shrink-0 text-xs" aria-hidden="true" />
+                <strong class="translate-y-[0.5px] font-mono leading-none">{{ strokes.length }}</strong>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Separate Floating Controls Dock (hidden in mobile landscape where tools sit left & CTA sits right) -->
-      <WritingActionBar
-        v-if="!isShortLandscape"
-        class="writing-actions-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
-        :is-srs-mode="isSrsMode"
-        :stroke-count="strokes.length"
-        :show-grid="showGrid"
-        :show-guide="showGuide"
-        :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
-        :can-afford-ink="writingStore.canAffordInk"
-        :can-submit="canSubmitCanvas"
-        :is-recognizing="writingStore.isRecognizing"
-        :ink-cost="writingStore.currentInkCost"
-        :ink-stock="inventoryStore.ink"
-        :can-go-to-shop="uiStore.isScreenAvailable('shop')"
-        :show-next="writingStore.isSrsRetry"
-        @undo="handleUndo"
-        @clear="handleClear"
-        @toggle-grid="showGrid = !showGrid"
-        @toggle-guide="showGuide = !showGuide"
-        @go-to-shop="goToShop"
-        @skip-srs="handleSkipSrs"
-        @submit="create"
-      />
-    </section>
+        <!-- Separate Floating Controls Dock (hidden in mobile landscape where tools sit left & CTA sits right) -->
+        <WritingActionBar
+          v-if="!isShortLandscape"
+          class="writing-actions-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
+          :is-srs-mode="isSrsMode"
+          :stroke-count="strokes.length"
+          :show-grid="showGrid"
+          :show-guide="showGuide"
+          :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
+          :can-afford-ink="writingStore.canAffordInk"
+          :can-submit="canSubmitCanvas"
+          :is-recognizing="writingStore.isRecognizing"
+          :ink-cost="writingStore.currentInkCost"
+          :ink-stock="inventoryStore.ink"
+          :show-next="writingStore.isSrsRetry"
+          @undo="handleUndo"
+          @clear="handleClear"
+          @toggle-grid="showGrid = !showGrid"
+          @toggle-guide="showGuide = !showGuide"
+          @open-review="openReview"
+          @skip-srs="handleSkipSrs"
+          @submit="create"
+        />
+      </section>
+    </div>
 
-    <template #docked-right>
+    <template v-if="!isReviewOpen" #docked-right>
       <!-- SRS Mode: vertically centered prompt + primary seal button -->
       <div v-if="isSrsMode" class="flex h-full w-full flex-col justify-center gap-2.5">
         <WritingPromptBar
@@ -728,14 +756,13 @@ onBeforeUnmount(() => {
           :is-recognizing="writingStore.isRecognizing"
           :ink-cost="writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
-          :can-go-to-shop="uiStore.isScreenAvailable('shop')"
           hide-tools
           :show-next="writingStore.isSrsRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
-          @go-to-shop="goToShop"
+          @open-review="openReview"
           @skip-srs="handleSkipSrs"
           @submit="create"
         />
@@ -783,20 +810,19 @@ onBeforeUnmount(() => {
             :is-recognizing="writingStore.isRecognizing"
             :ink-cost="writingStore.currentInkCost"
             :ink-stock="inventoryStore.ink"
-            :can-go-to-shop="uiStore.isScreenAvailable('shop')"
             hide-tools
             @undo="handleUndo"
             @clear="handleClear"
             @toggle-grid="showGrid = !showGrid"
             @toggle-guide="showGuide = !showGuide"
-            @go-to-shop="goToShop"
+            @open-review="openReview"
             @submit="create"
           />
         </div>
       </div>
     </template>
 
-    <template v-if="!isSrsMode" #right>
+    <template v-if="!isSrsMode && !isReviewOpen" #right>
       <WritingCompendium
         id="writing-compendium-panel"
         :mode="writingStore.mode"
@@ -810,7 +836,6 @@ onBeforeUnmount(() => {
     </template>
 
     <template #overlays>
-      <WritingInkstone v-if="inkstoneOpen" @close="inkstoneOpen = false" />
       <!-- Zero-layout-shift floating feedback toast -->
       <Transition
         enter-active-class="transition-all duration-200 ease-out"
@@ -819,7 +844,7 @@ onBeforeUnmount(() => {
         leave-to-class="opacity-0 translate-y-2"
       >
         <div
-          v-if="writingStore.lastOutcome"
+          v-if="writingStore.lastOutcome && !isReviewOpen"
           class="pointer-events-none absolute bottom-[calc(var(--nav-safe-bottom)+0.5rem)] left-1/2 z-30 inline-flex w-max max-w-[92%] -translate-x-1/2 items-center gap-2.5 rounded-xl border px-4 py-2 shadow-2xl backdrop-blur-md"
           :class="!isSuccessOutcome
             ? 'border-rose-500/45 bg-rose-950/90 text-rose-100'

@@ -11,7 +11,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Древний знак руки с боевым алебардой-трезубцем — символ защиты себя и собственного «я».",
     "partOfSpeech": ["pronoun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 7
   },
   {
@@ -26,7 +26,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Ключ «Человек» (亻) рядом с древней формой «ты» — прямое обращение к собеседнику.",
     "partOfSpeech": ["pronoun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 7
   },
   {
@@ -41,7 +41,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Человек (亻), стоящий в стороне — указание на третье лицо.",
     "partOfSpeech": ["pronoun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 5
   },
   {
@@ -56,7 +56,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Силуэт шагающего человека в профиль — две черты, опирающиеся друг на друга.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 2
   },
   {
@@ -71,7 +71,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Изящный силуэт женщины, сидящей со сложенными перед собой руками.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -86,7 +86,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Младенец в пелёнках с раскинутыми ручками — символ продолжения рода.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -101,7 +101,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Солнечный диск с точкой в центре — источник света и отсчёт дней.",
     "partOfSpeech": ["noun", "time_word"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -116,7 +116,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Изогнутый серп луны на ночном небе — мера лунных месяцев.",
     "partOfSpeech": ["noun", "time_word"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -131,7 +131,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Три горные вершины, устремлённые к облакам — символ стойкости и покоя.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -146,7 +146,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Черта над знаком «Большой» (大) — бескрайний небесный свод над головой человека.",
     "partOfSpeech": ["noun", "time_word"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -161,7 +161,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Крыша, укрывающая настоящий миг — обозначение текущего дня и часа.",
     "partOfSpeech": ["time_word"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -176,7 +176,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Туча на небе, из которой падают четыре капли живительной влаги.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -191,7 +191,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Парус, наполненный потоком воздуха — невидимое движение дыхания мира.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -206,7 +206,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Человек среди трав и деревьев — ароматный лист, дарующий ясность ума.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 9
   },
   {
@@ -221,7 +221,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Рука, держащая кисть для письма — свиток записанной мудрости.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -236,7 +236,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Четыре рисовых зёрнышка, отделённых от колоса — основа повседневной трапезы.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 6
   },
   {
@@ -251,7 +251,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Две створки традиционных ворот — порог между домом и внешним миром.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -266,7 +266,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Крыша (宀), под которой держат хозяйство — символ домашнего очага и достатка.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 10
   },
   {
@@ -281,7 +281,7 @@
     "themeGroupId": "TG-flora",
     "etymology": "Очертания скакуна с развевающейся гривой и стремительным шагом.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -296,7 +296,7 @@
     "themeGroupId": "TG-flora",
     "etymology": "Голова, чешуйчатое тело и хвост рыбы — древний символ изобилия.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -311,7 +311,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Две скрученные шёлковые нити — тонкое мастерство ткачей Поднебесной.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 2,
+    "hskLevel": null,
     "strokeCount": 5
   },
   {
@@ -326,7 +326,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Заботливые руки, укрывающие друга — глубокая привязанность и сердечное тепло.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 10
   },
   {
@@ -341,7 +341,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Рот (口), утоляющий жажду — действие питья чая или родниковой воды.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 12
   },
   {
@@ -356,7 +356,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Рука, приложенная ко лбу над глазом (目), чтобы вглядываться вдаль или в строки свитка.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 9
   },
   {
@@ -371,7 +371,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Изначально образ колоса пшеницы, дарованного небом — затем знак прибытия и прихода.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 7
   },
   {
@@ -386,7 +386,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Сеть и драгоценность — приобретение желаемого товара на торгу.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 6
   },
   {
@@ -401,7 +401,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Человек, покидающий прежнее место — движение вперёд и отправление в путь.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 5
   },
   {
@@ -416,7 +416,7 @@
     "themeGroupId": "TG-home",
     "etymology": "Рот (口), принимающий пищу — утоление голода за столом.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 6
   },
   {
@@ -431,7 +431,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Ребёнок под крышей школы, перенимающий знания учителя.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -446,7 +446,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Семя, уходящее в землю или птица, взмывающая от ветки — ключевое отрицание действия.",
     "partOfSpeech": ["adverb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -461,7 +461,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Вода (氵) и погружение — отсутствие предмета или несовершённое в прошлом действие.",
     "partOfSpeech": ["adverb", "verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 7
   },
   {
@@ -476,7 +476,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Человек, широко раскинувший руки — образ величия и размаха.",
     "partOfSpeech": ["adjective"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -491,7 +491,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Три крошечные песчинки — символ малого размера и тонкой детали.",
     "partOfSpeech": ["adjective"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -506,7 +506,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Женщина (女) и Ребёнок (子) рядом — древний идеал семейной гармонии и добра.",
     "partOfSpeech": ["adjective"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 6
   },
   {
@@ -521,7 +521,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Солнце (日) и Луна (月), сияющие вместе — ясность света и грядущий завтрашний день.",
     "partOfSpeech": ["adjective", "time_word"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -536,7 +536,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Человек (人), прислонившийся к дереву (木) в тени — мирный отдых путника.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 2,
+    "hskLevel": null,
     "strokeCount": 6
   },
   {
@@ -551,7 +551,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Два человека, идущие один за другим — следование пути и наставнику.",
     "partOfSpeech": ["verb", "preposition"],
-    "hskLevel": 2,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -566,7 +566,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Человек (人), живущий среди облачных гор (山) — даосский мудрец-бессмертный.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 3,
+    "hskLevel": null,
     "strokeCount": 5
   }
 ]

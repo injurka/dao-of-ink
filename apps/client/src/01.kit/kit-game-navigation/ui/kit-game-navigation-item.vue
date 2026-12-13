@@ -65,12 +65,12 @@ defineProps<{
   .game-nav-item {
     gap: 5px;
     padding: 4px 9px;
-    font-size: 11px;
+    font-size: 9.35px;
     border-radius: 10px;
   }
 
   .game-nav-icon {
-    font-size: 0.875rem;
+    font-size: 0.744rem;
   }
 
   .game-nav-hanzi {
@@ -86,12 +86,12 @@ defineProps<{
     justify-content: center;
     gap: 0.125rem;
     padding: 0.35rem 0.2rem;
-    font-size: 0.625rem;
+    font-size: 0.531rem;
     line-height: 1.1;
   }
 
   .game-nav-icon {
-    font-size: 0.95rem;
+    font-size: 0.808rem;
   }
 
   .game-nav-label {
@@ -110,7 +110,7 @@ defineProps<{
     right: 0.2rem;
     min-width: 0.95rem;
     padding: 0 0.2rem;
-    font-size: 9px;
+    font-size: 7.65px;
   }
 }
 </style>

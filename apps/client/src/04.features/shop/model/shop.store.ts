@@ -205,7 +205,12 @@ export const useShopStore = defineStore('shop', () => {
     const stock = availableStockSnapshot()
     const [nextRank, nextOrders, nextMerchant] = await Promise.all([
       rpc.getRank(inventory.reputation),
-      rpc.listOrders(stock, inventory.reputation, [...inventory.completedOrderIds]),
+      rpc.listOrders(
+        stock,
+        inventory.reputation,
+        [...inventory.completedOrderIds],
+        [...inventory.unlockedCharacters],
+      ),
       rpc.listMerchant(
         inventory.coins,
         inventory.reputation,
@@ -213,6 +218,8 @@ export const useShopStore = defineStore('shop', () => {
         [...inventory.ownedScrollIds],
         [...inventory.completedScrollIds],
         [...inventory.ownedFormulaIds],
+        inventory.inkCapacity,
+        inventory.ink,
       ),
     ])
 
@@ -242,6 +249,7 @@ export const useShopStore = defineStore('shop', () => {
       [...inventory.completedScrollIds],
       [...inventory.ownedFormulaIds],
       [...inventory.completedOrderIds],
+      [...inventory.unlockedCharacters],
     )
 
     if (request !== dayRev || day !== inventory.day)
@@ -274,6 +282,8 @@ export const useShopStore = defineStore('shop', () => {
     inventory.isLoaded,
     inventory.quantities,
     inventory.coins,
+    inventory.inkCapacity,
+    inventory.ink,
     inventory.reputation,
     inventory.completedOrderIds,
     inventory.ownedScrollIds,
@@ -574,6 +584,7 @@ export const useShopStore = defineStore('shop', () => {
         overview.offer.items ?? [],
         overview.offer.scrollId,
         overview.offer.formulaId,
+        overview.offer.inkCapacity,
       )
 
       if (!ok)

@@ -11,7 +11,7 @@
     "themeGroupId": "TG-flora",
     "etymology": "Изображение ствола с корнями внизу и ветвями наверху.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -26,7 +26,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Языки пламени, поднимающиеся вверх от костра.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -41,7 +41,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Поток извилистой реки с капельками по бокам.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -56,7 +56,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Слитки металла, укрытые под крышей шахты в недрах земли.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 8
   },
   {
@@ -71,7 +71,7 @@
     "themeGroupId": "TG-nature",
     "etymology": "Ком земли, поднимающийся над горизонтом суши.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   },
   {
@@ -101,7 +101,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Изображение анатомического сердца с клапанами и каплями крови.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 4
   },
   {
@@ -131,7 +131,7 @@
     "themeGroupId": "TG-human",
     "etymology": "Открытый рот. Символизирует речь, вход или отверстие.",
     "partOfSpeech": ["noun"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 3
   }
 ]

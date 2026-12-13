@@ -46,31 +46,29 @@ const stages: readonly ProgressStage[] = [
   {
     id: 'start',
     title: 'Первый день · Старт',
-    description: 'На полке 木×3, 本×3 и 水×1. Раскройте свиток «Лес (林)», напишите второй экземпляр кистью и продайте первому гостю.',
+    description: 'На полке 水×2. Пропишите 水 по образцу и продайте первому гостю: глава начинается с одного знака.',
     changes: {
       day: 1,
-      tutorialStep: 'scroll',
+      tutorialStep: 'write',
       discoveredScreens: [],
     },
   },
   {
     id: 'first-day',
     title: 'Первый день · Лавка',
-    description: 'Свиток 林 раскрыт и написан кистью (×2). В лавке ждёт крестьянин Ли с просьбой о лесе.',
+    description: '水 прописан (×3). В лавке ждёт крестьянин Ли с просьбой о знаке Воды.',
     changes: {
       day: 1,
       tutorialStep: 'sell',
       discoveredScreens: ['book'],
-      ownedScrollIds: ['scroll-lin'],
-      completedScrollIds: ['scroll-lin'],
-      quantities: { 'R-mu': 1, 'R-bn': 1, 'R-shui': 1, 'C-lin': 2 },
+      quantities: { 'R-shui': 3 },
     },
   },
   {
     id: 'second-day',
     studied: 12,
     title: 'Второй день',
-    description: 'Первая смена завершена. Утром открыто письмо по памяти и Книга Дао, а днём монах подарит Свиток Чащи.',
+    description: 'Первая смена завершена. Открыты письмо по памяти и Книга Дао, второй знак — 日.',
     changes: {
       day: 2,
       tutorialStep: 'done',
@@ -78,7 +76,8 @@ const stages: readonly ProgressStage[] = [
       ink: 30,
       coins: 28,
       reputation: 6,
-      quantities: { 'R-mu': 1, 'R-bn': 1, 'R-shui': 1, 'C-lin': 1 },
+      completedOrderIds: ['story:NPC-farmer-day1:1'],
+      quantities: { 'R-shui': 2, 'R-ri': 1 },
     },
   },
   {
@@ -353,6 +352,7 @@ function buildPresets(): GameStatePreset[] {
     authored = {
       ...authored,
       ...changes,
+      inkCapacity: Math.max(initialInventory.inkCapacity, changes.ink ?? authored.ink),
       discoveredScreens: changes.discoveredScreens ? [...changes.discoveredScreens] : [...authored.discoveredScreens],
       seenHints: changes.seenHints ? [...changes.seenHints] : [...(authored.seenHints ?? [])],
       quantities: stock,

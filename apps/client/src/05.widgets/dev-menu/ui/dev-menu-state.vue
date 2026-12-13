@@ -8,9 +8,9 @@ import DevMenuPresets from './dev-menu-presets.vue'
 defineProps<{ tools: GameStateTools }>()
 
 const tabs = [
-  { id: 'overview', label: 'Обзор и действия', icon: 'i-mdi-view-dashboard-outline' },
-  { id: 'catalog', label: 'Каталог', icon: 'i-mdi-format-list-bulleted-square' },
-  { id: 'presets', label: 'Пресеты', icon: 'i-mdi-content-save-outline' },
+  { id: 'overview', label: 'Обзор' },
+  { id: 'catalog', label: 'Каталог' },
+  { id: 'presets', label: 'Пресеты' },
 ] as const
 
 const activeTab = ref<typeof tabs[number]['id']>('overview')
@@ -56,7 +56,9 @@ const activeTab = ref<typeof tabs[number]['id']>('overview')
           :aria-pressed="activeTab === tab.id"
           @click="activeTab = tab.id"
         >
-          <span class="mr-1.5 hidden align-[-2px] sm:inline-block" :class="tab.icon" aria-hidden="true" />
+          <span v-if="tab.id === 'overview'" class="i-mdi-view-dashboard-outline mr-1 hidden align-[-2px] sm:inline-block" aria-hidden="true" />
+          <span v-else-if="tab.id === 'catalog'" class="i-mdi-format-list-bulleted-square mr-1 hidden align-[-2px] sm:inline-block" aria-hidden="true" />
+          <span v-else class="i-mdi-content-save-outline mr-1 hidden align-[-2px] sm:inline-block" aria-hidden="true" />
           {{ tab.label }}
         </button>
       </div>

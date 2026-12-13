@@ -46,6 +46,8 @@ export interface MysteryScrollData {
   pinyin: string
   translation: string
   tier: number
+  /** Игровая глава, с которой свиток доступен в лавке и на Столе постижения. */
+  chapter: number
   anchors?: MysteryScrollAnchor[]
   targetPos?: { q: number, r: number }
   hintText: string
@@ -114,7 +116,7 @@ export interface CustomerData {
   studyLine?: CustomerStudyLineData
 }
 
-export type MerchantOfferKind = 'ink' | 'character' | 'bundle' | 'scroll' | 'formula'
+export type MerchantOfferKind = 'ink' | 'character' | 'bundle' | 'scroll' | 'formula' | 'ink-capacity'
 
 export interface MerchantOfferData {
   id: string
@@ -123,9 +125,12 @@ export interface MerchantOfferData {
   subtitle: string
   icon: string
   priceCopper: number
+  /** Игровая глава, с которой товар появляется у монаха. */
+  chapter: number
   minReputation: number
   stockPerDay: number
   inkAmount?: number
+  inkCapacity?: number
   scrollId?: string
   formulaId?: string
   items?: { characterId: string, quantity: number }[]

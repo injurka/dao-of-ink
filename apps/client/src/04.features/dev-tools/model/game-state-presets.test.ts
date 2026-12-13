@@ -8,11 +8,18 @@ describe('game state presets', () => {
     const knownIds = new Set(allCharacters.map(character => character.id))
     const [start] = gameStatePresets
     let previousCount = 0
+    let previousDay = 0
 
     expect(start?.snapshot.quantities).toEqual(initialInventory.quantities)
 
     for (const { snapshot } of gameStatePresets) {
-      expect(snapshot.unlockedCharacters.length).toBeGreaterThan(previousCount)
+      // Внутри одного дня снимки могут совпадать по составу; с новым днём каталог растёт.
+      if (snapshot.day > previousDay)
+        expect(snapshot.unlockedCharacters.length).toBeGreaterThan(previousCount)
+      else
+        expect(snapshot.unlockedCharacters.length).toBeGreaterThanOrEqual(previousCount)
+
+      previousDay = snapshot.day
       expect(new Set(snapshot.unlockedCharacters).size).toBe(snapshot.unlockedCharacters.length)
       expect(snapshot.unlockedCharacters.every(id => knownIds.has(id) && Number.isSafeInteger(snapshot.quantities[id]))).toBe(true)
       expect(snapshot.completedScrollIds.every(id => snapshot.ownedScrollIds.includes(id))).toBe(true)

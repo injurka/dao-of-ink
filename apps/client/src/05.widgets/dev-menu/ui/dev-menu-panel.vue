@@ -37,8 +37,7 @@ const tools = useGameStateTools({
 
 const activeMeta = computed(() => devToolsStore.activeSectionMeta)
 const isCompactWidth = computed(() => Boolean(activeMeta.value?.nonBlocking))
-const panelTitle = computed(() => activeMeta.value?.title ?? 'Dev')
-const panelDescription = computed(() => activeMeta.value?.description ?? 'Выберите раздел для управления игрой или отладки текущего экрана.')
+const panelTitle = computed(() => activeMeta.value?.title ?? 'Инструменты разработчика')
 
 watch(() => tools.state.busy, busy => devToolsStore.setBusy(busy), { flush: 'sync' })
 onMounted(() => void tools.initialize())
@@ -50,50 +49,43 @@ onMounted(() => void tools.initialize())
     role="dialog"
     :aria-modal="devToolsStore.isModalMode"
     aria-labelledby="dev-menu-title"
-    aria-describedby="dev-menu-description"
-    class="dev-menu-panel absolute inset-x-3 bottom-3 top-16 z-[101] mx-auto flex flex-col overflow-hidden rounded-2xl border border-amber-100/15 bg-[#171512]/98 text-stone-100 shadow-[0_24px_80px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-[width] duration-200 sm:inset-x-auto sm:right-4 sm:bottom-4"
-    :class="isCompactWidth ? 'w-[min(420px,calc(100vw-1.5rem))] sm:w-[min(420px,calc(100vw-2rem))]' : 'w-[min(680px,calc(100vw-1.5rem))] sm:w-[min(680px,calc(100vw-2rem))]'"
+    :aria-describedby="activeMeta ? 'dev-menu-description' : undefined"
+    class="dev-menu-panel absolute right-3 top-3 z-[101] flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-amber-100/15 bg-[#171512]/98 text-stone-100 shadow-[0_24px_80px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-[width] duration-200 sm:right-4 sm:top-4 sm:max-h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
+    :class="[
+      isCompactWidth ? 'max-w-[420px]' : 'max-w-[680px]',
+      { 'bottom-3 sm:bottom-4': activeMeta },
+    ]"
   >
-    <header class="dev-menu-header border-b border-white/8 bg-gradient-to-br from-[#2b241b] via-[#1d1914] to-[#171512] px-5 pb-4 pt-5 sm:px-6">
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0">
-          <div class="dev-menu-badge mb-2 flex flex-wrap items-center gap-1.5">
-            <button
-              v-if="devToolsStore.activeSection !== null"
-              type="button"
-              class="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-200 transition hover:border-amber-200/35 hover:bg-amber-200/10 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-45"
-              :disabled="devToolsStore.isBusy"
-              @click="devToolsStore.backToHub()"
-            >
-              <span class="i-mdi-arrow-left text-xs" aria-hidden="true" />
-              Разделы
-            </button>
+    <header class="dev-menu-header shrink-0 border-b border-white/8 bg-gradient-to-br from-[#2b241b] to-[#171512] px-4 py-3 sm:px-5">
+      <div class="flex items-start gap-3">
+        <button
+          v-if="activeMeta"
+          type="button"
+          aria-label="К разделам"
+          class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-stone-300 transition hover:border-amber-200/30 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-45"
+          :disabled="devToolsStore.isBusy"
+          @click="devToolsStore.backToHub()"
+        >
+          <span class="i-mdi-arrow-left text-lg" aria-hidden="true" />
+        </button>
+        <span v-else class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-200/10 text-amber-200">
+          <span class="i-mdi-tune-variant text-lg" aria-hidden="true" />
+        </span>
 
-            <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 bg-amber-200/8 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
-              <span class="text-xs" :class="activeMeta?.icon ?? 'i-mdi-tune-variant'" aria-hidden="true" />
-              Dev
-            </span>
-
-            <span
-              v-if="activeMeta?.screenLabel"
-              class="rounded-full border border-sky-300/25 bg-sky-300/10 px-2.5 py-1 text-[10px] font-semibold text-sky-200"
-            >
-              {{ activeMeta.screenLabel }}
-            </span>
-          </div>
-
-          <h2 id="dev-menu-title" class="text-xl font-semibold tracking-tight text-stone-50 sm:text-2xl">
+        <div class="min-w-0 flex-1 self-center">
+          <h2 id="dev-menu-title" class="text-base font-semibold leading-tight text-stone-50 sm:text-lg">
             {{ panelTitle }}
           </h2>
-          <p id="dev-menu-description" class="mt-1 max-w-lg text-xs leading-relaxed text-stone-400 sm:text-sm">
-            {{ panelDescription }}
+          <p v-if="activeMeta" id="dev-menu-description" class="mt-1 text-xs leading-relaxed text-stone-400">
+            {{ activeMeta.description }}
           </p>
         </div>
+
         <button
           type="button"
           data-dev-menu-close
           aria-label="Закрыть меню разработчика"
-          class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-stone-300 transition hover:border-amber-200/30 hover:bg-amber-200/10 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 aria-disabled:opacity-45"
+          class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-stone-300 transition hover:border-amber-200/30 hover:bg-amber-200/10 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 aria-disabled:opacity-45"
           :aria-disabled="devToolsStore.isBusy"
           @click="emit('close')"
         >
@@ -131,11 +123,6 @@ onMounted(() => void tools.initialize())
 }
 
 @media (max-height: 540px) {
-  .dev-menu-panel {
-    top: 2.5rem;
-    bottom: 0.5rem;
-  }
-
   .dev-menu-header {
     padding-block: 0.6rem;
   }

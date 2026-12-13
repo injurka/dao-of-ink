@@ -125,7 +125,7 @@ async function handleNextDay() {
       class="m-0 flex items-center justify-center gap-1.5 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1 text-[11px] font-medium text-[#5a3214]"
     >
       <span class="i-mdi-water-outline text-sm text-[#8c4f0a]" aria-hidden="true" />
-      <span>На рассвете запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
+      <span>С новым днём запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
     </p>
 
     <p

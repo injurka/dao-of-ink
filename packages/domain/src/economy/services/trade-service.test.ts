@@ -58,44 +58,70 @@ describe('Shop TradeService', () => {
     expect(creative.copperReward).toBeGreaterThan(0)
   })
 
-  it('introduces trading on day 1 with the scripted forest request and gifts a new scroll on day 2', () => {
+  it('starts the shop with a single water request and keeps the second day calm', () => {
     expect(generateDailyVisitors(0, 0)).toEqual([])
 
     const day1 = generateDailyVisitors(1, 0)
     expect(day1.map(v => v.type === 'customer' ? v.customer.id : v.merchant.id)).toEqual(['NPC-farmer-day1'])
 
-    const day1Customer = day1[0].type === 'customer' ? day1[0].customer : null
+    const first = day1[0]!
+    const day1Customer = first.type === 'customer' ? first.customer : null
     expect(day1Customer).not.toBeNull()
-    const lin = allCharacters.find(c => c.id === 'C-lin')!
-    const mu = allCharacters.find(c => c.id === 'R-mu')!
+
     const shui = allCharacters.find(c => c.id === 'R-shui')!
-    expect(evaluateCustomerOffer(day1Customer!, lin).accepted).toBe(true)
+    const mu = allCharacters.find(c => c.id === 'R-mu')!
+    expect(evaluateCustomerOffer(day1Customer!, shui).accepted).toBe(true)
     expect(evaluateCustomerOffer(day1Customer!, mu).accepted).toBe(false)
-    expect(evaluateCustomerOffer(day1Customer!, shui).accepted).toBe(false)
 
     const day2 = generateDailyVisitors(2, 6)
-    expect(day2.filter(v => v.type === 'customer').map(v => v.customer.id)).toEqual(['NPC-carpenter-01', 'NPC-farmer-01'])
-    expect(day2.find(v => v.type === 'merchant')?.merchant.offerIds).toEqual(['M-ink-small', 'M-scroll-sen-gift', 'M-bundle-elements'])
+    expect(day2.filter(v => v.type === 'customer').map(v => v.customer.id)).toEqual(['NPC-farmer-01'])
+    expect(day2.some(v => v.type === 'merchant')).toBe(false)
   })
 
-  it('generates deterministic daily visitors with a merchant and VIPs at higher reputation', () => {
-    const day3HighRep = generateDailyVisitors(
+  it('keeps the daily queue within the chapter budget and brings the monk on the lesson day', () => {
+    const unlocked = ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-wo', 'R-ni']
+    const day3 = generateDailyVisitors(
       3,
       40,
       customers,
       merchantOffers,
+      [],
+      [],
+      [],
+      [],
+      unlocked,
     )
-    expect(day3HighRep.length).toBe(5)
-    expect(day3HighRep.some(v => v.type === 'customer' && v.customer.kind === 'special')).toBe(true)
-    expect(day3HighRep.some(v => v.type === 'merchant')).toBe(true)
-    const visitorId = (v: typeof day3HighRep[number]) => v.type === 'customer' ? v.customer.id : v.merchant.id
-    expect(day3HighRep.map(visitorId)).toEqual(generateDailyVisitors(
-      3,
+
+    expect(day3.some(v => v.type === 'merchant')).toBe(false)
+    expect(day3.filter(v => v.type === 'customer')).toHaveLength(2)
+    expect(day3.some(v => v.type === 'customer' && v.customer.kind === 'special')).toBe(false)
+
+    const visitorId = (v: typeof day3[number]) => v.type === 'customer' ? v.customer.id : v.merchant.id
+    const day6 = generateDailyVisitors(
+      6,
       40,
       customers,
       merchantOffers,
+      [],
+      [],
+      [],
+      [],
+      unlocked,
+    )
+
+    expect(day6.map(visitorId)).toEqual(generateDailyVisitors(
+      6,
+      40,
+      customers,
+      merchantOffers,
+      [],
+      [],
+      [],
+      [],
+      unlocked,
     ).map(visitorId))
-    expect(new Set(day3HighRep.map(visitorId)).size).toBe(day3HighRep.length)
+    expect(day6.some(v => v.type === 'merchant')).toBe(true)
+    expect(new Set(day6.map(visitorId)).size).toBe(day6.length)
   })
 
   it('computes shop reputation rank progression accurately', () => {
@@ -160,22 +186,60 @@ describe('Shop TradeService', () => {
     expect(jiScroll.canBuy).toBe(true)
   })
 
-  it('includes an unowned mystery scroll in the wandering merchant daily selection when available', () => {
+  it('opens the merchant selection by chapter and does not sell early mystery scrolls', () => {
     const visitors = generateDailyVisitors(
-      3,
+      6,
       0,
       customers,
       merchantOffers,
-      ['scroll-lin'],
-      [],
     )
     const merchant = visitors.find(v => v.type === 'merchant')
+
     expect(merchant).toBeDefined()
 
     if (merchant?.type === 'merchant') {
-      expect(merchant.merchant.offerIds).toContain('M-scroll-ji')
-      expect(merchant.merchant.offerIds).not.toContain('M-scroll-lin')
+      expect(merchant.merchant.offerIds).toContain('M-formula-question')
+      const scrollOffers = merchantOffers.filter(offer => merchant.merchant.offerIds.includes(offer.id) && offer.kind === 'scroll')
+      expect(scrollOffers).toHaveLength(0)
     }
+
+    // Витрина первой главы не содержит наборов с новыми знаками вне ростера.
+    const chapterOneOffers = merchantOffers.filter(offer => offer.chapter <= 1)
+    expect(chapterOneOffers.every(offer => offer.kind === 'ink'
+      || offer.kind === 'ink-capacity'
+      || offer.kind === 'formula'
+      || (offer.items ?? []).every(item => ['R-shui', 'R-cha'].includes(item.characterId)))).toBe(true)
+  })
+
+  it('sells larger bottles and blocks refills when the bottle is full', () => {
+    const full = listMerchantOffers(
+      100,
+      10,
+      {},
+      merchantOffers,
+      [],
+      [],
+      [],
+      60,
+      60,
+    )
+    const upgraded = listMerchantOffers(
+      100,
+      10,
+      {},
+      merchantOffers,
+      [],
+      [],
+      [],
+      120,
+      60,
+    )
+
+    expect(full.find(item => item.offer.id === 'M-ink-small')?.canBuy).toBe(false)
+    expect(full.find(item => item.offer.id === 'M-ink-bottle')?.canBuy).toBe(true)
+    expect(upgraded.find(item => item.offer.id === 'M-ink-small')?.canBuy).toBe(true)
+    expect(upgraded.find(item => item.offer.id === 'M-ink-bottle')?.isOwned).toBe(true)
+    expect(upgraded.find(item => item.offer.id === 'M-ink-bottle-large')?.canBuy).toBe(true)
   })
 
   it('atomically consumes and credits inventory stocks', () => {

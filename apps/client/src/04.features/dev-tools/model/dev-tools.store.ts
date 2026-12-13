@@ -8,7 +8,6 @@ export interface DevSectionDefinition {
   title: string
   subtitle: string
   description: string
-  icon: string
   accent: 'amber' | 'sky'
   screen?: ScreenName
   screenLabel?: string
@@ -30,15 +29,13 @@ export const DEV_SECTIONS: readonly DevSectionDefinition[] = [
     title: 'Управление состоянием',
     subtitle: 'Ресурсы, каталог знаков и пресеты',
     description: 'Настройте ресурсы и каталог или загрузите готовый этап игры.',
-    icon: 'i-mdi-flask-outline',
     accent: 'amber',
   },
   {
     id: 'writing-debug',
-    title: 'Отладка',
-    subtitle: 'Отладка распознавания каллиграфии',
+    title: 'Отладка каллиграфии',
+    subtitle: 'Распознавание и проверка штрихов',
     description: 'Оверлей штрихов, пороги распознавания и тест эталонов.',
-    icon: 'i-mdi-bug-outline',
     accent: 'sky',
     screen: 'writing',
     screenLabel: 'Каллиграфия',

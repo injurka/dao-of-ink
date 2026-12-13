@@ -26,7 +26,10 @@ export type WritingAttemptOutcomeKind
 export interface WritingEconomyConfig {
   srsInkCost: number
   epiphanyInkCost: number
+  /** Свободная пропись вне первой главы. */
   freeInkCost: number
+  /** Свободная пропись в первой главе: мягче, чтобы дни повторения не выжигали запас. */
+  firstChapterFreeInkCost: number
   missInkCost: number
   morningInkFloor: number
   memoryTabletReward: number
@@ -39,6 +42,7 @@ export const WRITING_ECONOMY: Readonly<WritingEconomyConfig> = {
   srsInkCost: 0,
   epiphanyInkCost: 10,
   freeInkCost: 14,
+  firstChapterFreeInkCost: 10,
   missInkCost: 2,
   morningInkFloor: 15,
   memoryTabletReward: 3,
@@ -49,6 +53,8 @@ export const WRITING_ECONOMY: Readonly<WritingEconomyConfig> = {
 
 export interface WritingAttemptInput {
   mode: WritingPracticeMode
+  /** Глава игрока: в первой свободная пропись дешевле. */
+  chapter?: number
   targetCharacterId: string | null
   recognizedCharacterId: string | null
   usedEpiphany: boolean
@@ -210,12 +216,17 @@ export function getDueSrsCharacterIds(
   })
 }
 
-export function getWritingInkCost(mode: WritingPracticeMode, usedEpiphany: boolean, waiveInk = false): number {
+export function getWritingInkCost(
+  mode: WritingPracticeMode,
+  usedEpiphany: boolean,
+  waiveInk = false,
+  chapter?: number,
+): number {
   if (waiveInk)
     return 0
 
   if (mode === 'free')
-    return WRITING_ECONOMY.freeInkCost
+    return chapter === 1 ? WRITING_ECONOMY.firstChapterFreeInkCost : WRITING_ECONOMY.freeInkCost
 
   if (usedEpiphany)
     return WRITING_ECONOMY.epiphanyInkCost
@@ -235,7 +246,12 @@ export function getMorningInkAfterDawn(currentInk: number): number {
 
 export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttemptEvaluation {
   const waiveInk = Boolean(input.waiveInk)
-  const requiredInk = getWritingInkCost(input.mode, input.usedEpiphany, waiveInk)
+  const requiredInk = getWritingInkCost(
+    input.mode,
+    input.usedEpiphany,
+    waiveInk,
+    input.chapter,
+  )
   const missInkCost = waiveInk ? 0 : Math.min(input.currentInk, WRITING_ECONOMY.missInkCost)
 
   if (input.currentInk < requiredInk) {
@@ -339,7 +355,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
     kind: 'free',
     accepted: true,
     rewardedCharacterId: input.recognizedCharacterId,
-    inkCost: waiveInk ? 0 : WRITING_ECONOMY.freeInkCost,
+    inkCost: requiredInk,
     tabletsEarned: WRITING_ECONOMY.freeTabletReward,
     reputationEarned: 0,
     srsQuality: null,

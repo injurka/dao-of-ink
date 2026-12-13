@@ -10,13 +10,11 @@ interface Props {
   isRecognizing: boolean
   inkCost: number
   inkStock: number
-  canGoToShop?: boolean
   hideTools?: boolean
   showNext?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
-  canGoToShop: true,
   hideTools: false,
   showNext: false,
 })
@@ -26,7 +24,7 @@ const emit = defineEmits<{
   clear: []
   toggleGrid: []
   toggleGuide: []
-  goToShop: []
+  openReview: []
   submit: []
   skipSrs: []
 }>()
@@ -155,7 +153,7 @@ const emit = defineEmits<{
       </button>
     </div>
 
-    <!-- Low-Ink Hint & Shop Link -->
+    <!-- Low ink -->
     <div
       v-if="!canAffordInk"
       role="status"
@@ -163,15 +161,14 @@ const emit = defineEmits<{
     >
       <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
         <span class="i-mdi-water-off-outline shrink-0 text-sm text-rose-300" aria-hidden="true" />
-        <span class="truncate">Нет туши ({{ inkStock }}/{{ inkCost }})</span>
+        <span class="truncate">Мало туши ({{ inkStock }}/{{ inkCost }})</span>
       </span>
       <button
-        v-if="canGoToShop"
         type="button"
         class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300/35 bg-amber-400/14 px-2 py-0.5 text-[11px] font-semibold text-amber-100 transition-colors hover:border-amber-300/65 hover:bg-amber-400/24"
-        @click="emit('goToShop')"
+        @click="emit('openReview')"
       >
-        <span>В Лавку</span>
+        <span>Повторить</span>
         <span class="i-mdi-arrow-right text-xs" aria-hidden="true" />
       </button>
     </div>

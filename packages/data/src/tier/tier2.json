@@ -11,7 +11,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Огонь, пущенный в лес. Уничтожающее всё пламя.",
     "partOfSpeech": ["verb"],
-    "hskLevel": 3,
+    "hskLevel": null,
     "strokeCount": 12
   },
   {
@@ -26,7 +26,7 @@
     "themeGroupId": "TG-flora",
     "etymology": "К лесу (林) добавляется еще одно дерево (木). Непроходимая чаща.",
     "partOfSpeech": ["noun", "adjective"],
-    "hskLevel": 3,
+    "hskLevel": null,
     "strokeCount": 12
   },
   {
@@ -41,7 +41,7 @@
     "themeGroupId": "TG-abstract",
     "etymology": "Образ или явление (相), которое человек удерживает в своем сердце (心).",
     "partOfSpeech": ["verb"],
-    "hskLevel": 1,
+    "hskLevel": null,
     "strokeCount": 13
   },
   {

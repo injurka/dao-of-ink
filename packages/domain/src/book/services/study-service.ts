@@ -1,11 +1,23 @@
 import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 
+/**
+ * Накопительные счётчики: `counts.get(level)` — сколько открыто знаков полосы `level` **и ниже**.
+ * Иначе свиток главы N требует 12 открытых знаков главы N, а взять их неоткуда: порог замыкается сам на себя.
+ */
 export function getStudyChapterCounts(catalog: readonly CharacterData[], unlockedIds: ReadonlySet<string>): Map<number, number> {
-  const counts = new Map<number, number>()
+  const perLevel = new Map<number, number>()
 
   for (const { id, hskLevel } of catalog) {
     if (hskLevel && unlockedIds.has(id))
-      counts.set(hskLevel, (counts.get(hskLevel) ?? 0) + 1)
+      perLevel.set(hskLevel, (perLevel.get(hskLevel) ?? 0) + 1)
+  }
+
+  const counts = new Map<number, number>()
+  let cumulative = 0
+
+  for (const level of [...perLevel.keys()].sort((a, b) => a - b)) {
+    cumulative += perLevel.get(level) ?? 0
+    counts.set(level, cumulative)
   }
 
   return counts
@@ -14,5 +26,19 @@ export function getStudyChapterCounts(catalog: readonly CharacterData[], unlocke
 export function isStudyScrollDiscovered(scroll: MysteryScrollData, counts: ReadonlyMap<number, number>): boolean {
   const goal = scroll.studyUnlock
 
-  return goal !== undefined && (counts.get(goal.level) ?? 0) >= goal.opened
+  if (goal === undefined)
+    return false
+
+  // Порог накопительный: к полосе N относится всё, что открыто на N и ниже.
+  const own = counts.get(goal.level)
+
+  if (own !== undefined)
+    return own >= goal.opened
+
+  for (const [level, count] of counts) {
+    if (level >= goal.level && count >= goal.opened)
+      return true
+  }
+
+  return false
 }

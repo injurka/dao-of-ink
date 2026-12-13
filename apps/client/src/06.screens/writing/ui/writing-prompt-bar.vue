@@ -39,7 +39,7 @@ const emit = defineEmits<{
     class="writing-prompt-bar flex items-center justify-between gap-2.5"
     :class="embedded
       ? 'border-b border-white/8 bg-black/24 px-2.5 py-1.5'
-      : 'min-h-[3.5rem] rounded-2xl border border-amber-200/18 bg-[#18130e]/82 px-3.5 py-2 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md'"
+      : 'h-[3.5rem] overflow-hidden rounded-2xl border border-amber-200/18 bg-[#18130e]/82 px-3.5 py-2 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md'"
   >
     <!-- SRS Active Prompt -->
     <template v-if="isSrsMode && srsCharacter">

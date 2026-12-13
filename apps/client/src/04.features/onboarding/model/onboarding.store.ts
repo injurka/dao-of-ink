@@ -5,17 +5,41 @@ import { getStudyChapterCounts, isStudyScrollDiscovered } from '@dao-of-ink/doma
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
+/**
+ * Обучение и доступные разделы.
+ *
+ * Раньше шаги первой смены и открытие разделов вешал календарь: день 2 открывал
+ * память, день 4 — свитки. Теперь источник один — учебные шаги плана: пока не закрыт
+ * текущий шаг, следующие знаки и разделы не появляются.
+ */
 export const useOnboardingStore = defineStore('onboarding', () => {
   const inventory = useInventoryStore()
   const ui = useUiStore()
 
-  const step = computed<TutorialStep>(() => inventory.isLoaded ? inventory.tutorialStep : 'scroll')
+  const isFirstShift = computed(() => {
+    if (!inventory.isLoaded)
+      return true
 
-  const isTutorialActive = computed(() => inventory.isLoaded && inventory.tutorialStep !== 'done')
+    return inventory.progressionStep?.id === 'ch1-step01'
+  })
 
-  const isWritingFreeInk = computed(() => inventory.isLoaded && inventory.tutorialStep === 'write')
+  /** Шаг первой смены: сначала пропись 水, потом первая сделка. */
+  const step = computed<TutorialStep>(() => {
+    if (!inventory.isLoaded || !isFirstShift.value)
+      return 'done'
 
-  const isMemoryWritingUnlocked = computed(() => inventory.isLoaded && inventory.tutorialStep === 'done' && inventory.day >= 2)
+    if (!inventory.hasProgressionAction('trace:R-shui'))
+      return 'write'
+
+    return 'sell'
+  })
+
+  const isTutorialActive = computed(() => inventory.isLoaded && step.value !== 'done')
+
+  const isWritingFreeInk = computed(() => inventory.isLoaded && isFirstShift.value)
+
+  /** Память открывается вторым шагом: первое повторение и есть его обучение. */
+  const isMemoryWritingUnlocked = computed(() => inventory.isLoaded && !isFirstShift.value)
 
   const isAmuletUnlocked = computed(() => inventory.isLoaded && (inventory.ownedFormulaIds.length > 0 || inventory.craftedAmulets.length > 0))
 
@@ -23,7 +47,10 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     if (!inventory.isLoaded)
       return false
 
-    if (inventory.tutorialStep === 'scroll' || inventory.ownedScrollIds.length > 0 || inventory.completedScrollIds.length > 0 || inventory.discoveredScreens.includes('scroll'))
+    if (inventory.openSections.includes('scrolls'))
+      return true
+
+    if (inventory.ownedScrollIds.length > 0 || inventory.completedScrollIds.length > 0 || inventory.discoveredScreens.includes('scroll'))
       return true
 
     const counts = getStudyChapterCounts(allCharacters, new Set(inventory.unlockedCharacters))
@@ -33,7 +60,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   const isBookUnlocked = computed(() =>
     inventory.isLoaded
-    && (inventory.tutorialStep === 'done' || inventory.day >= 2 || inventory.discoveredScreens.includes('book')))
+    && (!isFirstShift.value || inventory.discoveredScreens.includes('book')))
 
   const availableScreens = computed<ScreenName[]>(() => {
     const screens: ScreenName[] = []
@@ -44,8 +71,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     if (isAmuletUnlocked.value)
       screens.push('amulet')
 
-    if (step.value !== 'scroll')
-      screens.push('writing')
+    screens.push('writing')
 
     if (isScrollUnlocked.value)
       screens.push('scroll')
@@ -59,18 +85,12 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   function syncScreenForState() {
     ui.setAvailableScreens(availableScreens.value)
 
-    if (step.value === 'scroll') {
-      ui.setScreen('scroll', { force: true })
-    }
-    else if (step.value === 'write') {
+    if (step.value === 'write')
       ui.setScreen('writing', { force: true })
-    }
-    else if (step.value === 'sell') {
+    else if (step.value === 'sell')
       ui.setScreen('shop', { force: true })
-    }
-    else {
+    else
       ui.setScreen('shop')
-    }
   }
 
   watch(availableScreens, (screens) => {
@@ -83,12 +103,13 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   }, { immediate: true })
 
   async function onScrollCompleted(characterId: string) {
-    if (inventory.tutorialStep === 'scroll' && characterId === 'C-lin')
-      await inventory.setTutorialStep('write')
+    // Свиток закрывает шаг записанным действием, отдельного движения туториала нет.
+    void characterId
   }
 
   async function onCharacterWritten(characterId: string) {
-    if (inventory.tutorialStep === 'write' && characterId === 'C-lin')
+    // Шаг закрывает действие `trace:`, а отметка туториала остаётся для старых сохранений.
+    if (inventory.tutorialStep === 'write' && characterId === 'R-shui')
       await inventory.setTutorialStep('sell')
   }
 

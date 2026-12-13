@@ -14,10 +14,11 @@ export function useDayCycle() {
   const research = useResearchStore()
 
   const summary = computed<DayCycleSummary>(() => computeDayCycleSummary({
-    morningDueCount: onboarding.isMemoryWritingUnlocked ? writing.dueCharacterIds.length : 0,
+    day: inventory.day,
+    dueReviewCount: onboarding.isMemoryWritingUnlocked ? writing.dueCharacterIds.length : 0,
     shopRemainingVisitors: shop.remainingVisitorsCount,
     shopServedCount: shop.dayStats.servedCount + shop.dayStats.dismissedCount,
-    eveningScrollsCount: onboarding.isScrollUnlocked ? research.uncompletedOwnedScrolls.length : 0,
+    uncompletedScrollCount: onboarding.isScrollUnlocked ? research.uncompletedOwnedScrolls.length : 0,
     tutorialStep: inventory.isLoaded ? inventory.tutorialStep : 'scroll',
   }))
 

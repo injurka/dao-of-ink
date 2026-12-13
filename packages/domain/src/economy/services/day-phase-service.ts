@@ -1,136 +1,139 @@
-export type DayPhase = 'tutorial' | 'morning' | 'day' | 'evening' | 'complete'
+export type DayPhase = 'tutorial' | 'day'
 
 export type TutorialStep = 'scroll' | 'write' | 'sell' | 'done'
 
 export type DayRecommendedScreen = 'amulet' | 'writing' | 'shop' | 'scroll'
 
 export interface DayCycleInput {
-  morningDueCount: number
+  /** Номер игрового дня: из него складывается подпись «День N». */
+  day: number
+  /** Знаки, ждущие повторения по памяти. */
+  dueReviewCount: number
   shopRemainingVisitors: number
   shopServedCount: number
-  eveningScrollsCount: number
+  /** Свитки, которые уже на руках, но ещё не расшифрованы. */
+  uncompletedScrollCount: number
   tutorialStep?: TutorialStep
 }
 
 export interface DayCycleSummary {
   phase: DayPhase
+  /** Подпись дня: «День N». */
   label: string
-  shortLabel: string
   hint: string
   icon: string
-  morningDueCount: number
+  dueReviewCount: number
   shopWaitingCount: number
-  eveningScrollsCount: number
+  uncompletedScrollCount: number
   recommendedScreen: DayRecommendedScreen
+  /** Все дела дня закрыты: можно уходить в новый день. */
+  allDone: boolean
 }
 
 const TUTORIAL_PHASE_META: Record<Exclude<TutorialStep, 'done'>, {
-  label: string
-  shortLabel: string
   hint: string
   icon: string
   recommendedScreen: DayRecommendedScreen
 }> = {
   scroll: {
-    label: 'День 1 · Свиток',
-    shortLabel: 'Свиток',
-    hint: 'Соедините ключи 木 и 本 с центром 林 на свитке',
+    hint: 'Откройте Стол постижения из Книги Дао',
     icon: 'i-mdi-script-text',
     recommendedScreen: 'scroll',
   },
   write: {
-    label: 'День 1 · Каллиграфия',
-    shortLabel: 'Кисть',
-    hint: 'Напишите кистью открытый знак 林',
+    hint: 'Пропишите первый знак дня — 水',
     icon: 'i-mdi-brush',
     recommendedScreen: 'writing',
   },
   sell: {
-    label: 'День 1 · Лавка',
-    shortLabel: 'Лавка',
-    hint: 'В лавку пришёл первый гость — передайте ему 林',
+    hint: 'В лавку пришёл первый гость — передайте ему 水',
     icon: 'i-mdi-storefront-outline',
     recommendedScreen: 'shop',
   },
 }
 
 /**
- * Вычисляет мягкую подсказку текущей фазы дня (Утро → День → Вечер)
- * и ведёт игрока по шагам первой смены (Собрать → Написать → Продать).
+ * Подсказка дня: какое дело ближайшее и куда ведёт кнопка.
+ *
+ * Фаз утра и вечера нет — есть только номер дня и ближайшее незакрытое дело.
  */
 export function computeDayCycleSummary(input: DayCycleInput): DayCycleSummary {
-  const morningDueCount = Math.max(0, Math.floor(input.morningDueCount))
+  const day = Number.isSafeInteger(input.day) && input.day > 0 ? input.day : 1
+  const label = `День ${day}`
+  const dueReviewCount = Math.max(0, Math.floor(input.dueReviewCount))
   const shopWaitingCount = Math.max(0, Math.floor(input.shopRemainingVisitors))
   const shopServedCount = Math.max(0, Math.floor(input.shopServedCount))
-  const eveningScrollsCount = Math.max(0, Math.floor(input.eveningScrollsCount))
+  const uncompletedScrollCount = Math.max(0, Math.floor(input.uncompletedScrollCount))
 
   if (input.tutorialStep && input.tutorialStep !== 'done') {
     const meta = TUTORIAL_PHASE_META[input.tutorialStep]
 
     return {
       phase: 'tutorial',
-      label: meta.label,
-      shortLabel: meta.shortLabel,
+      label,
       hint: meta.hint,
       icon: meta.icon,
-      morningDueCount: 0,
+      dueReviewCount: 0,
       shopWaitingCount: input.tutorialStep === 'sell' ? shopWaitingCount : 0,
-      eveningScrollsCount: 0,
+      uncompletedScrollCount: 0,
       recommendedScreen: meta.recommendedScreen,
+      allDone: false,
     }
   }
 
-  if (morningDueCount > 0 && shopServedCount === 0 && shopWaitingCount > 0) {
+  if (dueReviewCount > 0) {
     return {
-      phase: 'morning',
-      label: 'Утро · Каллиграфия',
-      shortLabel: 'Утро',
-      hint: `К повторению по памяти: ${morningDueCount}`,
-      icon: 'i-mdi-weather-sunset-up',
-      morningDueCount,
+      phase: 'day',
+      label,
+      hint: `К повторению по памяти: ${dueReviewCount}`,
+      icon: 'i-mdi-brush',
+      dueReviewCount,
       shopWaitingCount,
-      eveningScrollsCount,
+      uncompletedScrollCount,
       recommendedScreen: 'writing',
+      allDone: false,
     }
   }
 
   if (shopWaitingCount > 0) {
     return {
       phase: 'day',
-      label: 'День · Лавка',
-      shortLabel: 'День',
+      label,
       hint: `У прилавка ждут гостей: ${shopWaitingCount}`,
-      icon: 'i-mdi-white-balance-sunny',
-      morningDueCount,
+      icon: 'i-mdi-storefront-outline',
+      dueReviewCount,
       shopWaitingCount,
-      eveningScrollsCount,
+      uncompletedScrollCount,
       recommendedScreen: 'shop',
+      allDone: false,
     }
   }
 
-  if (eveningScrollsCount > 0) {
+  if (uncompletedScrollCount > 0) {
     return {
-      phase: 'evening',
-      label: 'Вечер · Постижение',
-      shortLabel: 'Вечер',
-      hint: `Нерасшифрованных свитков: ${eveningScrollsCount}`,
-      icon: 'i-mdi-weather-night',
-      morningDueCount,
+      phase: 'day',
+      label,
+      hint: `Нерасшифрованных свитков: ${uncompletedScrollCount}`,
+      icon: 'i-mdi-script-text',
+      dueReviewCount,
       shopWaitingCount,
-      eveningScrollsCount,
+      uncompletedScrollCount,
       recommendedScreen: 'scroll',
+      allDone: false,
     }
   }
 
   return {
-    phase: 'complete',
-    label: 'Итоги дня',
-    shortLabel: 'Итоги',
-    hint: 'Все дела дня завершены — можно открыть новый день в Лавке',
+    phase: 'day',
+    label,
+    hint: shopServedCount > 0
+      ? 'Все дела дня завершены — можно открыть новый день в Лавке'
+      : 'Дел на сегодня нет — можно открыть новый день в Лавке',
     icon: 'i-mdi-lantern',
-    morningDueCount,
+    dueReviewCount,
     shopWaitingCount,
-    eveningScrollsCount,
+    uncompletedScrollCount,
     recommendedScreen: 'shop',
+    allDone: true,
   }
 }

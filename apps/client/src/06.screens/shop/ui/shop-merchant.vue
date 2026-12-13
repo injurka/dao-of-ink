@@ -139,10 +139,13 @@ function handleFarewell() {
               </span>
 
               <span v-if="item.isOwned" class="text-[10px] font-semibold text-[#5f4a28]">
-                В коллекции
+                {{ item.offer.inkCapacity ? 'Уже улучшено' : 'В коллекции' }}
               </span>
               <span v-else-if="item.remainingStock === 0" class="text-[10px] font-semibold text-[#85603e]">
                 Взято
+              </span>
+              <span v-else-if="item.offer.inkAmount && item.isUnlocked && item.canAfford && !item.canBuy" class="text-[10px] font-semibold text-[#85603e]">
+                Флакон полон
               </span>
               <button
                 v-else
