@@ -39,7 +39,9 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const isWritingFreeInk = computed(() => inventory.isLoaded && isFirstShift.value)
 
   /** Память открывается вторым шагом: первое повторение и есть его обучение. */
-  const isMemoryWritingUnlocked = computed(() => inventory.isLoaded && !isFirstShift.value)
+  const isFirstDawnPending = computed(() => inventory.isLoaded && !isFirstShift.value && inventory.day === 1)
+  const isMemoryWritingUnlocked = computed(() => inventory.isLoaded && !isFirstShift.value && !isFirstDawnPending.value)
+  const isFirstRecallPending = computed(() => isMemoryWritingUnlocked.value && inventory.progressionStep?.id === 'ch1-step02')
 
   const isAmuletUnlocked = computed(() => inventory.isLoaded && (inventory.ownedFormulaIds.length > 0 || inventory.craftedAmulets.length > 0))
 
@@ -89,6 +91,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
       ui.setScreen('writing', { force: true })
     else if (step.value === 'sell')
       ui.setScreen('shop', { force: true })
+    else if (isFirstRecallPending.value)
+      ui.setScreen('writing')
     else
       ui.setScreen('shop')
   }
@@ -107,17 +111,6 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     void characterId
   }
 
-  async function onCharacterWritten(characterId: string) {
-    // Шаг закрывает действие `trace:`, а отметка туториала остаётся для старых сохранений.
-    if (inventory.tutorialStep === 'write' && characterId === 'R-shui')
-      await inventory.setTutorialStep('sell')
-  }
-
-  async function onFirstSaleCompleted() {
-    if (inventory.tutorialStep === 'sell')
-      await inventory.setTutorialStep('done')
-  }
-
   async function discoverBook() {
     await inventory.discoverScreen('book')
   }
@@ -134,6 +127,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     step,
     isTutorialActive,
     isWritingFreeInk,
+    isFirstDawnPending,
+    isFirstRecallPending,
     isMemoryWritingUnlocked,
     isAmuletUnlocked,
     isScrollUnlocked,
@@ -141,8 +136,6 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     availableScreens,
     syncScreenForState,
     onScrollCompleted,
-    onCharacterWritten,
-    onFirstSaleCompleted,
     discoverBook,
     hasSeenHint,
     markHintSeen,

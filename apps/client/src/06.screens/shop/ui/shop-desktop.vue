@@ -289,6 +289,7 @@ onBeforeUnmount(() => {
             type="button"
             role="tab"
             :aria-selected="shop.activeSection === tab.id"
+            :data-coach="tab.id === 'counter' ? 'shop-counter-tab' : undefined"
             class="relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all"
             :class="shop.activeSection === tab.id
               ? 'bg-gradient-to-b from-[#fae29c] to-[#dfa63f] text-[#351a08] shadow-sm'

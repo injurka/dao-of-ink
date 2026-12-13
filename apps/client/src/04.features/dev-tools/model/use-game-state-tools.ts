@@ -73,6 +73,7 @@ export interface GameStateTools {
   applyBatchQuantity: () => Promise<void>
   clearQuantities: () => Promise<void>
   resetSlot: () => Promise<void>
+  restartGame: () => Promise<void>
   applyPreset: (preset: GameStatePreset) => Promise<void>
   setQuery: (query: string) => void
   setFilter: (filter: CharacterFilter) => void
@@ -231,6 +232,16 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     }, 'Состояние слота сброшено')
   }
 
+  async function restartGame() {
+    await run(async () => {
+      if (isGameplayBusy())
+        throw new Error('Дождитесь завершения игрового действия')
+
+      await inventory.reset()
+      window.location.reload()
+    }, 'Игра сброшена')
+  }
+
   async function applyPreset(preset: GameStatePreset) {
     if (!inventory.isLoaded || isGameplayBusy())
       return
@@ -283,6 +294,7 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     applyBatchQuantity,
     clearQuantities,
     resetSlot,
+    restartGame,
     applyPreset,
     setQuery,
     setFilter,

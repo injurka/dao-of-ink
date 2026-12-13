@@ -18,7 +18,7 @@ watch(() => props.ink, (ink, previous) => {
 
 <template>
   <div
-    class="relative flex shrink-0 flex-col items-center gap-1.5"
+    class="flex shrink-0 flex-col items-center gap-1.5"
     role="meter"
     aria-label="Запас туши"
     :aria-valuenow="ink"

@@ -3,13 +3,16 @@ import { WRITING_ECONOMY } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 
 const inventory = useInventoryStore()
 const shop = useShopStore()
+const onboarding = useOnboardingStore()
 
 const netCopper = computed(() => shop.dayStats.copperEarned - shop.dayStats.copperSpent)
 const isFirstDaySummary = computed(() => inventory.day === 1)
+const showDayStats = computed(() => !onboarding.isFirstDawnPending || shop.dayStats.servedCount > 0)
 const willRefillMorningInk = computed(() => inventory.day > 0 && inventory.ink < WRITING_ECONOMY.morningInkFloor)
 
 async function handleNextDay() {
@@ -36,8 +39,8 @@ async function handleNextDay() {
           {{ isFirstDaySummary ? 'Первая смена завершена' : `Итоги дня ${inventory.day}` }}
         </h3>
         <p class="day-summary-sub m-0 text-[11px] font-medium text-[#754822]">
-          {{ isFirstDaySummary && shop.dayStats.servedCount > 0
-            ? 'Вы раскрыли свиток, написали и продали свой первый знак.'
+          {{ isFirstDaySummary && onboarding.isFirstDawnPending
+            ? 'Вы написали и продали свою первую табличку 水.'
             : 'Фонари зажглись над деревней — подведите счёт перед новым рассветом.' }}
         </p>
       </div>
@@ -51,7 +54,7 @@ async function handleNextDay() {
       </div>
     </header>
 
-    <div class="grid grid-cols-4 gap-2 text-center">
+    <div v-if="showDayStats" class="grid grid-cols-4 gap-2 text-center">
       <div class="rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2 py-1.5">
         <div class="text-[10px] font-semibold text-[#7b4c22]">
           Гости
@@ -89,7 +92,7 @@ async function handleNextDay() {
       </div>
     </div>
 
-    <div class="day-summary-log h-24 overflow-hidden rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/65">
+    <div v-if="showDayStats" class="day-summary-log h-24 overflow-hidden rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/65">
       <KitScrollbar variant="ink" class="h-full">
         <div v-if="shop.dayStats.dealsLog.length > 0" class="flex flex-col gap-1 p-2 text-xs">
           <div
@@ -128,17 +131,11 @@ async function handleNextDay() {
       <span>С новым днём запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
     </p>
 
-    <p
-      v-if="isFirstDaySummary && inventory.tutorialStep === 'done'"
-      class="m-0 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1.5 text-xs text-[#5a3214]"
-    >
-      После рассвета загляните в «Каллиграфия → Память» и попробуйте написать знакомый знак по смыслу и пиньиню.
-    </p>
-
     <button
       type="button"
       class="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#8c5418] bg-gradient-to-b from-[#fae29c] via-[#f1c866] to-[#d99d36] px-4 py-2.5 text-sm font-extrabold text-[#361b07] shadow-[inset_0_1px_0_rgba(255,250,225,0.85),0_4px_14px_rgba(180,115,24,0.4)] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-      :disabled="shop.isBusy"
+      data-coach="shop-next-day"
+      :disabled="shop.isBusy || onboarding.isTutorialActive"
       @click="handleNextDay"
     >
       <span class="i-mdi-weather-sunset-up text-base" aria-hidden="true" />

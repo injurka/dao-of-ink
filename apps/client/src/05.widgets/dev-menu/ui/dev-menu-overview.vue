@@ -3,10 +3,30 @@ import type { GameStateTools } from '~/04.features/dev-tools/model/use-game-stat
 
 const props = defineProps<{ tools: GameStateTools }>()
 
-const confirmation = ref<'clear' | 'reset' | null>(null)
+const resetActions = {
+  clear: {
+    label: 'Обнулить запасы',
+    question: 'Обнулить запасы всех знаков?',
+    description: 'Количество станет равным нулю. Ресурсы и отметки «Открыт» сохранятся.',
+    run: () => props.tools.clearQuantities(),
+  },
+  reset: {
+    label: 'Сбросить слот',
+    question: 'Вернуть слот к начальному состоянию?',
+    description: 'Будут сброшены ресурсы, каталог и текущая доска исследования.',
+    run: () => props.tools.resetSlot(),
+  },
+  restart: {
+    label: 'Начать игру заново',
+    question: 'Сбросить игру и начать с первого запуска?',
+    description: 'Весь игровой прогресс будет удалён. Игра перезапустится с первого шага обучения.',
+    run: () => props.tools.restartGame(),
+  },
+}
+
+const confirmation = shallowRef<typeof resetActions[keyof typeof resetActions] | null>(null)
 const confirmationButton = ref<HTMLButtonElement | null>(null)
-const clearButton = ref<HTMLButtonElement | null>(null)
-const resetButton = ref<HTMLButtonElement | null>(null)
+let actionButton: HTMLElement | null = null
 
 function updateResourceDraft(resource: 'ink' | 'coins' | 'reputation' | 'day', event: Event) {
   const target = event.target
@@ -22,38 +42,26 @@ function updateBatchQuantity(event: Event) {
     props.tools.setBatchQuantity(target.valueAsNumber)
 }
 
-async function askForConfirmation(action: 'clear' | 'reset') {
-  confirmation.value = action
+async function askForConfirmation(action: keyof typeof resetActions, event: MouseEvent) {
+  actionButton = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  confirmation.value = resetActions[action]
   await nextTick()
   confirmationButton.value?.focus()
 }
 
 async function cancelConfirmation() {
-  const action = confirmation.value
   confirmation.value = null
   await nextTick()
-
-  if (action === 'clear')
-    clearButton.value?.focus()
-  else if (action === 'reset')
-    resetButton.value?.focus()
+  actionButton?.focus()
+  actionButton = null
 }
 
 async function confirmAction() {
-  const action = confirmation.value
+  if (!confirmation.value || props.tools.state.busy)
+    return
 
-  if (action === 'clear')
-    await props.tools.clearQuantities()
-  else if (action === 'reset')
-    await props.tools.resetSlot()
-
-  confirmation.value = null
-  await nextTick()
-
-  if (action === 'clear')
-    clearButton.value?.focus()
-  else if (action === 'reset')
-    resetButton.value?.focus()
+  await confirmation.value.run()
+  await cancelConfirmation()
 }
 </script>
 
@@ -209,16 +217,17 @@ async function confirmAction() {
         aria-label="Подтверждение операции"
       >
         <p class="text-sm font-semibold text-rose-100">
-          {{ confirmation === 'clear' ? 'Обнулить запасы всех знаков?' : 'Вернуть слот к начальному состоянию?' }}
+          {{ confirmation.question }}
         </p>
         <p class="mt-1 text-xs leading-relaxed text-stone-400">
-          {{ confirmation === 'clear' ? 'Количество станет равным нулю. Ресурсы и отметки «Открыт» сохранятся.' : 'Будут сброшены ресурсы, каталог и текущая доска исследования.' }}
+          {{ confirmation.description }}
         </p>
         <div class="mt-3 flex justify-end gap-2">
           <button
             ref="confirmationButton"
             type="button"
             class="rounded-lg px-3 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-amber-300"
+            :disabled="tools.state.busy"
             @click="cancelConfirmation()"
           >
             Отмена
@@ -229,31 +238,38 @@ async function confirmAction() {
             :disabled="!tools.isReady || tools.state.busy"
             @click="confirmAction()"
           >
-            {{ confirmation === 'clear' ? 'Обнулить запасы' : 'Сбросить слот' }}
+            {{ confirmation.label }}
           </button>
         </div>
       </div>
 
-      <div v-else class="flex flex-col gap-2 sm:flex-row">
+      <div v-show="!confirmation" class="grid gap-2 sm:grid-cols-2">
         <button
-          ref="clearButton"
           type="button"
           class="flex-1 rounded-xl border border-rose-200/15 bg-black/15 px-3 py-2.5 text-left text-xs font-medium text-rose-100/90 transition hover:border-rose-200/30 hover:bg-rose-300/8 focus-visible:outline-2 focus-visible:outline-rose-200 disabled:opacity-45"
           :disabled="!tools.isReady || tools.state.busy"
-          @click="askForConfirmation('clear')"
+          @click="askForConfirmation('clear', $event)"
         >
           <span class="i-mdi-broom mr-1.5 align-[-2px]" aria-hidden="true" />
           Обнулить запасы
         </button>
         <button
-          ref="resetButton"
           type="button"
           class="flex-1 rounded-xl border border-rose-200/15 bg-black/15 px-3 py-2.5 text-left text-xs font-medium text-rose-100/90 transition hover:border-rose-200/30 hover:bg-rose-300/8 focus-visible:outline-2 focus-visible:outline-rose-200 disabled:opacity-45"
           :disabled="!tools.isReady || tools.state.busy"
-          @click="askForConfirmation('reset')"
+          @click="askForConfirmation('reset', $event)"
         >
           <span class="i-mdi-backup-restore mr-1.5 align-[-2px]" aria-hidden="true" />
           Сбросить слот
+        </button>
+        <button
+          type="button"
+          class="rounded-xl border border-rose-200/25 bg-rose-300/10 px-3 py-2.5 text-left text-xs font-semibold text-rose-100 transition hover:border-rose-200/45 hover:bg-rose-300/15 focus-visible:outline-2 focus-visible:outline-rose-200 disabled:opacity-45 sm:col-span-2"
+          :disabled="!tools.isReady || tools.state.busy"
+          @click="askForConfirmation('restart', $event)"
+        >
+          <span class="i-mdi-restart mr-1.5 align-[-2px]" aria-hidden="true" />
+          Сбросить игру целиком
         </button>
       </div>
     </section>

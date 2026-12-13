@@ -1,4 +1,4 @@
-import type { CraftedAmulet, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, MeaningReviewDays, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
@@ -17,6 +17,7 @@ export interface GameState {
   unlockedCharacters: string[] // массив ID открытых радикалов и иероглифов
   quantities: Record<string, number>
   srsProgress: SrsProgressMap
+  meaningReviewDays?: MeaningReviewDays
   ownedScrollIds: string[]
   completedScrollIds: string[]
   ownedFormulaIds: string[]

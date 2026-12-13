@@ -6,12 +6,14 @@ interface Props {
   showGuide: boolean
   hasGuide: boolean
   canAffordInk: boolean
+  hasMeaningReviews: boolean
   canSubmit: boolean
   isRecognizing: boolean
   inkCost: number
   inkStock: number
   hideTools?: boolean
   showNext?: boolean
+  retryFromMemory?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
@@ -102,6 +104,7 @@ const emit = defineEmits<{
 
       <!-- Separate Primary Action CTA -->
       <button
+        v-if="!retryFromMemory"
         type="button"
         data-coach="writing-submit"
         class="writing-primary-btn inline-flex h-[2.875rem] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-2 text-sm font-semibold sm:px-5 text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
@@ -143,12 +146,11 @@ const emit = defineEmits<{
         type="button"
         data-coach="writing-next"
         class="writing-next-btn inline-flex h-[2.875rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-amber-200/25 bg-[#18130e]/84 px-2 text-xs font-medium text-amber-100 transition-colors hover:border-amber-300/60 disabled:opacity-50"
-        title="Следующий знак без расхода туши"
-        aria-label="Далее, без расхода туши"
+        :title="retryFromMemory ? undefined : 'Следующий знак без расхода туши'"
         :disabled="isRecognizing"
         @click="emit('skipSrs')"
       >
-        <span>Далее</span>
+        <span>{{ retryFromMemory ? 'Снова по памяти' : 'Далее' }}</span>
         <span class="i-mdi-skip-next hidden text-lg sm:inline-block" aria-hidden="true" />
       </button>
     </div>
@@ -168,7 +170,7 @@ const emit = defineEmits<{
         class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300/35 bg-amber-400/14 px-2 py-0.5 text-[11px] font-semibold text-amber-100 transition-colors hover:border-amber-300/65 hover:bg-amber-400/24"
         @click="emit('openReview')"
       >
-        <span>Повторить</span>
+        <span>{{ hasMeaningReviews ? 'К карточкам' : 'В Лавку' }}</span>
         <span class="i-mdi-arrow-right text-xs" aria-hidden="true" />
       </button>
     </div>

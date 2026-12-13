@@ -10,6 +10,7 @@ interface Props {
   entries: readonly T[]
   scope: PickerScope
   resultKey?: string
+  hideControls?: boolean
 }
 
 const props = defineProps<Props>()
@@ -23,6 +24,9 @@ const state = computed(() => picker.panels[props.scope])
 const groups = computed(() => selectPickerCharacters(props.entries, state.value.filters, picker.byChapter))
 const expandedCount = computed(() => groups.value.reduce((sum, group) => sum + (state.value.collapsedChapters.has(group.label) ? 0 : group.items.length), 0))
 const visibleGroups = computed(() => {
+  if (props.hideControls)
+    return [{ label: '', items: props.entries, collapsed: false }]
+
   let remaining = state.value.limit
 
   return groups.value.flatMap((group) => {
@@ -77,6 +81,7 @@ useIntersectionObserver(sentinel, ([entry]) => {
     <div class="picker-header game-side-panel-header grid gap-2">
       <slot name="header" />
       <CharacterPickerControls
+        v-if="!hideControls"
         v-model:query="state.filters.query"
         v-model:kind="state.filters.kind"
         v-model:chapter="state.filters.chapter"
@@ -93,7 +98,7 @@ useIntersectionObserver(sentinel, ([entry]) => {
       @ready="handleReady"
       @scroll="rememberScroll"
     >
-      <div v-if="visibleGroups.length" class="picker-results grid gap-3 p-3 pr-4">
+      <div v-if="visibleGroups.some(group => group.collapsed || group.items.length)" class="picker-results grid gap-3 p-3 pr-4">
         <section v-for="group in visibleGroups" :key="group.label">
           <h3 v-if="group.label" class="m-0">
             <button

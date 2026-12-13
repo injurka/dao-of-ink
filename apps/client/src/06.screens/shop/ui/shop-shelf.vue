@@ -121,6 +121,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
       class="shop-shelf-picker"
       scope="shop"
       :entries="inventory.entries"
+      :hide-controls="onboarding.step === 'sell'"
     >
       <template v-if="offeredCharacter" #detail>
         <CharacterPickerDetail :character="offeredCharacter" />

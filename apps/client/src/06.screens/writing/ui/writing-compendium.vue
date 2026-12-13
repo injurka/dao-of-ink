@@ -5,6 +5,7 @@ import { allCharacters } from '@dao-of-ink/data'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import { useCharacterPickerStore } from '~/05.widgets/character-picker/model/character-picker.store'
 import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.vue'
@@ -40,6 +41,7 @@ const emit = defineEmits<{
 
 const inventoryStore = useInventoryStore()
 const writingStore = useWritingStore()
+const onboarding = useOnboardingStore()
 const picker = useCharacterPickerStore()
 
 const catalogMap = new Map(allCharacters.map(c => [c.id, c]))
@@ -69,7 +71,7 @@ const matchingStrokeCount = computed(() => {
   return entries.value.filter(entry => entry.strokeCount === props.currentStrokeCount).length
 })
 const activeFilter = computed(() =>
-  picker.writingFilter === 'matching' && props.currentStrokeCount === 0 ? 'all' : picker.writingFilter)
+  onboarding.isTutorialActive || (picker.writingFilter === 'matching' && props.currentStrokeCount === 0) ? 'all' : picker.writingFilter)
 const visibleEntries = computed(() => {
   if (activeFilter.value === 'matching')
     return entries.value.filter(entry => !entry.masked && entry.strokeCount === props.currentStrokeCount)
@@ -91,7 +93,12 @@ function toggleSelection(id: string) {
     data-writing-compendium
     :class="embedded ? 'flex min-h-0 flex-1 flex-col' : 'game-side-panel'"
   >
-    <CharacterPicker scope="writing" :entries="visibleEntries" :result-key="activeFilter === 'matching' ? `matching:${currentStrokeCount}` : activeFilter">
+    <CharacterPicker
+      scope="writing"
+      :entries="visibleEntries"
+      :hide-controls="onboarding.isTutorialActive"
+      :result-key="activeFilter === 'matching' ? `matching:${currentStrokeCount}` : activeFilter"
+    >
       <template #header>
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">

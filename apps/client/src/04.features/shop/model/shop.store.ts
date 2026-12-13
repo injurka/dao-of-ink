@@ -243,7 +243,7 @@ export const useShopStore = defineStore('shop', () => {
     const request = ++dayRev
     const day = inventory.day
     const queue = await rpc.generateVisitors(
-      day,
+      onboarding.isTutorialActive ? 1 : day,
       inventory.reputation,
       [...inventory.ownedScrollIds],
       [...inventory.completedScrollIds],
@@ -255,7 +255,9 @@ export const useShopStore = defineStore('shop', () => {
     if (request !== dayRev || day !== inventory.day)
       return
 
-    visitors.value = queue
+    visitors.value = inventory.hasProgressionAction('sell:R-shui')
+      ? queue.filter(visitor => visitor.type !== 'customer' || visitor.customer.id !== 'NPC-farmer-day1')
+      : queue
     visitorIndex.value = 0
     counterTabletId.value = null
     counterAmuletId.value = null
@@ -314,7 +316,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeOnCounter(characterId: string): boolean {
-    if (isBusy.value || !currentVisitor.value)
+    if (isBusy.value || !currentVisitor.value || (onboarding.isTutorialActive && (onboarding.step !== 'sell' || characterId !== 'R-shui')))
       return false
 
     counterAmuletId.value = null
@@ -332,7 +334,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeAmuletOnCounter(amuletId: string): boolean {
-    if (isBusy.value || !currentVisitor.value)
+    if (isBusy.value || !currentVisitor.value || onboarding.isTutorialActive)
       return false
 
     if (!inventory.craftedAmulets.some(a => a.id === amuletId))
@@ -367,7 +369,7 @@ export const useShopStore = defineStore('shop', () => {
 
     try {
       const visitor = currentVisitor.value
-      const storyCustomerId = visitor.campaign ? visitor.id : undefined
+      const storyCustomerId = visitor.campaign || visitor.id === 'NPC-farmer-day1' ? visitor.id : undefined
 
       // Выдача запечатанного Амулета
       if (counterAmuletId.value) {
@@ -508,7 +510,6 @@ export const useShopStore = defineStore('shop', () => {
         timestamp: Date.now(),
       }
       lastFeedback.value = feedback
-      await onboarding.onFirstSaleCompleted()
       await refreshDerived()
 
       return feedback
@@ -522,7 +523,7 @@ export const useShopStore = defineStore('shop', () => {
     if (isBusy.value || !currentVisitorEntry.value)
       return
 
-    if (inventory.tutorialStep === 'sell' && currentVisitor.value?.id === 'NPC-farmer-day1')
+    if (onboarding.isTutorialActive && currentVisitor.value?.id === 'NPC-farmer-day1')
       return
 
     const entry = currentVisitorEntry.value
@@ -667,8 +668,10 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   async function startNextDay() {
-    if (isBusy.value)
+    if (isBusy.value || !isDayComplete.value || onboarding.isTutorialActive)
       return
+
+    const isFirstDawn = onboarding.isFirstDawnPending
 
     isBusy.value = true
 
@@ -678,6 +681,9 @@ export const useShopStore = defineStore('shop', () => {
       await inventory.advanceDay()
       await initDay(true)
       activeSection.value = 'counter'
+
+      if (isFirstDawn && onboarding.isFirstRecallPending)
+        onboarding.syncScreenForState()
     }
     finally {
       isBusy.value = false

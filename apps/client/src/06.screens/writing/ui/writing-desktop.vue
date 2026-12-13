@@ -4,6 +4,7 @@ import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-w
 import type { WritingDebugBridge } from '~/04.features/dev-tools/model/dev-tools.store'
 import { allCharacters, strokeData } from '@dao-of-ink/data'
 import { getSrsMasteryLabel, mediansToScreenStrokes } from '@dao-of-ink/domain'
+import { storeToRefs } from 'pinia'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import KitWorkbenchLayout from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
@@ -63,7 +64,7 @@ const {
   },
 })
 
-const isReviewOpen = ref(false)
+const { isReviewOpen } = storeToRefs(writingStore)
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const frameFeedback = ref<'idle' | 'success' | 'miss'>('idle')
 const outcomeTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -83,6 +84,7 @@ const selectedCharacterId = computed<string | null>({
   get: () => writingStore.freeTargetId,
   set: id => writingStore.setFreeTarget(id),
 })
+const hasMeaningReviews = computed(() => inventoryStore.dueMeaningReviewIds.length > 0)
 const isSrsMode = computed(() => writingStore.mode === 'srs')
 const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const mainContainerClass = computed(() => {
@@ -90,13 +92,14 @@ const mainContainerClass = computed(() => {
     return 'max-w-none'
 
   if (isCompact.value)
-    return 'max-w-[28rem]'
+    return 'max-w-[36rem]'
 
-  return 'max-w-[32rem]'
+  return 'max-w-[28rem]'
 })
 const isWritingDebugActive = computed(() => {
   return import.meta.env.DEV && devToolsStore.isOpen && devToolsStore.activeSection === 'writing-debug'
 })
+const isGuidedRetry = computed(() => onboarding.isFirstRecallPending && writingStore.isSrsRetry)
 const srsCharacter = computed(() => writingStore.activeSrsCharacter)
 const srsMasteryLabel = computed(() => getSrsMasteryLabel(writingStore.activeSrsCard))
 const selectedFreeCharacter = computed(() => {
@@ -131,8 +134,14 @@ const outcomeFailureMessage = computed(() => {
 
   const inkSuffix = outcome.inkSpent > 0 ? ` (−${outcome.inkSpent} туши)` : ''
 
-  if (outcome.status === 'insufficient-ink')
-    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). Пополните запас в режиме «Повторение».`
+  if (outcome.status === 'insufficient-ink') {
+    const refill = hasMeaningReviews.value ? 'Пройдите карточки в «Повторении».' : 'Запас пополнится на рассвете.'
+
+    return `Недостаточно туши (нужно ${writingStore.currentInkCost}). ${refill}`
+  }
+
+  if (isGuidedRetry.value)
+    return 'Посмотрите на образец и попробуйте снова по памяти.'
 
   if (writingStore.isSrsRetry)
     return 'Перепишите знак по трафарету или нажмите «Далее», чтобы пропустить без расхода туши.'
@@ -161,7 +170,7 @@ const canSubmitCanvas = computed(() => {
   if (strokes.value.length === 0 || writingStore.isRecognizing || isDrawing.value)
     return false
 
-  if (isSrsMode.value && !srsCharacter.value)
+  if (isSrsMode.value && (!srsCharacter.value || isGuidedRetry.value))
     return false
 
   return writingStore.canAffordInk
@@ -169,9 +178,6 @@ const canSubmitCanvas = computed(() => {
 
 watch(() => uiStore.currentScreen, (screen, previousScreen) => {
   if (previousScreen === 'writing' && screen !== 'writing' && isSrsMode.value) {
-    if (inventoryStore.day === 2 && writingStore.dueCharacterIds.length === 0)
-      void onboarding.markHintSeen('day2-memory-complete')
-
     writingStore.renewMemoryChallenge()
     resetPracticeCanvas()
   }
@@ -213,7 +219,7 @@ watch([() => uiStore.currentScreen, () => uiStore.writingTargetId], ([screen, ta
   handleSelectCharacter(uiStore.takeWritingTarget())
 }, { immediate: true })
 watch([() => strokes.value.length, isWritingDebugActive], ([count, active]) => {
-  writingStore.setHasDraftStrokes(count > 0)
+  writingStore.draftStrokeCount = count
 
   if (active && devToolsStore.liveInspect && count > 0)
     void runInspect(false)
@@ -289,6 +295,29 @@ function openReview() {
   writingStore.clearOutcome()
   isReviewOpen.value = true
   playUiSound('select')
+}
+function continueAfterReview() {
+  const { mode } = writingStore.reviewContinuation
+
+  if (mode === 'shop') {
+    isReviewOpen.value = false
+    goToShop()
+
+    return
+  }
+
+  handleModeChange(mode)
+
+  if (mode === 'free') {
+    resetPracticeCanvas()
+    handleSelectCharacter('R-ri')
+  }
+}
+function handleLowInkAction() {
+  if (hasMeaningReviews.value)
+    openReview()
+  else
+    goToShop()
 }
 function handleModeChange(nextMode: 'srs' | 'free') {
   isReviewOpen.value = false
@@ -532,7 +561,9 @@ onBeforeUnmount(() => {
             <span>Свободно</span>
           </button>
           <button
+            v-if="onboarding.isMemoryWritingUnlocked"
             type="button"
+            data-coach="writing-mode-review"
             :aria-pressed="isReviewOpen"
             class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-300"
             :class="isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
@@ -540,6 +571,13 @@ onBeforeUnmount(() => {
           >
             <span class="i-mdi-cards-outline text-sm" aria-hidden="true" />
             <span>Повторение</span>
+            <span
+              v-if="hasMeaningReviews"
+              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-400/25 px-1 font-mono text-[10px] font-bold leading-none text-sky-100"
+              :aria-label="`Карточек на сегодня: ${inventoryStore.dueMeaningReviewIds.length}`"
+            >
+              {{ inventoryStore.dueMeaningReviewIds.length }}
+            </span>
           </button>
         </div>
       </div>
@@ -554,6 +592,7 @@ onBeforeUnmount(() => {
           ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
           : 'border-amber-200/20 bg-[#211b14]/90 text-amber-100 hover:border-amber-200/45'"
         :aria-expanded="activeDrawer === 'right'"
+        data-coach="writing-compendium-toggle"
         aria-controls="writing-compendium-panel"
         @click="toggleCompendium"
       >
@@ -630,14 +669,29 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <div class="flex h-full min-h-0 w-full items-center gap-2 sm:gap-4">
-      <WritingInkGauge :ink="inventoryStore.ink" :capacity="inventoryStore.inkCapacity" />
-      <WritingReview v-if="isReviewOpen" />
+    <div
+      class="relative grid h-full min-h-0 w-full grid-rows-[minmax(0,1fr)] items-center"
+      :class="isCompact
+        ? 'grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] gap-x-2 sm:grid-cols-[3rem_minmax(0,1fr)_3rem] sm:gap-x-4'
+        : 'grid-cols-[minmax(0,1fr)]'"
+    >
+      <WritingInkGauge
+        :ink="inventoryStore.ink"
+        :capacity="inventoryStore.inkCapacity"
+        :class="isCompact ? 'relative col-start-1 row-start-1' : 'absolute right-full top-1/2 mr-4 -translate-y-1/2'"
+      />
+      <WritingReview
+        v-if="isReviewOpen"
+        class="row-start-1"
+        :class="isCompact ? 'col-start-2' : 'col-start-1'"
+        :continue-label="writingStore.reviewContinuation.label"
+        @continue="continueAfterReview"
+      />
       <section
         v-show="!isReviewOpen"
         aria-label="Стол каллиграфии"
-        class="writing-desk flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 sm:gap-3.5"
-        :class="{ 'is-docked-landscape': isShortLandscape }"
+        class="writing-desk row-start-1 flex h-full min-h-0 min-w-0 flex-col items-center justify-center gap-3 sm:gap-3.5"
+        :class="[isCompact ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape }]"
       >
         <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
         <WritingPromptBar
@@ -646,6 +700,7 @@ onBeforeUnmount(() => {
           :is-srs-mode="isSrsMode"
           :srs-character="srsCharacter"
           :is-srs-retry="writingStore.isSrsRetry"
+          :study-stencil="isGuidedRetry"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
           :due-count="writingStore.dueCharacterIds.length"
@@ -711,16 +766,18 @@ onBeforeUnmount(() => {
           :show-guide="showGuide"
           :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
           :can-afford-ink="writingStore.canAffordInk"
+          :has-meaning-reviews="hasMeaningReviews"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
           :ink-cost="writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
           :show-next="writingStore.isSrsRetry"
+          :retry-from-memory="isGuidedRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
-          @open-review="openReview"
+          @open-review="handleLowInkAction"
           @skip-srs="handleSkipSrs"
           @submit="create"
         />
@@ -734,6 +791,7 @@ onBeforeUnmount(() => {
           :is-srs-mode="true"
           :srs-character="srsCharacter"
           :is-srs-retry="writingStore.isSrsRetry"
+          :study-stencil="isGuidedRetry"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
           :due-count="writingStore.dueCharacterIds.length"
@@ -752,17 +810,19 @@ onBeforeUnmount(() => {
           :show-guide="showGuide"
           :has-guide="false"
           :can-afford-ink="writingStore.canAffordInk"
+          :has-meaning-reviews="hasMeaningReviews"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
           :ink-cost="writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
           hide-tools
           :show-next="writingStore.isSrsRetry"
+          :retry-from-memory="isGuidedRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
-          @open-review="openReview"
+          @open-review="handleLowInkAction"
           @skip-srs="handleSkipSrs"
           @submit="create"
         />
@@ -806,6 +866,7 @@ onBeforeUnmount(() => {
             :show-guide="showGuide"
             :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
             :can-afford-ink="writingStore.canAffordInk"
+            :has-meaning-reviews="hasMeaningReviews"
             :can-submit="canSubmitCanvas"
             :is-recognizing="writingStore.isRecognizing"
             :ink-cost="writingStore.currentInkCost"
@@ -815,7 +876,7 @@ onBeforeUnmount(() => {
             @clear="handleClear"
             @toggle-grid="showGrid = !showGrid"
             @toggle-guide="showGuide = !showGuide"
-            @open-review="openReview"
+            @open-review="handleLowInkAction"
             @submit="create"
           />
         </div>
