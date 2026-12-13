@@ -184,6 +184,26 @@ export function isChapterComplete(chapter: number, state: ProgressionState, plan
     .every(entry => isStepComplete(entry, state))
 }
 
+/** Сюжет пройден: последняя глава плана закрыта. */
+export function isCampaignComplete(state: ProgressionState, plan: readonly ProgressionStepData[] = progressionPlan): boolean {
+  return isChapterComplete(lastPlanChapter(plan), state, plan)
+}
+
+/**
+ * Состояние, в котором главы до `chapter` включительно пройдены: каждое
+ * требование закрыто первым вариантом действия с учётом кратности, шаги
+ * помечены начатыми. Так игра открывает кампанию, если игрок пропустил обучение.
+ */
+export function completedChapterProgression(chapter: number, plan: readonly ProgressionStepData[] = progressionPlan): ProgressionState {
+  const completedActionIds = plan
+    .filter(entry => entry.chapter <= chapter && !entry.optional)
+    .flatMap(entry => entry.requirements.flatMap(({ actions, count }) =>
+      Array.from({ length: count ?? 1 }, () => actions[0]!)))
+  const startedStepIds = plan.filter(entry => entry.chapter <= chapter).map(entry => entry.id)
+
+  return { ...createProgressionState(), completedActionIds, startedStepIds }
+}
+
 /** Известные знаки и проведённые сделки из бывшего календаря глав 5–9. */
 export function restoreLateCampaignActions(unlockedCharacterIds: readonly string[], completedOrderIds: readonly string[]): string[] {
   const known = new Set(unlockedCharacterIds)

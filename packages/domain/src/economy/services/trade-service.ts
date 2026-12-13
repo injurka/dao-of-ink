@@ -9,6 +9,9 @@ import type { CraftedAmulet } from '../../grammar/entities/amulet'
 import type { CharacterStock } from '../../inventory/inventory-service'
 import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders, getChapterByNumber, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
 import { canCustomerSpawn } from '../../book/services/chapter-pacing'
+import { getSpellFormulaById } from '../../grammar/services/grammar-service'
+import { evaluateFormula } from '../../grammar/services/parser'
+import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 
 export type OfferVerdict = 'perfect' | 'accepted' | 'creative' | 'rejected'
@@ -264,6 +267,36 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
   }
 }
 
+function matchesPhraseRequest(
+  customer: CustomerData,
+  amulet: CraftedAmulet,
+  charById: ReadonlyMap<string, CharacterData>,
+): boolean {
+  const request = customer.phraseRequest
+
+  if (!request)
+    return true
+
+  const formula = getSpellFormulaById(amulet.formulaId)
+
+  if (!formula)
+    return false
+
+  const parse = evaluateFormula(
+    amulet.characterIds.map(id => charById.get(id) ?? null),
+    formula,
+  )
+  const roles = request.roles ? new Set(request.roles) : null
+  const matched = parse.fills.filter((fill) => {
+    if (!fill.lexeme || (roles && !roles.has(fill.slot.role)))
+      return false
+
+    return !request.sem || request.sem.some(sem => fill.lexeme!.sem.includes(sem))
+  })
+
+  return matched.length >= (request.minWords ?? 1)
+}
+
 export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: CraftedAmulet, characterList: readonly CharacterData[] = allCharacters): OfferEvaluation {
   const charById = new Map(characterList.map(c => [c.id, c]))
 
@@ -281,10 +314,13 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   if (isAmuletOrder) {
     const formulaMatches = !customer.requiredFormulaId || customer.requiredFormulaId === amulet.formulaId
     const requiredChars = customer.requiredCharacterIds ?? []
-    const charMatches = requiredChars.length === 0 || requiredChars.some(id => amulet.characterIds.includes(id))
+    const charMatches = customer.phraseRequest
+      ? true
+      : requiredChars.length === 0 || requiredChars.some(id => amulet.characterIds.includes(id))
+    const phraseMatches = matchesPhraseRequest(customer, amulet, charById)
 
-    if (formulaMatches && charMatches) {
-      const copperReward = Math.round(customer.reward.copper * masteryMultiplier)
+    if (formulaMatches && charMatches && phraseMatches) {
+      const copperReward = Math.round(customer.reward.copper * AMULET_MARGIN_MULTIPLIER * masteryMultiplier)
       const reputationReward = customer.reward.reputation + masteryRepBonus
 
       return {
@@ -300,8 +336,8 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
       }
     }
 
-    if (formulaMatches || charMatches) {
-      const baseCopper = Math.max(12, Math.round(customer.reward.copper * 0.7))
+    if (!customer.phraseRequest && (formulaMatches || charMatches)) {
+      const baseCopper = Math.max(12, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER))
       const copperReward = Math.round(baseCopper * masteryMultiplier)
       const reputationReward = Math.max(3, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 2 : 0)
 
@@ -364,12 +400,13 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
 
 function evaluateStudyOffer(customer: CustomerData, matches: boolean, withoutStencil = false): OfferEvaluation {
   const perfect = matches && withoutStencil
+  const amuletMargin = customer.requestKind === 'amulet' ? AMULET_MARGIN_MULTIPLIER : 1
 
   return {
     verdict: matches ? (perfect ? 'perfect' : 'accepted') : 'rejected',
     accepted: matches,
     relevanceScore: matches ? (perfect ? 100 : 92) : 0,
-    copperReward: matches ? customer.reward.copper * (perfect ? 2 : 1) : 0,
+    copperReward: matches ? Math.round(customer.reward.copper * amuletMargin * (perfect ? 2 : 1)) : 0,
     reputationReward: matches ? customer.reward.reputation + (perfect ? 4 : 0) : 0,
     bonusLabel: perfect ? 'Без трафарета ×2!' : null,
     dialogue: matches ? (perfect ? customer.bonusDialogue : customer.successDialogue) : customer.rejectDialogue,

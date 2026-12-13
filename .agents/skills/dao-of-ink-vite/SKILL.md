@@ -18,7 +18,7 @@ metadata:
 
 - В [vite.config.ts](../../../apps/client/vite.config.ts) задан `base: './'` и плагин `relativePathsPlugin()`, который в `closeBundle()` переписывает абсолютные пути `/assets/` и `/fonts/` в `dist/index.html` на относительные `./assets/` и `./fonts/` — это критично для корректной загрузки из `file://` внутри Electron.
 - Подключены плагины:
-  - `vue({ ...templateCompilerOptions })` из `@tresjs/core` (распознавание тегов `<Tres*>`).
+  - `vue()` (`@vitejs/plugin-vue`).
   - `UnoCSS()` (`apps/client/uno.config.ts`).
   - `AutoImport` (`vue`, `pinia`, `src/02.shared/stores`, `src/04.features/*/model` → `auto-imports.d.ts`).
   - `Components` (`src/01.kit`, `src/05.widgets`, `src/06.screens` → `components.d.ts`).

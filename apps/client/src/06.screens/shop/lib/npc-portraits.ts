@@ -1,9 +1,9 @@
 import type { CustomerData } from '@dao-of-ink/data'
-import npcGardener from '../assets/npc-gardener.png'
-import npcMonk from '../assets/npc-monk.png'
-import npcScrollKeeper from '../assets/npc-scroll-keeper.png'
-import npcTraveler from '../assets/npc-traveler.png'
-import npcVillager from '../assets/npc-villager.png'
+import npcGardener from '../assets/npc-gardener.webp'
+import npcMonk from '../assets/npc-monk.webp'
+import npcScrollKeeper from '../assets/npc-scroll-keeper.webp'
+import npcTraveler from '../assets/npc-traveler.webp'
+import npcVillager from '../assets/npc-villager.webp'
 
 const CUSTOMER_SPRITES: Record<string, string> = {
   'NPC-farmer-day1': npcTraveler,
@@ -42,6 +42,25 @@ const ROLE_SPRITES: Record<string, string> = {
 export const MERCHANT_SPRITE = npcMonk
 
 const CAMPAIGN_SPRITES = { farmer: npcTraveler, craftsman: npcTraveler, scholar: npcScrollKeeper }
+
+const ALL_SHOP_SPRITES = [npcVillager, npcTraveler, npcGardener, npcScrollKeeper, npcMonk]
+const warmSprites = new Set<string>()
+
+/** Греет спрайты лавки: новый гость должен появляться, а не подгружаться на глазах. */
+export function preloadShopSprites(): void {
+  for (const src of ALL_SHOP_SPRITES) {
+    if (warmSprites.has(src))
+      continue
+
+    warmSprites.add(src)
+
+    const image = new Image()
+    image.src = src
+
+    if (typeof image.decode === 'function')
+      void image.decode().catch(() => {})
+  }
+}
 
 export function getCustomerSprite(customer: CustomerData | null): string {
   if (!customer)

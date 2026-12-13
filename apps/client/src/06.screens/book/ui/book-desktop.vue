@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { progressionPlan } from '@dao-of-ink/data'
 import { buildTreatiseOverview } from '@dao-of-ink/domain'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -22,6 +23,8 @@ const shop = useShopStore()
 
 const activeTab = ref<BookTab>('treatise')
 const selectedCharacterId = ref<string | null>(null)
+const campaignCharacterIds = new Set(progressionPlan.filter(step => !step.optional).flatMap(step => step.newCharacters))
+const campaignTotal = campaignCharacterIds.size
 
 const isBookGuide = computed(() => onboarding.chapterZeroStep === 'book')
 const isWaterGuide = computed(() => isBookGuide.value && onboarding.hasSeenHint('ch0-book-water'))
@@ -34,6 +37,11 @@ const overview = computed(() => buildTreatiseOverview({
   writableCharacterIds,
 }))
 const overallPercent = computed(() => Math.round(overview.value.overallProgress * 100))
+const campaignUnlocked = computed(() => inventory.unlockedCharacters.filter(id => campaignCharacterIds.has(id)).length)
+const campaignPercent = computed(() => Math.round(campaignUnlocked.value / Math.max(1, campaignTotal) * 100))
+const headerProgress = computed(() => inventory.isCampaignComplete
+  ? { label: 'Трактат', current: overview.value.unlockedCount, total: overview.value.totalCharacters, percent: overallPercent.value }
+  : { label: 'Кампания', current: campaignUnlocked.value, total: campaignTotal, percent: campaignPercent.value })
 const hasChronicle = computed(() => shop.campaignChronicle.chapters.length > 0)
 
 watch(isWaterGuide, (show) => {
@@ -171,7 +179,7 @@ function returnToActivity() {
               <span class="i-mdi-translate shrink-0 text-sm" aria-hidden="true" />
               <span class="truncate">Словарь</span>
               <span class="shrink-0 rounded-full bg-black/35 px-1.5 py-0.25 font-mono text-[10px] text-amber-200">
-                {{ overview.unlockedCount }}
+                {{ inventory.isCampaignComplete ? overview.totalCharacters : overview.unlockedCount }}
               </span>
             </button>
 
@@ -235,15 +243,15 @@ function returnToActivity() {
               <span>{{ shop.rank.title }}</span>
             </div>
             <div class="flex flex-1 items-center gap-2 rounded-xl border border-amber-200/15 bg-black/30 px-3 py-1 sm:flex-initial">
-              <span class="text-[11px] text-stone-400">Трактат:</span>
+              <span class="text-[11px] text-stone-400">{{ headerProgress.label }}:</span>
               <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10 sm:w-20 sm:flex-initial">
                 <div
                   class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300"
-                  :style="{ width: `${overallPercent}%` }"
+                  :style="{ width: `${headerProgress.percent}%` }"
                 />
               </div>
               <span class="shrink-0 font-mono text-[11px] font-semibold text-amber-200">
-                {{ overview.unlockedCount }}/{{ overview.totalCharacters }} ({{ overallPercent }}%)
+                {{ headerProgress.current }}/{{ headerProgress.total }} ({{ headerProgress.percent }}%)
               </span>
             </div>
           </div>

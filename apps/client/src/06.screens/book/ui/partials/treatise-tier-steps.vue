@@ -1,11 +1,40 @@
 <script setup lang="ts">
 import type { TreatiseTierProgress } from '@dao-of-ink/domain'
+import { computed } from 'vue'
+import { signsLabel } from '../../model/signs-label'
 
 interface Props {
   steps: readonly TreatiseTierProgress[]
+  /** Показывать полный размер ступени; до архива — только открытые знаки. */
+  showTotals?: boolean
 }
 
-defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  showTotals: true,
+})
+
+const visibleSteps = computed(() => {
+  if (props.showTotals)
+    return props.steps
+
+  const opened = props.steps.filter(step => step.unlockedCount > 0)
+
+  return opened.length > 0 ? opened : props.steps.slice(0, 1)
+})
+
+/** Не оставляем пустые колонки, когда до архива показаны не все ступени. */
+const gridClass = computed(() => {
+  switch (visibleSteps.value.length) {
+    case 1:
+      return 'grid-cols-1'
+    case 2:
+      return 'grid-cols-1 sm:grid-cols-2'
+    case 3:
+      return 'grid-cols-1 sm:grid-cols-3'
+    default:
+      return 'grid-cols-2 lg:grid-cols-4'
+  }
+})
 
 function describeStep(step: TreatiseTierProgress): string {
   const due = step.dueCount > 0 ? `, ждут повторения ${step.dueCount}` : ''
@@ -15,9 +44,9 @@ function describeStep(step: TreatiseTierProgress): string {
 </script>
 
 <template>
-  <ol class="m-0 grid list-none grid-cols-2 gap-px overflow-hidden rounded-xl border border-amber-200/14 bg-amber-200/14 p-0 lg:grid-cols-4">
+  <ol class="m-0 grid list-none gap-px overflow-hidden rounded-xl border border-amber-200/14 bg-amber-200/14 p-0" :class="gridClass">
     <li
-      v-for="item in steps"
+      v-for="item in visibleSteps"
       :key="item.step.tier"
       class="min-w-0 bg-[#1f1710]"
     >
@@ -31,10 +60,13 @@ function describeStep(step: TreatiseTierProgress): string {
         </h4>
 
         <span class="font-mono text-[11px] text-stone-400">
-          <span class="text-amber-100/85">{{ item.unlockedCount }}</span>/{{ item.totalCount }}
+          <span class="mr-1 text-stone-500">Открыто</span>
+          <span v-if="showTotals"><span class="text-amber-100/85">{{ item.unlockedCount }}</span>/{{ item.totalCount }}</span>
+          <span v-else>{{ signsLabel(item.unlockedCount) }}</span>
         </span>
 
         <div
+          v-if="showTotals"
           class="h-1 overflow-hidden rounded-full bg-amber-100/10"
           role="progressbar"
           :aria-label="`Открыто знаков: ${item.step.name}`"
@@ -48,14 +80,15 @@ function describeStep(step: TreatiseTierProgress): string {
           />
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
-          <span class="text-stone-400">
+        <div v-if="item.masteredCount > 0 || item.dueCount > 0" class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+          <span v-if="item.masteredCount > 0" class="text-stone-400">
             Освоено
             <span
               class="font-mono"
               :class="item.masteredCount > 0 ? 'text-emerald-300' : 'text-stone-300'"
             >{{ item.masteredCount }}</span>
           </span>
+          <span v-else />
 
           <span
             v-if="item.dueCount > 0"

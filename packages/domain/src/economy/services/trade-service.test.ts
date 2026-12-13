@@ -1,6 +1,7 @@
 import { allCharacters, customers, merchantOffers, shopOrders } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { createCraftedAmulet, getSpellFormulaById, validateAmuletSentence } from '../../grammar/services/grammar-service'
+import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
 import {
   evaluateCustomerAmuletOffer,
@@ -328,12 +329,12 @@ describe('Shop TradeService', () => {
 
     const normalEval = evaluateCustomerAmuletOffer(teaMaster, stencilAmulet)
     expect(normalEval.accepted).toBe(true)
-    expect(normalEval.copperReward).toBe(teaMaster.reward.copper)
+    expect(normalEval.copperReward).toBe(Math.round(teaMaster.reward.copper * AMULET_MARGIN_MULTIPLIER))
 
     const masteryEval = evaluateCustomerAmuletOffer(teaMaster, freehandAmulet)
     expect(masteryEval.accepted).toBe(true)
     expect(masteryEval.verdict).toBe('perfect')
-    expect(masteryEval.copperReward).toBe(teaMaster.reward.copper * 2)
+    expect(masteryEval.copperReward).toBe(Math.round(teaMaster.reward.copper * AMULET_MARGIN_MULTIPLIER * 2))
 
     const offers = listMerchantOffers(
       100,
@@ -346,6 +347,42 @@ describe('Shop TradeService', () => {
     )
     expect(offers.find(o => o.offer.id === 'M-formula-svo')?.isOwned).toBe(true)
     expect(offers.find(o => o.offer.id === 'M-formula-negation')?.canBuy).toBe(true)
+  })
+
+  it('accepts semantic phrase orders only with the requested topic', () => {
+    const home = customers.find(c => c.id === 'NPC-phrase-home')!
+    const road = customers.find(c => c.id === 'NPC-phrase-road')!
+
+    const homePhrase = createCraftedAmulet(
+      validateAmuletSentence(['R-wo', 'R-ai', 'R-jia'], 'F-svo', allCharacters),
+      ['R-wo', 'R-ai', 'R-jia'],
+      2,
+      'AMU-home',
+    )!
+    const bookPhrase = createCraftedAmulet(
+      validateAmuletSentence(['R-wo', 'R-ai', 'R-shu'], 'F-svo', allCharacters),
+      ['R-wo', 'R-ai', 'R-shu'],
+      2,
+      'AMU-book',
+    )!
+    const roadPhrase = createCraftedAmulet(
+      validateAmuletSentence(['R-shan', 'C-hn-4', 'C-go-5'], 'F-degree', allCharacters),
+      ['R-shan', 'C-hn-4', 'C-go-5'],
+      2,
+      'AMU-road',
+    )!
+    const bookDegree = createCraftedAmulet(
+      validateAmuletSentence(['R-shu', 'C-hn-4', 'C-gu-9'], 'F-degree', allCharacters),
+      ['R-shu', 'C-hn-4', 'C-gu-9'],
+      2,
+      'AMU-book-degree',
+    )!
+
+    expect(home.phraseRequest?.label).toBe('о доме')
+    expect(evaluateCustomerAmuletOffer(home, homePhrase).accepted).toBe(true)
+    expect(evaluateCustomerAmuletOffer(home, bookPhrase).accepted).toBe(false)
+    expect(evaluateCustomerAmuletOffer(road, roadPhrase).accepted).toBe(true)
+    expect(evaluateCustomerAmuletOffer(road, bookDegree).accepted).toBe(false)
   })
 
   it('never spawns amulet requests before a matching formula is unlocked', () => {

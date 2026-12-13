@@ -7,6 +7,7 @@ import { useEventListener } from '@vueuse/core'
 import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import { getTreatiseBranchPath } from '../model'
 import { extraSignsOption, hskLevelOptions } from '../model/hsk-level-options'
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const uiStore = useUiStore()
+const inventory = useInventoryStore()
 const writingStore = useWritingStore()
 
 const activeBranchId = ref<string | null>(null)
@@ -170,6 +172,7 @@ useEventListener(window, 'keydown', onKeydown)
       v-show="!showTree"
       :branch="fullBranch"
       :nav="activeBranchNav"
+      :reveal-all="inventory.isCampaignComplete"
       @back="closeBranch"
       @switch-branch="openBranch"
       @show-tree="openTree"
@@ -193,7 +196,12 @@ useEventListener(window, 'keydown', onKeydown)
       @go-to-writing="goToReview"
     >
       <template #scope>
-        <button type="button" class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20" @click="showCatalog">
+        <button
+          v-if="inventory.isCampaignComplete"
+          type="button"
+          class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20"
+          @click="showCatalog"
+        >
           Все знаки
         </button>
 

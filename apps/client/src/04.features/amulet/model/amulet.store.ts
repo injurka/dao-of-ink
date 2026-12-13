@@ -167,6 +167,18 @@ export const useAmuletStore = defineStore('amulet', () => {
 
     freePreview.value = validation
 
+    if (validation.valid && validation.matchedFormula) {
+      void inventory.recordPhrase({
+        text: validation.text,
+        pinyin: validation.pinyin,
+        translation: validation.translation,
+        formulaId: validation.matchedFormula.id,
+        formulaTitle: validation.matchedFormula.title,
+        characterIds: slots.value.flatMap(character => character ? [character.id] : []),
+        source: 'free',
+      })
+    }
+
     return validation
   }
 

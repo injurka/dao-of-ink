@@ -1,40 +1,23 @@
 <script setup lang="ts">
-import { QI_FOG_PALETTES } from '~/03.scene/scroll/lib/create-qi-fog-mesh'
-import { useQiFog } from '~/03.scene/scroll/lib/use-qi-fog'
+import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
+import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import amuletBg from '../assets/amulet-bg.png'
 
-const pixiHost = useTemplateRef<HTMLElement>('pixiHost')
-useQiFog(pixiHost, {
-  activeScreen: 'amulet',
-  palette: QI_FOG_PALETTES.cinnabar,
-})
+const ui = useUiStore()
 </script>
 
 <template>
-  <div aria-hidden="true" class="amulet-background pointer-events-none absolute inset-0 z-0 overflow-hidden">
-    <img
-      :src="amuletBg"
-      alt=""
-      class="absolute inset-0 z-0 h-full w-full object-cover object-center select-none"
-    >
-    <div ref="pixiHost" class="amulet-fog-host absolute inset-0 z-[1]" />
-    <img
-      :src="amuletBg"
-      alt=""
-      class="amulet-foreground absolute inset-0 z-[2] h-full w-full object-cover object-center select-none"
-    >
-    <div class="amulet-vignette absolute inset-0 z-[3]" />
-  </div>
+  <KitSceneBackground
+    class="amulet-background"
+    :image="amuletBg"
+    :active="ui.currentScreen === 'amulet'"
+    :palette="QI_FOG_PALETTES.cinnabar"
+  />
 </template>
 
 <style scoped>
-.amulet-fog-host :deep(canvas) {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.amulet-foreground {
+.amulet-background :deep(.scene-background-near) {
   opacity: 0.65;
   mask-image:
     linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 10%, transparent 24%),
@@ -52,7 +35,7 @@ useQiFog(pixiHost, {
   mask-size: 100% 100%;
 }
 
-.amulet-vignette {
+.amulet-background :deep(.scene-background-vignette) {
   background:
     radial-gradient(ellipse at 50% 48%, rgba(196, 126, 44, 0.1) 0%, transparent 52%, rgba(18, 8, 4, 0.45) 100%),
     linear-gradient(

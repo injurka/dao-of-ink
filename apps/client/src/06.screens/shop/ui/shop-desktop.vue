@@ -12,7 +12,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import shopBg from '../assets/shop-bg.png'
 import shopCounterBg from '../assets/shop-counter-bg.png'
-import { getCustomerSprite, MERCHANT_SPRITE } from '../lib/npc-portraits'
+import { getCustomerSprite, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
 import ShopCounter from './shop-counter.vue'
 import ShopOrderBoard from './shop-order-board.vue'
 import ShopShelf from './shop-shelf.vue'
@@ -67,6 +67,9 @@ const headerSubtitle = computed(() => {
   if (shop.activeSection === 'orders')
     return 'Выполняйте поручения гильдий и Нефритового Дворца'
 
+  if (shop.isDayComplete || (shop.isAwaitingNextGuest && shop.visitorIndex >= shop.visitors.length))
+    return 'Смена окончена — посчитайте выручку'
+
   if (shop.isCharacterMerchant)
     return 'Странствующий каллиграф предлагает новые знаки'
 
@@ -81,6 +84,9 @@ const headerSubtitle = computed(() => {
 
   if (shop.currentVisitor?.kind === 'special')
     return 'Особые гости приносят особые возможности'
+
+  if (!onboarding.isChapterZero && shop.visitors.length > 1)
+    return `Гость ${shop.nextGuestNumber} из ${shop.visitors.length} · жители ждут у прилавка`
 
   const step = inventory.progressionStep
 
@@ -113,6 +119,9 @@ const activeCharacterSprite = computed(() => {
 
   return null
 })
+
+/** Место под гостя держим и во время паузы: иначе прилавок прыгает вбок. */
+const showsNpcStage = computed(() => Boolean(activeCharacterSprite.value) || shop.isAwaitingNextGuest)
 
 watch(hasShelfItems, (hasItems) => {
   if (!hasItems)
@@ -235,6 +244,13 @@ function handleKeydown(event: KeyboardEvent) {
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)
     return
 
+  if (shop.isAwaitingNextGuest && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault()
+    shop.presentNextVisitor()
+
+    return
+  }
+
   if (event.key === 'Escape') {
     if (isShelfDrawerOpen.value) {
       event.preventDefault()
@@ -275,6 +291,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  preloadShopSprites()
   void shop.initDay()
   window.addEventListener('keydown', handleKeydown)
 })
@@ -314,7 +331,6 @@ onBeforeUnmount(() => {
         enter-from-class="opacity-0 -translate-x-10 scale-95"
         leave-active-class="transition-all duration-250 ease-in"
         leave-to-class="opacity-0 translate-x-6 scale-95"
-        mode="out-in"
       >
         <img
           v-if="activeCharacterSprite"
@@ -403,7 +419,7 @@ onBeforeUnmount(() => {
     >
       <!-- Left visual spacer reserving room for the live NPC standing behind the counter -->
       <div
-        v-if="activeCharacterSprite"
+        v-if="showsNpcStage"
         aria-hidden="true"
         class="npc-spacer hidden shrink-0 w-[24%] md:block lg:w-[27%]"
       />

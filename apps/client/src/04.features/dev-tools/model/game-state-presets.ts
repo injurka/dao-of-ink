@@ -1,7 +1,8 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, customers, hskCurriculum, initialInventory, mysteryScrolls, shopOrders } from '@dao-of-ink/data'
-import { campaignCompletionId, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { campaignCompletionId, completedChapterProgression, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
 
 export type GameStateSnapshot = Omit<GameState, 'id'>
 
@@ -17,6 +18,12 @@ interface ProgressStage {
   title: string
   description: string
   studied?: number
+  /**
+   * Факты, которые получает только этот этап: следующие пресеты их не наследуют.
+   * Нужны там, где снимок нельзя вывести из накопленного запаса и сюжета, —
+   * например, пройденное обучение со своим планом шагов.
+   */
+  own?: Partial<GameStateSnapshot>
   changes: Partial<GameStateSnapshot>
 }
 
@@ -129,6 +136,29 @@ const stages: readonly ProgressStage[] = [
       quantities: { 'C-xiang': 2, 'R-wo': 2, 'R-ai': 2, 'R-cha': 2 },
       completedScrollIds: ['scroll-lin', 'scroll-xiang'],
       ownedFormulaIds: ['F-svo'],
+    },
+  },
+  {
+    id: 'after-tutorial',
+    studied: 84,
+    title: 'После обучения',
+    description: 'Глава 0 пройдена целиком: 水, 日, 月, 明 и амулет 你喝水 за плечами. Свитки, формулы и заказы открыты — начинается глава 1 «Чай под дождём».',
+    changes: {
+      day: TUTORIAL_SKIP.day,
+      tutorialStep: 'done',
+      ink: TUTORIAL_SKIP.ink,
+      coins: TUTORIAL_SKIP.coins,
+      reputation: TUTORIAL_SKIP.reputation,
+      seenHints: [...TUTORIAL_SKIP.seenHints],
+      discoveredScreens: [...TUTORIAL_SKIP.discoveredScreens],
+      quantities: { ...TUTORIAL_SKIP.quantities },
+      ownedScrollIds: [...TUTORIAL_SKIP.ownedScrollIds],
+      completedScrollIds: [...TUTORIAL_SKIP.completedScrollIds],
+      ownedFormulaIds: [...TUTORIAL_SKIP.ownedFormulaIds],
+    },
+    own: {
+      progression: completedChapterProgression(0),
+      craftedAmulets: tutorialSkipAmulets(),
     },
   },
   {
@@ -344,7 +374,7 @@ function buildPresets(): GameStatePreset[] {
     craftedAmulets: [],
   }
 
-  return stages.map(({ changes, studied: targetCount = 0, ...preset }) => {
+  return stages.map(({ changes, own, studied: targetCount = 0, ...preset }) => {
     const stock = { ...authored.quantities, ...changes.quantities }
     const stockIds = Object.keys(stock)
 
@@ -360,7 +390,7 @@ function buildPresets(): GameStatePreset[] {
     }
 
     if (preset.id === 'master')
-      return { ...preset, snapshot: completeSnapshot(authored) }
+      return { ...preset, snapshot: completeSnapshot({ ...authored, ...own }) }
 
     const studied = nextStudyCharacters(new Set(stockIds), targetCount)
     const played = playedStoryScenes(authored.day, authored.reputation)
@@ -371,6 +401,7 @@ function buildPresets(): GameStatePreset[] {
 
     const snapshot: GameStateSnapshot = {
       ...authored,
+      ...own,
       quantities,
       unlockedCharacters: Object.keys(quantities),
       completedOrderIds: [...authored.completedOrderIds, ...played.map(({ customer, day }) => campaignCompletionId(customer.id, day))],

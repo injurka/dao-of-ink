@@ -2,14 +2,19 @@
 import type { TreatiseBranchProgress } from '@dao-of-ink/domain'
 import type { TreatiseBranchNav } from '../../model'
 import { getBranchIconClass } from '../../lib/branch-icons'
+import { signsLabel } from '../../model/signs-label'
 
 interface Props {
   branch: TreatiseBranchProgress
   nav: TreatiseBranchNav
   detailOpen?: boolean
+  /** До архива не показываем полный размер ветви. */
+  showTotals?: boolean
 }
 
-defineProps<Props>()
+withDefaults(defineProps<Props>(), {
+  showTotals: true,
+})
 const emit = defineEmits<{
   back: []
   closeDetail: []
@@ -59,7 +64,8 @@ const emit = defineEmits<{
 
       <div class="flex shrink-0 items-center gap-1.5 text-[11px]">
         <span class="rounded-lg border border-amber-200/15 bg-black/30 px-2 py-0.5 font-mono text-amber-200" title="Открыто знаков">
-          {{ branch.unlockedCount }}/{{ branch.totalCount }}
+          <template v-if="showTotals">{{ branch.unlockedCount }}/{{ branch.totalCount }}</template>
+          <template v-else>{{ signsLabel(branch.unlockedCount) }}</template>
         </span>
         <span
           v-if="branch.masteredCount > 0"

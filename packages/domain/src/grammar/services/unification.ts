@@ -23,6 +23,8 @@ const POS_LABELS: Record<string, string> = {
 const SEM_LABELS: Record<string, string> = {
   person: 'одушевлённое лицо',
   liquid: 'жидкость',
+  water: 'вода',
+  tea: 'чай',
   food: 'еда',
   readable: 'текст для чтения',
   visual: 'объект наблюдения',

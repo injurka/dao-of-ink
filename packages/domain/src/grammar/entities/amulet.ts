@@ -70,6 +70,20 @@ export interface SpellFormulaDefinition {
   slots: SpellFormulaSlot[]
 }
 
+export interface PhraseJournalEntry {
+  text: string
+  pinyin: string
+  translation: string
+  formulaId: SpellFormulaId
+  formulaTitle: string
+  characterIds: string[]
+  /** Урок/заказ или свободная песочница. */
+  source: 'lesson' | 'free'
+  times: number
+  firstDay: number
+  lastDay: number
+}
+
 export interface CraftedAmulet {
   id: string
   formulaId: SpellFormulaId

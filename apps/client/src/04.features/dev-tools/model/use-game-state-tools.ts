@@ -48,6 +48,7 @@ export interface GameStateInventoryPort {
   setAllQuantities: (quantity: number) => Promise<void>
   replaceState: (snapshot: GameStateSnapshot) => Promise<void>
   reset: () => Promise<void>
+  skipTutorial: () => Promise<boolean>
   setUnlocked: (id: string, unlocked: boolean) => Promise<void>
   setQuantity: (id: string, quantity: number) => Promise<void>
 }
@@ -74,6 +75,7 @@ export interface GameStateTools {
   clearQuantities: () => Promise<void>
   resetSlot: () => Promise<void>
   restartGame: () => Promise<void>
+  skipTutorial: () => Promise<void>
   applyPreset: (preset: GameStatePreset) => Promise<void>
   setQuery: (query: string) => void
   setFilter: (filter: CharacterFilter) => void
@@ -242,6 +244,19 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     }, 'Игра сброшена')
   }
 
+  async function skipTutorial() {
+    await run(async () => {
+      if (isGameplayBusy())
+        throw new Error('Дождитесь завершения игрового действия')
+
+      if (!await inventory.skipTutorial())
+        throw new Error('Обучение уже пройдено')
+
+      resetSession()
+      syncResourceDrafts()
+    }, 'Обучение пропущено')
+  }
+
   async function applyPreset(preset: GameStatePreset) {
     if (!inventory.isLoaded || isGameplayBusy())
       return
@@ -295,6 +310,7 @@ export function useGameStateTools({ inventory, isGameplayBusy, resetSession }: G
     clearQuantities,
     resetSlot,
     restartGame,
+    skipTutorial,
     applyPreset,
     setQuery,
     setFilter,

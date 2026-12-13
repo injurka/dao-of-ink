@@ -65,6 +65,17 @@ export interface ShopDayStats {
 
 const RESERVATION_OWNER = 'shop-counter'
 const CHARACTER_MERCHANT_ID = 'character-merchant'
+const GUEST_PANEL_LEAD_MS = 320
+const GUEST_PAUSE_MIN_MS = 1200
+const GUEST_PAUSE_MAX_MS = 4000
+const FIRST_GUEST_PAUSE_MS = 900
+
+/** Пауза между гостями: игрок успевает прочитать ответ и выдохнуть. */
+function guestPauseMs(dialogue?: string | null): number {
+  const chars = dialogue?.length ?? 0
+
+  return Math.min(GUEST_PAUSE_MAX_MS, Math.max(GUEST_PAUSE_MIN_MS, 600 + chars * 45))
+}
 
 function formatTime(date: Date): string {
   return date.toTimeString().slice(0, 8)
@@ -94,7 +105,12 @@ export const useShopStore = defineStore('shop', () => {
     on: data => worker.addEventListener('message', e => data(e.data)),
   })
 
+  let arrivalTimer: ReturnType<typeof setTimeout> | undefined
+  let panelTimer: ReturnType<typeof setTimeout> | undefined
+
   onScopeDispose(() => {
+    clearTimeout(arrivalTimer)
+    clearTimeout(panelTimer)
     rpc.$close()
     worker.terminate()
     inventory.release(RESERVATION_OWNER)
@@ -103,6 +119,10 @@ export const useShopStore = defineStore('shop', () => {
   const activeSection = ref<ShopSection>('counter')
   const visitors = ref<ShopVisitor[]>([])
   const visitorIndex = ref(0)
+  const presentedIndex = ref<number | null>(null)
+  const isAwaitingNextGuest = ref(false)
+  const isGuestPanelReady = ref(false)
+  const arrivalDelayMs = ref(0)
   const counterTabletId = ref<string | null>(null)
   const counterAmuletId = ref<string | null>(null)
   const barterDraft = ref<{ lessonId: string, tablets: (string | null)[] } | null>(null)
@@ -151,8 +171,11 @@ export const useShopStore = defineStore('shop', () => {
 
   const tutorialCustomers = new Map(customers.filter(customer => ['NPC-farmer-day1', 'NPC-farmer-day2-sun'].includes(customer.id)).map(customer => [customer.id, customer]))
   const currentVisitorEntry = computed<ShopVisitor | null>(() => {
-    if (!onboarding.isChapterZero)
-      return visitors.value[visitorIndex.value] ?? null
+    if (!onboarding.isChapterZero) {
+      const index = presentedIndex.value
+
+      return index === null ? null : visitors.value[index] ?? null
+    }
 
     if (tutorialOfferId.value || inventory.characterLessonOffers.length > 0)
       return createCharacterMerchant()
@@ -278,11 +301,16 @@ export const useShopStore = defineStore('shop', () => {
 
   const isDayComplete = computed(() => onboarding.isChapterZero
     ? onboarding.isFirstDawnPending
-    : initializedForDay.value === inventory.day && visitorIndex.value >= visitors.value.length)
+    : initializedForDay.value === inventory.day
+      && !isAwaitingNextGuest.value
+      && visitorIndex.value >= visitors.value.length)
 
   const remainingVisitorsCount = computed(() => onboarding.isChapterZero
     ? Number(Boolean(currentVisitorEntry.value))
     : Math.max(0, visitors.value.length - visitorIndex.value))
+
+  /** Номер гостя, который вот-вот подойдёт к прилавку (1-based). */
+  const nextGuestNumber = computed(() => Math.min(visitorIndex.value + 1, visitors.value.length))
 
   const counterTablet = computed<CharacterData | null>(() => {
     if (!counterTabletId.value)
@@ -389,12 +417,86 @@ export const useShopStore = defineStore('shop', () => {
     visitors.value = [...visitors.value, createCharacterMerchant()]
   }
 
-  watch(() => inventory.characterLessonOffers, queueCharacterMerchant)
+  watch(() => inventory.characterLessonOffers, () => {
+    const before = visitors.value.length
+    queueCharacterMerchant()
+
+    // Календарь может подкинуть каллиграфа прямо в середине смены.
+    if (visitors.value.length !== before && !isAwaitingNextGuest.value && presentedIndex.value === null)
+      awaitNextGuest(FIRST_GUEST_PAUSE_MS)
+  })
+
+  function clearArrivalTimer() {
+    clearTimeout(arrivalTimer)
+    arrivalTimer = undefined
+  }
+
+  function clearPanelTimer() {
+    clearTimeout(panelTimer)
+    panelTimer = undefined
+  }
+
+  /**
+   * Ставит следующего гостя к прилавку. Панель с заказом разворачивается только
+   * после того, как спрайт уже вошёл: гость не «говорит» раньше, чем появился.
+   */
+  function presentNextVisitor(): boolean {
+    if (!isAwaitingNextGuest.value)
+      return false
+
+    clearArrivalTimer()
+    clearPanelTimer()
+
+    isAwaitingNextGuest.value = false
+    arrivalDelayMs.value = 0
+    presentedIndex.value = visitorIndex.value < visitors.value.length ? visitorIndex.value : null
+
+    if (presentedIndex.value === null) {
+      isGuestPanelReady.value = true
+
+      return true
+    }
+
+    isGuestPanelReady.value = false
+    panelTimer = setTimeout(() => {
+      isGuestPanelReady.value = true
+    }, GUEST_PANEL_LEAD_MS)
+
+    return true
+  }
+
+  /** Пустой прилавок между гостями: ответ ушедшего остаётся, новый гость ждёт своей очереди. */
+  function awaitNextGuest(delayMs: number) {
+    if (onboarding.isChapterZero)
+      return
+
+    clearArrivalTimer()
+    clearPanelTimer()
+
+    presentedIndex.value = null
+    isGuestPanelReady.value = false
+    isAwaitingNextGuest.value = true
+    arrivalDelayMs.value = delayMs
+
+    arrivalTimer = setTimeout(presentNextVisitor, delayMs)
+  }
+
+  /** Гость обслужен или ушёл: прилавок пустеет, следующий придёт после паузы. */
+  function endGuestTurn(dialogue?: string | null) {
+    awaitNextGuest(guestPauseMs(dialogue))
+  }
 
   async function initDay(force = false) {
     await inventory.load()
 
     if (onboarding.isChapterZero || (!force && initializedForDay.value === inventory.day)) {
+      if (onboarding.isChapterZero) {
+        clearArrivalTimer()
+        presentedIndex.value = null
+        isAwaitingNextGuest.value = false
+        isGuestPanelReady.value = true
+      }
+
       await refreshDerived()
 
       return
@@ -424,6 +526,11 @@ export const useShopStore = defineStore('shop', () => {
     dayStats.value = createEmptyDayStats()
     initializedForDay.value = day
     queueCharacterMerchant()
+    clearArrivalTimer()
+
+    if (visitors.value.length > 0)
+      awaitNextGuest(FIRST_GUEST_PAUSE_MS)
+
     await refreshDerived()
   }
 
@@ -683,6 +790,7 @@ export const useShopStore = defineStore('shop', () => {
           timestamp: Date.now(),
         }
         lastFeedback.value = feedback
+        endGuestTurn(feedback.dialogue)
         await refreshDerived()
 
         return feedback
@@ -722,6 +830,7 @@ export const useShopStore = defineStore('shop', () => {
           timestamp: Date.now(),
         }
         lastFeedback.value = rejected
+        endGuestTurn(rejected.dialogue)
         await refreshDerived()
 
         return rejected
@@ -753,6 +862,7 @@ export const useShopStore = defineStore('shop', () => {
         timestamp: Date.now(),
       }
       lastFeedback.value = feedback
+      endGuestTurn(feedback.dialogue)
       await refreshDerived()
 
       return feedback
@@ -780,6 +890,7 @@ export const useShopStore = defineStore('shop', () => {
         dialogue: entry.merchant.farewellDialogue,
         timestamp: Date.now(),
       }
+      endGuestTurn(entry.merchant.farewellDialogue)
 
       return
     }
@@ -789,6 +900,11 @@ export const useShopStore = defineStore('shop', () => {
     try {
       const dismissal = evaluateCustomerDismissal(entry.customer, dayStats.value.dismissedCount)
       const appliedDelta = await inventory.adjustReputation(dismissal.reputationDelta)
+      const dialogue = appliedDelta < 0
+        ? dismissal.dialogue
+        : entry.customer.campaign
+          ? 'Гость ушёл разочарованным, но пообещал заглянуть завтра.'
+          : `${entry.customer.name} покинул лавку ни с чем.`
 
       dayStats.value.dismissedCount += 1
       dayStats.value.reputationEarned += appliedDelta
@@ -796,13 +912,10 @@ export const useShopStore = defineStore('shop', () => {
         kind: 'dismissed',
         customerName: entry.customer.name,
         reputationDelta: appliedDelta < 0 ? appliedDelta : undefined,
-        dialogue: appliedDelta < 0
-          ? dismissal.dialogue
-          : entry.customer.campaign
-            ? 'Гость ушёл разочарованным, но пообещал заглянуть завтра.'
-            : `${entry.customer.name} покинул лавку ни с чем.`,
+        dialogue,
         timestamp: Date.now(),
       }
+      endGuestTurn(dialogue)
       await refreshDerived()
     }
     finally {
@@ -975,6 +1088,12 @@ export const useShopStore = defineStore('shop', () => {
     submitBarter,
     isDayComplete,
     remainingVisitorsCount,
+    nextGuestNumber,
+    presentedIndex,
+    isAwaitingNextGuest,
+    isGuestPanelReady,
+    arrivalDelayMs,
+    presentNextVisitor,
     counterTabletId,
     counterTablet,
     counterAmuletId,

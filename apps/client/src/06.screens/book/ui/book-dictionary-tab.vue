@@ -19,6 +19,8 @@ import BookDictionaryStructure from './partials/book-dictionary-structure.vue'
 import BookDictionaryTone from './partials/book-dictionary-tone.vue'
 import BookDictionaryUsage from './partials/book-dictionary-usage.vue'
 
+type DictionaryFilter = 'all' | 'known' | 'mastered' | 'due' | 'tier0' | 'composite'
+
 interface Props {
   selectedCharacterId: string | null
 }
@@ -39,7 +41,7 @@ const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
 const indexScroll = shallowRef<HTMLElement | null>(null)
 const searchQuery = ref('')
-const activeFilter = ref<'known' | 'mastered' | 'due' | 'tier0' | 'composite'>('known')
+const activeFilter = ref<DictionaryFilter>('known')
 const levelFilter = ref('all')
 const levelOptions = [{ value: 'all', label: 'Все уровни' }, ...hskLevelOptions, extraSignsOption]
 const page = ref(0)
@@ -55,6 +57,7 @@ const entries = computed(() => {
   return allCharacters
     .map((character) => {
       const isUnlocked = unlockedSet.has(character.id)
+      const isVisible = isUnlocked || inventory.isCampaignComplete
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
       const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day)
@@ -64,6 +67,7 @@ const entries = computed(() => {
         character,
         card,
         isUnlocked,
+        isVisible,
         isDue,
         isMastered,
         masteryLabel: isUnlocked ? getSrsMasteryLabel(card) : 'Закрыт',
@@ -72,6 +76,21 @@ const entries = computed(() => {
     })
     .sort((a, b) => a.character.tier - b.character.tier || a.character.strokeCount - b.character.strokeCount)
 })
+const filterTabs = computed<{ id: DictionaryFilter, label: string }[]>(() => {
+  const tabs: { id: DictionaryFilter, label: string }[] = [
+    { id: 'known', label: `Открыты (${inventory.unlockedCharacters.length})` },
+    { id: 'due', label: 'Повтор' },
+    { id: 'mastered', label: 'Освоены' },
+  ]
+
+  if (inventory.isCampaignComplete) {
+    tabs.unshift({ id: 'all', label: `Все (${allCharacters.length})` })
+    tabs.push({ id: 'tier0', label: 'Базовые' }, { id: 'composite', label: 'Сложные' })
+  }
+
+  return tabs
+})
+
 const filteredEntries = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const matches = matchCharacterSearch(q, { includeTranslation: true })
@@ -80,9 +99,15 @@ const filteredEntries = computed(() => {
     if (levelFilter.value !== 'all' && levelFilter.value !== String(entry.character.hskLevel || 'extra'))
       return false
 
-    // Поиск — только по открытым знакам; закрытые видны лишь в структурных
-    // фильтрах «Базовые»/«Сложные», где они показаны маской.
-    if (!entry.isUnlocked && (activeFilter.value === 'known' || q))
+    // До архива поиск не раскрывает закрытые знаки; после кампании
+    // вкладка «Все» ищет по всему словарю.
+    if (activeFilter.value === 'known' && !entry.isUnlocked)
+      return false
+
+    if (activeFilter.value === 'all' && !entry.isVisible)
+      return false
+
+    if (q && !entry.isVisible)
       return false
 
     if (activeFilter.value === 'mastered' && !entry.isMastered)
@@ -123,12 +148,22 @@ const selectedGroup = computed(() => {
 
   return groupById.get(selectedEntry.value.character.themeGroupId) ?? null
 })
-const selectedNote = computed(() => selectedEntry.value?.isUnlocked ? dictionaryNotes[selectedEntry.value.character.char] : undefined)
-const selectedStrokes = computed(() => selectedEntry.value?.isUnlocked ? strokesById.get(selectedEntry.value.character.id) : undefined)
-const selectedEtymology = computed(() => selectedEntry.value?.isUnlocked ? selectedEntry.value.character.etymology : '')
+const selectedNote = computed(() => selectedEntry.value?.isVisible ? dictionaryNotes[selectedEntry.value.character.char] : undefined)
+const selectedStrokes = computed(() => selectedEntry.value?.isVisible ? strokesById.get(selectedEntry.value.character.id) : undefined)
+const selectedEtymology = computed(() => selectedEntry.value?.isVisible ? selectedEntry.value.character.etymology : '')
 const canStudySelectedScroll = computed(() =>
   selectedEntry.value ? researchStore.canStudyCharacterScroll(selectedEntry.value.character) : false)
 
+watch(() => inventory.isCampaignComplete, (complete) => {
+  if (complete) {
+    activeFilter.value = 'all'
+
+    return
+  }
+
+  if (activeFilter.value === 'all' || activeFilter.value === 'tier0' || activeFilter.value === 'composite')
+    activeFilter.value = 'known'
+}, { immediate: true })
 watch([searchQuery, activeFilter, levelFilter], () => changePage(0))
 watch(pageCount, (count) => {
   if (page.value >= count)
@@ -211,7 +246,7 @@ function goToScroll() {
             ref="searchField"
             v-model="searchQuery"
             type="text"
-            placeholder="Поиск по открытым знакам…"
+            :placeholder="inventory.isCampaignComplete ? 'Знак, пиньинь или перевод' : 'Поиск по открытым знакам…'"
             aria-label="Поиск в словаре"
             class="w-full rounded-xl border border-amber-200/18 bg-black/35 py-1.5 pl-8 pr-7 text-xs text-amber-50 placeholder:text-stone-500 focus:border-amber-300/50 focus:outline-none"
           >
@@ -228,13 +263,7 @@ function goToScroll() {
 
         <div class="flex flex-wrap gap-1" role="group" aria-label="Фильтр словаря">
           <button
-            v-for="tab in ([
-              { id: 'known', label: `Открыты (${inventory.unlockedCharacters.length})` },
-              { id: 'due', label: 'Повтор' },
-              { id: 'mastered', label: 'Освоены' },
-              { id: 'tier0', label: 'Базовые' },
-              { id: 'composite', label: 'Сложные' },
-            ] as const)"
+            v-for="tab in filterTabs"
             :key="tab.id"
             type="button"
             class="rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors"
@@ -255,10 +284,10 @@ function goToScroll() {
             v-for="entry in pageEntries"
             :key="entry.character.id"
             :material="entry.isUnlocked ? 'paper' : 'wood'"
-            :char="entry.isUnlocked ? entry.character.char : '?'"
-            :pinyin="entry.isUnlocked ? formatPinyin(entry.character.pinyin) : ''"
-            :translation="entry.isUnlocked ? entry.character.translation : 'Неизвестный знак'"
-            :title="entry.isUnlocked ? entry.character.translation : undefined"
+            :char="entry.isVisible ? entry.character.char : '?'"
+            :pinyin="entry.isVisible ? formatPinyin(entry.character.pinyin) : ''"
+            :translation="entry.isVisible ? entry.character.translation : 'Неизвестный знак'"
+            :title="entry.isVisible ? entry.character.translation : undefined"
             :selected="selectedEntry?.character.id === entry.character.id"
             @click="selectEntry(entry.character.id)"
           >
@@ -272,7 +301,7 @@ function goToScroll() {
             >
               {{ entry.masteryLabel }}
             </span>
-            <span v-if="entry.isUnlocked" class="font-mono">{{ formatHskLevel(entry.character.hskLevel) }}</span>
+            <span v-if="entry.isVisible" class="font-mono">{{ formatHskLevel(entry.character.hskLevel) }}</span>
           </KitCharacterCard>
 
           <div
@@ -326,26 +355,26 @@ function goToScroll() {
         <div :data-coach="selectedEntry.character.id === 'R-shui' ? 'book-water-detail' : undefined" class="flex flex-wrap items-start gap-4 rounded-2xl border border-amber-200/18 bg-gradient-to-br from-[#281e15]/85 to-[#17120e]/85 p-4">
           <div
             class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 text-5xl leading-none shadow-inner"
-            :class="selectedEntry.isUnlocked
+            :class="selectedEntry.isVisible
               ? 'border-[#b2875a] bg-[#ead7ac] text-[#392116]'
               : 'border-amber-200/20 bg-black/25 text-amber-200/70'"
-            :lang="selectedEntry.isUnlocked ? 'zh-Hans' : undefined"
-            :aria-hidden="!selectedEntry.isUnlocked"
+            :lang="selectedEntry.isVisible ? 'zh-Hans' : undefined"
+            :aria-hidden="!selectedEntry.isVisible"
           >
-            {{ selectedEntry.isUnlocked ? selectedEntry.character.char : '?' }}
+            {{ selectedEntry.isVisible ? selectedEntry.character.char : '?' }}
           </div>
 
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3 ref="entryHeading" tabindex="-1" class="m-0 text-lg font-bold text-amber-100">
-                {{ selectedEntry.isUnlocked ? selectedEntry.character.translation : 'Неизвестный знак' }}
+                {{ selectedEntry.isVisible ? selectedEntry.character.translation : 'Неизвестный знак' }}
               </h3>
-              <span v-if="selectedEntry.isUnlocked" class="rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-200" lang="zh-Latn-pinyin">
+              <span v-if="selectedEntry.isVisible" class="rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-200" lang="zh-Latn-pinyin">
                 {{ formatPinyin(selectedEntry.character.pinyin) }}
               </span>
             </div>
 
-            <div v-if="selectedEntry.isUnlocked" class="mt-2 flex flex-wrap items-center gap-2">
+            <div v-if="selectedEntry.isVisible" class="mt-2 flex flex-wrap items-center gap-2">
               <KitSpeakBtn
                 :text="selectedEntry.character.char"
                 :character-id="selectedEntry.character.id"
@@ -361,7 +390,7 @@ function goToScroll() {
               />
             </div>
 
-            <div v-if="selectedEntry.isUnlocked" class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div v-if="selectedEntry.isVisible" class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span class="rounded-md border border-white/12 bg-black/30 px-2 py-0.5 text-stone-300">
                 {{ formatHskLevel(selectedEntry.character.hskLevel) }}
               </span>
@@ -388,23 +417,23 @@ function goToScroll() {
         </div>
 
         <div
-          v-if="selectedEntry.isUnlocked || selectedComponents.length > 0"
+          v-if="selectedEntry.isVisible || selectedComponents.length > 0"
           class="grid items-stretch gap-3"
-          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedEntry.isUnlocked && (selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology) }"
+          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedEntry.isVisible && (selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology) }"
         >
           <BookDictionaryStructure
             :components="selectedComponents"
             :etymology="selectedEtymology"
-            :locked="!selectedEntry.isUnlocked"
+            :locked="!selectedEntry.isVisible"
             :structure="selectedNote?.structure"
             @select="selectRelatedEntry"
           />
-          <BookDictionaryTone v-if="selectedEntry.isUnlocked" :pinyin="selectedEntry.character.pinyin" />
+          <BookDictionaryTone v-if="selectedEntry.isVisible" :pinyin="selectedEntry.character.pinyin" />
         </div>
 
         <BookDictionaryPractice v-if="selectedStrokes" :key="selectedStrokes.id" :profile="selectedStrokes" />
         <BookDictionaryUsage
-          v-if="selectedEntry.isUnlocked"
+          v-if="selectedEntry.isVisible"
           :character="selectedEntry.character"
           :note="selectedNote"
           @select="selectRelatedEntry"
@@ -450,7 +479,7 @@ function goToScroll() {
             </button>
           </div>
         </section>
-        <section v-if="!selectedEntry.isUnlocked" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
+        <section v-if="!selectedEntry.isVisible" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/22 p-3.5">
           <template v-if="canStudySelectedScroll && uiStore.isScreenAvailable('scroll')">
             <span class="text-xs text-stone-300">Ключи уже открыты — разверните свиток для этого знака.</span>
             <button

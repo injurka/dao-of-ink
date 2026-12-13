@@ -675,15 +675,26 @@ onBeforeUnmount(() => {
           />
         </button>
       </div>
+
+      <!-- В мобильном ландшафте туша стоит рядом с инструментами, чтобы холст занял всю ширину центра -->
+      <WritingInkGauge
+        v-if="isShortLandscape"
+        data-coach="writing-ink"
+        class="relative ml-2"
+        :unlimited="writingStore.isGuidedFreeWriting"
+        :ink="inventoryStore.ink"
+        :capacity="inventoryStore.inkCapacity"
+      />
     </template>
 
     <div
       class="relative grid h-full min-h-0 w-full grid-rows-[minmax(0,1fr)] items-center"
-      :class="isCompact
+      :class="isCompact && !isShortLandscape
         ? 'grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] gap-x-2 sm:grid-cols-[3rem_minmax(0,1fr)_3rem] sm:gap-x-4'
         : 'grid-cols-[minmax(0,1fr)]'"
     >
       <WritingInkGauge
+        v-if="!isShortLandscape"
         data-coach="writing-ink"
         :unlimited="writingStore.isGuidedFreeWriting"
         :ink="inventoryStore.ink"
@@ -693,7 +704,7 @@ onBeforeUnmount(() => {
       <WritingReview
         v-if="isReviewOpen"
         class="row-start-1"
-        :class="isCompact ? 'col-start-2' : 'col-start-1'"
+        :class="isCompact && !isShortLandscape ? 'col-start-2' : 'col-start-1'"
         :continue-label="writingStore.reviewContinuation.label"
         @continue="continueAfterReview"
       />
@@ -701,7 +712,7 @@ onBeforeUnmount(() => {
         v-show="!isReviewOpen"
         aria-label="Стол каллиграфии"
         class="writing-desk row-start-1 grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] justify-items-center gap-y-3 sm:gap-y-3.5"
-        :class="[isCompact ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape, 'has-hearts': isSrsMode }]"
+        :class="[isCompact && !isShortLandscape ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape, 'has-hearts': isSrsMode }]"
       >
         <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
         <div v-if="!isShortLandscape" class="pointer-events-auto row-start-1 w-full max-w-[28rem] self-end">
@@ -1045,6 +1056,12 @@ onBeforeUnmount(() => {
 }
 
 @media (max-height: 540px) and (min-width: 560px) {
+  /* Холст — герой экрана: центр занимает всю высоту сцены (ширина идёт следом),
+     поэтому полотно крупнее, чем даёт общий кап 23.5rem. */
+  .writing-desktop.workbench-shell {
+    --docked-center-size: min(var(--docked-stage-height), 44%);
+  }
+
   .writing-desk.is-docked-landscape {
     container-type: size;
     display: flex;

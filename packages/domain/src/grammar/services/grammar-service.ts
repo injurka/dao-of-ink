@@ -8,6 +8,7 @@ import type {
   SpellFormulaId,
 } from '../entities/amulet'
 import { allCharacters, customers } from '@dao-of-ink/data'
+import { AMULET_MARGIN_MULTIPLIER } from '../value-objects/amulet-values'
 import { SPELL_FORMULAS } from '../value-objects/formulas'
 import { evaluateFormula, parseFormulaSet } from './parser'
 import { roughGloss } from './realizer'
@@ -175,7 +176,7 @@ function validateAmuletLayoutInternal(
       sageFeedback: parse.valid
         ? `Гармония достигнута! Свиток «${text}» соответствует формуле «${formula.title}» и готов к печати.`
         : parse.firstError ?? 'Порядок иероглифов противоречит формуле.',
-      estimatedCopperValue: parse.valid ? formula.baseValueCopper + tierBonus : 0,
+      estimatedCopperValue: parse.valid ? Math.round((formula.baseValueCopper + tierBonus) * AMULET_MARGIN_MULTIPLIER) : 0,
       text,
       pinyin: reading?.pinyin ?? parse.pinyin,
       translation,
@@ -189,7 +190,7 @@ function validateAmuletLayoutInternal(
 
   if (best?.valid) {
     const tierBonus = resolved.reduce((sum, character) => sum + character.tier * 4, 0)
-    const estimatedCopperValue = (best.formula.baseValueCopper + tierBonus) * 2
+    const estimatedCopperValue = Math.round((best.formula.baseValueCopper + tierBonus) * AMULET_MARGIN_MULTIPLIER) * 2
 
     return {
       valid: true,

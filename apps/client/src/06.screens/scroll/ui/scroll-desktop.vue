@@ -10,7 +10,6 @@ import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
-import { providePixiApp } from '~/03.scene/scroll/lib/use-shared-pixi'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import ResearchBoard from '~/05.widgets/research-board/ui/research-board.vue'
@@ -33,9 +32,8 @@ const drag = useCardDrag<CharacterData, PuzzleNode>({
   onDrop: (item, node) => handleScrollNodeDrop(item, node),
 })
 
-const pixiHost = ref<HTMLElement | null>(null)
-const { isReady: isPixiReady, error: pixiError } = providePixiApp(pixiHost)
 const assetsReady = ref(false)
+const isFogSettled = ref(false)
 const loadRatio = ref(0)
 const loadingVisible = ref(false)
 const loadingSettled = ref(false)
@@ -47,7 +45,7 @@ const pendingNodeId = ref<string | null>(null)
 let loadingDelay: ReturnType<typeof setTimeout> | undefined
 let loadingTimeout: ReturnType<typeof setTimeout> | undefined
 
-const isSceneReady = computed(() => loadingSettled.value || (assetsReady.value && !store.isLoading && (isPixiReady.value || !!pixiError.value)))
+const isSceneReady = computed(() => loadingSettled.value || (assetsReady.value && !store.isLoading && isFogSettled.value))
 const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const mainContainerClass = computed(() => {
   if (isShortLandscape.value)
@@ -217,9 +215,8 @@ onBeforeUnmount(() => {
     :class="{ 'is-gated': !isRevealed }"
   >
     <template #backdrop>
-      <div ref="pixiHost" class="global-pixi-host" />
       <div class="pointer-events-none absolute inset-0">
-        <ScrollBackground />
+        <ScrollBackground @settled="isFogSettled = true" />
       </div>
     </template>
 
@@ -379,19 +376,6 @@ onBeforeUnmount(() => {
 .scroll-desktop-view :deep(:focus-visible) {
   outline: 2px solid #ffe19a;
   outline-offset: 3px;
-}
-
-.global-pixi-host {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.global-pixi-host :deep(canvas) {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .is-gated > :not(.game-loading) {

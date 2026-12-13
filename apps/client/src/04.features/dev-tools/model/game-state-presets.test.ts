@@ -1,5 +1,5 @@
 import { allCharacters, initialInventory, mysteryScrolls, shopOrders } from '@dao-of-ink/data'
-import { getShopCampaignProgress, isSrsMastered, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { currentProgressionStep, getShopCampaignProgress, isChapterComplete, isSrsMastered, openProgressionSections, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { describe, expect, it } from 'bun:test'
 import { gameStatePresets } from './game-state-presets'
 
@@ -30,6 +30,26 @@ describe('game state presets', () => {
     expect(palace.unlockedCharacters.length).toBeGreaterThanOrEqual(1000)
     expect(palace.completedOrderIds).not.toContain('ORD-palace-wedding')
     expect(palace.quantities['C-xi']).toBeGreaterThan(0)
+  })
+
+  it('skips the whole chapter zero and opens the campaign on its first shift', () => {
+    const { snapshot } = gameStatePresets.find(preset => preset.id === 'after-tutorial')!
+    const progression = snapshot.progression!
+
+    expect(isChapterComplete(0, progression)).toBe(true)
+    expect(currentProgressionStep(progression)?.id).toBe('ch1-step01')
+    expect(openProgressionSections(progression)).toEqual(expect.arrayContaining(['calligraphy', 'counter', 'known-shelf', 'scrolls', 'amulets']))
+    expect(snapshot.craftedAmulets.map(amulet => amulet.text)).toContain('你喝水')
+    expect(snapshot.completedScrollIds).toContain('scroll-ming')
+    expect(snapshot.ownedFormulaIds).toContain('F-svo')
+    expect(snapshot.seenHints).toContain('ch0-review')
+  })
+
+  it('keeps the skipped training out of the later presets', () => {
+    const later = gameStatePresets.filter(preset => preset.id === 'mid' || preset.id === 'master')
+
+    expect(later.every(preset => preset.snapshot.progression === undefined)).toBe(true)
+    expect(later.every(preset => preset.snapshot.craftedAmulets.length === 0)).toBe(true)
   })
 
   it('fully populates the master save with live content', () => {

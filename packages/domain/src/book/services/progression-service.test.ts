@@ -11,6 +11,7 @@ import {
   createProgressionState,
   currentProgressionStep,
   getProgressionVisitorId,
+  isCampaignComplete,
   isChapterComplete,
   isCharacterAvailable,
   isRequirementSatisfied,
@@ -208,6 +209,16 @@ describe('Progression steps', () => {
 
     expect(stepAwaitingGrant(started)).toBeUndefined()
     expect(markStepStarted(started, pending!.id)).toBe(started)
+  })
+
+  it('unlocks the full archive only after chapter nine', () => {
+    expect(isCampaignComplete(createProgressionState())).toBe(false)
+
+    const completedActionIds = progressionPlan.flatMap(step =>
+      step.requirements.flatMap(requirement =>
+        Array.from({ length: requirement.count ?? 1 }, () => requirement.actions[0]!)))
+
+    expect(isCampaignComplete({ ...createProgressionState(), completedActionIds })).toBe(true)
   })
 
   it('closes the chapter only after both amulets', () => {

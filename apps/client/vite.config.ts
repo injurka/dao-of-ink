@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { hoverCapabilityPostcss } from '@dao-of-ink/postcss-hover'
-import { templateCompilerOptions } from '@tresjs/core'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
@@ -30,9 +29,7 @@ export default defineConfig({
   base: './',
   plugins: [
     relativePathsPlugin(),
-    vue({
-      ...templateCompilerOptions,
-    }),
+    vue(),
     UnoCSS(),
     AutoImport({
       imports: [

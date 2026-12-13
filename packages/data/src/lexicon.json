@@ -191,7 +191,8 @@
     "sem": [
       "liquid",
       "temperature",
-      "thing"
+      "thing",
+      "water"
     ],
     "gloss": {
       "lemma": "вода",
@@ -214,7 +215,8 @@
     "sem": [
       "liquid",
       "temperature",
-      "thing"
+      "thing",
+      "tea"
     ],
     "gloss": {
       "lemma": "чай",

@@ -195,6 +195,32 @@ async function confirmAction() {
       </fieldset>
     </section>
 
+    <section class="rounded-2xl border border-white/8 bg-white/[0.035] p-4 sm:p-5">
+      <div class="mb-4 flex items-start gap-3">
+        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-300/10 text-emerald-200">
+          <span class="i-mdi-school-outline text-lg" aria-hidden="true" />
+        </span>
+        <div>
+          <h3 class="text-sm font-semibold text-stone-100">
+            Обучение
+          </h3>
+          <p class="mt-0.5 text-xs leading-relaxed text-stone-400">
+            Закрывает главу 0 и выдаёт тот же набор, что у пресета «После обучения»: знаки, свиток Света, формулу SVO, амулет 你喝水 и стартовые ресурсы.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200/25 bg-emerald-200/10 px-4 py-2.5 text-sm font-semibold text-emerald-100 transition hover:border-emerald-200/40 hover:bg-emerald-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-45"
+        :disabled="!tools.isReady || tools.state.busy"
+        @click="tools.skipTutorial()"
+      >
+        <span class="i-mdi-fast-forward-outline text-base" aria-hidden="true" />
+        Пропустить обучение
+      </button>
+    </section>
+
     <section class="rounded-2xl border border-rose-200/12 bg-rose-950/10 p-4 sm:p-5">
       <div class="mb-4 flex items-start gap-3">
         <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-300/10 text-rose-200">

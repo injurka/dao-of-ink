@@ -11,7 +11,7 @@ metadata:
 - Перед обновлением проверяй:
   - `patchedDependencies` в корневом [package.json](../../../package.json): при обновлении `eslint-plugin-vue-setup-order` проверь совместимость патча [eslint-plugin-vue-setup-order@1.1.1.patch](../../../patches/eslint-plugin-vue-setup-order@1.1.1.patch) с `eslint` v10.
   - Единообразие версии `typescript` во всех `package.json` монорепозитория.
-  - Совместимость графического и UI-стека в `apps/client`: `vue`, `vue-tsc`, `pinia`, `three`, `@types/three`, `@tresjs/core`, `@tresjs/cientos`, `pixi.js`, `unocss`, `vite`.
+  - Совместимость графического и UI-стека в `apps/client`: `vue`, `vue-tsc`, `pinia`, `pixi.js`, `unocss`, `vite`.
   - Совместимость локальных пакетов, связанных через `"workspace:*"` (`@dao-of-ink/data`, `@dao-of-ink/domain`, `@dao-of-ink/infrastructure`, `@dao-of-ink/client`).
 - Используй только **Bun** (`bun install`, `bun add`, `bun update`) и проверяй diff корневого `bun.lock`.
 - После обновления обязательно запускай:

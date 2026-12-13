@@ -7,6 +7,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import ShopDaySummary from './shop-day-summary.vue'
+import ShopGuestPause from './shop-guest-pause.vue'
 import ShopMerchant from './shop-merchant.vue'
 import ShopStudyDialogue from './shop-study-dialogue.vue'
 
@@ -100,7 +101,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="shop.isDayComplete || shop.currentMerchant || shop.currentVisitor" class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
+  <div v-if="shop.isDayComplete || shop.currentMerchant || shop.currentVisitor || shop.isAwaitingNextGuest" class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
     <ShopDaySummary v-if="shop.isDayComplete" />
 
     <!-- Wandering Monk visiting right at the same counter! -->
@@ -108,7 +109,7 @@ onBeforeUnmount(() => {
       v-else-if="shop.currentMerchant"
       :key="`merchant-${shop.visitorIndex}-${shop.currentMerchant.id}`"
       :is-over-barter="isOverScales"
-      class="visitor-card-enter"
+      :class="shop.isGuestPanelReady ? 'visitor-card-enter' : 'panel-pending'"
     />
 
     <!-- Carved Walnut & Cream Parchment Speech Scroll for Buyer -->
@@ -116,8 +117,9 @@ onBeforeUnmount(() => {
       v-else-if="shop.currentVisitor"
       :key="`customer-${shop.visitorIndex}-${shop.currentVisitor.id}`"
       data-coach="shop-customer"
-      class="parchment-scroll visitor-card-enter relative flex flex-col rounded-2xl border-[4px] bg-gradient-to-b from-[#f7ead0] via-[#f0deb8] to-[#e4ca9a] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
+      class="parchment-scroll relative flex flex-col rounded-2xl border-[4px] bg-gradient-to-b from-[#f7ead0] via-[#f0deb8] to-[#e4ca9a] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
       :class="[
+        shop.isGuestPanelReady ? 'visitor-card-enter' : 'panel-pending',
         shop.currentVisitor.kind === 'special'
           ? 'border-[#6d2618]'
           : shop.currentVisitor.campaign
@@ -192,6 +194,12 @@ onBeforeUnmount(() => {
           class="rounded border border-[#6e3a88]/55 bg-[#e6d1f0]/80 px-2 py-0.5 text-[10px] font-bold text-[#4a1e63]"
         >
           ✦ {{ requiredFormulaLabel }}
+        </span>
+        <span
+          v-if="shop.currentVisitor.phraseRequest"
+          class="rounded border border-[#8a5a1f]/55 bg-[#f3dfb4]/80 px-2 py-0.5 text-[10px] font-bold text-[#5b3510]"
+        >
+          Смысл: {{ shop.currentVisitor.phraseRequest.label }}
         </span>
         <span
           v-for="tag in shop.currentVisitor.requiredMeaningTags"
@@ -338,6 +346,8 @@ onBeforeUnmount(() => {
       </div>
     </article>
 
+    <ShopGuestPause v-else-if="shop.isAwaitingNextGuest" />
+
     <div class="scroll-feedback shrink-0" :class="{ 'mt-2 min-h-[44px]': !shop.isDayComplete }">
       <Transition
         enter-active-class="transition-opacity duration-150 ease-out"
@@ -382,6 +392,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.panel-pending {
+  opacity: 0;
+}
+
 .visitor-card-enter {
   animation:
     visitor-card-appear 0.3s ease-out,

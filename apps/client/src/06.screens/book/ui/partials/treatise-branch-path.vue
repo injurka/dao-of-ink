@@ -2,12 +2,17 @@
 import type { TreatiseBranchPathItem, TreatiseBranchState } from '../../model'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { getBranchIconClass } from '../../lib/branch-icons'
+import { signsLabel } from '../../model/signs-label'
 
 interface Props {
   items: readonly TreatiseBranchPathItem[]
+  /** Показывать полный размер ветви; до архива — только открытые знаки. */
+  showTotals?: boolean
 }
 
-defineProps<Props>()
+withDefaults(defineProps<Props>(), {
+  showTotals: true,
+})
 
 const emit = defineEmits<{
   (event: 'select', groupId: string): void
@@ -123,8 +128,11 @@ function select(groupId: string) {
           </span>
 
           <span class="col-start-2 row-start-2 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] leading-none text-stone-400 md:mt-2 md:justify-center">
-            <span aria-hidden="true">
+            <span v-if="showTotals" aria-hidden="true">
               <span class="text-amber-100/85">{{ item.branch.unlockedCount }}</span>/{{ item.branch.totalCount }}
+            </span>
+            <span v-else aria-hidden="true">
+              {{ signsLabel(item.branch.unlockedCount) }}
             </span>
             <span
               v-if="item.branch.dueCount > 0"

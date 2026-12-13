@@ -17,7 +17,7 @@ description: Структура проекта Dao of Ink. Применяетс�
 - `packages/domain`: Ядро игры. Содержит Bounded Contexts (`alchemy`, `economy`, `grammar`, `inventory`, `research`, `writing`, `shared`). Сущности, Value Objects и доменные сервисы.
 - `packages/infrastructure`: Техническая реализация. БД (Dexie.js в `database/`), Web Workers (`birpc` для RPC-вызовов в `workers/`).
 - `packages/data`: Статические файлы баланса, иероглифов, штрихов и JSON-конфигурации (`tier/`, `strokes/`, `customers.json`, `formulas.json` и т.д.).
-- `apps/client`: Frontend слой. Написан на Vue 3 (Composition API), использует TresJS (Three.js) для 3D-графики, PixiJS для VFX (`kit-vfx`), Pinia для сторов и UnoCSS для стилей.
+- `apps/client`: Frontend слой. Написан на Vue 3 (Composition API), использует PixiJS для графики: сцена экрана на GLSL-шейдерах и слой эффектов живут в `01.kit` (`kit-scene-background`, `kit-vfx`), Pinia для сторов и UnoCSS для стилей.
 - `apps/desktop`: Electron-приложение (`esbuild` для main/preload и `electron-builder`), упаковывающее сборку `apps/client`.
 
 ## 3. Взаимодействие слоев

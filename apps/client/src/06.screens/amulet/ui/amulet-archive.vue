@@ -16,12 +16,12 @@ const emit = defineEmits<{
 const inventory = useInventoryStore()
 const amulet = useAmuletStore()
 
-const activeTab = ref<'amulets' | 'formulas' | 'phrases'>('formulas')
+const activeTab = ref<'amulets' | 'formulas' | 'phrases' | 'journal'>('formulas')
 const showAllPhrases = ref(false)
 
 const phraseGuides = computed(() =>
   amulet.ownedFormulas.map(formula => buildFormulaGuide(formula, {
-    knownCharacterIds: showAllPhrases.value ? undefined : inventory.unlockedCharacters,
+    knownCharacterIds: showAllPhrases.value && inventory.isCampaignComplete ? undefined : inventory.unlockedCharacters,
     phraseLimit: 2,
   })))
 
@@ -29,7 +29,15 @@ const panelTitle = computed(() => {
   if (activeTab.value === 'phrases')
     return 'Книга фраз'
 
+  if (activeTab.value === 'journal')
+    return 'Журнал фраз'
+
   return activeTab.value === 'amulets' ? 'Готовые' : 'Формулы'
+})
+
+watch(() => inventory.isCampaignComplete, (complete) => {
+  if (!complete)
+    showAllPhrases.value = false
 })
 
 watch(() => inventory.craftedAmulets.length, (count) => {
@@ -84,6 +92,14 @@ watch(() => inventory.craftedAmulets.length, (count) => {
           @click="activeTab = 'phrases'"
         >
           Фразы
+        </button>
+        <button
+          type="button"
+          class="flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+          :class="activeTab === 'journal' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+          @click="activeTab = 'journal'"
+        >
+          Журнал
         </button>
       </div>
     </div>
@@ -188,13 +204,16 @@ watch(() => inventory.craftedAmulets.length, (count) => {
       </div>
     </KitScrollbar>
 
-    <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
+    <KitScrollbar v-else-if="activeTab === 'phrases'" variant="ink" class="min-h-0 flex-1">
       <div class="flex flex-col gap-3 p-3">
         <div class="flex items-center justify-between gap-2">
           <p class="m-0 text-[10px] leading-snug text-stone-400">
-            {{ showAllPhrases ? 'Справочник: все слова, даже те, чьи знаки ещё не открыты.' : 'Только слова из открытых знаков.' }}
+            {{ inventory.isCampaignComplete
+              ? (showAllPhrases ? 'Справочник: все слова, даже те, чьи знаки ещё не открыты.' : 'Только слова из открытых знаков.')
+              : 'Полный справочник откроется после Девятой главы.' }}
           </p>
           <button
+            v-if="inventory.isCampaignComplete"
             type="button"
             class="shrink-0 rounded-lg border border-amber-200/25 bg-black/20 px-2 py-1 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-200/10"
             @click="showAllPhrases = !showAllPhrases"
@@ -244,6 +263,44 @@ watch(() => inventory.craftedAmulets.length, (count) => {
               <span class="font-mono text-amber-100" lang="zh-Hans">{{ phrase.text }}</span>
               · {{ phrase.translation }}
             </div>
+          </div>
+        </article>
+      </div>
+    </KitScrollbar>
+
+    <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
+      <div class="flex flex-col gap-2 p-3">
+        <p v-if="!inventory.phraseJournal.length" class="text-xs leading-relaxed text-stone-400">
+          Здесь появятся фразы, которые вы собрали в уроках и песочнице. Продажа амулета их не удаляет.
+        </p>
+
+        <article
+          v-for="entry in inventory.phraseJournal"
+          :key="entry.text"
+          class="rounded-xl border border-amber-200/18 bg-white/[0.03] p-2.5"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-1">
+            <span class="text-lg font-bold tracking-wider text-amber-100" lang="zh-Hans">{{ entry.text }}</span>
+            <span
+              class="rounded px-1.5 py-0.5 text-[9px] font-semibold"
+              :class="entry.source === 'lesson' ? 'bg-amber-300/20 text-amber-100' : 'bg-stone-400/20 text-stone-300'"
+            >
+              {{ entry.source === 'lesson' ? 'урок' : 'вне урока' }}
+            </span>
+          </div>
+          <div class="font-mono text-[10px] text-amber-300/90">
+            {{ formatPinyin(entry.pinyin) }}
+          </div>
+          <div class="mt-0.5 text-[11px] leading-snug text-stone-300">
+            {{ entry.translation }}
+          </div>
+          <div class="mt-1 flex items-center justify-between gap-2 border-t border-white/8 pt-1 text-[10px] text-stone-400">
+            <span class="truncate">{{ entry.formulaTitle }}</span>
+            <span class="shrink-0">
+              {{ entry.times }}× ·
+              <template v-if="entry.lastDay !== entry.firstDay">день {{ entry.firstDay }}–{{ entry.lastDay }}</template>
+              <template v-else>день {{ entry.firstDay }}</template>
+            </span>
           </div>
         </article>
       </div>

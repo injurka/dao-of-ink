@@ -1,4 +1,4 @@
-import type { CraftedAmulet, MeaningReviewDays, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, MeaningReviewDays, PhraseJournalEntry, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
@@ -24,6 +24,8 @@ export interface GameState {
   completedScrollIds: string[]
   ownedFormulaIds: string[]
   craftedAmulets: CraftedAmulet[]
+  /** Личный журнал собранных фраз: переживает продажу амулета. */
+  phraseJournal?: PhraseJournalEntry[]
   /**
    * Прогресс по учебным шагам. Отсутствует у сохранений до перехода на постепенное
    * обучение: такие записи переносятся миграцией схемы, а старый календарь остаётся
@@ -124,6 +126,12 @@ export function createDaoDatabase() {
         craftedAmuletTexts: (state.craftedAmulets ?? []).map((amulet: CraftedAmulet) => amulet.text),
         firstTradeSceneId: 'NPC-farmer-day1',
       })
+    })
+  })
+
+  db.version(9).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      state.phraseJournal ??= []
     })
   })
 

@@ -11,6 +11,7 @@ declare global {
   const DEV_SECTIONS: typeof import('./src/04.features/dev-tools/model/dev-tools.store').DEV_SECTIONS
   const EffectScope: typeof import('vue').EffectScope
   const MAX_WRITING_HEARTS: typeof import('./src/04.features/inventory/model/inventory.store').MAX_WRITING_HEARTS
+  const TUTORIAL_SKIP: typeof import('./src/04.features/onboarding/model/tutorial-skip').TUTORIAL_SKIP
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const computed: typeof import('vue').computed
   const createApp: typeof import('vue').createApp
@@ -69,6 +70,7 @@ declare global {
   const toRefs: typeof import('vue').toRefs
   const toValue: typeof import('vue').toValue
   const triggerRef: typeof import('vue').triggerRef
+  const tutorialSkipAmulets: typeof import('./src/04.features/onboarding/model/tutorial-skip').tutorialSkipAmulets
   const unref: typeof import('vue').unref
   const useAmuletStore: typeof import('./src/04.features/amulet/model/amulet.store').useAmuletStore
   const useAttrs: typeof import('vue').useAttrs
@@ -130,6 +132,7 @@ declare module 'vue' {
     readonly DEV_SECTIONS: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['DEV_SECTIONS']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly MAX_WRITING_HEARTS: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['MAX_WRITING_HEARTS']>
+    readonly TUTORIAL_SKIP: UnwrapRef<typeof import('./src/04.features/onboarding/model/tutorial-skip')['TUTORIAL_SKIP']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
@@ -188,6 +191,7 @@ declare module 'vue' {
     readonly toRefs: UnwrapRef<typeof import('vue')['toRefs']>
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
+    readonly tutorialSkipAmulets: UnwrapRef<typeof import('./src/04.features/onboarding/model/tutorial-skip')['tutorialSkipAmulets']>
     readonly unref: UnwrapRef<typeof import('vue')['unref']>
     readonly useAmuletStore: UnwrapRef<typeof import('./src/04.features/amulet/model/amulet.store')['useAmuletStore']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>

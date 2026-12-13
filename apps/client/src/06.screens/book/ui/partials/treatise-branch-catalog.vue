@@ -11,6 +11,8 @@ import TreatiseBranchHeader from './treatise-branch-header.vue'
 interface Props {
   branch: TreatiseBranchProgress
   nav: TreatiseBranchNav
+  /** После кампании архив показывает и закрытые знаки. */
+  revealAll?: boolean
 }
 
 const props = defineProps<Props>()
@@ -26,20 +28,25 @@ const grid = useTemplateRef<HTMLElement>('grid')
 const pageSize = ref(24)
 const query = ref('')
 const chapter = ref('all')
-const progressFilter = ref('all')
+const progressFilter = ref(props.revealAll ? 'all' : 'open')
 const chapterOptions = [{ value: 'all', label: 'Все главы' }, ...hskLevelOptions, extraSignsOption]
-const progressOptions = [
-  { value: 'all', label: 'Все знаки' },
-  { value: 'open', label: 'Открытые' },
-  { value: 'locked', label: 'Закрытые' },
-]
 const page = ref(0)
+const progressOptions = computed(() => props.revealAll
+  ? [
+      { value: 'all', label: 'Все знаки' },
+      { value: 'open', label: 'Открытые' },
+      { value: 'locked', label: 'Закрытые' },
+    ]
+  : [{ value: 'open', label: 'Открытые' }])
 
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase()
   const matches = matchCharacterSearch(term, { includeTranslation: true })
   const slots = props.branch.slots.filter(({ character, isUnlocked }) => {
     if (chapter.value !== 'all' && chapter.value !== String(character.hskLevel || 'extra'))
+      return false
+
+    if (term && !props.revealAll && !isUnlocked)
       return false
 
     if (progressFilter.value !== 'all' && isUnlocked !== (progressFilter.value === 'open'))
@@ -54,6 +61,9 @@ const lastPage = computed(() => Math.max(0, Math.ceil(filtered.value.length / pa
 const start = computed(() => page.value * pageSize.value)
 const visible = computed(() => filtered.value.slice(start.value, start.value + pageSize.value))
 
+watch(() => props.revealAll, (reveal) => {
+  progressFilter.value = reveal ? 'all' : 'open'
+}, { immediate: true })
 watch([query, chapter, progressFilter, () => props.branch.group.id], () => changePage(0))
 watch(lastPage, (index) => {
   if (page.value > index)
@@ -107,6 +117,7 @@ useResizeObserver(list, syncPageSize)
     <TreatiseBranchHeader
       :branch="branch"
       :nav="nav"
+      :show-totals="revealAll"
       @back="emit('back')"
       @switch-branch="emit('switchBranch', $event)"
     >
@@ -124,7 +135,7 @@ useResizeObserver(list, syncPageSize)
       <input
         v-model="query"
         type="search"
-        placeholder="Знак, пиньинь или перевод"
+        :placeholder="revealAll ? 'Знак, пиньинь или перевод' : 'Поиск по открытым знакам'"
         aria-label="Поиск по знакам ветви"
         class="min-w-[10rem] flex-1 rounded-lg border border-amber-200/20 bg-black/30 px-2.5 py-1.5 text-xs text-stone-100"
       >
@@ -143,17 +154,17 @@ useResizeObserver(list, syncPageSize)
           <button
             type="button"
             :data-branch-sign="slot.character.id"
-            :title="slot.character.translation"
+            :title="slot.isUnlocked || revealAll ? slot.character.translation : undefined"
             class="flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-[#231a13] px-2.5 py-2 text-left hover:border-amber-300/50 focus-visible:outline-2 focus-visible:outline-amber-300"
             :class="slot.isUnlocked ? 'border-amber-200/20' : 'border-white/10'"
             @click="emit('inspect', slot.character.id)"
           >
             <span lang="zh-Hans" class="grid size-10 shrink-0 place-items-center rounded-lg border text-xl" :class="slot.isUnlocked ? 'border-amber-200/30 bg-[#382817] text-amber-100' : 'border-white/10 bg-black/30 text-stone-400'">
-              {{ slot.character.char }}
+              {{ slot.isUnlocked || revealAll ? slot.character.char : '？' }}
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-xs text-amber-100" lang="zh-Latn-pinyin">{{ formatPinyin(slot.character.pinyin) }}</span>
-              <span class="block truncate text-[11px] text-stone-300">{{ slot.character.translation }}</span>
+              <span v-if="slot.isUnlocked || revealAll" class="block truncate text-xs text-amber-100" lang="zh-Latn-pinyin">{{ formatPinyin(slot.character.pinyin) }}</span>
+              <span class="block truncate text-[11px] text-stone-300">{{ slot.isUnlocked || revealAll ? slot.character.translation : 'Неизвестный знак' }}</span>
               <span class="block truncate text-[10px]" :class="slot.isMastered ? 'text-emerald-300' : 'text-stone-400'">
                 {{ slot.isMastered ? 'Освоен' : slot.isUnlocked ? 'Открыт' : 'Закрыт' }}
               </span>
@@ -166,7 +177,7 @@ useResizeObserver(list, syncPageSize)
       </p>
     </div>
 
-    <nav aria-label="Страницы знаков ветви" class="flex shrink-0 items-center justify-between gap-2 border-t border-white/8 bg-black/20 px-3 py-2 text-xs text-stone-300 sm:px-5">
+    <nav v-if="filtered.length" aria-label="Страницы знаков ветви" class="flex shrink-0 items-center justify-between gap-2 border-t border-white/8 bg-black/20 px-3 py-2 text-xs text-stone-300 sm:px-5">
       <span role="status" class="font-mono">
         {{ visible.length ? start + 1 : 0 }}–{{ start + visible.length }} из {{ filtered.length }}
       </span>

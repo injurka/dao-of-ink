@@ -22,9 +22,9 @@ description: Автоматически применяется для работ
    - Порядок объявлений внутри `<script setup>` проверяется правилом ESLint `vue-setup-order/order` (`import` → `types` → `defineProps` → `composable` → `ref` → `computed` → `watch` → `function` → `provide` → `unknown` → `onMounted`).
 9. **Стилизация:** Используй UnoCSS (`presetWind4`, `presetAttributify`, `presetIcons` с `i-mdi-...`, шорткаты в `uno.config.ts`). Избегай кастомного CSS без необходимости (кроме шейдеров и сложных анимаций).
 
-## Работа с 3D (TresJS) и VFX (PixiJS)
-- `TresJS` — декларативная обертка над Three.js (`<TresPerspectiveCamera>`, `<TresMesh>` и т.д., настроено через `templateCompilerOptions`).
-- Шейдеры (GLSL для туши/эффектов) выноси в отдельные файлы `.frag` и `.vert` в `src/03.scene/` или `src/01.kit/kit-material-effects/shaders/`.
+## Работа с графикой (PixiJS)
+- Вся WebGL-графика клиента — PixiJS v8: фоновая сцена экрана (`kit-scene-background`, GLSL-шейдеры) и эффекты поверх интерфейса (`kit-vfx`, см. `pixijs-*` скиллы). TresJS/Three.js в проекте больше нет.
+- Шейдеры (GLSL для туши/эффектов) выноси в отдельные файлы `.frag` и `.vert` рядом с эффектом: `src/01.kit/kit-scene-background/shaders/` или `src/01.kit/kit-material-effects/shaders/`.
 - Для 2D VFX-эффектов поверх экрана используй систему `kit-vfx` на базе `pixi.js` v8 (см. соответствующие `pixijs-*` скиллы).
 
 ## Работа с документацией (MCP)

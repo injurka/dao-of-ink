@@ -499,6 +499,16 @@
     "reward": {
       "copper": 26,
       "reputation": 9
+    },
+    "phraseRequest": {
+      "label": "о чае",
+      "sem": [
+        "tea",
+        "water"
+      ],
+      "roles": [
+        "patient"
+      ]
     }
   },
   {
@@ -2000,6 +2010,79 @@
       "chinese": "如果下雪，她就不走。",
       "pinyin": "ru2 guo3 xia4 xue3, ta1 jiu4 bu4 zou3.",
       "translation": "Если пойдёт снег, она не уйдёт."
+    }
+  },
+  {
+    "id": "NPC-phrase-home",
+    "name": "Плотник Вэй",
+    "role": "Мастер переправы",
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-home-outline",
+    "minReputation": 18,
+    "dialogue": "Для новой хижины нужен не просто знак, а фраза о доме. Сложи амулет по формуле SVO, где объект — дом или другое место.",
+    "successDialogue": "Вот теперь у хижины есть голос! Повешу амулет над входом.",
+    "bonusDialogue": "Собрано по памяти, без трафарета — вдвойне за мастерство!",
+    "rejectDialogue": "Мне нужна фраза о доме или другом месте: объект должен быть местом, а не случайным знаком.",
+    "requiredMeaningTags": [
+      "protection",
+      "wealth"
+    ],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo",
+    "requiredCharacterIds": [
+      "R-jia"
+    ],
+    "phraseRequest": {
+      "label": "о доме",
+      "sem": [
+        "place"
+      ],
+      "roles": [
+        "patient"
+      ]
+    },
+    "reward": {
+      "copper": 34,
+      "reputation": 12
+    }
+  },
+  {
+    "id": "NPC-phrase-road",
+    "name": "Гонец Чэнь",
+    "role": "Вестник перевала",
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-road-variant",
+    "minReputation": 28,
+    "dialogue": "Дорога должна быть описана, а не просто названа. Сложи фразу о дороге, месте или дали по формуле с 很.",
+    "successDialogue": "Теперь путник увидит, что дорога не близка. Добрый знак!",
+    "bonusDialogue": "Без трафарета, по памяти — такой амулет вдвойне ценен!",
+    "rejectDialogue": "Нужна фраза о месте или дороге по формуле с 很: субъект должен быть местом, а признак — подходящим.",
+    "requiredMeaningTags": [
+      "wisdom",
+      "protection"
+    ],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "requiredCharacterIds": [
+      "R-shan",
+      "R-jia"
+    ],
+    "phraseRequest": {
+      "label": "о дороге",
+      "sem": [
+        "place"
+      ],
+      "roles": [
+        "subject"
+      ]
+    },
+    "reward": {
+      "copper": 42,
+      "reputation": 15
     }
   }
 ]

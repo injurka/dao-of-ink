@@ -28,6 +28,8 @@ const KNOWN_SEM = new Set([
   'ageable',
   'food',
   'liquid',
+  'water',
+  'tea',
   'motion',
   'negation',
   'person',
@@ -62,6 +64,25 @@ function amuletCustomers() {
 }
 
 describe('Grammar data audit', () => {
+  it('describes semantic phrase orders with real formulas and roles', () => {
+    const orders = customers.filter(customer => customer.phraseRequest)
+
+    expect(orders.length).toBeGreaterThanOrEqual(3)
+
+    for (const order of orders) {
+      const formula = getSpellFormulaById(order.requiredFormulaId as SpellFormulaId)
+
+      expect(formula, order.id).toBeDefined()
+      expect(order.requiredCharacterIds?.length ?? 0, order.id).toBeGreaterThan(0)
+
+      for (const sem of order.phraseRequest?.sem ?? [])
+        expect(KNOWN_SEM.has(sem), `${order.id}: ${sem}`).toBe(true)
+
+      for (const role of order.phraseRequest?.roles ?? [])
+        expect(formula!.slots.some(slot => slot.role === role), `${order.id}: ${role}`).toBe(true)
+    }
+  })
+
   it('keeps every construction self-consistent', () => {
     const idsSeen = new Set<string>()
 

@@ -41,7 +41,7 @@ description: Применяется, когда пользователь про�
 
 2. **Анализ изменений:**
    - Определи верхнеуровневую цель задачи/фичи.
-   - Сгруппируй и проанализируй файлы по пакетам и слоям (`packages/domain`, `packages/infrastructure`, `packages/data`, `apps/client` — `01.kit`, `02.shared`, `03.scene`, `04.features`, `05.widgets`, `06.screens`, а также `apps/desktop`).
+   - Сгруппируй и проанализируй файлы по пакетам и слоям (`packages/domain`, `packages/infrastructure`, `packages/data`, `apps/client` — `01.kit`, `02.shared`, `04.features`, `05.widgets`, `06.screens`, а также `apps/desktop`).
    - Сформулируй краткую и емкую суть изменений для каждого файла.
    - Выдели наиболее важные диффы/куски кода, отражающие суть рефакторинга или новых функций.
 

@@ -69,8 +69,8 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <div class="paper-bay min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4 pt-1">
-    <div class="mx-auto flex min-h-full w-full max-w-[26rem] flex-col justify-center gap-3">
+  <div class="paper-bay flex min-h-0 flex-1 flex-col overflow-hidden px-1 pb-4 pt-1">
+    <div class="mx-auto flex h-full min-h-0 w-full max-w-[26rem] flex-col justify-center gap-3">
       <button
         type="button"
         data-amulet-hanger
@@ -99,13 +99,13 @@ const rows = computed(() => {
 
       <div
         data-amulet-paper
-        class="frame relative shrink-0 rounded-2xl border border-amber-300/24 bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[inset_0_1px_0_rgba(255,220,160,0.16)]"
+        class="frame relative flex min-h-0 flex-col rounded-2xl border border-amber-300/24 bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[inset_0_1px_0_rgba(255,220,160,0.16)]"
         :data-mastery="amulet.lastSealedAmulet?.withoutStencil || undefined"
         :data-stamping="stamping || undefined"
       >
         <div
           :key="amulet.selectedFormulaId ?? 'freehand'"
-          class="sheet relative overflow-hidden rounded-lg px-3 py-3 ring-1 ring-amber-950/60 sm:px-4 sm:py-4"
+          class="sheet relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg px-3 py-3 ring-1 ring-amber-950/60 sm:px-4 sm:py-4"
         >
           <div v-if="stamping" class="paper-thread" aria-hidden="true" />
           <div data-amulet-wave class="placement-wave" aria-hidden="true" />
@@ -269,7 +269,7 @@ const rows = computed(() => {
 </template>
 
 <style scoped>
-.paper-bay {
+.sheet {
   scrollbar-width: thin;
   scrollbar-color: #9a6d3e transparent;
 }

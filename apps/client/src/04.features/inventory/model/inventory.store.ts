@@ -1,9 +1,10 @@
-import type { CraftedAmulet, MeaningReviewDays, ProgressionState, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, MeaningReviewDays, PhraseJournalEntry, ProgressionState, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, getRosterLessonsUpToDayFrom, initialInventory, mysteryScrolls, progressionActions, progressionPlan } from '@dao-of-ink/data'
 import {
   campaignCompletionId,
   canSynthesizeProgressionCharacter,
+  completedChapterProgression,
   consumeCharacters,
   countCharacters,
   countMeaningReviewsToday,
@@ -19,6 +20,7 @@ import {
   getMeaningReviewInk,
   getMorningInkAfterDawn,
   hasCompletedCampaignScene,
+  isCampaignComplete,
   isFreeSynthesisAvailable,
   isProgressionActionDone,
   lastPlanChapter,
@@ -35,6 +37,7 @@ import {
   stepOpenCharacterIds,
 } from '@dao-of-ink/domain'
 import { createInventoryRepository } from '@dao-of-ink/infrastructure'
+import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
 
 export const MAX_WRITING_HEARTS = 3
 
@@ -97,6 +100,8 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   const craftedAmulets = ref<CraftedAmulet[]>([])
 
+  const phraseJournal = ref<PhraseJournalEntry[]>([])
+
   const progression = ref<ProgressionState>(createProgressionState())
 
   const reservations = ref<Record<string, Record<string, number>>>({})
@@ -126,6 +131,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   const openSections = computed(() => openProgressionSections(progression.value))
   const isFreeSynthesisUnlocked = computed(() => isLoaded.value
     && isFreeSynthesisAvailable(progressionStep.value, openSections.value))
+  const isCampaignCompleteState = computed(() => isLoaded.value && isCampaignComplete(progression.value))
 
   const hasProgressionAction = (actionId: string) => isProgressionActionDone(progression.value, actionId)
   const canBuySvo = computed(() => (progressionStep.value?.chapter !== 0 || progressionStep.value.id === 'ch0-step08')
@@ -163,6 +169,26 @@ export const useInventoryStore = defineStore('inventory', () => {
       ...amulet,
       characterIds: [...amulet.characterIds],
     }))
+    phraseJournal.value = (state.phraseJournal ?? []).map(entry => ({
+      ...entry,
+      characterIds: [...entry.characterIds],
+    }))
+
+    if (!phraseJournal.value.length && craftedAmulets.value.length) {
+      phraseJournal.value = craftedAmulets.value.map(amulet => ({
+        text: amulet.text,
+        pinyin: amulet.pinyin,
+        translation: amulet.translation,
+        formulaId: amulet.formulaId,
+        formulaTitle: amulet.formulaTitle,
+        characterIds: [...amulet.characterIds],
+        source: 'lesson',
+        times: 1,
+        firstDay: amulet.createdAtDay,
+        lastDay: amulet.createdAtDay,
+      }))
+    }
+
     progression.value = state.progression
       ? {
           version: state.progression.version,
@@ -292,6 +318,10 @@ export const useInventoryStore = defineStore('inventory', () => {
       craftedAmulets: craftedAmulets.value.map(amulet => ({
         ...amulet,
         characterIds: [...amulet.characterIds],
+      })),
+      phraseJournal: phraseJournal.value.map(entry => ({
+        ...entry,
+        characterIds: [...entry.characterIds],
       })),
       progression: {
         version: progression.value.version,
@@ -545,6 +575,47 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
+  function mergePhraseEntry(entry: Omit<PhraseJournalEntry, 'times' | 'firstDay' | 'lastDay'>) {
+    const existing = phraseJournal.value.find(item => item.text === entry.text)
+
+    if (existing) {
+      phraseJournal.value = phraseJournal.value.map(item => item.text === entry.text
+        ? {
+            ...item,
+            ...entry,
+            source: item.source === 'lesson' ? 'lesson' : entry.source,
+            times: item.times + 1,
+            lastDay: day.value,
+          }
+        : item)
+
+      return
+    }
+
+    phraseJournal.value = [
+      {
+        ...entry,
+        characterIds: [...entry.characterIds],
+        times: 1,
+        firstDay: day.value,
+        lastDay: day.value,
+      },
+      ...phraseJournal.value,
+    ].slice(0, 500)
+  }
+
+  async function recordPhrase(entry: Omit<PhraseJournalEntry, 'times' | 'firstDay' | 'lastDay'>) {
+    await load()
+
+    if (!entry.text.trim())
+      return false
+
+    mergePhraseEntry(entry)
+    await save()
+
+    return true
+  }
+
   async function craftAmulet(amulet: CraftedAmulet, ingredientIds: string[], owner?: string) {
     await load()
 
@@ -552,6 +623,15 @@ export const useInventoryStore = defineStore('inventory', () => {
       return false
 
     craftedAmulets.value = [{ ...amulet, characterIds: [...amulet.characterIds] }, ...craftedAmulets.value]
+    mergePhraseEntry({
+      text: amulet.text,
+      pinyin: amulet.pinyin,
+      translation: amulet.translation,
+      formulaId: amulet.formulaId,
+      formulaTitle: amulet.formulaTitle,
+      characterIds: [...amulet.characterIds],
+      source: 'lesson',
+    })
 
     recordProgressionEvent(progressionActions.amulet(amulet.text).id)
     await syncProgression()
@@ -850,6 +930,46 @@ export const useInventoryStore = defineStore('inventory', () => {
     await save()
   }
 
+  /**
+   * Пропустить обучение: глава 0 закрывается, игрок получает стартовый набор
+   * главы 1. Уже заработанное не отнимается — ресурсы и запасы берутся по максимуму.
+   */
+  async function skipTutorial(): Promise<boolean> {
+    await load()
+
+    if (progressionStep.value?.chapter !== 0)
+      return false
+
+    const skipCharacters = Object.keys(TUTORIAL_SKIP.quantities)
+
+    quantities.value = {
+      ...quantities.value,
+      ...Object.fromEntries(Object.entries(TUTORIAL_SKIP.quantities).map(([id, count]) => [id, Math.max(quantity(id), count)])),
+    }
+    unlockedCharacters.value = [...new Set([...unlockedCharacters.value, ...skipCharacters])]
+    dailyStudyCharacterIds.value = [...new Set([...dailyStudyCharacterIds.value, ...skipCharacters])]
+    ink.value = Math.min(inkCapacity.value, Math.max(ink.value, TUTORIAL_SKIP.ink))
+    coins.value = Math.max(coins.value, TUTORIAL_SKIP.coins)
+    reputation.value = Math.max(reputation.value, TUTORIAL_SKIP.reputation)
+    day.value = Math.max(day.value, TUTORIAL_SKIP.day)
+    tutorialStep.value = 'done'
+    discoveredScreens.value = [...new Set([...discoveredScreens.value, ...TUTORIAL_SKIP.discoveredScreens])]
+    seenHints.value = [...new Set([...seenHints.value, ...TUTORIAL_SKIP.seenHints])]
+    ownedScrollIds.value = [...new Set([...ownedScrollIds.value, ...TUTORIAL_SKIP.ownedScrollIds])]
+    completedScrollIds.value = [...new Set([...completedScrollIds.value, ...TUTORIAL_SKIP.completedScrollIds])]
+    ownedFormulaIds.value = [...new Set([...ownedFormulaIds.value, ...TUTORIAL_SKIP.ownedFormulaIds])]
+    craftedAmulets.value = [
+      ...craftedAmulets.value,
+      ...tutorialSkipAmulets().filter(amulet => !craftedAmulets.value.some(crafted => crafted.id === amulet.id)),
+    ]
+    progression.value = completedChapterProgression(0)
+
+    await syncProgression()
+    await save()
+
+    return true
+  }
+
   /** Подготовить свиток или формулу, предусмотренные текущим заданием. */
   async function syncProgression() {
     const step = stepAwaitingGrant(progression.value)
@@ -958,6 +1078,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       completedScrollIds: [...initialInventory.completedScrollIds],
       ownedFormulaIds: [...initialInventory.ownedFormulaIds],
       craftedAmulets: [],
+      phraseJournal: [],
       progression: createProgressionState(),
     })
   }
@@ -981,11 +1102,14 @@ export const useInventoryStore = defineStore('inventory', () => {
     completedScrollIds,
     ownedFormulaIds,
     craftedAmulets,
+    phraseJournal,
+    recordPhrase,
     progression,
     progressionStep,
     progressionShift,
     openSections,
     isFreeSynthesisUnlocked,
+    isCampaignComplete: isCampaignCompleteState,
     hasProgressionAction,
     canBuySvo,
     openCharacters,
@@ -1022,6 +1146,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     discoverScreen,
     markHintSeen,
     advanceDay,
+    skipTutorial,
     syncProgression,
     setQuantity,
     setAllQuantities,

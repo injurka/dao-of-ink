@@ -16,7 +16,7 @@
 *   **Сборщик UI:** `Vite` (вызывается через Bun, необходим для экосистемы Vue).
 *   **UI Фреймворк:** `Vue 3` (Composition API).
 *   **Стилизация:** `TailwindCSS` (для интерфейсов, инвентаря, диалогов).
-*   **3D/2.5D Рендер:** `Three.js` + `TresJS` (Декларативный Three.js для Vue. Ортографическая камера, GLSL-шейдеры магии туши).
+*   **Графика:** `PixiJS` (фоновая сцена на GLSL-шейдерах и слой эффектов; 3D-сцена на Three.js удалена).
 
 #### 🧠 Application & Infrastructure Layer (Логика и Данные)
 *   **Управление состоянием (Store):** `Pinia` (Связующее звено между UI и Доменом).
@@ -57,19 +57,20 @@ dao-of-ink/
 │       └── workers/      # Web Workers + birpc (обертки над domain)
 │
 └── apps/                 # 🖥️ ПРИЛОЖЕНИЯ
-    └── client/         # Vue + TresJS + Vite Приложение
+    └── client/         # Vue + PixiJS + Vite Приложение
         ├── vite.config.ts
         ├── src/
-        │   ├── stores/   # Pinia (Вызывают логику из инфраструктуры/воркеров)
-        │   ├── ui/       # HTML/CSS компоненты (Vue)
-        │   │   ├── dialogs/
-        │   │   └── inventory/
-        │   ├── scene/    # WebGL компоненты (TresJS)
-        │   │   ├── magic/
-        │   │   │   └── InkShader.frag
-        │   │   └── entities/
-        │   │       └── ScrollMesh.vue
-        │   └── App.vue
+        │   ├── 01.kit/       # UI-атомы и вся WebGL-графика (kit-vfx, kit-scene-background)
+        │   │   └── kit-scene-background/
+        │   │       ├── lib/      # use-pixi-app, use-qi-fog, create-qi-fog-mesh
+        │   │       ├── model/    # qi-fog-palettes
+        │   │       ├── shaders/  # qi-shader.frag, qi-shader.vert
+        │   │       └── ui/       # kit-scene-background.vue
+        │   ├── 02.shared/    # утилиты, композаблы, глобальные сторы
+        │   ├── 04.features/  # вертикальные срезы фич
+        │   ├── 05.widgets/   # крупные UI-блоки
+        │   ├── 06.screens/   # экраны-рабочие столы
+        │   └── app.vue
 ```
 
 ---

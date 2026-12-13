@@ -1,27 +1,24 @@
 import type { ApplicationOptions } from 'pixi.js'
 import type { Ref } from 'vue'
-import type { ScreenName } from '~/02.shared/stores/ui.store'
 import { Application } from 'pixi.js'
-import { useUiStore } from '~/02.shared/stores/ui.store'
 
 export interface UsePixiAppOptions extends Partial<ApplicationOptions> {
-  activeScreen?: ScreenName
+  isActive?: () => boolean
 }
 
 export function usePixiApp(containerRef: Ref<HTMLElement | null>, options: UsePixiAppOptions = {}) {
-  const { activeScreen = 'scroll', ...appOptions } = options
-  const ui = useUiStore()
+  const { isActive = () => true, ...appOptions } = options
   const app = shallowRef<Application | null>(null)
   const isReady = ref(false)
   const error = shallowRef<unknown>(null)
   let disposed = false
   let observer: ResizeObserver | undefined
 
-  watch(() => ui.currentScreen, (screen) => {
+  watch(isActive, (active) => {
     if (!isReady.value)
       return
 
-    if (screen === activeScreen)
+    if (active)
       app.value?.start()
     else
       app.value?.stop()
@@ -58,7 +55,7 @@ export function usePixiApp(containerRef: Ref<HTMLElement | null>, options: UsePi
       observer = new ResizeObserver(() => instance.resize())
       observer.observe(host)
 
-      if (ui.currentScreen !== activeScreen)
+      if (!isActive())
         instance.stop()
     }
     catch (cause) {

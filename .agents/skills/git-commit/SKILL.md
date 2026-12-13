@@ -33,7 +33,7 @@ description: Применяется, когда пользователь про�
    В скобках обязательно укажи контекст изменений, чтобы было понятно, где они произошли. Основные скоупы:
    - `kit` — переиспользуемые UI-компоненты в `apps/client/src/01.kit`.
    - `shared` — общие утилиты, композаблы и сторы в `apps/client/src/02.shared`.
-   - `scene` — 3D-сцена и шейдеры в `apps/client/src/03.scene`.
+   - `scene` — фоновая сцена экрана на GLSL-шейдерах в `apps/client/src/01.kit/kit-scene-background`.
    - `feature` — фичи и Pinia-сторы в `apps/client/src/04.features`.
    - `widget` — виджеты в `apps/client/src/05.widgets`.
    - `screen` — экраны в `apps/client/src/06.screens`.

@@ -156,6 +156,17 @@ export interface CustomerStudyLineData {
   translation: string
 }
 
+export interface CustomerPhraseRequestData {
+  /** Что просит гость: «о чае», «о доме», «о дороге». */
+  label: string
+  /** Достаточно одного смыслового класса в подходящей роли. */
+  sem?: string[]
+  /** Роли, в которых ищем смысл; пусто — любая роль фразы. */
+  roles?: string[]
+  /** Сколько слов с нужным смыслом должно быть во фразе. */
+  minWords?: number
+}
+
 export interface CustomerData {
   id: string
   name: string
@@ -173,6 +184,8 @@ export interface CustomerData {
   preferredItemIds: string[]
   requiredFormulaId?: string
   requiredCharacterIds?: string[]
+  /** Смысловой заказ: проверяет не точную строку, а тему фразы. */
+  phraseRequest?: CustomerPhraseRequestData
   reward: CustomerRewardData
   campaign?: CustomerCampaignData
   studyLine?: CustomerStudyLineData

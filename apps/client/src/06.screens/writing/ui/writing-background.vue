@@ -1,40 +1,27 @@
 <script setup lang="ts">
-import { QI_FOG_PALETTES } from '~/03.scene/scroll/lib/create-qi-fog-mesh'
-import { useQiFog } from '~/03.scene/scroll/lib/use-qi-fog'
+import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
+import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import writingBg from '../assets/writing-bg.png'
 
-const pixiHost = useTemplateRef<HTMLElement>('pixiHost')
-useQiFog(pixiHost, {
-  activeScreen: 'writing',
-  palette: QI_FOG_PALETTES.azure,
-})
+const ui = useUiStore()
 </script>
 
 <template>
-  <div aria-hidden="true" class="writing-background pointer-events-none absolute inset-0 z-0 overflow-hidden">
-    <img
-      :src="writingBg"
-      alt=""
-      class="absolute inset-0 z-0 h-full w-full object-cover object-bottom select-none"
-    >
-    <div ref="pixiHost" class="writing-fog-host absolute inset-0 z-[1]" />
-    <img
-      :src="writingBg"
-      alt=""
-      class="writing-foreground absolute inset-0 z-[2] h-full w-full object-cover object-bottom select-none"
-    >
-    <div class="writing-vignette absolute inset-0 z-[3]" />
-  </div>
+  <KitSceneBackground
+    class="writing-background"
+    :image="writingBg"
+    :active="ui.currentScreen === 'writing'"
+    :palette="QI_FOG_PALETTES.azure"
+  />
 </template>
 
 <style scoped>
-.writing-fog-host :deep(canvas) {
-  display: block;
-  width: 100%;
-  height: 100%;
+.writing-background :deep(.scene-background-plate) {
+  object-position: bottom;
 }
 
-.writing-foreground {
+.writing-background :deep(.scene-background-near) {
   opacity: 0.62;
   mask-image:
     linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.88) 14%, transparent 32%),
@@ -51,7 +38,7 @@ useQiFog(pixiHost, {
   mask-size: 100% 100%;
 }
 
-.writing-vignette {
+.writing-background :deep(.scene-background-vignette) {
   background:
     radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(4, 12, 30, 0.45) 100%),
     linear-gradient(

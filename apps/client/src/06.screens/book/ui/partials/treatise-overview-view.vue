@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { TreatiseOverview } from '@dao-of-ink/domain'
 import type { TreatiseBranchPathItem } from '../../model'
+import { progressionPlan } from '@dao-of-ink/data'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import TreatiseBranchPath from './treatise-branch-path.vue'
 import TreatiseTierSteps from './treatise-tier-steps.vue'
@@ -21,10 +23,15 @@ const emit = defineEmits<{
 }>()
 
 const uiStore = useUiStore()
+const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const stepsTitleId = useId()
 
+const campaignCharacterIds = new Set(progressionPlan.filter(step => !step.optional).flatMap(step => step.newCharacters))
+const campaignTotal = campaignCharacterIds.size
 const restoredBranchCount = computed(() => props.overview.branches.filter(branch => branch.isRestored).length)
+const campaignUnlocked = computed(() => inventory.unlockedCharacters.filter(id => campaignCharacterIds.has(id)).length)
+const archiveUnlocked = computed(() => inventory.isCampaignComplete)
 </script>
 
 <template>
@@ -80,10 +87,15 @@ const restoredBranchCount = computed(() => props.overview.branches.filter(branch
         </div>
 
         <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-400">
-          <span>
+          <span v-if="archiveUnlocked">
             Освоено
             <span class="font-mono font-semibold text-emerald-300">{{ overview.masteredCount }}</span>
-            из {{ overview.totalCharacters }}
+            из {{ overview.totalCharacters }} знаков
+          </span>
+          <span v-else>
+            Кампания: открыто
+            <span class="font-mono font-semibold text-amber-200">{{ campaignUnlocked }}</span>
+            из {{ campaignTotal }} знаков
           </span>
           <span
             class="text-stone-600"
@@ -100,6 +112,7 @@ const restoredBranchCount = computed(() => props.overview.branches.filter(branch
       <!-- Главная карта ветвей Трактата -->
       <TreatiseBranchPath
         :items="pathItems"
+        :show-totals="archiveUnlocked"
         @select="emit('selectBranch', $event)"
       />
 
@@ -112,7 +125,7 @@ const restoredBranchCount = computed(() => props.overview.branches.filter(branch
           Ступени постижения
         </h3>
 
-        <TreatiseTierSteps :steps="overview.steps" />
+        <TreatiseTierSteps :steps="overview.steps" :show-totals="archiveUnlocked" />
       </section>
     </div>
   </KitScrollbar>

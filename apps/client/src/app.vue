@@ -7,6 +7,7 @@ import KitVfxStage from '~/01.kit/kit-vfx/ui/kit-vfx-stage.vue'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
 import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
 import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
 import ScrollDesktop from '~/06.screens/scroll/ui/scroll-desktop.vue'
@@ -81,6 +82,7 @@ onMounted(() => {
     <!-- Global UI: Resource HUD, Screen Navigation & Overlay Portal (below KitCursor) -->
     <ResourceHud v-model:legend-open="isResourceLegendOpen" />
     <ScreenNavigation />
+    <SettingsMenu />
     <OnboardingCoach :is-resource-legend-open="isResourceLegendOpen" :shop-illustration="shopIllustration" />
     <KitVfxStage />
     <div id="game-overlays" class="pointer-events-none fixed inset-0 z-[80]" />
