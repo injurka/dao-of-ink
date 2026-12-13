@@ -1,13 +1,15 @@
-import { merchantOffers } from '@dao-of-ink/data'
-import { SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { defineConfig, presetAttributify, presetIcons, presetWind4 } from 'unocss'
-import { branchIconClasses } from './src/06.screens/book/lib/branch-icons'
-
-const formulaIconClasses = SPELL_FORMULAS.flatMap(formula => formula.slots.map(slot => slot.icon))
-const merchantIconClasses = merchantOffers.map(offer => offer.icon)
 
 export default defineConfig({
-  safelist: [...new Set([...branchIconClasses, ...formulaIconClasses, ...merchantIconClasses])],
+  content: {
+    pipeline: {
+      include: [
+        /\.(vue|svelte|[jt]sx|vine\.ts|mdx?|astro|elm|php|phtml|marko|html)($|\?)/,
+        /\/(branch-icons\.ts|grammar-service\.ts|shop\.store\.ts|merchant-offers\.json)$/,
+      ],
+    },
+    filesystem: ['../../packages/data/src/merchant-offers.json'],
+  },
   presets: [
     presetWind4(),
     presetAttributify(),

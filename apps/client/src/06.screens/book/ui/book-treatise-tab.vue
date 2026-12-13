@@ -17,10 +17,12 @@ import TreatiseOverviewView from './partials/treatise-overview-view.vue'
 interface Props {
   overview: TreatiseOverview
   active: boolean
+  guideNature: boolean
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
+  (event: 'openNature'): void
   (event: 'inspectCharacter', characterId: string): void
   (event: 'goToScrolls', characterId?: string): void
 }>()
@@ -95,8 +97,16 @@ watch([activeBranchId, scope], () => {
   selectedNodeId.value = null
 }, { flush: 'sync' })
 
+watch(() => props.guideNature, (guided) => {
+  if (guided)
+    activeBranchId.value = 'TG-nature'
+}, { immediate: true })
+
 function openBranch(groupId: string) {
   activeBranchId.value = groupId
+
+  if (groupId === 'TG-nature')
+    emit('openNature')
 }
 function closeBranch() {
   playUiSound('select')
@@ -135,7 +145,7 @@ function goToScrolls(characterId?: string) {
   emit('goToScrolls', characterId)
 }
 function onKeydown(event: KeyboardEvent) {
-  if (!props.active || event.key !== 'Escape' || event.defaultPrevented || !activeBranchId.value || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+  if (!props.active || props.guideNature || event.key !== 'Escape' || event.defaultPrevented || !activeBranchId.value || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
     return
 
   if (selectedNodeId.value) {

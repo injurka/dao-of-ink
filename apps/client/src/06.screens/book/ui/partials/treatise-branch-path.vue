@@ -77,6 +77,7 @@ function select(groupId: string) {
           type="button"
           class="group relative grid h-full w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-amber-100/7 focus-visible:outline-2 focus-visible:outline-amber-200 md:flex md:flex-col md:gap-0 md:px-1 md:text-center"
           :aria-label="describe(item)"
+          :data-coach="item.branch.group.id === 'TG-nature' ? 'book-nature' : undefined"
           @click="select(item.branch.group.id)"
         >
           <span

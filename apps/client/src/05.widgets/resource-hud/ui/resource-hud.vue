@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { WRITING_ECONOMY } from '@dao-of-ink/domain'
 import { onClickOutside, useEventListener, useResizeObserver } from '@vueuse/core'
 import { useDayCycle } from '~/02.shared/composables/use-day-cycle'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -24,13 +23,15 @@ const coinsPulseDelay = ref<ReturnType<typeof setTimeout> | undefined>(undefined
 const coinsPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const inkPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-const showInk = computed(() => onboarding.step !== 'scroll')
-const showShopResources = computed(() => onboarding.step === 'sell' || onboarding.step === 'done')
-
 /** Пока день не закрыт — янтарный, когда все дела сделаны — багряный. */
 const dayToneClass = computed(() => dayCycle.value.allDone
   ? 'border-rose-300/40 bg-rose-500/18 text-rose-100 hover:bg-rose-500/26'
   : 'border-amber-200/25 bg-white/5 text-[#fce9c4] hover:bg-white/10')
+
+watch(isLegendOpen, (open, wasOpen) => {
+  if (wasOpen && !open && onboarding.chapterZeroStep === 'resources')
+    void onboarding.markHintSeen('ch0-resources')
+}, { flush: 'sync' })
 
 watch(() => inventory.coins, (next, prev) => {
   if (!inventory.isLoaded || next <= prev)
@@ -75,9 +76,6 @@ function toggleLegend() {
   const open = !isLegendOpen.value
   isLegendOpen.value = open
   playUiSound('select')
-
-  if (open && !onboarding.isTutorialActive)
-    void onboarding.markHintSeen('day2-hud')
 }
 
 function syncHudSafeTop() {
@@ -141,19 +139,20 @@ onBeforeUnmount(() => {
         <span class="font-mono">{{ dayCycle.label }}</span>
       </button>
 
-      <template v-if="showInk || showShopResources">
+      <template v-if="onboarding.showInk || onboarding.showShopResources">
         <span class="text-[#784b26]">|</span>
         <button
           type="button"
           data-coach="hud-resources"
           class="inline-flex items-center gap-2 rounded-lg px-0.5 py-0.5 transition-colors hover:bg-white/6"
+          :disabled="!onboarding.showShopResources"
           :aria-expanded="isLegendOpen"
-          aria-label="Справка по ресурсам и прогрессу"
+          aria-label="Ресурсы и прогресс"
           title="Нажмите, чтобы посмотреть пояснение по ресурсам"
           @click="toggleLegend"
         >
           <span
-            v-if="showShopResources"
+            v-if="onboarding.showShopResources"
             data-shop-coins
             class="inline-flex items-center gap-1 rounded-md px-0.5 font-mono text-[#ffd56b] transition-transform"
             :class="{ 'hud-coins-pulse': isCoinsPulsing }"
@@ -162,14 +161,14 @@ onBeforeUnmount(() => {
             {{ inventory.coins }}
           </span>
           <span
-            v-if="showInk"
+            v-if="onboarding.showInk"
             class="inline-flex items-center gap-1 rounded-md px-0.5 font-mono text-[#e8d2ad] transition-transform"
             :class="{ 'hud-ink-pulse': isInkPulsing }"
           >
             <span class="i-mdi-water-outline text-sm text-amber-300" aria-hidden="true" />
-            {{ inventory.ink }}
+            {{ onboarding.isWritingFreeInk ? '∞' : inventory.ink }}
           </span>
-          <span v-if="showShopResources" class="inline-flex items-center gap-1 font-mono text-sky-300">
+          <span v-if="onboarding.showShopResources" class="inline-flex items-center gap-1 font-mono text-sky-300">
             <span class="i-mdi-yin-yang text-sm" aria-hidden="true" />
             {{ inventory.reputation }}
           </span>
@@ -191,7 +190,7 @@ onBeforeUnmount(() => {
         class="absolute left-0 top-full mt-2 max-h-[calc(100dvh-var(--hud-safe-top)-0.75rem)] w-[min(19.5rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-300/35 bg-[#1c130b]/96 p-3 text-xs text-stone-200 shadow-[0_18px_40px_rgba(0,0,0,0.7)] backdrop-blur-md"
       >
         <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
-          <span class="font-semibold text-amber-200">Панель мастерской</span>
+          <span class="font-semibold text-amber-200">Ресурсы и прогресс</span>
           <button
             type="button"
             class="inline-flex h-5 w-5 items-center justify-center rounded text-stone-400 hover:bg-white/10 hover:text-amber-100"
@@ -215,31 +214,31 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div v-if="showShopResources" class="flex items-start gap-2">
+          <div v-if="onboarding.showShopResources" class="flex items-start gap-2">
             <span class="i-mdi-circle-multiple mt-0.5 shrink-0 text-sm text-[#ffd56b]" aria-hidden="true" />
             <div>
               <dt class="font-semibold text-[#ffd56b]">
                 Медь ({{ inventory.coins }})
               </dt>
               <dd class="m-0 text-stone-300">
-                Выручка с продаж. Нужна для покупок у странствующего монаха.
+                Плата за выполненные заказы. За медь можно купить уроки и припасы.
               </dd>
             </div>
           </div>
 
-          <div v-if="showInk" class="flex items-start gap-2">
+          <div v-if="onboarding.showInk" class="flex items-start gap-2">
             <span class="i-mdi-water-outline mt-0.5 shrink-0 text-sm text-amber-300" aria-hidden="true" />
             <div>
               <dt class="font-semibold text-[#e8d2ad]">
                 Тушь ({{ inventory.ink }})
               </dt>
               <dd class="m-0 text-stone-300">
-                Тратится на письмо кистью. С новым днём пополняется минимум до {{ WRITING_ECONOMY.morningInkFloor }}.
+                Тратится на письмо кистью. Пополняется за верные ответы на карточках значений и покупками в Лавке.
               </dd>
             </div>
           </div>
 
-          <div v-if="showShopResources" class="flex items-start gap-2">
+          <div v-if="onboarding.showShopResources" class="flex items-start gap-2">
             <span class="i-mdi-yin-yang mt-0.5 shrink-0 text-sm text-sky-300" aria-hidden="true" />
             <div>
               <dt class="font-semibold text-sky-300">

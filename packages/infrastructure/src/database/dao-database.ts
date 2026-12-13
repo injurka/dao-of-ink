@@ -16,8 +16,10 @@ export interface GameState {
   completedOrderIds: string[]
   unlockedCharacters: string[] // массив ID открытых радикалов и иероглифов
   quantities: Record<string, number>
+  writingHearts?: number
   srsProgress: SrsProgressMap
   meaningReviewDays?: MeaningReviewDays
+  dailyStudyCharacterIds?: string[]
   ownedScrollIds: string[]
   completedScrollIds: string[]
   ownedFormulaIds: string[]

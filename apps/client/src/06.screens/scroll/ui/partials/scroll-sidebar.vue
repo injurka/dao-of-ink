@@ -24,12 +24,12 @@ const emit = defineEmits<{
   (e: 'scrollSelected'): void
   (e: 'pointerdownSymbol', event: PointerEvent, item: CharacterData): void
 }>()
+const scrollScope = defineModel<'mystery' | 'treatise'>('scope', { required: true })
 
 const scrollStore = useResearchStore()
 const uiStore = useUiStore()
 
 const characterById = new Map(allCharacters.map(item => [item.id, item]))
-const scrollScope = ref<'mystery' | 'treatise'>('mystery')
 const compositeQuery = ref('')
 const compositeLimit = ref(80)
 
@@ -189,7 +189,12 @@ function selectSymbol(item: CharacterData) {
     <!-- TAB 2: MYSTERY SCROLLS & TREATISE COMPOSITE SIGNS -->
     <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
       <div class="flex flex-col gap-2.5 p-3">
-        <div class="grid grid-cols-2 gap-1 rounded-lg border border-white/8 bg-black/25 p-1" role="group" aria-label="Вид свитков">
+        <div
+          v-if="scrollStore.isFreeSynthesisUnlocked"
+          class="grid grid-cols-2 gap-1 rounded-lg border border-white/8 bg-black/25 p-1"
+          role="group"
+          aria-label="Вид свитков"
+        >
           <button
             type="button"
             class="rounded-md px-2 py-1 text-[11px] font-medium transition-colors"
@@ -211,7 +216,7 @@ function selectSymbol(item: CharacterData) {
           </button>
         </div>
 
-        <template v-if="scrollScope === 'mystery'">
+        <template v-if="scrollScope === 'mystery' || !scrollStore.isFreeSynthesisUnlocked">
           <article
             v-for="{ scroll, status, target } in scrollEntries"
             :key="scroll.id"
@@ -292,6 +297,9 @@ function selectSymbol(item: CharacterData) {
         </template>
 
         <template v-else>
+          <p class="m-0 text-[11px] leading-relaxed text-stone-300">
+            Рецепт появляется, когда вы изучили все его ключи. Выберите знак, чтобы собрать его на столе постижения.
+          </p>
           <input
             v-model="compositeQuery"
             type="search"
@@ -305,9 +313,7 @@ function selectSymbol(item: CharacterData) {
             class="flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-colors"
             :class="scrollStore.activeTargetChar?.id === entry.character.id
               ? 'border-amber-400/60 bg-amber-400/12'
-              : entry.canStudy
-                ? 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'
-                : 'border-dashed border-white/8 bg-black/20 opacity-65'"
+              : 'border-white/8 bg-white/[0.025] hover:border-amber-200/30'"
           >
             <div class="flex min-w-0 items-center gap-2.5">
               <ScrollPaperMark :character="entry.character.char" />
@@ -329,20 +335,11 @@ function selectSymbol(item: CharacterData) {
             </div>
 
             <button
-              v-if="entry.canStudy"
               type="button"
               class="shrink-0 rounded-lg border border-amber-300/40 bg-amber-400/14 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-400/24"
               @click="openCompositeScroll(entry.character)"
             >
-              {{ scrollStore.activeTargetChar?.id === entry.character.id ? 'Текущий' : 'Развернуть' }}
-            </button>
-            <button
-              v-else-if="entry.missingComponents[0]"
-              type="button"
-              class="shrink-0 rounded-lg border border-white/12 bg-black/30 px-2 py-1 text-[10px] text-stone-300 hover:border-amber-300/40 hover:text-amber-100"
-              @click="uiStore.openDictionary(entry.missingComponents[0].id)"
-            >
-              Ключ {{ entry.missingComponents[0].char }}
+              {{ scrollStore.activeTargetChar?.id === entry.character.id ? 'Текущий' : 'Собрать' }}
             </button>
           </article>
           <p v-if="!filteredCompositeEntries.length" class="m-0 py-3 text-center text-xs text-stone-400">

@@ -8,7 +8,7 @@ interface DictionaryLookup {
 export const useUiStore = defineStore('ui', () => {
   const screens: ScreenName[] = ['shop', 'amulet', 'writing', 'scroll', 'book']
 
-  const currentScreen = ref<ScreenName>('scroll')
+  const currentScreen = ref<ScreenName>('shop')
   const availableScreens = ref<ScreenName[]>([...screens])
   const dictionaryLookup = shallowRef<DictionaryLookup | null>(null)
   const writingTargetId = ref<string | null>(null)
@@ -41,8 +41,11 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   function openDictionary(characterId: string) {
+    if (!isScreenAvailable('book'))
+      return
+
     dictionaryLookup.value = { characterId, returnScreen: currentScreen.value }
-    setScreen('book', { force: true })
+    setScreen('book')
   }
 
   function returnFromDictionary() {

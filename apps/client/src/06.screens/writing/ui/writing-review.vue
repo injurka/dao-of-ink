@@ -161,7 +161,10 @@ function choose(choice: string) {
             {{ choice }}
           </button>
         </div>
-        <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-sky-200/12 pt-2">
+        <div
+          class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t pt-2"
+          :class="answer === undefined ? 'border-transparent' : 'border-sky-200/12'"
+        >
           <p role="status" class="flex h-9 min-w-0 items-center text-xs sm:text-sm">
             <span v-if="answer !== undefined" class="review-feedback">
               <template v-if="saveFailed">
@@ -187,6 +190,7 @@ function choose(choice: string) {
           <button
             type="button"
             class="h-9 min-w-20 rounded-lg px-2 border border-sky-300/50 bg-sky-400/18 text-xs transition-colors enabled:hover:bg-sky-400/30 disabled:opacity-40 sm:text-sm"
+            :class="{ invisible: answer === undefined }"
             :aria-label="saveFailed ? 'Сохранить тушь снова' : undefined"
             :disabled="answer === undefined || saving"
             @click="saveFailed ? trackSave(inventory.save()) : nextQuestion()"

@@ -9,6 +9,6 @@
 ```bash
 python packages/data/scripts/import-stroke-medians.py /path/to/hanzi-writer-data-2.0.1.tgz \
   packages/data/src/tier/{tier0,tier1,tier2,tier3,hsk1-pack}.json \
-  packages/data/src/curriculum/hsk-2021-characters.json \
-  packages/data/src/curriculum/hsk-exam-2025-characters.json
+  packages/data/src/curriculum/json/hsk-2021-characters.json \
+  packages/data/src/curriculum/json/hsk-exam-2025-characters.json
 ```

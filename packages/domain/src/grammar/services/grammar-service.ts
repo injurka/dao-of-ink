@@ -230,16 +230,27 @@ function evaluateAgainstFormula(characters: readonly (CharacterData | null)[], f
   }
 }
 
-/**
- * Локальный детерминированный валидатор амулетов-предложений.
- * Если selectedFormulaId === null (режим «Без трафарета»), проверяет фразу против всех
- * известных формул и даёт бонус ×2 к стоимости за сборку по памяти.
- */
-export function validateAmuletSentence(characterIds: readonly string[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
-  return validateAmuletLayout(characterIds, selectedFormulaId, catalog)
+/** Проверяет раскладку и применяет бонус ×2 для сборки по памяти. */
+export function validateAmuletSentence(
+  characterIds: readonly string[],
+  selectedFormulaId: SpellFormulaId | null,
+  catalog: readonly CharacterData[] = allCharacters,
+  knownFormulaIds?: readonly string[],
+): AmuletValidationResult {
+  return validateAmuletLayout(
+    characterIds,
+    selectedFormulaId,
+    catalog,
+    knownFormulaIds,
+  )
 }
 
-export function validateAmuletLayout(characterIds: readonly (string | null)[], selectedFormulaId: SpellFormulaId | null, catalog: readonly CharacterData[] = allCharacters): AmuletValidationResult {
+export function validateAmuletLayout(
+  characterIds: readonly (string | null)[],
+  selectedFormulaId: SpellFormulaId | null,
+  catalog: readonly CharacterData[] = allCharacters,
+  knownFormulaIds?: readonly string[],
+): AmuletValidationResult {
   const catalogById = catalog === allCharacters
     ? defaultCharactersById
     : new Map(catalog.map(character => [character.id, character]))
@@ -253,6 +264,10 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
   const pinyin = studyReading?.pinyin ?? formulaReading?.examplePinyin ?? resolved.map(c => c.pinyin).join(' ')
   const translation = studyReading?.translation ?? formulaReading?.exampleTranslation ?? resolved.map(c => c.translation).join(' · ')
   const withoutStencil = selectedFormulaId === null
+  const allowedFormulas = knownFormulaIds === undefined
+    ? SPELL_FORMULAS
+    : SPELL_FORMULAS.filter(formula => knownFormulaIds.includes(formula.id))
+  const selectedFormula = allowedFormulas.find(formula => formula.id === selectedFormulaId)
 
   if (characterIds.some((id, index) => id !== null && !positions[index])) {
     return {
@@ -269,7 +284,7 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
   }
 
   if (resolved.length === 0) {
-    const formula = selectedFormulaId ? getSpellFormulaById(selectedFormulaId) ?? null : null
+    const formula = selectedFormula ?? null
 
     return {
       valid: false,
@@ -286,7 +301,9 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
         : [],
       sageFeedback: withoutStencil
         ? `Выложите от 3 до ${MAX_AMULET_SLOTS} табличек по памяти. Верная формула удвоит цену амулета (×2).`
-        : `Выложите таблички в гнёзда трафарета «${formula?.title ?? ''}».`,
+        : formula
+          ? `Выложите таблички в гнёзда трафарета «${formula.title}».`
+          : 'Этот трафарет ещё не изучен.',
       estimatedCopperValue: 0,
       text,
       pinyin,
@@ -295,7 +312,7 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
   }
 
   if (selectedFormulaId) {
-    const formula = getSpellFormulaById(selectedFormulaId)
+    const formula = selectedFormula
 
     if (!formula) {
       return {
@@ -331,7 +348,7 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
   }
 
   // Режим «Без трафарета» (по памяти → бонус ×2!)
-  for (const formula of SPELL_FORMULAS) {
+  for (const formula of allowedFormulas) {
     const check = evaluateAgainstFormula(positions, formula)
 
     if (check.valid) {
@@ -352,17 +369,18 @@ export function validateAmuletLayout(characterIds: readonly (string | null)[], s
     }
   }
 
-  // Находим ближайшую формулу для полезной подсказки мудреца
-  let bestFeedback = 'Энергии знаков пока не складываются в цельное высказывание. Попробуйте порядок SVO (Кто → Действие → Объект), Отрицание (Кто → 不 → Действие) или Время (Когда → Кто → Действие).'
+  let bestFeedback = 'Фраза не соответствует ни одной из изученных формул.'
 
-  if (resolved.length < 3) {
-    bestFeedback = 'Для заклинания-амулета нужно минимум 3 знака (например: 我 + 爱 + 茶).'
+  if (allowedFormulas.length === 0) {
+    bestFeedback = 'Изучите хотя бы одну формулу для сборки по памяти.'
+  }
+  else if (resolved.length < 3) {
+    bestFeedback = 'Для амулета нужно минимум 3 знака.'
   }
   else {
-    const fallback = evaluateAgainstFormula(positions, SPELL_FORMULAS[0])
+    const fallback = evaluateAgainstFormula(positions, allowedFormulas[0]!)
 
-    if (fallback.firstError)
-      bestFeedback = `${fallback.firstError} (Или начните со слова времени / используйте отрицание 不 после сущности.)`
+    bestFeedback = fallback.firstError ?? bestFeedback
   }
 
   return {

@@ -8,7 +8,7 @@ describe('game state presets', () => {
     const knownIds = new Set(allCharacters.map(character => character.id))
     const [start] = gameStatePresets
     let previousCount = 0
-    let previousDay = 0
+    let previousDay = start!.snapshot.day
 
     expect(start?.snapshot.quantities).toEqual(initialInventory.quantities)
 

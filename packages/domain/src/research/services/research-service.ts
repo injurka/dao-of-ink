@@ -11,6 +11,7 @@ export interface PuzzleNode {
   r: number
   type: 'empty' | 'anchor' | 'target'
   character?: string
+  requiredCharacter?: string
 }
 
 export interface GridConnection {
@@ -52,7 +53,7 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       || Boolean(a.themeGroupId && a.themeGroupId === b.themeGroupId)
   }
 
-  function createBoard(characterId: string): ResearchBoard {
+  function createBoard(characterId: string, useComponentSlots = false): ResearchBoard {
     const target = bySymbol.get(characterId)
 
     if (!target)
@@ -62,6 +63,36 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
 
     if (keys.length < 2)
       throw new Error('Research requires at least two known components')
+
+    if (useComponentSlots && keys.length === 2) {
+      return {
+        radius: 2,
+        hexSize: 44,
+        nodes: [
+          {
+            id: '-1,0',
+            q: -1,
+            r: 0,
+            type: 'empty',
+            requiredCharacter: keys[0],
+          },
+          {
+            id: '0,0',
+            q: 0,
+            r: 0,
+            type: 'target',
+            character: target.char,
+          },
+          {
+            id: '1,0',
+            q: 1,
+            r: 0,
+            type: 'empty',
+            requiredCharacter: keys[1],
+          },
+        ],
+      }
+    }
 
     const radius = Math.max(3, keys.length)
     const perimeter: { q: number, r: number }[] = []
@@ -127,6 +158,19 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
         })
         graph.set(first, [...(graph.get(first) ?? []), second])
         graph.set(second, [...(graph.get(second) ?? []), first])
+      }
+    }
+
+    const componentSlots = nodes.filter(node => node.requiredCharacter)
+
+    if (componentSlots.length > 0) {
+      const matched = componentSlots.filter(slot => slot.character === slot.requiredCharacter)
+      const matchedIds = new Set(matched.map(slot => slot.id))
+
+      return {
+        connections: connections.filter(link => matchedIds.has(`${link.q1},${link.r1}`) || matchedIds.has(`${link.q2},${link.r2}`)),
+        connectedDistinctCount: new Set(matched.map(slot => slot.character)).size,
+        isFinished: matched.length === componentSlots.length,
       }
     }
 

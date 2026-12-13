@@ -39,6 +39,25 @@ const highlightStyle = computed(() => {
   }
 })
 
+const spotlightGuards = computed(() => {
+  const rect = targetRect.value
+
+  if (!rect)
+    return []
+
+  const top = Math.max(0, rect.top - 4)
+  const bottom = Math.min(window.innerHeight, rect.bottom + 4)
+  const left = Math.max(0, rect.left - 4)
+  const right = Math.min(window.innerWidth, rect.right + 4)
+
+  return [
+    { inset: `0 0 calc(100% - ${top}px) 0` },
+    { inset: `${bottom}px 0 0 0` },
+    { inset: `${top}px calc(100% - ${left}px) calc(100% - ${bottom}px) 0` },
+    { inset: `${top}px 0 calc(100% - ${bottom}px) ${right}px` },
+  ]
+})
+
 function findVisibleTarget(): HTMLElement | null {
   for (const selector of props.selectors) {
     const candidates = document.querySelectorAll<HTMLElement>(selector)
@@ -49,7 +68,7 @@ function findVisibleTarget(): HTMLElement | null {
 
       const rect = element.getBoundingClientRect()
 
-      if (rect.width < 2 || rect.height < 2)
+      if (rect.width < 2 || rect.height < 2 || rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth)
         continue
 
       const style = getComputedStyle(element)
@@ -172,6 +191,16 @@ onBeforeUnmount(() => {
         class="fixed rounded-xl shadow-[0_0_0_200vmax_rgba(0,0,0,0.65)]"
         :style="highlightStyle"
       />
+
+      <template v-if="spotlight">
+        <div
+          v-for="(guard, index) in spotlightGuards"
+          :key="index"
+          aria-hidden="true"
+          class="pointer-events-auto fixed"
+          :style="guard"
+        />
+      </template>
 
       <!-- Callout Bubble -->
       <div

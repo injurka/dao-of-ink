@@ -1,5 +1,5 @@
 import type { CharacterData } from '../types'
-import rostersData from './chapter-rosters.json'
+import rostersData from './json/chapter-rosters.json'
 
 export interface ChapterLessonData {
   /** Игровой день, в который знак входит в оборот. */
@@ -91,7 +91,7 @@ export function getChapterLesson(day: number): { roster: ChapterRosterData, less
   return roster && lesson ? { roster, lesson } : undefined
 }
 
-/** Уроки поздних глав: знаки этих глав выдаёт календарь, а не план шагов. */
+/** Уроки поздних глав: календарь определяет доступный ассортимент монаха. */
 export function getRosterLessonsUpToDayFrom(day: number, fromChapter: number): ChapterLessonData[] {
   return chapterRosters
     .filter(roster => roster.chapter >= fromChapter && roster.fromDay <= day)

@@ -9,8 +9,8 @@ import type {
   ShopOrderData,
 } from './types'
 import { buildChapterScrolls } from './curriculum/chapter-scrolls'
-import curriculumCharacters from './curriculum/hsk-2021-characters.json'
 import { examCharacters, withHskLevel } from './curriculum/hsk-exam-2025'
+import curriculumCharacters from './curriculum/json/hsk-2021-characters.json'
 import customersData from './customers.json'
 import formulasData from './formulas.json'
 import meaningTagsData from './meaning-tags.json'

@@ -26,6 +26,7 @@ const shop = useShopStore()
 
 const showAmulets = computed(() => onboarding.isAmuletUnlocked && section.value === 'amulets')
 const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.isBusy)
+const canTransferTablet = computed(() => canOfferNow.value || Boolean(shop.barterOffer))
 const offeredCharacter = computed(() => inventory.entries.find(item => item.id === shop.counterTabletId))
 
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
@@ -34,10 +35,10 @@ watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
 }, { immediate: true })
 
 function handleClickTablet(item: CharacterData) {
-  if (!canOfferNow.value)
+  if (!canTransferTablet.value)
     return
 
-  const placed = shop.placeOnCounter(item.id)
+  const placed = shop.barterOffer ? shop.placeBarterTablet(item.id) : shop.placeOnCounter(item.id)
   playUiSound(placed ? 'place' : 'remove')
 
   if (placed)
@@ -58,6 +59,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
 <template>
   <aside
     aria-label="Мои предметы"
+    data-coach="shop-shelf"
     class="game-side-panel"
   >
     <header
@@ -121,7 +123,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
       class="shop-shelf-picker"
       scope="shop"
       :entries="inventory.entries"
-      :hide-controls="onboarding.step === 'sell'"
+      :hide-controls="onboarding.hideShopShelfControls"
     >
       <template v-if="offeredCharacter" #detail>
         <CharacterPickerDetail :character="offeredCharacter" />
@@ -132,11 +134,12 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
           :quantity="item.available"
-          :disabled="item.available <= 0 || !canOfferNow"
+          :disabled="item.available <= 0 || !canTransferTablet || (shop.barterOffer !== null && shop.findBarterSlot(item.id) < 0)"
+          :class="shop.barterOffer ? 'barter-source enabled:cursor-grab' : undefined"
           :selected="shop.counterTabletId === item.id"
-          :data-coach="item.id === 'R-shui' ? 'shop-tablet-shui' : undefined"
+          :data-coach="item.id === 'R-shui' ? 'shop-tablet-shui' : item.id === 'R-ri' ? 'shop-tablet-sun' : undefined"
           @click="handleClickTablet(item)"
-          @pointerdown="item.available > 0 && canOfferNow && emit('pointerdownTablet', $event, item)"
+          @pointerdown="item.available > 0 && canTransferTablet && emit('pointerdownTablet', $event, item)"
         />
       </template>
       <template #empty>
@@ -147,6 +150,10 @@ function handleClickAmulet(amulet: CraftedAmulet) {
 </template>
 
 <style scoped>
+.barter-source :deep(.character-card-glyph) {
+  touch-action: none;
+}
+
 .shop-shelf-header + .shop-shelf-picker :deep(.picker-header) {
   padding-top: 0.4rem;
   background: none;

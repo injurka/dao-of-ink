@@ -1,7 +1,7 @@
 export const initialInventory = {
-  ink: 30,
+  ink: 0,
   inkCapacity: 60,
-  coins: 12,
+  coins: 0,
   reputation: 0,
   day: 1,
   tutorialStep: 'write' as const,
@@ -10,7 +10,5 @@ export const initialInventory = {
   ownedScrollIds: [] as string[],
   completedScrollIds: [] as string[],
   ownedFormulaIds: [] as string[],
-  quantities: {
-    'R-shui': 2,
-  },
+  quantities: {},
 }

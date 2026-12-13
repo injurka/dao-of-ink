@@ -55,11 +55,15 @@ function completedScenes(completedOrderIds: readonly string[]): Map<string, numb
   return completed
 }
 
-export function getShopCampaignProgress(completedOrderIds: readonly string[], catalog: readonly CustomerData[] = customers): ShopCampaignProgress {
-  const completed = completedScenes(completedOrderIds)
-  const scenes = catalog
+export function getCampaignScenes(catalog: readonly CustomerData[] = customers) {
+  return catalog
     .flatMap(customer => customer.campaign ? [{ customer, story: customer.campaign }] : [])
     .sort((a, b) => a.story.chapter - b.story.chapter || a.story.scene - b.story.scene)
+}
+
+export function getShopCampaignProgress(completedOrderIds: readonly string[], catalog: readonly CustomerData[] = customers): ShopCampaignProgress {
+  const completed = completedScenes(completedOrderIds)
+  const scenes = getCampaignScenes(catalog)
   const finished = scenes.findIndex(({ customer }) => !completed.has(customer.id))
 
   if (finished < 0)
@@ -87,9 +91,7 @@ export function hasCompletedCampaignScene(completedOrderIds: readonly string[], 
  */
 export function getCampaignChronicle(completedOrderIds: readonly string[], activeVisitor: CustomerData | null = null, catalog: readonly CustomerData[] = customers): CampaignChronicle {
   const completed = completedScenes(completedOrderIds)
-  const allScenes = catalog
-    .flatMap(customer => customer.campaign ? [{ customer, story: customer.campaign }] : [])
-    .sort((a, b) => a.story.chapter - b.story.chapter || a.story.scene - b.story.scene)
+  const allScenes = getCampaignScenes(catalog)
   const activeId = activeVisitor?.campaign && !completed.has(activeVisitor.id)
     ? activeVisitor.id
     : null

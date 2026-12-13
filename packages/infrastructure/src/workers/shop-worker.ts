@@ -3,6 +3,7 @@ import type {
   DismissalEvaluation,
   MerchantOfferOverview,
   OfferEvaluation,
+  ShopLessonProgress,
   ShopOrderOverview,
   ShopRankInfo,
   ShopVisitor,
@@ -28,6 +29,7 @@ export interface ShopWorkerAPI {
     ownedFormulaIds?: string[],
     completedOrderIds?: string[],
     unlockedCharacterIds?: string[],
+    lesson?: ShopLessonProgress,
   ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
@@ -55,6 +57,7 @@ const workerApi: ShopWorkerAPI = {
     ownedFormulaIds: string[] = [],
     completedOrderIds: string[] = [],
     unlockedCharacterIds: string[] = [],
+    lesson?: ShopLessonProgress,
   ) {
     return generateDailyVisitors(
       day,
@@ -66,6 +69,7 @@ const workerApi: ShopWorkerAPI = {
       ownedFormulaIds,
       completedOrderIds,
       unlockedCharacterIds,
+      lesson,
     )
   },
 

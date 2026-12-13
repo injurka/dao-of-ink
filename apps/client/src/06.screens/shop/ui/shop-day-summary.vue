@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { WRITING_ECONOMY } from '@dao-of-ink/domain'
-import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
@@ -13,7 +11,6 @@ const onboarding = useOnboardingStore()
 const netCopper = computed(() => shop.dayStats.copperEarned - shop.dayStats.copperSpent)
 const isFirstDaySummary = computed(() => inventory.day === 1)
 const showDayStats = computed(() => !onboarding.isFirstDawnPending || shop.dayStats.servedCount > 0)
-const willRefillMorningInk = computed(() => inventory.day > 0 && inventory.ink < WRITING_ECONOMY.morningInkFloor)
 
 async function handleNextDay() {
   playUiSound('place')
@@ -92,29 +89,6 @@ async function handleNextDay() {
       </div>
     </div>
 
-    <div v-if="showDayStats" class="day-summary-log h-24 overflow-hidden rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/65">
-      <KitScrollbar variant="ink" class="h-full">
-        <div v-if="shop.dayStats.dealsLog.length > 0" class="flex flex-col gap-1 p-2 text-xs">
-          <div
-            v-for="entry in shop.dayStats.dealsLog"
-            :key="entry.id"
-            class="flex items-center justify-between gap-2 rounded border border-[#c7a471]/60 bg-[#fbf1db]/80 px-2 py-1"
-          >
-            <div class="flex min-w-0 items-center gap-1.5">
-              <span v-if="entry.char" class="text-sm font-bold text-[#351a08]">{{ entry.char }}</span>
-              <span class="truncate font-medium text-[#4a2810]">{{ entry.label }}</span>
-            </div>
-            <span class="shrink-0 font-mono text-[11px] font-bold" :class="entry.copperDelta >= 0 ? 'text-[#8c4f0a]' : 'text-[#a3281b]'">
-              {{ entry.copperDelta >= 0 ? `+${entry.copperDelta}` : entry.copperDelta }}м
-            </span>
-          </div>
-        </div>
-        <div v-else class="flex h-full items-center justify-center p-3 text-xs text-[#754822]">
-          Спокойный день без сделок — завтра придут новые гости!
-        </div>
-      </KitScrollbar>
-    </div>
-
     <p
       v-if="shop.lastFeedback?.kind === 'rejected'"
       role="status"
@@ -123,12 +97,8 @@ async function handleNextDay() {
       {{ shop.lastFeedback.dialogue }}
     </p>
 
-    <p
-      v-if="willRefillMorningInk"
-      class="m-0 flex items-center justify-center gap-1.5 rounded-lg border border-[#bd965e]/60 bg-[#fbf1db]/70 px-2.5 py-1 text-[11px] font-medium text-[#5a3214]"
-    >
-      <span class="i-mdi-water-outline text-sm text-[#8c4f0a]" aria-hidden="true" />
-      <span>С новым днём запас туши пополнится до {{ WRITING_ECONOMY.morningInkFloor }}</span>
+    <p v-if="inventory.characterLessonOffers.length" class="m-0 text-xs text-[#754822]">
+      Каллиграф может заглянуть к прилавку в одну из следующих смен.
     </p>
 
     <button
@@ -154,10 +124,6 @@ async function handleNextDay() {
 
   .day-summary-sub {
     display: none;
-  }
-
-  .day-summary-log {
-    height: 56px;
   }
 }
 </style>

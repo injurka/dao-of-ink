@@ -28,7 +28,7 @@ const drag = useCardDrag<CharacterData, PuzzleNode>({
   vfxTone: 'jade',
   baseScale: 0.9,
   resolveTarget: findScrollNode,
-  onPrepare: item => (store.selectedTablet = item.char),
+  onDragStart: item => (store.selectedTablet = item.char),
   onHoverChange: node => (store.hoveredNodeId = node?.id ?? null),
   onDrop: (item, node) => handleScrollNodeDrop(item, node),
 })
@@ -41,6 +41,7 @@ const loadingVisible = ref(false)
 const loadingSettled = ref(false)
 const isRevealed = ref(false)
 const activeTab = ref<'symbols' | 'scrolls'>('symbols')
+const scrollScope = ref<'mystery' | 'treatise'>('mystery')
 const activeDrawer = ref<WorkbenchDrawerSide>(null)
 const pendingNodeId = ref<string | null>(null)
 let loadingDelay: ReturnType<typeof setTimeout> | undefined
@@ -85,7 +86,7 @@ watch(() => store.isFinished, (finished) => {
       x: center.x,
       y: center.y,
       char: store.activeTargetChar.char,
-      label: `${formatPinyin(store.activeTargetChar.pinyin)} · Свиток постигнут`,
+      label: `${formatPinyin(store.activeTargetChar.pinyin)} · ${store.activeScroll ? 'Свиток постигнут' : 'Знак собран'}`,
     })
   }
 
@@ -150,7 +151,7 @@ function requestSymbol(node: PuzzleNode) {
   pendingNodeId.value = node.id
   activeTab.value = 'symbols'
 
-  if (!isShortLandscape.value)
+  if (isCompact.value && !isShortLandscape.value)
     activeDrawer.value = 'right'
 }
 function placeSelectedSymbol(item: CharacterData) {
@@ -175,6 +176,14 @@ function placeSelectedSymbol(item: CharacterData) {
 function handleScrollSelected() {
   if (isCompact.value)
     activeDrawer.value = null
+}
+function chooseComposite() {
+  playUiSound('select')
+  scrollScope.value = 'treatise'
+  activeTab.value = 'scrolls'
+
+  if (isCompact.value && !isShortLandscape.value)
+    activeDrawer.value = 'right'
 }
 
 onMounted(() => {
@@ -221,54 +230,14 @@ onBeforeUnmount(() => {
           title="Постижение"
           placement="flow"
         />
-        <div
-          v-if="store.activeTargetChar"
-          class="scroll-header-status mt-0.5 flex min-h-7 items-center justify-center"
-          :class="{ 'is-finished': store.isFinished }"
+        <p
+          v-if="store.activeTargetChar && !store.isFinished"
+          class="scroll-header-subtitle scroll-header-status m-0 mt-0.5 min-h-7 max-w-240 text-center text-xs font-medium leading-relaxed text-[#ffebc2]/90 drop-shadow-[0_1px_4px_rgba(20,8,2,0.9)]"
         >
-          <Transition name="mastery-badge" mode="out-in">
-            <div
-              v-if="store.isFinished"
-              key="finished"
-              role="status"
-              aria-live="polite"
-              class="flex flex-wrap items-center justify-center gap-2"
-            >
-              <div class="mastery-pill inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-[#18261e]/92 px-3 py-0.5 text-xs shadow-[0_0_20px_rgba(92,184,132,0.24)] backdrop-blur-sm">
-                <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
-                <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">
-                  Свиток постигнут
-                </span>
-                <span
-                  v-if="store.lastCompletionWasFirstTime"
-                  class="rounded-full bg-amber-300/18 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
-                >
-                  +3 Дао
-                </span>
-                <span class="text-stone-400" aria-hidden="true">·</span>
-                <span lang="zh" class="text-sm font-bold leading-none text-amber-100">
-                  {{ store.activeTargetChar.char }}
-                </span>
-                <span lang="zh-Latn-pinyin" class="text-[11px] text-amber-200/85">
-                  {{ formatPinyin(store.activeTargetChar.pinyin) }}
-                </span>
-              </div>
-
-              <DictionaryLink
-                :character-id="store.activeTargetChar.id"
-                class="border-emerald-200/30 bg-[#18261e]/88 text-emerald-100 hover:border-amber-200/45 hover:bg-emerald-300/15 hover:text-amber-100"
-              />
-            </div>
-
-            <p
-              v-else
-              key="studying"
-              class="scroll-header-subtitle m-0 max-w-240 text-center text-xs font-medium leading-relaxed text-[#ffebc2]/90 drop-shadow-[0_1px_4px_rgba(20,8,2,0.9)]"
-            >
-              Соедините все доступные ключи потоками Ци
-            </p>
-          </Transition>
-        </div>
+          {{ store.activeGrid.some(node => node.requiredCharacter)
+            ? 'Соедините центральный знак с его частями потоками Ци'
+            : 'Соедините все доступные ключи потоками Ци' }}
+        </p>
       </div>
     </template>
 
@@ -317,29 +286,62 @@ onBeforeUnmount(() => {
         {{ store.error }}
       </p>
       <p
-        v-if="store.activeScroll?.studyUnlock"
+        v-if="!store.isFinished && store.activeScroll?.studyUnlock"
         class="m-0 shrink-0 rounded-lg bg-[#241b12]/90 px-2.5 py-1 text-center text-xs text-amber-100 transition-opacity duration-200"
-        :class="{ 'pointer-events-none opacity-0': store.isFinished }"
-        :aria-hidden="store.isFinished"
         role="status"
       >
         {{ store.activeScroll.title }} · Разных знаков в общей цепочке {{ store.connectedDistinctCount }}/{{ store.activeScroll.studyUnlock.minDistinctTablets }}
       </p>
       <p
-        v-else-if="store.activeTargetChar && (isCompact || !store.activeScroll?.hintText)"
+        v-else-if="!store.isFinished && store.activeTargetChar && (isCompact || !store.activeScroll?.hintText)"
         class="m-0 shrink-0 rounded-lg bg-[#241b12]/85 px-2.5 py-1 text-center text-[11px] text-amber-100/85 transition-opacity duration-200"
-        :class="{ 'pointer-events-none opacity-0': store.isFinished }"
-        :aria-hidden="store.isFinished"
       >
         {{ store.activeScroll?.hintText ?? `Соедините ключи с центром «${store.activeTargetChar.char}» знаками той же ветви или с общим элементом` }}
       </p>
-      <ResearchBoard :select-on-click="isCompact" @request-symbol="requestSymbol" />
+      <ResearchBoard :select-on-click="isCompact" @request-symbol="requestSymbol" @request-composite="chooseComposite">
+        <template #above-board>
+          <Transition name="mastery-badge">
+            <div
+              v-if="store.isFinished && store.activeTargetChar"
+              role="status"
+              aria-live="polite"
+              class="flex shrink-0 flex-wrap items-center justify-center gap-2"
+            >
+              <div class="mastery-pill inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-[#18261e]/92 px-3 py-0.5 text-xs shadow-[0_0_20px_rgba(92,184,132,0.24)] backdrop-blur-sm">
+                <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
+                <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">
+                  {{ store.activeScroll ? 'Свиток постигнут' : 'Знак собран' }}
+                </span>
+                <span
+                  v-if="store.lastCompletionWasFirstTime"
+                  class="rounded-full bg-amber-300/18 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                >
+                  +3 Дао
+                </span>
+                <span class="text-stone-400" aria-hidden="true">·</span>
+                <span lang="zh" class="text-sm font-bold leading-none text-amber-100">
+                  {{ store.activeTargetChar.char }}
+                </span>
+                <span lang="zh-Latn-pinyin" class="text-[11px] text-amber-200/85">
+                  {{ formatPinyin(store.activeTargetChar.pinyin) }}
+                </span>
+              </div>
+
+              <DictionaryLink
+                :character-id="store.activeTargetChar.id"
+                class="border-emerald-200/30 bg-[#18261e]/88 text-emerald-100 hover:border-amber-200/45 hover:bg-emerald-300/15 hover:text-amber-100"
+              />
+            </div>
+          </Transition>
+        </template>
+      </ResearchBoard>
     </div>
 
     <template #right>
       <ScrollSidebar
         id="scroll-study-palette"
         v-model:active-tab="activeTab"
+        v-model:scope="scrollScope"
         @symbol-selected="placeSelectedSymbol"
         @scroll-selected="handleScrollSelected"
         @pointerdown-symbol="drag.onPointerDown"
@@ -423,7 +425,7 @@ onBeforeUnmount(() => {
 }
 
 @media (max-height: 540px) {
-  .scroll-header-status:not(.is-finished) {
+  .scroll-header-status {
     display: none;
   }
 

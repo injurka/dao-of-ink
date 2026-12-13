@@ -154,6 +154,18 @@
     ]
   },
   {
+    "id": "M-scroll-ming",
+    "kind": "scroll",
+    "title": "Свиток Света",
+    "subtitle": "Покажет, как из 日 и 月 составить 明",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 2,
+    "chapter": 0,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "scrollId": "scroll-ming"
+  },
+  {
     "id": "M-scroll-lin",
     "kind": "scroll",
     "title": "Свиток Леса",
@@ -252,8 +264,8 @@
   {
     "id": "M-formula-svo",
     "kind": "formula",
-    "title": "Формула действия (SVO)",
-    "subtitle": "Трафарет амулетов: Сущность → Действие → Объект",
+    "title": "Простая фраза (SVO)",
+    "subtitle": "Трафарет амулета · 你喝水",
     "icon": "i-mdi-auto-fix",
     "priceCopper": 15,
     "chapter": 3,
@@ -386,8 +398,8 @@
   {
     "id": "M-formula-modal",
     "kind": "formula",
-    "title": "Намерение с 想",
-    "subtitle": "Трафарет амулета · 我想买书",
+    "title": "Намерение с 要",
+    "subtitle": "Трафарет амулета · 我要买书",
     "icon": "i-mdi-script-text-outline",
     "priceCopper": 38,
     "chapter": 4,

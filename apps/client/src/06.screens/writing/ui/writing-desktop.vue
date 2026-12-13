@@ -20,6 +20,7 @@ import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import WritingActionBar from './writing-action-bar.vue'
 import WritingBackground from './writing-background.vue'
 import WritingCompendium from './writing-compendium.vue'
+import WritingHearts from './writing-hearts.vue'
 import WritingInkGauge from './writing-ink-gauge.vue'
 import WritingPromptBar from './writing-prompt-bar.vue'
 import WritingReview from './writing-review.vue'
@@ -140,11 +141,14 @@ const outcomeFailureMessage = computed(() => {
     return `Недостаточно туши (нужно ${writingStore.currentInkCost}). ${refill}`
   }
 
+  if (isSrsMode.value && writingStore.isSrsExhausted)
+    return 'Сердечки закончились. Практика по памяти продолжится на рассвете.'
+
   if (isGuidedRetry.value)
     return 'Посмотрите на образец и попробуйте снова по памяти.'
 
   if (writingStore.isSrsRetry)
-    return 'Перепишите знак по трафарету или нажмите «Далее», чтобы пропустить без расхода туши.'
+    return 'Перепишите знак по трафарету.'
 
   if (outcome.status === 'unknown-char')
     return `Этот знак ещё не открыт — изучайте новые знаки в Свитках и Книге Дао${inkSuffix}.`
@@ -197,13 +201,20 @@ watch(selectedFreeCharacter, (character) => {
   if (!character)
     selectedCharacterId.value = null
 })
-watch([() => onboarding.step, () => uiStore.currentScreen], ([step, screen]) => {
-  if (step !== 'write' || screen !== 'writing')
-    return
-
-  // Первая смена: без выбранного знака лист пуст, поэтому сразу показываем прописи.
-  if (!writingStore.freeTargetId && activeDrawer.value !== 'right')
-    activeDrawer.value = 'right'
+watch([
+  () => onboarding.isWritingFreeInk,
+  () => uiStore.currentScreen,
+  () => onboarding.hasSeenHint('ch0-writing-panel'),
+], ([isWritingFreeInk, screen, panelExplained]) => {
+  if (isWritingFreeInk && screen === 'writing' && !writingStore.freeTargetId)
+    activeDrawer.value = panelExplained ? null : 'right'
+}, { immediate: true })
+watch([() => onboarding.guidedTraceTargetId, () => uiStore.currentScreen], ([id, screen]) => {
+  if (id && screen === 'writing') {
+    writingStore.setMode('free')
+    handleSelectCharacter(id)
+    resetPracticeCanvas()
+  }
 }, { immediate: true })
 watch(activeGuideCharacterId, (id) => {
   const entry = id ? strokeData.find(item => item.id === id) : undefined
@@ -307,17 +318,6 @@ function continueAfterReview() {
   }
 
   handleModeChange(mode)
-
-  if (mode === 'free') {
-    resetPracticeCanvas()
-    handleSelectCharacter('R-ri')
-  }
-}
-function handleLowInkAction() {
-  if (hasMeaningReviews.value)
-    openReview()
-  else
-    goToShop()
 }
 function handleModeChange(nextMode: 'srs' | 'free') {
   isReviewOpen.value = false
@@ -329,11 +329,15 @@ function handleModeChange(nextMode: 'srs' | 'free') {
   resetPracticeCanvas()
   playUiSound('select')
 }
-function handleSkipSrs() {
-  if (writingStore.isRecognizing)
+async function handleDontKnow() {
+  if (!await writingStore.revealUnknownSrsTarget())
     return
 
-  writingStore.skipSrsTarget()
+  resetPracticeCanvas()
+  playUiSound('remove')
+}
+function handleRetryMemory() {
+  writingStore.retryFromMemory()
   resetPracticeCanvas()
   playUiSound('select')
 }
@@ -343,6 +347,9 @@ function resetPracticeCanvas() {
   clear()
 }
 function handleSelectCharacter(id: string | null) {
+  if (onboarding.guidedTraceTargetId && id !== onboarding.guidedTraceTargetId)
+    return
+
   if (id)
     isReviewOpen.value = false
 
@@ -410,7 +417,7 @@ async function create() {
     playUiSound('remove')
     triggerFrameFeedback('miss', 420)
 
-    if (writingStore.isSrsRetry && outcome.status !== 'insufficient-ink')
+    if (isSrsMode.value && outcome.status !== 'insufficient-ink')
       clear()
 
     if (center) {
@@ -551,6 +558,7 @@ onBeforeUnmount(() => {
             :aria-pressed="!isSrsMode && !isReviewOpen"
             class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
             :class="!isSrsMode && !isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            data-coach="writing-mode-free"
             @click="handleModeChange('free')"
           >
             <span
@@ -676,6 +684,8 @@ onBeforeUnmount(() => {
         : 'grid-cols-[minmax(0,1fr)]'"
     >
       <WritingInkGauge
+        data-coach="writing-ink"
+        :unlimited="writingStore.isGuidedFreeWriting"
         :ink="inventoryStore.ink"
         :capacity="inventoryStore.inkCapacity"
         :class="isCompact ? 'relative col-start-1 row-start-1' : 'absolute right-full top-1/2 mr-4 -translate-y-1/2'"
@@ -691,27 +701,34 @@ onBeforeUnmount(() => {
         v-show="!isReviewOpen"
         aria-label="Стол каллиграфии"
         class="writing-desk row-start-1 flex h-full min-h-0 min-w-0 flex-col items-center justify-center gap-3 sm:gap-3.5"
-        :class="[isCompact ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape }]"
+        :class="[isCompact ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape, 'has-hearts': isSrsMode }]"
       >
         <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
-        <WritingPromptBar
-          v-if="!isShortLandscape"
-          class="writing-prompt-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
-          :is-srs-mode="isSrsMode"
-          :srs-character="srsCharacter"
-          :is-srs-retry="writingStore.isSrsRetry"
-          :study-stencil="isGuidedRetry"
-          :is-recognizing="writingStore.isRecognizing"
-          :srs-mastery-label="srsMasteryLabel"
-          :due-count="writingStore.dueCharacterIds.length"
-          :selected-free-character="selectedFreeCharacter"
-          :waive-ink="onboarding.isWritingFreeInk"
-          :show-shop-cta="onboarding.step === 'sell'"
-          @skip-srs="handleSkipSrs"
-          @go-to-shop="goToShop"
-          @switch-to-free="handleModeChange('free')"
-          @clear-selection="handleSelectCharacter(null)"
-        />
+        <div v-if="!isShortLandscape" class="pointer-events-auto w-full max-w-[28rem] shrink-0">
+          <WritingHearts
+            v-if="isSrsMode"
+            :hearts="inventoryStore.writingHearts"
+            :visible="uiStore.currentScreen === 'writing' && !isReviewOpen"
+            class="mb-3"
+          />
+          <WritingPromptBar
+            :is-srs-mode="isSrsMode"
+            :srs-character="srsCharacter"
+            :is-srs-retry="writingStore.isSrsRetry"
+            :is-guided-retry="isGuidedRetry"
+            :is-recognizing="writingStore.isRecognizing"
+            :srs-mastery-label="srsMasteryLabel"
+            :hearts="inventoryStore.writingHearts"
+            :selected-free-character="selectedFreeCharacter"
+            :waive-ink="writingStore.isGuidedFreeWriting"
+            :guided-tablets="onboarding.guidedTraceTablets"
+            :show-shop-cta="onboarding.isFirstSalePending"
+            @dont-know="handleDontKnow"
+            @go-to-shop="goToShop"
+            @switch-to-free="handleModeChange('free')"
+            @clear-selection="handleSelectCharacter(null)"
+          />
+        </div>
 
         <!-- Hero Square Rice-Paper Sheet -->
         <div class="writing-canvas-stage flex shrink-0 items-center justify-center">
@@ -766,19 +783,16 @@ onBeforeUnmount(() => {
           :show-guide="showGuide"
           :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
           :can-afford-ink="writingStore.canAffordInk"
-          :has-meaning-reviews="hasMeaningReviews"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
           :ink-cost="writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
-          :show-next="writingStore.isSrsRetry"
           :retry-from-memory="isGuidedRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
-          @open-review="handleLowInkAction"
-          @skip-srs="handleSkipSrs"
+          @retry-memory="handleRetryMemory"
           @submit="create"
         />
       </section>
@@ -787,18 +801,24 @@ onBeforeUnmount(() => {
     <template v-if="!isReviewOpen" #docked-right>
       <!-- SRS Mode: vertically centered prompt + primary seal button -->
       <div v-if="isSrsMode" class="flex h-full w-full flex-col justify-center gap-2.5">
+        <WritingHearts
+          :hearts="inventoryStore.writingHearts"
+          :visible="uiStore.currentScreen === 'writing'"
+          class="mb-0.5"
+        />
         <WritingPromptBar
           :is-srs-mode="true"
           :srs-character="srsCharacter"
           :is-srs-retry="writingStore.isSrsRetry"
-          :study-stencil="isGuidedRetry"
+          :is-guided-retry="isGuidedRetry"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
-          :due-count="writingStore.dueCharacterIds.length"
+          :hearts="inventoryStore.writingHearts"
           :selected-free-character="null"
-          :waive-ink="onboarding.isWritingFreeInk"
-          :show-shop-cta="onboarding.step === 'sell'"
-          @skip-srs="handleSkipSrs"
+          :waive-ink="writingStore.isGuidedFreeWriting"
+          :guided-tablets="onboarding.guidedTraceTablets"
+          :show-shop-cta="onboarding.isFirstSalePending"
+          @dont-know="handleDontKnow"
           @go-to-shop="goToShop"
           @switch-to-free="handleModeChange('free')"
           @clear-selection="handleSelectCharacter(null)"
@@ -810,20 +830,17 @@ onBeforeUnmount(() => {
           :show-guide="showGuide"
           :has-guide="false"
           :can-afford-ink="writingStore.canAffordInk"
-          :has-meaning-reviews="hasMeaningReviews"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
           :ink-cost="writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
           hide-tools
-          :show-next="writingStore.isSrsRetry"
           :retry-from-memory="isGuidedRetry"
           @undo="handleUndo"
           @clear="handleClear"
           @toggle-grid="showGrid = !showGrid"
           @toggle-guide="showGuide = !showGuide"
-          @open-review="handleLowInkAction"
-          @skip-srs="handleSkipSrs"
+          @retry-memory="handleRetryMemory"
           @submit="create"
         />
       </div>
@@ -831,16 +848,16 @@ onBeforeUnmount(() => {
       <!-- Free Mode: unified panel with optional selected char header + Compendium + pinned Create CTA footer -->
       <div v-else class="game-side-panel">
         <WritingPromptBar
-          v-if="selectedFreeCharacter || onboarding.step === 'sell'"
+          v-if="selectedFreeCharacter || onboarding.isFirstSalePending"
           :is-srs-mode="false"
           :srs-character="null"
           :srs-mastery-label="srsMasteryLabel"
-          :due-count="writingStore.dueCharacterIds.length"
+          :hearts="inventoryStore.writingHearts"
           :selected-free-character="selectedFreeCharacter"
-          :waive-ink="onboarding.isWritingFreeInk"
-          :show-shop-cta="onboarding.step === 'sell'"
+          :waive-ink="writingStore.isGuidedFreeWriting"
+          :guided-tablets="onboarding.guidedTraceTablets"
+          :show-shop-cta="onboarding.isFirstSalePending"
           embedded
-          @skip-srs="handleSkipSrs"
           @go-to-shop="goToShop"
           @switch-to-free="handleModeChange('free')"
           @clear-selection="handleSelectCharacter(null)"
@@ -866,7 +883,6 @@ onBeforeUnmount(() => {
             :show-guide="showGuide"
             :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
             :can-afford-ink="writingStore.canAffordInk"
-            :has-meaning-reviews="hasMeaningReviews"
             :can-submit="canSubmitCanvas"
             :is-recognizing="writingStore.isRecognizing"
             :ink-cost="writingStore.currentInkCost"
@@ -876,7 +892,6 @@ onBeforeUnmount(() => {
             @clear="handleClear"
             @toggle-grid="showGrid = !showGrid"
             @toggle-guide="showGuide = !showGuide"
-            @open-review="handleLowInkAction"
             @submit="create"
           />
         </div>
@@ -884,16 +899,22 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-if="!isSrsMode && !isReviewOpen" #right>
-      <WritingCompendium
-        id="writing-compendium-panel"
-        :mode="writingStore.mode"
-        :selected-id="selectedFreeCharacter?.id ?? null"
-        :srs-target-id="writingStore.activeSrsTargetId"
-        :due-ids="writingStore.dueCharacterIds"
-        :current-stroke-count="strokes.length"
-        :last-outcome="writingStore.lastOutcome"
-        @select="handleSelectCharacter"
-      />
+      <Transition
+        appear
+        enter-active-class="motion-safe:transition motion-safe:duration-300 motion-safe:ease-out"
+        enter-from-class="motion-safe:opacity-0 motion-safe:translate-x-4"
+      >
+        <WritingCompendium
+          id="writing-compendium-panel"
+          :mode="writingStore.mode"
+          :selected-id="selectedFreeCharacter?.id ?? null"
+          :srs-target-id="writingStore.activeSrsTargetId"
+          :due-ids="writingStore.dueCharacterIds"
+          :current-stroke-count="strokes.length"
+          :last-outcome="writingStore.lastOutcome"
+          @select="handleSelectCharacter"
+        />
+      </Transition>
     </template>
 
     <template #overlays>
@@ -955,9 +976,14 @@ onBeforeUnmount(() => {
   container-type: size;
 }
 
+.writing-desk.has-hearts {
+  --writing-controls-height: 11.5rem;
+}
+
 .writing-frame {
-  width: min(100cqw, max(12rem, calc(100cqh - 8.75rem)), 28rem);
-  height: min(100cqw, max(12rem, calc(100cqh - 8.75rem)), 28rem);
+  --writing-paper-size: min(100cqw, max(12rem, calc(100cqh - var(--writing-controls-height, 8.75rem))), 28rem);
+  width: var(--writing-paper-size);
+  height: var(--writing-paper-size);
 }
 
 .writing-frame-success {

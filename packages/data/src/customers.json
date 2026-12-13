@@ -21,6 +21,27 @@
     }
   },
   {
+    "id": "NPC-farmer-day2-sun",
+    "name": "Крестьянин Ли",
+    "role": "Земледелец из долины",
+    "kind": "story",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Благодаря твоему знаку вода больше не заливает грядки. Теперь рассаде не хватает солнца. Напишешь для неё 日?",
+    "successDialogue": "Спасибо! С такой табличкой рассада точно найдёт дорогу к свету.",
+    "bonusDialogue": "Вот теперь у рассады будет солнечное место.",
+    "rejectDialogue": "Для рассады нужен именно знак солнца 日.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [
+      "R-ri"
+    ],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 12,
+      "reputation": 4
+    }
+  },
+  {
     "id": "NPC-farmer-01",
     "name": "Крестьянин Ли",
     "role": "Земледелец из долины",
@@ -37,6 +58,69 @@
     ],
     "acceptedItemIds": [
       "R-shui"
+    ],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
+    "id": "NPC-gardener-sun",
+    "name": "Садовница Мэй",
+    "role": "Садовница при чайном навесе",
+    "kind": "regular",
+    "icon": "i-mdi-sprout-outline",
+    "minReputation": 0,
+    "dialogue": "Ученики всё переставляют рассаду в тень. Напиши знак солнца (日) для полки, на которую утром падает свет.",
+    "successDialogue": "Поставлю табличку между горшками. Теперь все найдут солнечную полку.",
+    "bonusDialogue": "Поставлю табличку между горшками. Теперь все найдут солнечную полку.",
+    "rejectDialogue": "На этой полке нужна метка солнца (日).",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [
+      "R-ri"
+    ],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
+    "id": "NPC-vendor-moon",
+    "name": "Торговка Цай",
+    "role": "Продавщица на рынке",
+    "kind": "regular",
+    "icon": "i-mdi-basket-outline",
+    "minReputation": 0,
+    "dialogue": "К вечеру вынесу лепёшки в форме полумесяца. Напишешь 月 для вывески у корзины?",
+    "successDialogue": "Повешу луну над корзиной. Теперь покупатели издалека увидят, где лепёшки.",
+    "bonusDialogue": "Повешу луну над корзиной. Теперь покупатели издалека увидят, где лепёшки.",
+    "rejectDialogue": "Для вывески мне нужна именно луна (月).",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [
+      "R-yue"
+    ],
+    "preferredItemIds": [],
+    "reward": {
+      "copper": 16,
+      "reputation": 6
+    }
+  },
+  {
+    "id": "NPC-scribe-light",
+    "name": "Писец Фан",
+    "role": "Ведёт книги переправы",
+    "kind": "regular",
+    "icon": "i-mdi-book-open-variant",
+    "minReputation": 0,
+    "dialogue": "У окна в архиве лучше всего разбирать мелкие записи. Сделай для этого стола табличку со знаком «светлый» (明).",
+    "successDialogue": "Поставлю её у окна. Здесь и правда каждая черта видна.",
+    "bonusDialogue": "Поставлю её у окна. Здесь и правда каждая черта видна.",
+    "rejectDialogue": "Для стола у окна мне нужен знак 明.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [
+      "C-ming"
     ],
     "preferredItemIds": [],
     "reward": {

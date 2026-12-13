@@ -1,6 +1,6 @@
 import type { CharacterData } from '../types'
-import characterData from './hsk-exam-2025-characters.json'
-import lists from './hsk-exam-2025-lists.json'
+import characterData from './json/hsk-exam-2025-characters.json'
+import lists from './json/hsk-exam-2025-lists.json'
 
 export type HskCurriculumLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 

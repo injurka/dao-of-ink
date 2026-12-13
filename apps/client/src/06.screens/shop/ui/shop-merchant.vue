@@ -3,12 +3,22 @@ import { allCharacters } from '@dao-of-ink/data'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import ShopLessonBarter from './shop-lesson-barter.vue'
+
+defineProps<{ isOverBarter: boolean }>()
 
 const shop = useShopStore()
+const onboarding = useOnboardingStore()
 const vfx = useVfx()
 
 const charById = new Map(allCharacters.map(c => [c.id, c]))
+
+function openBarter(lessonId: string) {
+  if (shop.openBarter(lessonId))
+    playUiSound('select')
+}
 
 function charGlyph(id: string): string {
   return charById.get(id)?.char ?? id
@@ -38,7 +48,7 @@ function handleFarewell() {
 <template>
   <article
     v-if="shop.currentMerchant"
-    aria-label="Визит странствующего монаха-торговца"
+    :aria-label="`Визит: ${shop.currentMerchant.name}`"
     class="merchant-scroll relative flex max-h-full min-h-0 flex-initial flex-col rounded-2xl border-[4px] border-[#6d2618] bg-gradient-to-b from-[#f7ead0] via-[#efddb7] to-[#e3c898] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
   >
     <!-- Left Speech Tail pointing directly to the Monk standing behind the counter -->
@@ -78,7 +88,7 @@ function handleFarewell() {
     <!-- Curated Travel Goods List -->
     <div class="merchant-offers-box relative z-10 mt-2.5 flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/55 p-1.5">
       <KitScrollbar variant="ink" class="merchant-scrollbar min-h-0 flex-initial">
-        <div class="merchant-grid grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <div class="merchant-grid grid gap-1.5">
           <div
             v-for="item in shop.activeMerchantOffers"
             :key="item.offer.id"
@@ -96,7 +106,7 @@ function handleFarewell() {
                   <h4 class="m-0 truncate text-[11px] font-bold text-[#351a08]">
                     {{ item.offer.title }}
                   </h4>
-                  <span class="shrink-0 font-mono text-[9px] font-bold text-[#754822]">
+                  <span v-if="item.offer.kind !== 'character-lesson'" class="shrink-0 font-mono text-[9px] font-bold text-[#754822]">
                     {{ item.isOwned ? 'Есть' : `${item.remainingStock}/${item.offer.stockPerDay}` }}
                   </span>
                 </div>
@@ -125,7 +135,7 @@ function handleFarewell() {
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-1.5 border-t border-[#c7a471]/60 pt-1">
+            <div v-if="!item.barterTerms?.requiredCharacterIds" class="flex items-center justify-between gap-1.5 border-t border-[#c7a471]/60 pt-1">
               <span
                 v-if="item.offer.priceCopper === 0"
                 class="inline-flex items-center gap-1 rounded bg-[#24633a]/15 px-1.5 py-0.25 text-[10px] font-extrabold text-[#24633a]"
@@ -139,7 +149,7 @@ function handleFarewell() {
               </span>
 
               <span v-if="item.isOwned" class="text-[10px] font-semibold text-[#5f4a28]">
-                {{ item.offer.inkCapacity ? 'Уже улучшено' : 'В коллекции' }}
+                {{ item.offer.kind === 'character-lesson' ? 'Знак открыт' : item.offer.inkCapacity ? 'Уже улучшено' : 'В коллекции' }}
               </span>
               <span v-else-if="item.remainingStock === 0" class="text-[10px] font-semibold text-[#85603e]">
                 Взято
@@ -150,6 +160,7 @@ function handleFarewell() {
               <button
                 v-else
                 type="button"
+                :data-coach="`lesson-${item.offer.id}`"
                 class="rounded-md border-2 px-2 py-0.5 text-[10px] font-bold transition active:scale-95 disabled:opacity-45"
                 :class="item.canBuy
                   ? 'border-[#8c5418] bg-gradient-to-b from-[#fae29c] to-[#dfa63f] text-[#361b07] hover:brightness-105'
@@ -160,15 +171,31 @@ function handleFarewell() {
                 {{ item.offer.priceCopper === 0 ? 'Принять' : item.canAfford ? 'Купить' : 'Мало меди' }}
               </button>
             </div>
+
+            <ShopLessonBarter
+              v-if="shop.barterOffer?.lessonId === item.offer.id"
+              :highlighted="isOverBarter"
+            />
+            <button
+              v-else-if="item.barterTerms"
+              type="button"
+              class="flex items-center justify-between gap-1 rounded-md border border-[#8c5418]/55 bg-[#f7e7c7] px-2 py-1 text-left text-[11px] font-semibold text-[#5b3616] hover:bg-[#fae29c] disabled:opacity-45"
+              :data-coach="`barter-${item.offer.id}`"
+              :disabled="shop.isBusy"
+              @click="openBarter(item.offer.id)"
+            >
+              <span>{{ item.barterTerms.requiredCharacterIds ? 'Обменять 水 и 日' : 'Обменять таблички' }}</span>
+              <span class="i-mdi-swap-horizontal text-sm" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </KitScrollbar>
     </div>
 
     <!-- Farewell Button to welcome next visitor -->
-    <div class="merchant-footer relative z-10 mt-3 flex shrink-0 items-center justify-between gap-2">
+    <div v-if="!onboarding.isChapterZero" class="merchant-footer relative z-10 mt-3 flex shrink-0 items-center justify-between gap-2">
       <span class="hidden text-[10px] font-medium text-[#754822] sm:inline">
-        Можно купить несколько товаров перед прощанием.
+        {{ shop.isCharacterMerchant ? 'Можно взять несколько уроков за визит.' : 'Можно купить несколько товаров перед прощанием.' }}
       </span>
       <button
         type="button"
@@ -177,13 +204,17 @@ function handleFarewell() {
         @click="handleFarewell"
       >
         <span class="i-mdi-hand-wave-outline text-sm" aria-hidden="true" />
-        <span>Проводить монаха</span>
+        <span>{{ shop.isCharacterMerchant ? 'Проводить каллиграфа' : 'Проводить монаха' }}</span>
       </button>
     </div>
   </article>
 </template>
 
 <style scoped>
+.merchant-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
 .merchant-scrollbar {
   display: flex;
   flex-direction: column;

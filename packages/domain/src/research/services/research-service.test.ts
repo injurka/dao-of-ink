@@ -66,6 +66,24 @@ describe('scroll research rules', () => {
     expect(service.evaluate(connected, 3).connectedDistinctCount).toBe(2)
   })
 
+  test('the Light Scroll finishes with one Sun on the left and one Moon on the right', () => {
+    const game = createResearchService(allCharacters)
+    const { nodes } = game.createBoard('C-ming', true)
+    const left = nodes.find(node => node.q === -1)!
+    const right = nodes.find(node => node.q === 1)!
+
+    left.character = '月'
+    right.character = '日'
+    expect(game.evaluate(nodes).isFinished).toBe(false)
+
+    left.character = '日'
+    right.character = undefined
+    expect(game.evaluate(nodes).isFinished).toBe(false)
+
+    right.character = '月'
+    expect(game.evaluate(nodes)).toMatchObject({ isFinished: true, connectedDistinctCount: 2 })
+  })
+
   test('each chapter has four distinct scrolls with attainable milestones and a usable solution', () => {
     const game = createResearchService(allCharacters)
     const usedTargets = new Set(mysteryScrolls.map(scroll => scroll.targetCharacterId))

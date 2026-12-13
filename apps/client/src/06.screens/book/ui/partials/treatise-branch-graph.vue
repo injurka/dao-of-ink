@@ -3,6 +3,7 @@ import type { TreatiseBranchGraph, TreatiseBranchProgress, TreatiseGraphNode } f
 import type { TreatiseBranchNav, TreatiseRenderedLink } from '../../model'
 import { getTierStep, getTreatiseLineage } from '@dao-of-ink/domain'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
+import KitCursor from '~/01.kit/kit-cursor/ui/kit-cursor.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -593,6 +594,7 @@ onBeforeUnmount(() => growth.value?.stop())
       @cancel.prevent="collapseGraph"
       @keydown.escape.stop
     >
+      <KitCursor v-if="expanded" in-dialog />
       <header class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-200/15 px-3 py-2 sm:px-4">
         <h3 class="m-0 min-w-0 flex-1 text-sm font-semibold sm:text-base">
           {{ branch.group.name }}

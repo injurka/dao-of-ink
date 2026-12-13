@@ -1,6 +1,6 @@
 import { allCharacters, customers, merchantOffers, shopOrders } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { createCraftedAmulet, validateAmuletSentence } from '../../grammar/services/grammar-service'
+import { createCraftedAmulet, getSpellFormulaById, validateAmuletSentence } from '../../grammar/services/grammar-service'
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
 import {
   evaluateCustomerAmuletOffer,
@@ -8,11 +8,42 @@ import {
   evaluateCustomerOffer,
   generateDailyVisitors,
   getShopRank,
+  isCharacterMerchantDay,
   listMerchantOffers,
   listShopOrders,
 } from './trade-service'
 
 describe('Shop TradeService', () => {
+  it('shows the current F-modal example in the merchant offer', () => {
+    const formula = getSpellFormulaById('F-modal')!
+    const offer = listMerchantOffers(100, 100, {}).find(item => item.offer.id === 'M-formula-modal')?.offer
+
+    expect(offer?.formulaId).toBe(formula.id)
+    expect(offer?.title).toBe(formula.title)
+    expect(offer?.subtitle).toContain(formula.exampleChinese)
+  })
+
+  it('schedules one reproducible calligrapher visit per pair of days', () => {
+    const days = Array.from({ length: 60 }, (_, index) => index + 1)
+    const visits = days.filter(isCharacterMerchantDay)
+
+    expect(days.filter(isCharacterMerchantDay)).toEqual(visits)
+    expect(visits).toHaveLength(30)
+    expect(new Set(visits.map(day => day % 2)).size).toBe(2)
+
+    for (const [index, day] of visits.entries())
+      expect([index * 2 + 1, index * 2 + 2]).toContain(day)
+  })
+
+  it('accepts only the Sun tablet from the second tutorial encounter', () => {
+    const farmer = customers.find(customer => customer.id === 'NPC-farmer-day2-sun')!
+    const water = allCharacters.find(character => character.id === 'R-shui')!
+    const sun = allCharacters.find(character => character.id === 'R-ri')!
+
+    expect(evaluateCustomerOffer(farmer, water).accepted).toBe(false)
+    expect(evaluateCustomerOffer(farmer, sun).accepted).toBe(true)
+  })
+
   it('charges a reputation penalty for a wrong sign on the first day', () => {
     const farmer = customers.find(c => c.id === 'NPC-farmer-day1')!
     const fire = allCharacters.find(c => c.id === 'R-huo')!
@@ -76,6 +107,31 @@ describe('Shop TradeService', () => {
     const day2 = generateDailyVisitors(2, 6)
     expect(day2.filter(v => v.type === 'customer').map(v => v.customer.id)).toEqual(['NPC-farmer-01'])
     expect(day2.some(v => v.type === 'merchant')).toBe(false)
+  })
+
+  it('rotates guests with requests for the four signs known after the tutorial', () => {
+    const unlocked = ['R-shui', 'R-ri', 'R-yue', 'C-ming']
+    const queueForDay = (day: number) => generateDailyVisitors(
+      day,
+      10,
+      customers,
+      merchantOffers,
+      [],
+      ['scroll-ming'],
+      [],
+      ['story:NPC-farmer-day2-sun:2'],
+      unlocked,
+      { chapter: 1 },
+    ).flatMap(visit => visit.type === 'customer' ? [visit.customer] : [])
+
+    const day2 = queueForDay(2)
+    const day3 = queueForDay(3)
+
+    expect(day2.map(customer => customer.id)).toEqual(['NPC-gardener-sun', 'NPC-vendor-moon'])
+    expect(day3.map(customer => customer.id)).toEqual(['NPC-road-01-1', 'NPC-scribe-light'])
+    expect(queueForDay(3)).toEqual(day3)
+    expect([...day2, ...day3].filter(customer => customer.kind === 'regular')
+      .flatMap(customer => customer.acceptedItemIds)).toEqual(['R-ri', 'R-yue', 'C-ming'])
   })
 
   it('keeps the daily queue within the chapter budget and brings the monk on the lesson day', () => {

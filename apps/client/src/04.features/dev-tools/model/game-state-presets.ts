@@ -46,7 +46,7 @@ const stages: readonly ProgressStage[] = [
   {
     id: 'start',
     title: 'Первый день · Старт',
-    description: 'На полке 水×2. Пропишите 水 по образцу и продайте первому гостю: глава начинается с одного знака.',
+    description: 'Откройте лавку и примите бесплатный урок 水 у Странствующего каллиграфа.',
     changes: {
       day: 1,
       tutorialStep: 'write',
@@ -56,12 +56,12 @@ const stages: readonly ProgressStage[] = [
   {
     id: 'first-day',
     title: 'Первый день · Лавка',
-    description: '水 прописан (×3). В лавке ждёт крестьянин Ли с просьбой о знаке Воды.',
+    description: 'На полке первая табличка 水. Гид покажет, как передать её Ли.',
     changes: {
       day: 1,
       tutorialStep: 'sell',
-      discoveredScreens: ['book'],
-      quantities: { 'R-shui': 3 },
+      discoveredScreens: [],
+      quantities: { 'R-shui': 1 },
     },
   },
   {

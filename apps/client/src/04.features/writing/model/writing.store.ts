@@ -84,7 +84,6 @@ export const useWritingStore = defineStore('writing', () => {
   const mode = ref<WritingPracticeMode>('srs')
   const activeSrsTargetId = ref<string | null>(null)
   const revealedSrsIds = ref<string[]>([])
-  const deferredSrsIds = ref<string[]>([])
   const draftStrokeCount = ref(0)
   const isReviewOpen = ref(false)
   /** Выбранный образец для прописи по трафарету: общий для экрана и подсказок обучения. */
@@ -105,33 +104,29 @@ export const useWritingStore = defineStore('writing', () => {
     return strokeData.filter(stroke => unlockedIds.has(stroke.id))
   })
 
+  const isSrsExhausted = computed(() => inventoryStore.writingHearts === 0)
+
   const dueCharacterIds = computed(() => {
-    if (!inventoryStore.isLoaded || !onboarding.isMemoryWritingUnlocked)
+    if (!inventoryStore.isLoaded || !onboarding.isMemoryWritingUnlocked || isSrsExhausted.value)
       return []
 
     if (onboarding.isFirstRecallPending)
       return ['R-shui']
 
     return getDueSrsCharacterIds(
-      inventoryStore.unlockedCharacters,
+      inventoryStore.dailyStudyCharacters,
       writableIds,
       inventoryStore.srsProgress,
       inventoryStore.day,
-    ).filter(id => !deferredSrsIds.value.includes(id))
+    )
   })
 
   const reviewContinuation = computed(() => {
-    if (onboarding.isFirstRecallPending)
+    if (onboarding.isFirstRecallPending && !isSrsExhausted.value)
       return { mode: 'srs', label: 'К письму по памяти', text: 'Вспомните 水 по значению и пиньиню.' } as const
 
-    if (inventoryStore.progressionStep?.id === 'ch1-step03' && inventoryStore.ink >= getWritingInkCost(
-      'free',
-      false,
-      false,
-      1,
-    )) {
-      return { mode: 'free', label: 'Прописать 日', text: 'Откройте трафарет нового знака 日.' } as const
-    }
+    if (inventoryStore.characterLessonOffers.length > 0)
+      return { mode: 'shop', label: 'К прилавку', text: 'За новыми знаками загляните к прилавку. Странствующий каллиграф приходит в некоторые дни.' } as const
 
     if (dueCharacterIds.value.length > 0)
       return { mode: 'srs', label: 'К письму по памяти', text: 'В очереди ещё есть знаки для письма по памяти.' } as const
@@ -156,10 +151,12 @@ export const useWritingStore = defineStore('writing', () => {
   const isSrsRetry = computed(() => mode.value === 'srs' && activeSrsTargetId.value !== null && revealedSrsIds.value.includes(activeSrsTargetId.value))
   /** Глава идёт от учебных шагов: день остался календарём для SRS и экономики. */
   const chapter = computed(() => inventoryStore.progressionStep?.chapter ?? (inventoryStore.isLoaded ? getChapterNumber(inventoryStore.day) : 1))
+  const isGuidedFreeWriting = computed(() => mode.value === 'free'
+    && (onboarding.isWritingFreeInk || Boolean(onboarding.guidedTraceTargetId)))
   const currentInkCost = computed(() => getWritingInkCost(
     mode.value,
     isSrsRetry.value,
-    onboarding.isWritingFreeInk,
+    isGuidedFreeWriting.value,
     chapter.value,
   ))
 
@@ -189,7 +186,6 @@ export const useWritingStore = defineStore('writing', () => {
   }, { immediate: true })
 
   watch(() => inventoryStore.day, () => {
-    deferredSrsIds.value = []
     revealedSrsIds.value = []
   })
 
@@ -233,37 +229,61 @@ export const useWritingStore = defineStore('writing', () => {
   function renewMemoryChallenge() {
     resetPracticeAttempt()
     isReviewOpen.value = false
-    deferredSrsIds.value = []
 
     const dueIds = dueCharacterIds.value
-    const alternatives = dueIds.filter(id => id !== activeSrsTargetId.value)
-    activeSrsTargetId.value = alternatives[Math.floor(Math.random() * alternatives.length)] ?? dueIds[0] ?? null
+
+    if (!activeSrsTargetId.value || !dueIds.includes(activeSrsTargetId.value))
+      activeSrsTargetId.value = dueIds[0] ?? null
   }
 
-  function skipSrsTarget() {
-    if (isRecognizing.value)
+  function retryFromMemory() {
+    const targetId = activeSrsTargetId.value
+
+    if (isRecognizing.value || !isSrsRetry.value || !onboarding.isFirstRecallPending || !targetId)
       return
 
-    if (isSrsRetry.value && activeSrsTargetId.value) {
-      if (onboarding.isFirstRecallPending)
-        revealedSrsIds.value = revealedSrsIds.value.filter(id => id !== activeSrsTargetId.value)
-      else
-        deferredSrsIds.value = [...deferredSrsIds.value, activeSrsTargetId.value]
+    revealedSrsIds.value = revealedSrsIds.value.filter(id => id !== targetId)
+    resetPracticeAttempt()
+  }
+
+  async function revealUnknownSrsTarget() {
+    const targetId = activeSrsTargetId.value
+
+    if (mode.value !== 'srs' || !targetId || isSrsRetry.value || isSrsExhausted.value || isRecognizing.value)
+      return false
+
+    isRecognizing.value = true
+    const session = practiceSession
+    const day = inventoryStore.day
+
+    try {
+      const recorded = await inventoryStore.recordWritingOutcome({
+        characterId: null,
+        tabletsEarned: 0,
+        inkCost: 0,
+        reputationEarned: 0,
+        memoryAttempt: { day, failed: true },
+        srsCard: reviewSrsCard(
+          inventoryStore.srsProgress[targetId],
+          targetId,
+          1,
+          day,
+        ),
+      })
+
+      if (!recorded || session !== practiceSession)
+        return false
+
+      if (!isSrsExhausted.value)
+        revealedSrsIds.value = [...revealedSrsIds.value, targetId]
 
       resetPracticeAttempt()
 
-      return
+      return true
     }
-
-    const dueIds = dueCharacterIds.value
-
-    if (dueIds.length <= 1)
-      return
-
-    const currentIndex = activeSrsTargetId.value ? dueIds.indexOf(activeSrsTargetId.value) : -1
-    const nextIndex = (currentIndex + 1) % dueIds.length
-    activeSrsTargetId.value = dueIds[nextIndex]
-    resetPracticeAttempt()
+    finally {
+      isRecognizing.value = false
+    }
   }
 
   async function inspect(strokes: DrawnStroke[], options?: Partial<RecognizerOptions>, recordHistory = false): Promise<WritingRecognition> {
@@ -306,7 +326,17 @@ export const useWritingStore = defineStore('writing', () => {
         return null
 
       const targetId = practiceMode === 'srs' ? activeSrsTargetId.value : freeTargetId
-      const waiveInk = onboarding.isWritingFreeInk
+
+      if (practiceMode === 'srs' && (!targetId || isSrsExhausted.value))
+        return null
+
+      const day = inventoryStore.day
+      const guidedTarget = onboarding.isWritingFreeInk ? 'R-shui' : onboarding.guidedTraceTargetId
+      const waiveInk = practiceMode === 'free' && guidedTarget === targetId && targetId !== null
+
+      if (practiceMode === 'free' && guidedTarget && !waiveInk)
+        return null
+
       const usedEpiphany = isSrsRetry.value
       const requiredInk = getWritingInkCost(
         practiceMode,
@@ -340,6 +370,9 @@ export const useWritingStore = defineStore('writing', () => {
       if (session !== practiceSession)
         return null
 
+      if (day !== inventoryStore.day)
+        return null
+
       const recognizedId = result.found && result.match ? result.match.id : null
       const evaluation = evaluateWritingAttempt({
         mode: practiceMode,
@@ -357,16 +390,20 @@ export const useWritingStore = defineStore('writing', () => {
             inventoryStore.srsProgress[targetId],
             targetId,
             evaluation.srsQuality,
-            inventoryStore.day,
+            day,
           )
         : null
 
+      const tabletsEarned = waiveInk && evaluation.accepted
+        ? onboarding.guidedTraceTablets
+        : evaluation.tabletsEarned
       const recorded = evaluation.kind !== 'insufficient-ink' && await inventoryStore.recordWritingOutcome({
         characterId: evaluation.rewardedCharacterId,
-        tabletsEarned: evaluation.tabletsEarned,
+        tabletsEarned,
         inkCost: evaluation.inkCost,
         reputationEarned: evaluation.reputationEarned,
         srsCard,
+        memoryAttempt: practiceMode === 'srs' ? { day, failed: !evaluation.accepted } : undefined,
         learningAction: evaluation.accepted
           ? (evaluation.kind === 'memory' ? 'recall' : 'trace')
           : undefined,
@@ -387,7 +424,7 @@ export const useWritingStore = defineStore('writing', () => {
       const expectedInfo = targetId ? catalogById.get(targetId) : undefined
 
       if (!evaluation.accepted) {
-        if (practiceMode === 'srs' && targetId && !usedEpiphany && session === practiceSession)
+        if (practiceMode === 'srs' && targetId && !usedEpiphany && !isSrsExhausted.value && session === practiceSession)
           revealedSrsIds.value = [...revealedSrsIds.value, targetId]
 
         const unlockedSet = new Set(inventoryStore.unlockedCharacters)
@@ -436,7 +473,7 @@ export const useWritingStore = defineStore('writing', () => {
         pinyin: rewardedInfo?.pinyin,
         translation: rewardedInfo?.translation,
         score: result.match?.score,
-        tabletsEarned: evaluation.tabletsEarned,
+        tabletsEarned,
         inkSpent: evaluation.inkCost,
         reputationEarned: evaluation.reputationEarned,
         nextIntervalDays: srsCard?.intervalDays,
@@ -468,7 +505,6 @@ export const useWritingStore = defineStore('writing', () => {
   function resetSession() {
     resetPracticeAttempt()
     isReviewOpen.value = false
-    deferredSrsIds.value = []
     revealedSrsIds.value = []
     mode.value = onboarding.isMemoryWritingUnlocked ? 'srs' : 'free'
     activeSrsTargetId.value = dueCharacterIds.value[0] ?? null
@@ -487,6 +523,7 @@ export const useWritingStore = defineStore('writing', () => {
     unlockedStrokes,
     isSrsRetry,
     currentInkCost,
+    isGuidedFreeWriting,
     canAffordInk,
     isRecognizing,
     lastOutcome,
@@ -496,7 +533,9 @@ export const useWritingStore = defineStore('writing', () => {
     debugOptions,
     setMode,
     renewMemoryChallenge,
-    skipSrsTarget,
+    isSrsExhausted,
+    retryFromMemory,
+    revealUnknownSrsTarget,
     inspect,
     recognize,
     setFreeTarget,

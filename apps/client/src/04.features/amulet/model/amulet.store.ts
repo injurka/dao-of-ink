@@ -1,7 +1,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { CraftedAmulet, SpellFormulaId } from '@dao-of-ink/domain'
 import { allCharacters } from '@dao-of-ink/data'
-import { countCharacters, createCraftedAmulet, getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletLayout } from '@dao-of-ink/domain'
+import { countCharacters, createCraftedAmulet, FIRST_AMULET_CHARACTERS, getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletLayout } from '@dao-of-ink/domain'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
 type Draft = (CharacterData | null)[]
@@ -22,6 +22,9 @@ export const useAmuletStore = defineStore('amulet', () => {
   const canSeal = computed(() => {
     if (selectedFormulaId.value === undefined)
       return false
+
+    if (inventory.progressionStep?.id === 'ch0-step08')
+      return selectedFormulaId.value === 'F-svo' && FIRST_AMULET_CHARACTERS.every((id, index) => slots.value[index]?.id === id)
 
     if (selectedFormula.value)
       return selectedFormula.value.slots.every(slot => slot.optional || slots.value[slot.index])
@@ -135,7 +138,12 @@ export const useAmuletStore = defineStore('amulet', () => {
     if (isSealing.value || !canSeal.value)
       return null
 
-    const validation = validateAmuletLayout(slots.value.map(character => character?.id ?? null), selectedFormulaId.value ?? null)
+    const validation = validateAmuletLayout(
+      slots.value.map(character => character?.id ?? null),
+      selectedFormulaId.value ?? null,
+      allCharacters,
+      inventory.ownedFormulaIds,
+    )
 
     const ingredients = getCharacterIds(slots.value)
     const crafted = createCraftedAmulet(

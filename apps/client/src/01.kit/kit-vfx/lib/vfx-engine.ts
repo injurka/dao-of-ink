@@ -5,6 +5,7 @@ import type {
   DragBurstPayload,
   DragTrailPayload,
   DragVfxTone,
+  HeartPulsePayload,
   InkMistPayload,
   QiRipplePayload,
   ScrollMasteryPayload,
@@ -563,6 +564,53 @@ export class VfxEngine implements VfxController {
           arrivePulseColor: i === 0 ? 0xF5C45E : null,
         })
       }
+    }
+
+    this.wake()
+  }
+
+  public heartPulse({ x, y, outcome, delay = 0 }: HeartPulsePayload): void {
+    if (!this.ready() || this.prefersReducedMotion)
+      return
+
+    const restored = outcome === 'restored'
+    const tint = restored ? 0xFFD692 : 0xFF597D
+
+    this.spawnRing({
+      x,
+      y,
+      tint,
+      delay,
+      startScale: 0.1,
+      endScale: 0.37,
+      life: 0.38,
+      peakAlpha: 0.78,
+      spin: 0,
+    })
+
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2
+      const speed = randomRange(45, 100)
+      const isSpark = restored || i % 3 === 0
+
+      this.spawnParticle({
+        layer: isSpark ? 'add' : 'normal',
+        frame: isSpark ? 'star' : 'ink',
+        x,
+        y,
+        delay,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (restored ? 40 : 12),
+        gravity: restored ? -30 : 170,
+        drag: 0.94,
+        rotation: angle,
+        vr: randomRange(-4, 4),
+        tint: i % 4 === 0 ? 0xFFF0D8 : tint,
+        life: randomRange(0.35, 0.6),
+        startScale: randomRange(0.13, 0.23),
+        endScale: 0.02,
+        alpha: 0.9,
+      })
     }
 
     this.wake()

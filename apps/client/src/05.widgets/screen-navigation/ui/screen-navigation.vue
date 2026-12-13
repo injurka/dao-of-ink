@@ -6,6 +6,8 @@ import { useDayCycle } from '~/02.shared/composables/use-day-cycle'
 import { useWheelNavigation } from '~/02.shared/composables/use-wheel-navigation'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 
 interface ScreenConfig {
   id: ScreenName
@@ -16,6 +18,8 @@ interface ScreenConfig {
 }
 
 const uiStore = useUiStore()
+const onboarding = useOnboardingStore()
+const writing = useWritingStore()
 const { summary: dayCycle } = useDayCycle()
 
 const screenConfigs: Record<ScreenName, ScreenConfig> = {
@@ -56,6 +60,9 @@ const screenConfigs: Record<ScreenName, ScreenConfig> = {
   },
 }
 
+const isWritingPracticeDone = computed(() => onboarding.isMemoryWritingUnlocked
+  && writing.dueCharacterIds.length === 0)
+
 function getScreenBadge(screen: ScreenName): number | string | null {
   if (screen === 'writing')
     return dayCycle.value.dueReviewCount > 0 ? dayCycle.value.dueReviewCount : null
@@ -72,7 +79,6 @@ function getScreenBadge(screen: ScreenName): number | string | null {
 
   return null
 }
-
 function getScreenBadgeTone(screen: ScreenName): 'amber' | 'vermilion' | 'sky' {
   if (screen === 'writing')
     return 'amber'
@@ -82,7 +88,6 @@ function getScreenBadgeTone(screen: ScreenName): 'amber' | 'vermilion' | 'sky' {
 
   return dayCycle.value.allDone ? 'vermilion' : 'amber'
 }
-
 function getScreenTitle(screen: ScreenName): string {
   const base = screenConfigs[screen].subtitle
 
@@ -97,7 +102,6 @@ function getScreenTitle(screen: ScreenName): string {
 
   return base
 }
-
 function selectScreen(screen: ScreenName) {
   if (uiStore.currentScreen === screen)
     return
@@ -117,6 +121,7 @@ useWheelNavigation()
         :key="screen"
         :data-coach="`nav-${screen}`"
         :active="uiStore.currentScreen === screen"
+        :class="{ 'opacity-65 hover:opacity-100 focus-visible:opacity-100': screen === 'writing' && isWritingPracticeDone }"
         :label="screenConfigs[screen].title"
         :hanzi="screenConfigs[screen].hanzi"
         :icon="screenConfigs[screen].icon"

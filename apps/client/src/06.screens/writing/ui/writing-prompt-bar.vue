@@ -9,11 +9,13 @@ interface Props {
   isSrsMode: boolean
   srsCharacter: CharacterData | null
   srsMasteryLabel: string
-  dueCount: number
+  hearts: number
   selectedFreeCharacter: CharacterData | null
   isSrsRetry?: boolean
+  isGuidedRetry?: boolean
   isRecognizing?: boolean
   waiveInk?: boolean
+  guidedTablets?: number
   showShopCta?: boolean
   embedded?: boolean
 }
@@ -27,7 +29,7 @@ withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  skipSrs: []
+  dontKnow: []
   goToShop: []
   switchToFree: []
   clearSelection: []
@@ -37,13 +39,16 @@ const emit = defineEmits<{
 <template>
   <div
     class="writing-prompt-bar flex items-center justify-between gap-2.5"
-    :class="embedded
-      ? 'border-b border-white/8 bg-black/24 px-2.5 py-1.5'
-      : 'h-[3.5rem] overflow-hidden rounded-2xl border border-amber-200/18 bg-[#18130e]/82 px-3.5 py-2 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md'"
+    :class="[
+      embedded
+        ? 'border-b border-white/8 bg-black/24 px-2.5 py-1.5'
+        : 'min-h-[3.5rem] rounded-2xl border border-amber-200/18 bg-[#18130e]/82 px-3.5 py-2 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md',
+      { 'flex-wrap': isSrsMode && !srsCharacter },
+    ]"
   >
     <!-- SRS Active Prompt -->
     <template v-if="isSrsMode && srsCharacter">
-      <div class="flex min-w-0 items-center gap-2.5">
+      <div class="flex min-w-0 flex-1 items-center gap-2.5">
         <div
           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#251b13] text-lg font-bold leading-none text-amber-300/90"
           :title="isSrsRetry ? 'Образец иероглифа' : 'Напишите иероглиф по памяти'"
@@ -60,12 +65,15 @@ const emit = defineEmits<{
             <span class="shrink-0 font-mono text-xs text-amber-300/90" lang="zh-Latn-pinyin">
               {{ formatPinyin(srsCharacter.pinyin) }}
             </span>
-            <span class="inline-flex shrink-0 items-center rounded border border-white/12 bg-white/6 px-1.5 py-0.5 text-[9px] font-medium leading-none text-stone-300/90">
+            <span class="hidden shrink-0 items-center rounded border border-white/12 sm:inline-flex bg-white/6 px-1.5 py-0.5 text-[9px] font-medium leading-none text-stone-300/90">
               {{ srsMasteryLabel }}
             </span>
           </div>
           <div class="mt-0.5 truncate text-[11px] text-emerald-300/90">
-            <template v-if="isSrsRetry">
+            <template v-if="isGuidedRetry">
+              Запомните образец
+            </template>
+            <template v-else-if="isSrsRetry">
               По образцу · +{{ WRITING_ECONOMY.epiphanyTabletReward }} табл.
             </template>
             <template v-else>
@@ -76,30 +84,29 @@ const emit = defineEmits<{
       </div>
 
       <button
-        v-if="dueCount > 1 && !isSrsRetry"
+        v-if="!isSrsRetry"
         :disabled="isRecognizing"
         type="button"
-        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-black/30 text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100"
-        title="Отложить этот знак и взять следующий"
-        aria-label="Следующий знак к повторению"
-        @click="emit('skipSrs')"
+        class="min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
+        title="Открыть образец за одно сердечко"
+        @click="emit('dontKnow')"
       >
-        <span class="i-mdi-skip-next text-base" aria-hidden="true" />
+        Не знаю
       </button>
     </template>
 
     <!-- SRS Complete -->
     <template v-else-if="isSrsMode">
-      <div class="flex min-w-0 items-center gap-2.5">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/12 text-emerald-300">
-          <span class="i-mdi-check-decagram text-lg" aria-hidden="true" />
-        </div>
+      <div class="flex min-w-32 flex-1 items-center">
         <div class="min-w-0">
-          <div class="truncate text-xs font-semibold text-emerald-200">
-            Утренняя практика завершена
+          <div
+            class="text-xs font-semibold"
+            :class="hearts === 0 ? 'text-rose-200' : 'text-emerald-200'"
+          >
+            {{ hearts === 0 ? 'Сердечки закончились' : 'Утренняя практика завершена' }}
           </div>
           <div class="truncate text-[11px] text-stone-400">
-            В очереди больше нет знаков.
+            {{ hearts === 0 ? 'Пополнятся на рассвете.' : 'В очереди больше нет знаков.' }}
           </div>
         </div>
       </div>
@@ -156,7 +163,7 @@ const emit = defineEmits<{
           <div class="mt-0.5 truncate text-stone-400" :class="embedded ? 'text-[10px]' : 'text-[11px]'">
             {{ selectedFreeCharacter
               ? waiveInk
-                ? `Пробное · без туши · +${WRITING_ECONOMY.freeTabletReward} табл.`
+                ? `Учебное · без туши · +${guidedTablets ?? WRITING_ECONOMY.freeTabletReward} табл.`
                 : `+${WRITING_ECONOMY.freeTabletReward} табл. · ${WRITING_ECONOMY.freeInkCost} туши`
               : `Выберите открытый знак справа или напишите его` }}
           </div>

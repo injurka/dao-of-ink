@@ -1,264 +1,454 @@
 <script setup lang="ts">
 import type { CoachPlacement } from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
-import { MEANING_REVIEW_RULES } from '@dao-of-ink/domain'
 import KitCoachMark from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
-import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useResearchStore } from '~/04.features/research/model/research.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
-
-interface Props {
-  isResourceLegendOpen: boolean
-}
+import MingScrollGuide from './ming-scroll-guide.vue'
+import WelcomeGuide from './welcome-guide.vue'
 
 interface CoachConfig {
-  id?: string
-  selectors: readonly string[]
+  target: string
   title: string
   text: string
-  placement: CoachPlacement
-  actionLabel?: string
-  dismissLabel?: string
+  next?: string
+  complete?: boolean
+  amulet?: boolean
+  placement?: CoachPlacement
   spotlight?: boolean
 }
 
-const props = defineProps<Props>()
+const props = defineProps<{ isResourceLegendOpen: boolean, shopIllustration: string }>()
 
 const ui = useUiStore()
-const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const writing = useWritingStore()
 const shop = useShopStore()
+const research = useResearchStore()
+const amulet = useAmuletStore()
+const inventory = useInventoryStore()
+const guidedGlyphs = new Map([['R-shui', '水'], ['R-ri', '日'], ['R-yue', '月'], ['R-ni', '你'], ['R-he', '喝']])
 
 const activeCoach = computed<CoachConfig | null>(() => {
-  if (!inventory.isLoaded || props.isResourceLegendOpen)
+  if (props.isResourceLegendOpen)
     return null
 
-  const step = onboarding.step
   const screen = ui.currentScreen
 
-  if (step === 'write') {
-    if (screen !== 'writing') {
-      return {
-        selectors: ['[data-coach="go-to-writing"]', '[data-coach="nav-writing"]'],
-        title: 'Пора взять кисть',
-        text: 'Перейдите в «Каллиграфию» и пропишите первый знак 水.',
-        placement: 'top',
-      }
-    }
+  const guidedTarget = onboarding.guidedTraceTargetId
+  const guidedGlyph = guidedTarget ? guidedGlyphs.get(guidedTarget) : undefined
 
-    if (writing.freeTargetId !== 'R-shui') {
-      return {
-        selectors: ['[data-compendium-char="水"]', '[data-coach="writing-compendium-toggle"]'],
-        title: 'Выберите 水',
-        text: 'Выберите карточку воды в «Прописях», чтобы открыть трафарет.',
-        placement: 'left',
-      }
-    }
-
-    if (writing.draftStrokeCount >= 4) {
-      return {
-        selectors: ['[data-coach="writing-submit"]'],
-        title: 'Завершите знак',
-        text: 'Нажмите «Создать», чтобы проверить начертание.',
-        placement: 'top',
-      }
-    }
-
-    return {
-      selectors: ['[data-coach="writing-canvas"]'],
-      title: 'Напишите 水 по трафарету',
-      text: 'Обведите четыре черты. Первая пропись бесплатна.',
-      placement: 'left',
-    }
-  }
-
-  if (step === 'sell') {
-    if (inventory.quantity('R-shui') === 0) {
-      return {
-        selectors: screen === 'writing'
-          ? ['[data-compendium-char="水"]', '[data-coach="writing-compendium-toggle"]']
-          : ['[data-coach="nav-writing"]'],
-        title: 'Подготовьте табличку 水',
-        text: 'Пропишите 水 в Каллиграфии, чтобы пополнить полку.',
-        placement: 'top',
-      }
-    }
-
-    if (screen !== 'shop') {
-      return {
-        selectors: ['[data-coach="go-to-shop"]', '[data-coach="nav-shop"]'],
-        title: 'Открылась лавка',
-        text: 'Перейдите в «Лавку» и передайте гостю табличку 水.',
-        placement: 'top',
-      }
-    }
-
-    if (!shop.currentVisitor || shop.isBusy)
-      return null
-
-    if (shop.counterTabletId === 'R-shui') {
-      return {
-        selectors: ['[data-coach="shop-deliver"]'],
-        title: 'Первая продажа',
-        text: 'Нажмите «Передать знак», чтобы получить оплату.',
-        placement: 'top',
-      }
-    }
-
-    return {
-      selectors: ['[data-coach="shop-tablet-shui"]', '[data-coach="shop-shelf-toggle"]'],
-      title: 'Положите 水 на прилавок',
-      text: 'На полке «Предметы» нажмите на табличку 水 или перетащите её в свиток гостя.',
-      placement: 'bottom',
-    }
-  }
-
-  if (onboarding.isFirstDawnPending) {
-    return {
-      selectors: screen === 'shop'
-        ? ['[data-coach="shop-next-day"]', '[data-coach="shop-counter-tab"]:not([aria-selected="true"])']
-        : ['[data-coach="nav-shop"]'],
-      title: 'Откройте день 2',
-      text: 'На рассвете в Каллиграфии откроются письмо по памяти и повторение за тушь.',
-      placement: 'top',
-    }
-  }
-
-  if (screen === 'writing' && writing.isReviewOpen) {
-    if (inventory.dueMeaningReviewIds.length > 0 || inventory.meaningReviewsToday === 0)
-      return null
-
-    return {
-      selectors: ['[data-coach="writing-review-continue"]'],
-      title: 'Следующий шаг',
-      text: writing.reviewContinuation.text,
-      placement: 'top',
-    }
-  }
-
-  if (onboarding.isFirstRecallPending) {
-    if (screen !== 'writing' || writing.mode !== 'srs') {
-      return {
-        selectors: [screen === 'writing' ? '[data-coach="writing-mode-memory"]' : '[data-coach="nav-writing"]'],
-        title: 'Первый знак по памяти',
-        text: 'В «Каллиграфии → Память» попробуйте вспомнить знак по значению и пиньиню.',
-        placement: 'top',
-      }
-    }
-
+  if (guidedGlyph && screen === 'writing') {
     if (writing.isRecognizing)
       return null
 
-    if (writing.isSrsRetry) {
+    if (writing.mode !== 'free' || writing.isReviewOpen) {
       return {
-        selectors: ['[data-coach="writing-next"]'],
-        title: 'Вспомните форму знака',
-        text: 'Посмотрите на трафарет, затем нажмите «Снова по памяти».',
-        placement: 'top',
+        target: '[data-coach="writing-mode-free"]',
+        title: 'Вернитесь к прописи',
+        text: `Откройте свободное письмо, чтобы подготовить ${guidedGlyph}.`,
       }
     }
 
-    if (!writing.canAffordInk && inventory.dueMeaningReviewIds.length > 0) {
+    return writing.draftStrokeCount >= 4
+      ? {
+          target: '[data-coach="writing-submit"]',
+          title: `Проверьте ${guidedGlyph}`,
+          text: 'Нажмите «Создать», чтобы получить таблички.',
+          spotlight: false,
+        }
+      : {
+          target: '[data-coach="writing-canvas"]',
+          title: `Напишите ${guidedGlyph}`,
+          text: onboarding.guidedTraceTablets === 3
+            ? 'Обведите черты по образцу. Получите три таблички для гостя, обмена и свитка.'
+            : 'Обведите черты по образцу. На эту учебную табличку тушь не тратится.',
+          placement: 'left',
+          spotlight: false,
+        }
+  }
+
+  switch (onboarding.chapterZeroStep) {
+    case 'water-lesson':
       return {
-        selectors: ['[data-coach="writing-mode-review"]'],
-        title: 'Пополните тушь',
-        text: `Верный ответ даёт до ${MEANING_REVIEW_RULES.inkPerCorrectAnswer} туши. Затем вернитесь к письму по памяти.`,
+        target: '[data-coach="lesson-R-shui"]',
+        title: 'Странствующий каллиграф',
+        text: 'Примите бесплатный урок 水 (shuǐ) — «вода».',
+        placement: 'bottom',
+        spotlight: false,
+      }
+    case 'water-writing':
+      if (screen !== 'writing') {
+        return {
+          target: '[data-coach="nav-writing"]',
+          title: 'За каллиграфический стол',
+          text: 'Откройте «Каллиграфию», чтобы написать 水.',
+        }
+      }
+
+      if (!onboarding.hasSeenHint('ch0-writing-panel')) {
+        return {
+          target: '[data-writing-compendium], [data-coach="writing-compendium-toggle"]',
+          title: 'Прописи',
+          text: 'Это панель доступных иероглифов для написания.',
+          next: 'ch0-writing-panel',
+          placement: 'left',
+        }
+      }
+
+      if (!onboarding.hasSeenHint('ch0-writing-ink')) {
+        return {
+          target: '[data-coach="writing-ink"]',
+          title: 'Запас туши',
+          text: 'Тушь расходуется на письмо. Для первой таблички её хватит на сколько угодно попыток.',
+          next: 'ch0-writing-ink',
+          placement: 'right',
+        }
+      }
+
+      if (!onboarding.hasSeenHint('ch0-writing-canvas')) {
+        return {
+          target: '[data-coach="writing-canvas"]',
+          title: 'Лист для письма',
+          text: 'Здесь вы будете обводить черты знака по образцу.',
+          next: 'ch0-writing-canvas',
+        }
+      }
+
+      if (writing.freeTargetId !== 'R-shui') {
+        return {
+          target: '[data-compendium-char="水"], [data-coach="writing-compendium-toggle"]',
+          title: 'Выберите 水',
+          text: 'Нажмите на карточку воды в «Прописях», чтобы открыть трафарет.',
+          placement: 'left',
+        }
+      }
+
+      if (writing.isRecognizing)
+        return null
+
+      return writing.draftStrokeCount >= 4
+        ? {
+            target: '[data-coach="writing-submit"]',
+            title: 'Проверьте знак',
+            text: 'Нажмите «Создать». Если черта пошла не туда, её можно стереть и попробовать ещё раз.',
+            spotlight: false,
+          }
+        : {
+            target: '[data-coach="writing-canvas"]',
+            title: 'Напишите 水',
+            text: 'Обведите четыре черты по порядку, показанному на трафарете.',
+            placement: 'left',
+            spotlight: false,
+          }
+    case 'shelf':
+      return {
+        target: '[data-coach="shop-shelf"], [data-coach="shop-shelf-toggle"]',
+        title: 'Полка с табличками',
+        text: 'Здесь лежат все таблички, которые можно отдать гостям. На полке уже есть ваше 水.',
+        placement: 'left',
+        next: 'ch0-shelf',
+      }
+    case 'water-sale':
+      if (shop.isBusy)
+        return null
+
+      if (!onboarding.hasSeenHint('ch0-customer')) {
+        return {
+          target: '[data-coach="shop-customer"]',
+          title: 'Первый гость',
+          text: 'Ли нужна табличка 水, чтобы вода не залила чайный навес. Положите знак на прилавок и отдайте его гостю.',
+          next: 'ch0-customer',
+        }
+      }
+
+      return shop.counterTabletId === 'R-shui'
+        ? {
+            target: '[data-coach="shop-deliver"]',
+            title: 'Передайте табличку',
+            text: 'Нажмите «Передать знак», чтобы получить оплату.',
+            spotlight: false,
+          }
+        : {
+            target: '[data-coach="shop-tablet-shui"], [data-coach="shop-shelf-toggle"]',
+            title: 'Положите 水 на прилавок',
+            text: 'Откройте «Предметы» и нажмите на табличку 水.',
+            placement: 'left',
+            spotlight: false,
+          }
+    case 'resources':
+      return {
+        target: '[data-coach="hud-resources"]',
+        title: 'Ресурсы и прогресс',
+        text: 'Вы получили медь и Дао. Нажмите на счётчики, чтобы узнать, для чего они нужны.',
         placement: 'bottom',
       }
-    }
-
-    if (writing.draftStrokeCount >= 4) {
+    case 'sun-lesson':
       return {
-        selectors: ['[data-coach="writing-submit"]'],
-        title: 'Проверьте знак',
-        text: 'Нажмите «Запечатлеть». За удачную попытку получите таблички и Дао.',
-        placement: 'top',
+        target: '[data-coach="lesson-R-ri"]',
+        title: 'Каллиграф вернулся',
+        text: 'На выручку от продажи купите урок 日 (rì) — «солнце».',
+        placement: 'bottom',
+        spotlight: false,
+      }
+    case 'dawn':
+      return {
+        target: '[data-coach="shop-next-day"]',
+        title: 'Первая смена завершена',
+        text: 'Откройте новый день. На рассвете станут доступны «Память» и «Повторение».',
+        spotlight: false,
+      }
+    case 'memory':
+      return {
+        target: '[data-coach="writing-mode-memory"]',
+        title: 'Память',
+        text: 'Пишите по значению и пиньиню, чтобы лучше запомнить знак. Удачный ответ пополнит таблички без расхода туши. Каждый знак из дневной очереди засчитывается один раз.',
+        next: 'ch0-memory',
+        placement: 'bottom',
+      }
+    case 'review':
+      return {
+        target: '[data-coach="writing-mode-review"]',
+        title: 'Повторение',
+        text: 'Вспоминайте значения знаков, чтобы восстановить тушь. Дневную подборку можно пройти один раз. На рассвете обновятся задания обоих режимов.',
+        next: 'ch0-review',
+        placement: 'bottom',
+      }
+    case 'book':
+      if (screen !== 'book') {
+        return {
+          target: '[data-coach="nav-book"]',
+          title: 'Книга Дао',
+          text: 'Откройте Книгу Дао, чтобы узнать больше о знаке, который вы написали.',
+        }
+      }
+
+      if (onboarding.hasSeenHint('ch0-book-water')) {
+        return {
+          target: '[data-coach="book-water-detail"]',
+          title: '水 · shuǐ · вода',
+          text: 'В словаре можно послушать произношение, посмотреть порядок черт и узнать, сколько табличек осталось. Теперь загляните в Лавку. У Ли появилась новая просьба.',
+          complete: true,
+        }
+      }
+
+      if (onboarding.hasSeenHint('ch0-book-nature')) {
+        return {
+          target: '[data-branch-sign="R-shui"]',
+          title: 'Найдите воду',
+          text: 'Откройте карточку «Вода», чтобы посмотреть, что Книга Дао знает о 水.',
+        }
+      }
+
+      return {
+        target: '[data-coach="book-nature"]',
+        title: 'Природа и стихии',
+        text: 'Трактат собирает знаки по темам. В этой ветви живут вода, солнце и другие явления природы. Откройте её.',
+        placement: 'bottom',
+      }
+    case 'sun-order':
+      if (screen !== 'shop') {
+        return {
+          target: '[data-coach="nav-shop"]',
+          title: 'Ли ждёт в Лавке',
+          text: 'Возвращайтесь к прилавку и передайте Ли табличку солнца 日.',
+        }
+      }
+
+      if (!onboarding.hasSeenHint('ch0-sun-order')) {
+        return {
+          target: '[data-coach="shop-customer"]',
+          title: 'Солнце для рассады',
+          text: 'На этот раз Ли просит 日. Напишите знак солнца и принесите его в Лавку.',
+          next: 'ch0-sun-order',
+        }
+      }
+
+      if (guidedTarget) {
+        return {
+          target: '[data-coach="nav-writing"]',
+          title: 'Подготовьте 日',
+          text: 'Откройте Каллиграфию и напишите знак солнца.',
+        }
+      }
+
+      return shop.counterTabletId === 'R-ri'
+        ? {
+            target: '[data-coach="shop-deliver"]',
+            title: 'Передайте солнце',
+            text: 'Нажмите «Передать знак», чтобы помочь Ли.',
+            spotlight: false,
+          }
+        : {
+            target: '[data-coach="shop-tablet-sun"], [data-coach="shop-shelf-toggle"]',
+            title: 'Положите 日 на прилавок',
+            text: 'Выберите табличку солнца в «Предметах».',
+            spotlight: false,
+          }
+    case 'moon-barter':
+      if (screen !== 'shop') {
+        return {
+          target: '[data-coach="nav-shop"]',
+          title: 'Каллиграф ждёт в Лавке',
+          text: 'Вернитесь к прилавку, чтобы обменять 水 и 日 на урок 月.',
+        }
+      }
+
+      if (!onboarding.hasSeenHint('ch0-moon-barter')) {
+        return {
+          target: '[data-coach="barter-R-yue"]',
+          title: 'Урок за таблички',
+          text: 'Каллиграф отдаст урок 月 за одну табличку 水 и одну 日. Положите их с полки в места с этими знаками.',
+          next: 'ch0-moon-barter',
+          spotlight: false,
+        }
+      }
+
+      if (guidedGlyph) {
+        return {
+          target: '[data-coach="nav-writing"]',
+          title: `Пополните запас ${guidedGlyph}`,
+          text: 'Напишите недостающую табличку и вернитесь к каллиграфу.',
+        }
+      }
+
+      return {
+        target: shop.canSubmitBarter ? '[data-coach="confirm-barter"]' : '[data-coach="barter-R-yue"]',
+        title: 'Обменяйте 水 и 日',
+        text: shop.canSubmitBarter
+          ? 'Нажмите «Отдать таблички», чтобы получить урок 月.'
+          : 'Перетащите 水 и 日 с полки на прилавок или нажмите на нужные таблички.',
+        spotlight: false,
+      }
+    case 'moon-writing':
+      return null
+    case 'ming-purchase':
+      return {
+        target: '[data-coach="lesson-M-scroll-ming"]',
+        title: 'Купите Свиток Света',
+        text: 'У каллиграфа появился свиток 明. После покупки гид покажет, как его собрать.',
+        placement: 'bottom',
+        spotlight: false,
+      }
+    case 'ming-scroll':
+      if (onboarding.isMingGuidePending || !guidedGlyph)
+        return null
+
+      return {
+        target: '[data-coach="nav-writing"]',
+        title: `Восстановите ${guidedGlyph}`,
+        text: 'Для Свитка Света нужны 日 и 月. Напишите недостающую табличку.',
+      }
+    case 'svo-lesson': {
+      const offered = inventory.characterLessonOffers[0]
+
+      if (!offered)
+        return null
+
+      return {
+        target: `[data-coach="lesson-${offered.id}"]`,
+        title: `Урок ${offered.char}`,
+        text: `Каллиграф предлагает знак ${offered.char} — «${offered.translation}». Возьмите урок и напишите табличку.`,
+        spotlight: false,
       }
     }
+    case 'svo-purchase':
+      return {
+        target: '[data-coach="lesson-M-formula-svo"]',
+        title: 'Трафарет первой фразы',
+        text: 'Все три таблички готовы. Возьмите формулу, чтобы собрать 你喝水 — «Ты пьёшь воду».',
+        spotlight: false,
+      }
+    case 'svo-assembly': {
+      if (amulet.canSeal) {
+        return {
+          target: '[data-coach="first-amulet-seal"]',
+          title: 'Запечатайте первую фразу',
+          text: 'Получилось 你喝水 — «Ты пьёшь воду». Нажмите «Запечатать».',
+          spotlight: false,
+        }
+      }
 
-    return {
-      selectors: ['[data-coach="writing-canvas"]'],
-      title: 'Напишите знак по памяти',
-      text: 'Значение и пиньинь указаны рядом с листом. Вспомните и напишите все четыре черты.',
-      placement: 'left',
+      return {
+        target: '[data-amulet-paper]',
+        title: 'Соберите 你喝水',
+        text: 'Откройте «Полку». Положите 你 в гнездо «Кто», 喝 в «Действие», 水 в «Объект».',
+        spotlight: false,
+      }
     }
-  }
+    default:
+      if (!onboarding.isChapterZero && !onboarding.isMingGuidePending && onboarding.isAmuletUnlocked && screen !== 'amulet' && !onboarding.hasSeenHint('amulet-unlocked')) {
+        return {
+          target: '[data-coach="nav-amulet"]',
+          title: 'Открыта мастерская амулетов',
+          text: 'У вас появилась первая грамматическая формула. Теперь можно составлять запечатанные фразы-амулеты.',
+          amulet: true,
+          spotlight: false,
+        }
+      }
 
-  if (onboarding.isMemoryWritingUnlocked && inventory.dueMeaningReviewIds.length > 0 && !onboarding.hasSeenHint('writing-review')) {
-    return {
-      id: 'writing-review',
-      selectors: [screen === 'writing' ? '[data-coach="writing-mode-review"]' : '[data-coach="nav-writing"]'],
-      title: 'Тушь за повторение',
-      text: `Откройте «Каллиграфия → Повторение». Верный ответ в дневной подборке даёт до ${MEANING_REVIEW_RULES.inkPerCorrectAnswer} туши.`,
-      placement: 'top',
-      dismissLabel: 'Позже',
-    }
+      return null
   }
-
-  if (onboarding.isAmuletUnlocked && screen !== 'amulet' && !onboarding.hasSeenHint('amulet-unlocked')) {
-    return {
-      id: 'amulet-unlocked',
-      selectors: ['[data-coach="nav-amulet"]'],
-      title: 'Открыта мастерская амулетов',
-      text: 'У вас появилась первая грамматическая формула! Теперь можно составлять запечатанные фразы-амулеты для знатных гостей.',
-      placement: 'top',
-      actionLabel: 'В «Амулеты» →',
-      dismissLabel: 'Позже',
-    }
-  }
-
-  if (screen === 'book' && !onboarding.hasSeenHint('day2-book')) {
-    return {
-      id: 'day2-book',
-      selectors: ['[data-coach="book-toolbar"]'],
-      title: 'Книга Дао и базовые ключи',
-      text: 'В «Словаре» можно бесплатно открыть ключи уровня 0 — из них в «Свитках» строятся новые составные иероглифы.',
-      placement: 'bottom',
-      dismissLabel: 'Понятно',
-    }
-  }
-
-  return null
 })
+const selectors = computed(() => activeCoach.value?.target.split(', ') ?? [])
 
-function handleDismiss() {
-  const id = activeCoach.value?.id
+watch(() => onboarding.chapterZeroStep, (step) => {
+  if (step === 'svo-assembly') {
+    amulet.selectFormula('F-svo')
+    void onboarding.markHintSeen('amulet-unlocked')
+  }
+}, { immediate: true })
 
-  if (!id)
+watch([() => onboarding.chapterZeroStep, () => ui.currentScreen, () => onboarding.isMingGuidePending], ([step, screen, pending]) => {
+  if ((pending || (step === 'ming-scroll' && screen === 'scroll')) && research.activeScroll?.id !== 'scroll-ming' && !research.isLoading)
+    ui.openScroll('C-ming')
+}, { flush: 'post', immediate: true })
+
+function advanceCoach() {
+  const coach = activeCoach.value
+
+  if (!coach)
     return
 
   playUiSound('select')
-  void onboarding.markHintSeen(id)
-}
 
-function handleAction() {
-  const id = activeCoach.value?.id
-
-  if (!id)
-    return
-
-  playUiSound('select')
-  void onboarding.markHintSeen(id)
-
-  if (id === 'amulet-unlocked')
+  if (coach.next) {
+    void onboarding.markHintSeen(coach.next)
+  }
+  else if (coach.complete) {
+    void onboarding.completeBookGuide()
+  }
+  else if (coach.amulet) {
+    void onboarding.markHintSeen('amulet-unlocked')
     ui.setScreen('amulet')
+  }
 }
 </script>
 
 <template>
+  <WelcomeGuide
+    v-if="onboarding.chapterZeroStep === 'welcome'"
+    :illustration="shopIllustration"
+    @close="onboarding.markHintSeen('ch0-welcome')"
+  />
+  <MingScrollGuide
+    v-if="onboarding.isMingGuidePending && ui.currentScreen === 'scroll'"
+    @close="onboarding.markHintSeen('ch1-ming-guide')"
+  />
   <KitCoachMark
     v-if="activeCoach"
-    :selectors="activeCoach.selectors"
+    :selectors="selectors"
     :title="activeCoach.title"
     :text="activeCoach.text"
     :placement="activeCoach.placement"
-    :action-label="activeCoach.actionLabel"
-    :dismiss-label="activeCoach.dismissLabel"
-    :spotlight="activeCoach.spotlight"
-    @dismiss="handleDismiss"
-    @action="handleAction"
+    :action-label="activeCoach.amulet ? 'В «Амулеты»' : (activeCoach.next || activeCoach.complete ? 'Понятно' : undefined)"
+    :spotlight="activeCoach.spotlight ?? true"
+    :dismiss-label="activeCoach.amulet ? 'Позже' : undefined"
+    @dismiss="onboarding.markHintSeen('amulet-unlocked')"
+    @action="advanceCoach"
   />
 </template>

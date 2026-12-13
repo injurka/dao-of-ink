@@ -184,7 +184,7 @@ console.log(`Спящий контент: ${byKind('board-archive').length} зн
 
 /**
  * План учебных шагов проверяется отдельно от календаря: он описывает целевой сценарий
- * из `docs/detailed/01 pacing and chapters.md`, а ростер ещё ведёт игру по дням.
+ * из `docs/detailed/01 pacing and chapters.md`. Ростер нужен для календарных проверок.
  */
 console.log('\n=== План учебных шагов ===')
 
@@ -203,35 +203,46 @@ for (const chapter of [...new Set(progressionPlan.map(entry => entry.chapter))].
   console.log(`    Каталог: ${missing.length === 0 ? 'все знаки есть' : `нет ${missing.join(', ')}`}${repeats > 0 ? `, повторов ${repeats}` : ''}`)
 }
 
-// Сцены первых глав проверяются по шагам: знак должен появляться не позже главы сцены.
-const planGlyphChapter = new Map<string, number>()
+// Проверяем знаки первых глав по главе, поздних — по шагу конкретной встречи.
+const firstGlyphStep = new Map<string, { chapter: number, index: number }>()
+const visitStep = new Map<string, number>()
 
-for (const entry of progressionPlan) {
+for (const [index, entry] of progressionPlan.entries()) {
+  for (const action of entry.requirements.flatMap(requirement => requirement.actions)) {
+    if (action.startsWith('visit:'))
+      visitStep.set(action.slice('visit:'.length), index)
+  }
+
   for (const id of entry.newCharacters) {
     const glyph = byId.get(id)?.char
 
-    if (glyph && !planGlyphChapter.has(glyph))
-      planGlyphChapter.set(glyph, entry.chapter)
+    if (glyph && !firstGlyphStep.has(glyph))
+      firstGlyphStep.set(glyph, { chapter: entry.chapter, index })
   }
 }
 
-const planScenes = customers.filter(customer => customer.campaign && customer.studyLine && customer.campaign.chapter <= 4)
+const planScenes = customers.filter(customer => customer.campaign && customer.studyLine && customer.campaign.chapter <= 9)
 const planGaps: string[] = []
 
 for (const customer of planScenes) {
   const line = customer.studyLine!
   const chapter = customer.campaign!.chapter
-  const late = [...line.target].filter((glyph) => {
-    const planned = planGlyphChapter.get(glyph)
+  const visit = visitStep.get(customer.id)
 
-    return planned === undefined || planned > chapter
+  if (chapter >= 5 && visit === undefined)
+    planGaps.push(`глава ${chapter}.${customer.campaign!.scene}: нет шага встречи ${customer.id}`)
+
+  const late = [...line.target].filter((glyph) => {
+    const planned = firstGlyphStep.get(glyph)
+
+    return !planned || planned.chapter > chapter || (visit !== undefined && planned.index >= visit)
   })
 
   if (late.length > 0)
     planGaps.push(`глава ${chapter}.${customer.campaign!.scene}: ${line.target} — не хватает ${late.join(' ')}`)
 }
 
-console.log(`\n=== Сцены глав 1–4 против плана: ${planScenes.length} проверено ===`)
+console.log(`\n=== Сцены глав 1–9 против плана: ${planScenes.length} проверено ===`)
 
 for (const gap of planGaps)
   console.log(`  ${gap}`)

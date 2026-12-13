@@ -10,6 +10,7 @@ export {}
 declare global {
   const DEV_SECTIONS: typeof import('./src/04.features/dev-tools/model/dev-tools.store').DEV_SECTIONS
   const EffectScope: typeof import('vue').EffectScope
+  const MAX_WRITING_HEARTS: typeof import('./src/04.features/inventory/model/inventory.store').MAX_WRITING_HEARTS
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const computed: typeof import('vue').computed
   const createApp: typeof import('vue').createApp
@@ -128,6 +129,7 @@ declare module 'vue' {
   interface ComponentCustomProperties {
     readonly DEV_SECTIONS: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['DEV_SECTIONS']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly MAX_WRITING_HEARTS: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['MAX_WRITING_HEARTS']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>

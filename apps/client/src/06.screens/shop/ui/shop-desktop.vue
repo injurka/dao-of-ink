@@ -7,6 +7,7 @@ import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import shopBg from '../assets/shop-bg.png'
@@ -18,16 +19,37 @@ import ShopShelf from './shop-shelf.vue'
 
 const uiStore = useUiStore()
 const onboarding = useOnboardingStore()
+const inventory = useInventoryStore()
 const shop = useShopStore()
 const vfx = useVfx()
+const isWideShelf = useMediaQuery('(min-width: 48rem)')
+const isShelfDrawerOpen = ref(false)
 const drag = useCardDrag<CharacterData>({
   vfxTone: 'paper',
-  resolveTarget: (x, y) => document.elementFromPoint(x, y)?.closest('[data-shop-scales]'),
-  onDrop: item => shop.placeOnCounter(item.id),
-})
-const isWideShelf = useMediaQuery('(min-width: 48rem)')
+  allowTouch: true,
+  resolveTarget: (x, y, item) => {
+    const element = document.elementFromPoint(x, y)
 
-const isShelfDrawerOpen = ref(false)
+    if (!shop.barterOffer)
+      return element?.closest('[data-shop-scales]')
+
+    const board = element?.closest('[data-shop-barter]')
+    const slot = getBarterSlot(element)
+
+    return board && shop.findBarterSlot(item.id, slot) >= 0 ? element : null
+  },
+  onDrop: (item, target) => {
+    if (!shop.barterOffer)
+      return shop.placeOnCounter(item.id)
+
+    const placed = shop.placeBarterTablet(item.id, getBarterSlot(target))
+
+    if (placed)
+      isShelfDrawerOpen.value = false
+
+    return placed
+  },
+})
 const shelfSection = ref<'signs' | 'amulets'>('signs')
 const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
   { id: 'counter', label: 'Прилавок', icon: 'i-mdi-storefront-outline' },
@@ -35,12 +57,18 @@ const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
 ]
 const announcedStoryKey = ref<string | null>(null)
 
+const hasShelfItems = computed(() => inventory.entries.length > 0
+  || (onboarding.isAmuletUnlocked && inventory.craftedAmulets.length > 0))
+
 const visibleSectionTabs = computed(() => onboarding.isTutorialActive
   ? sectionTabs.filter(tab => tab.id === 'counter')
   : sectionTabs)
 const headerSubtitle = computed(() => {
   if (shop.activeSection === 'orders')
     return 'Выполняйте поручения гильдий и Нефритового Дворца'
+
+  if (shop.isCharacterMerchant)
+    return 'Странствующий каллиграф предлагает новые знаки'
 
   if (shop.currentMerchant)
     return 'Странствующий монах заглянул к прилавку с редкой тушью и табличками'
@@ -53,6 +81,11 @@ const headerSubtitle = computed(() => {
 
   if (shop.currentVisitor?.kind === 'special')
     return 'Особые гости приносят особые возможности'
+
+  const step = inventory.progressionStep
+
+  if (step && step.chapter >= 5)
+    return `Глава ${step.chapter} · ${step.title}`
 
   return 'Помогайте жителям деревни — получайте награды'
 })
@@ -81,6 +114,11 @@ const activeCharacterSprite = computed(() => {
   return null
 })
 
+watch(hasShelfItems, (hasItems) => {
+  if (!hasItems)
+    isShelfDrawerOpen.value = false
+})
+
 watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, shop.activeSection, uiStore.currentScreen] as const, async ([storyId, index, section, screen]) => {
   if (!storyId || section !== 'counter' || screen !== 'shop')
     return
@@ -104,6 +142,18 @@ watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, shop.active
     })
   }
 }, { immediate: true })
+watch(() => uiStore.currentScreen, (screen) => {
+  if (screen !== 'shop')
+    drag.cancel()
+})
+watch(() => shop.barterOffer?.lessonId, (id) => {
+  if (id)
+    shelfSection.value = 'signs'
+})
+watch(() => onboarding.chapterZeroStep, (step) => {
+  if (step === 'water-sale')
+    isShelfDrawerOpen.value = false
+})
 watch(() => onboarding.isTutorialActive, (active) => {
   if (active && shop.activeSection !== 'counter')
     shop.setSection('counter')
@@ -157,6 +207,18 @@ watch(() => shop.lastFeedback?.timestamp, (ts) => {
   }
 })
 
+function getBarterSlot(element: Element | null): number | undefined {
+  const slot = element?.closest<HTMLElement>('[data-shop-barter-slot]')?.dataset.shopBarterSlot
+
+  return slot === undefined ? undefined : Number(slot)
+}
+function handlePointerDownTablet(event: PointerEvent, item: CharacterData) {
+  const glyph = event.target instanceof Element && event.target.closest('.character-card-glyph')
+
+  if (event.pointerType !== 'touch' || (shop.barterOffer && glyph))
+    drag.onPointerDown(event, item)
+}
+
 function selectSection(section: ShopSection) {
   if (shop.activeSection === section)
     return
@@ -177,6 +239,13 @@ function handleKeydown(event: KeyboardEvent) {
     if (isShelfDrawerOpen.value) {
       event.preventDefault()
       isShelfDrawerOpen.value = false
+
+      return
+    }
+
+    if (shop.barterOffer && !shop.isBusy) {
+      event.preventDefault()
+      shop.closeBarter()
 
       return
     }
@@ -314,6 +383,7 @@ onBeforeUnmount(() => {
           </button>
 
           <button
+            v-if="hasShelfItems"
             type="button"
             data-coach="shop-shelf-toggle"
             class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6] md:hidden"
@@ -327,7 +397,10 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- LAYER 6: Interactive Pavilion UI Stage -->
-    <div class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center justify-end gap-4 px-4 pb-[var(--nav-safe-bottom)] pt-4 sm:px-6 lg:gap-5">
+    <div
+      class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center gap-4 px-4 pb-[var(--nav-safe-bottom)] pt-4 sm:px-6 lg:gap-5"
+      :class="hasShelfItems ? 'justify-end' : 'justify-center'"
+    >
       <!-- Left visual spacer reserving room for the live NPC standing behind the counter -->
       <div
         v-if="activeCharacterSprite"
@@ -344,8 +417,8 @@ onBeforeUnmount(() => {
         <ShopOrderBoard v-else />
       </div>
 
-      <div v-if="isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
-        <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="drag.onPointerDown" />
+      <div v-if="hasShelfItems && isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
+        <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="handlePointerDownTablet" />
       </div>
     </div>
 
@@ -353,10 +426,14 @@ onBeforeUnmount(() => {
     <Transition
       enter-active-class="transition-opacity duration-150 ease-out"
       enter-from-class="opacity-0"
-      leave-active-class="transition-opacity duration-150 ease-in"
+      leave-active-class="pointer-events-none transition-opacity duration-150 ease-in"
       leave-to-class="opacity-0"
     >
-      <div v-if="isShelfDrawerOpen && !isWideShelf" class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)]">
+      <div
+        v-if="hasShelfItems && isShelfDrawerOpen && !isWideShelf"
+        class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)]"
+        :class="{ 'pointer-events-none opacity-0': shop.barterOffer && drag.isDragging.value }"
+      >
         <button
           type="button"
           aria-label="Закрыть полку предметов"
@@ -364,7 +441,7 @@ onBeforeUnmount(() => {
           @click="isShelfDrawerOpen = false"
         />
         <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),25rem)] flex-col">
-          <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="drag.onPointerDown" @picked="isShelfDrawerOpen = false" />
+          <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="handlePointerDownTablet" @picked="isShelfDrawerOpen = false" />
         </div>
       </div>
     </Transition>

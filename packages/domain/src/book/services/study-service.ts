@@ -1,5 +1,13 @@
 import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 
+export function isCompositeStudyTarget(character: CharacterData | undefined): character is CharacterData {
+  return Boolean(character && character.tier > 0 && character.components.length >= 2)
+}
+
+export function hasUnlockedStudyComponents(character: CharacterData, unlocked: ReadonlySet<string>, catalog: ReadonlyMap<string, CharacterData>): boolean {
+  return character.components.every(id => unlocked.has(catalog.get(id)?.id ?? id))
+}
+
 /**
  * Накопительные счётчики: `counts.get(level)` — сколько открыто знаков полосы `level` **и ниже**.
  * Иначе свиток главы N требует 12 открытых знаков главы N, а взять их неоткуда: порог замыкается сам на себя.

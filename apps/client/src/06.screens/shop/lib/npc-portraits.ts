@@ -8,6 +8,7 @@ import npcVillager from '../assets/npc-villager.png'
 const CUSTOMER_SPRITES: Record<string, string> = {
   'NPC-farmer-day1': npcTraveler,
   'NPC-farmer-01': npcTraveler,
+  'NPC-gardener-sun': npcGardener,
   'NPC-carpenter-01': npcTraveler,
   'NPC-gardener-01': npcGardener,
   'NPC-forester-01': npcTraveler,

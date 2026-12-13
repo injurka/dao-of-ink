@@ -1,6 +1,7 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type {
   CraftedAmulet,
+  LessonBarterTerms,
   MerchantOfferOverview,
   MerchantVisitorData,
   OfferVerdict,
@@ -9,10 +10,21 @@ import type {
   ShopVisitor,
 } from '@dao-of-ink/domain'
 import type { ShopWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters } from '@dao-of-ink/data'
-import { evaluateCustomerDismissal, getCampaignChronicle, getShopCampaignProgress } from '@dao-of-ink/domain'
+import { allCharacters, customers } from '@dao-of-ink/data'
+import {
+  countCharacters,
+  evaluateCustomerDismissal,
+  getCampaignChronicle,
+  getChapterZeroCustomerId,
+  getChapterZeroSpecialOfferId,
+  getProgressionVisitorId,
+  getShopCampaignProgress,
+  isCharacterMerchantDay,
+  matchesLessonBarterTerms,
+} from '@dao-of-ink/domain'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
+import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 
@@ -52,6 +64,7 @@ export interface ShopDayStats {
 }
 
 const RESERVATION_OWNER = 'shop-counter'
+const CHARACTER_MERCHANT_ID = 'character-merchant'
 
 function formatTime(date: Date): string {
   return date.toTimeString().slice(0, 8)
@@ -92,6 +105,7 @@ export const useShopStore = defineStore('shop', () => {
   const visitorIndex = ref(0)
   const counterTabletId = ref<string | null>(null)
   const counterAmuletId = ref<string | null>(null)
+  const barterDraft = ref<{ lessonId: string, tablets: (string | null)[] } | null>(null)
   const isBusy = ref(false)
   const lastFeedback = ref<ShopDealFeedback | null>(null)
   const rank = ref<ShopRankInfo>({
@@ -111,7 +125,46 @@ export const useShopStore = defineStore('shop', () => {
   let refreshRev = 0
   let dayRev = 0
 
-  const currentVisitorEntry = computed<ShopVisitor | null>(() => visitors.value[visitorIndex.value] ?? null)
+  const tutorialOfferId = computed(() => getChapterZeroSpecialOfferId(onboarding.chapterZeroStep, inventory.canBuySvo))
+  const offersLightScroll = computed(() => tutorialOfferId.value === 'M-scroll-ming')
+  const offersSvo = computed(() => tutorialOfferId.value === 'M-formula-svo')
+
+  function createCharacterMerchant(): ShopVisitor {
+    return {
+      type: 'merchant',
+      merchant: {
+        id: CHARACTER_MERCHANT_ID,
+        name: 'Странствующий каллиграф',
+        role: 'Продавец уроков письма',
+        dialogue: offersLightScroll.value
+          ? 'Я принёс Свиток Света. В нём солнце и луна складываются в новый знак.'
+          : offersSvo.value
+            ? 'У тебя есть 你, 喝 и 水. На этом трафарете из них получится первая фраза.'
+            : onboarding.chapterZeroStep === 'moon-barter'
+              ? 'У меня есть образец 月. Отдайте по табличке 水 и 日, и урок луны ваш.'
+              : 'Я привёз образцы письма. Какой знак хотите освоить?',
+        farewellDialogue: 'Ещё увидимся у прилавка.',
+        offerIds: tutorialOfferId.value ? [tutorialOfferId.value] : inventory.characterLessonOffers.map(character => character.id),
+      },
+    }
+  }
+
+  const tutorialCustomers = new Map(customers.filter(customer => ['NPC-farmer-day1', 'NPC-farmer-day2-sun'].includes(customer.id)).map(customer => [customer.id, customer]))
+  const currentVisitorEntry = computed<ShopVisitor | null>(() => {
+    if (!onboarding.isChapterZero)
+      return visitors.value[visitorIndex.value] ?? null
+
+    if (tutorialOfferId.value || inventory.characterLessonOffers.length > 0)
+      return createCharacterMerchant()
+
+    const visitorId = getChapterZeroCustomerId(onboarding.chapterZeroStep, inventory.progressionStep)
+    const visitor = visitorId ? tutorialCustomers.get(visitorId) : undefined
+
+    if (visitor)
+      return { type: 'customer', customer: visitor }
+
+    return null
+  })
 
   const currentVisitor = computed<CustomerData | null>(() => {
     const entry = currentVisitorEntry.value
@@ -125,20 +178,111 @@ export const useShopStore = defineStore('shop', () => {
     return entry?.type === 'merchant' ? entry.merchant : null
   })
 
-  const activeMerchantOffers = computed<MerchantOfferOverview[]>(() => {
+  const isCharacterMerchant = computed(() => currentMerchant.value?.id === CHARACTER_MERCHANT_ID)
+
+  const activeMerchantOffers = computed<(MerchantOfferOverview & { barterTerms?: LessonBarterTerms | null })[]>(() => {
     const merchant = currentMerchant.value
 
     if (!merchant)
       return []
 
+    if (isCharacterMerchant.value && !tutorialOfferId.value) {
+      return merchant.offerIds.flatMap((id) => {
+        const character = catalogById.get(id)
+
+        if (!character)
+          return []
+
+        const isOwned = inventory.unlockedCharacters.includes(id)
+        const priceCopper = inventory.getCharacterLessonPrice(id)
+        const canAfford = inventory.coins >= priceCopper
+        const barterTerms = inventory.getCharacterLessonBarterTerms(id)
+
+        return [{
+          offer: {
+            id,
+            kind: 'character-lesson',
+            title: character.char,
+            subtitle: `${formatPinyin(character.pinyin)} · ${character.translation}`,
+            icon: 'i-mdi-brush-outline',
+            priceCopper,
+            chapter: inventory.progressionStep?.chapter ?? 1,
+            minReputation: 0,
+            stockPerDay: 1,
+          },
+          isOwned,
+          isUnlocked: true,
+          remainingStock: isOwned ? 0 : 1,
+          canAfford,
+          canBuy: canAfford && !isOwned && !barterTerms?.requiredCharacterIds,
+          barterTerms,
+        }]
+      })
+    }
+
     const idSet = new Set(merchant.offerIds)
 
-    return merchantOffers.value.filter(item => idSet.has(item.offer.id))
+    return merchantOffers.value
+      .filter(({ offer }) => idSet.has(offer.id) && inventory.canBuyMerchantStock(offer.items ?? [])
+        && (offer.formulaId !== 'F-svo' || inventory.canBuySvo)
+        && (offer.formulaId !== 'F-question' || inventory.hasProgressionAction('trace:C-ma')))
+      .map((item) => {
+        if (!offersSvo.value || item.canAfford)
+          return item
+
+        return {
+          ...item,
+          offer: { ...item.offer, priceCopper: inventory.coins },
+          canAfford: true,
+          canBuy: item.isUnlocked && !item.isOwned && item.remainingStock > 0,
+        }
+      })
   })
 
-  const isDayComplete = computed(() => initializedForDay.value === inventory.day && visitorIndex.value >= visitors.value.length)
+  const barterOffer = computed(() => {
+    if (!isCharacterMerchant.value || activeSection.value !== 'counter')
+      return null
 
-  const remainingVisitorsCount = computed(() => Math.max(0, visitors.value.length - visitorIndex.value))
+    const lessonId = barterDraft.value?.lessonId ?? (onboarding.chapterZeroStep === 'moon-barter' ? 'R-yue' : null)
+
+    if (!lessonId)
+      return null
+
+    const item = activeMerchantOffers.value.find(item => item.offer.id === lessonId)
+    const terms = item?.barterTerms
+
+    if (!item || !terms)
+      return null
+
+    return { lessonId, glyph: item.offer.title, terms }
+  })
+  const barterSlots = computed(() => {
+    const offer = barterOffer.value
+
+    return offer
+      ? Array.from({ length: offer.terms.tabletCount }, (_, index) => barterDraft.value?.tablets[index] ?? null)
+      : []
+  })
+  const barterPayment = computed(() => barterSlots.value.filter(id => id !== null))
+  const canSubmitBarter = computed(() => {
+    const terms = barterOffer.value?.terms
+    const payment = barterPayment.value.map(id => catalogById.get(id))
+
+    return Boolean(terms && payment.every(character => character !== undefined) && matchesLessonBarterTerms(payment, terms))
+  })
+
+  watch(barterOffer, (offer) => {
+    if (!offer)
+      closeBarter()
+  })
+
+  const isDayComplete = computed(() => onboarding.isChapterZero
+    ? onboarding.isFirstDawnPending
+    : initializedForDay.value === inventory.day && visitorIndex.value >= visitors.value.length)
+
+  const remainingVisitorsCount = computed(() => onboarding.isChapterZero
+    ? Number(Boolean(currentVisitorEntry.value))
+    : Math.max(0, visitors.value.length - visitorIndex.value))
 
   const counterTablet = computed<CharacterData | null>(() => {
     if (!counterTabletId.value)
@@ -231,10 +375,26 @@ export const useShopStore = defineStore('shop', () => {
     merchantOffers.value = nextMerchant
   }
 
+  function queueCharacterMerchant() {
+    if (
+      onboarding.isChapterZero
+      || initializedForDay.value !== inventory.day
+      || !isCharacterMerchantDay(inventory.day)
+      || visitors.value.some(visitor => visitor.type === 'merchant' && visitor.merchant.id === CHARACTER_MERCHANT_ID)
+      || inventory.characterLessonOffers.length === 0
+    ) {
+      return
+    }
+
+    visitors.value = [...visitors.value, createCharacterMerchant()]
+  }
+
+  watch(() => inventory.characterLessonOffers, queueCharacterMerchant)
+
   async function initDay(force = false) {
     await inventory.load()
 
-    if (!force && initializedForDay.value === inventory.day) {
+    if (onboarding.isChapterZero || (!force && initializedForDay.value === inventory.day)) {
       await refreshDerived()
 
       return
@@ -242,29 +402,28 @@ export const useShopStore = defineStore('shop', () => {
 
     const request = ++dayRev
     const day = inventory.day
+    const step = inventory.progressionStep
     const queue = await rpc.generateVisitors(
-      onboarding.isTutorialActive ? 1 : day,
+      day,
       inventory.reputation,
       [...inventory.ownedScrollIds],
       [...inventory.completedScrollIds],
       [...inventory.ownedFormulaIds],
       [...inventory.completedOrderIds],
       [...inventory.unlockedCharacters],
+      { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
     )
 
     if (request !== dayRev || day !== inventory.day)
       return
 
-    visitors.value = inventory.hasProgressionAction('sell:R-shui')
-      ? queue.filter(visitor => visitor.type !== 'customer' || visitor.customer.id !== 'NPC-farmer-day1')
-      : queue
+    visitors.value = queue
     visitorIndex.value = 0
-    counterTabletId.value = null
-    counterAmuletId.value = null
-    inventory.release(RESERVATION_OWNER)
+    clearCounter()
     boughtToday.value = {}
     dayStats.value = createEmptyDayStats()
     initializedForDay.value = day
+    queueCharacterMerchant()
     await refreshDerived()
   }
 
@@ -282,6 +441,7 @@ export const useShopStore = defineStore('shop', () => {
 
   watch(() => [
     inventory.isLoaded,
+    onboarding.isChapterZero,
     inventory.quantities,
     inventory.coins,
     inventory.inkCapacity,
@@ -302,6 +462,9 @@ export const useShopStore = defineStore('shop', () => {
       inventory.release(RESERVATION_OWNER)
     }
 
+    if (!isBusy.value && barterPayment.value.some(id => inventory.availableQuantity(id, RESERVATION_OWNER) < 1))
+      setBarterTablets(barterSlots.value.map(id => id && inventory.availableQuantity(id, RESERVATION_OWNER) > 0 ? id : null))
+
     if (counterAmuletId.value && !inventory.craftedAmulets.some(a => a.id === counterAmuletId.value))
       counterAmuletId.value = null
 
@@ -315,8 +478,87 @@ export const useShopStore = defineStore('shop', () => {
     activeSection.value = section
   }
 
+  function openBarter(lessonId: string) {
+    if (isBusy.value || !isCharacterMerchant.value
+      || !activeMerchantOffers.value.some(item => item.offer.id === lessonId && item.barterTerms)) {
+      return false
+    }
+
+    if (barterOffer.value?.lessonId !== lessonId) {
+      clearCounter()
+      barterDraft.value = { lessonId, tablets: [] }
+    }
+
+    return true
+  }
+
+  function closeBarter() {
+    if (!barterDraft.value)
+      return
+
+    barterDraft.value = null
+    inventory.release(RESERVATION_OWNER)
+  }
+
+  function findBarterSlot(characterId: string, requestedSlot?: number): number {
+    const offer = barterOffer.value
+
+    if (!offer || isBusy.value || !inventory.unlockedCharacters.includes(characterId)
+      || barterPayment.value.includes(characterId) || inventory.availableQuantity(characterId, RESERVATION_OWNER) < 1) {
+      return -1
+    }
+
+    const required = offer.terms.requiredCharacterIds
+    const slot = requestedSlot ?? (required ? required.indexOf(characterId) : barterSlots.value.indexOf(null))
+
+    if (barterSlots.value[slot] !== null || (required && required[slot] !== characterId))
+      return -1
+
+    return slot
+  }
+
+  function setBarterTablets(tablets: (string | null)[]) {
+    const offer = barterOffer.value
+
+    if (!offer || !inventory.reserve(RESERVATION_OWNER, countCharacters(tablets.filter(id => id !== null))))
+      return false
+
+    barterDraft.value = { lessonId: offer.lessonId, tablets }
+
+    return true
+  }
+
+  function placeBarterTablet(characterId: string, requestedSlot?: number) {
+    const slot = findBarterSlot(characterId, requestedSlot)
+
+    if (slot < 0)
+      return false
+
+    const tablets = [...barterSlots.value]
+    tablets[slot] = characterId
+
+    return setBarterTablets(tablets)
+  }
+
+  function removeBarterTablet(slot: number) {
+    if (isBusy.value || !barterSlots.value[slot])
+      return
+
+    const tablets = [...barterSlots.value]
+    tablets[slot] = null
+    setBarterTablets(tablets)
+  }
+
+  async function submitBarter() {
+    const offer = barterOffer.value
+
+    return offer && canSubmitBarter.value
+      ? buyMerchantOffer(offer.lessonId, barterPayment.value)
+      : false
+  }
+
   function placeOnCounter(characterId: string): boolean {
-    if (isBusy.value || !currentVisitor.value || (onboarding.isTutorialActive && (onboarding.step !== 'sell' || characterId !== 'R-shui')))
+    if (isBusy.value || !currentVisitor.value || (onboarding.isTutorialActive && !currentVisitor.value.acceptedItemIds.includes(characterId)))
       return false
 
     counterAmuletId.value = null
@@ -348,6 +590,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function clearCounter() {
+    barterDraft.value = null
     counterTabletId.value = null
     counterAmuletId.value = null
     inventory.release(RESERVATION_OWNER)
@@ -369,7 +612,7 @@ export const useShopStore = defineStore('shop', () => {
 
     try {
       const visitor = currentVisitor.value
-      const storyCustomerId = visitor.campaign || visitor.id === 'NPC-farmer-day1' ? visitor.id : undefined
+      const storyCustomerId = visitor.campaign || onboarding.isChapterZero ? visitor.id : undefined
 
       // Выдача запечатанного Амулета
       if (counterAmuletId.value) {
@@ -523,7 +766,7 @@ export const useShopStore = defineStore('shop', () => {
     if (isBusy.value || !currentVisitorEntry.value)
       return
 
-    if (onboarding.isTutorialActive && currentVisitor.value?.id === 'NPC-farmer-day1')
+    if (onboarding.isChapterZero)
       return
 
     const entry = currentVisitorEntry.value
@@ -567,47 +810,61 @@ export const useShopStore = defineStore('shop', () => {
     }
   }
 
-  async function buyMerchantOffer(offerId: string): Promise<boolean> {
+  async function buyMerchantOffer(offerId: string, barterIds?: readonly string[]): Promise<boolean> {
     if (isBusy.value)
       return false
 
-    const overview = merchantOffers.value.find(item => item.offer.id === offerId)
+    const overview = activeMerchantOffers.value.find(item => item.offer.id === offerId)
 
-    if (!overview || !overview.canBuy)
+    if (!overview || overview.isOwned)
       return false
+
+    const isLesson = overview.offer.kind === 'character-lesson'
+
+    if (barterIds ? !isLesson : !overview.canBuy)
+      return false
+
+    const copperSpent = barterIds ? 0 : overview.offer.priceCopper
 
     isBusy.value = true
 
     try {
-      const ok = await inventory.purchaseMerchantOffer(
-        overview.offer.priceCopper,
-        overview.offer.inkAmount ?? 0,
-        overview.offer.items ?? [],
-        overview.offer.scrollId,
-        overview.offer.formulaId,
-        overview.offer.inkCapacity,
-      )
+      const ok = isLesson
+        ? await inventory.buyCharacterLesson(offerId, barterIds, barterIds ? RESERVATION_OWNER : undefined)
+        : await inventory.purchaseMerchantOffer(
+            overview.offer.priceCopper,
+            overview.offer.inkAmount ?? 0,
+            overview.offer.items ?? [],
+            overview.offer.scrollId,
+            overview.offer.formulaId,
+            overview.offer.inkCapacity,
+          )
 
       if (!ok)
         return false
+
+      if (barterDraft.value?.lessonId === offerId)
+        closeBarter()
 
       boughtToday.value = {
         ...boughtToday.value,
         [offerId]: (boughtToday.value[offerId] ?? 0) + 1,
       }
-      dayStats.value.copperSpent += overview.offer.priceCopper
+      dayStats.value.copperSpent += copperSpent
       pushLog({
-        label: overview.offer.title,
-        copperDelta: -overview.offer.priceCopper,
+        label: barterIds ? `Обмен · ${overview.offer.title}` : overview.offer.title,
+        copperDelta: -copperSpent,
         reputationDelta: 0,
         kind: 'merchant',
       })
       lastFeedback.value = {
         kind: 'merchant',
-        copperDelta: -overview.offer.priceCopper,
-        dialogue: overview.offer.priceCopper === 0
-          ? `Принят дар монаха: «${overview.offer.title}».`
-          : `Приобретено у монаха: «${overview.offer.title}».`,
+        copperDelta: -copperSpent,
+        dialogue: isLesson
+          ? `Знак ${overview.offer.title} открыт для письма. Напишите его в Каллиграфии, чтобы получить табличку.`
+          : overview.offer.priceCopper === 0
+            ? `Получено в дар: «${overview.offer.title}».`
+            : `Куплено: «${overview.offer.title}».`,
         timestamp: Date.now(),
       }
       await refreshDerived()
@@ -671,8 +928,6 @@ export const useShopStore = defineStore('shop', () => {
     if (isBusy.value || !isDayComplete.value || onboarding.isTutorialActive)
       return
 
-    const isFirstDawn = onboarding.isFirstDawnPending
-
     isBusy.value = true
 
     try {
@@ -681,9 +936,6 @@ export const useShopStore = defineStore('shop', () => {
       await inventory.advanceDay()
       await initDay(true)
       activeSection.value = 'counter'
-
-      if (isFirstDawn && onboarding.isFirstRecallPending)
-        onboarding.syncScreenForState()
     }
     finally {
       isBusy.value = false
@@ -709,7 +961,18 @@ export const useShopStore = defineStore('shop', () => {
     currentVisitorEntry,
     currentVisitor,
     currentMerchant,
+    isCharacterMerchant,
     activeMerchantOffers,
+    barterOffer,
+    barterSlots,
+    barterPayment,
+    canSubmitBarter,
+    openBarter,
+    closeBarter,
+    findBarterSlot,
+    placeBarterTablet,
+    removeBarterTablet,
+    submitBarter,
     isDayComplete,
     remainingVisitorsCount,
     counterTabletId,

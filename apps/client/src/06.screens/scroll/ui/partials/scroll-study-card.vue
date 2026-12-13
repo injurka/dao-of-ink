@@ -14,10 +14,10 @@ defineProps<Props>()
 
 <template>
   <div class="my-auto max-h-full w-full max-w-[19rem] min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-[#bca36f]/35 bg-linear-to-br from-[#28362e] via-[#202923] to-[#191e1a] p-[clamp(1rem,2vw,1.5rem)] shadow-xl shadow-black/30">
-    <article aria-label="Изучаемый свиток" class="rounded-xl border border-[#bca36f]/15 px-4 py-5">
+    <article :aria-label="scroll ? 'Изучаемый свиток' : 'Составной знак'" class="rounded-xl border border-[#bca36f]/15 px-4 py-5">
       <header class="text-center">
         <p class="m-0 text-[10px] tracking-[0.18em] text-[#cbb785] uppercase">
-          {{ finished ? 'Свиток постигнут' : 'Изучаемый свиток' }}
+          {{ scroll ? (finished ? 'Свиток постигнут' : 'Изучаемый свиток') : (finished ? 'Знак собран' : 'Составной знак') }}
         </p>
         <div class="relative mx-auto my-4 grid size-24 place-items-center rounded-lg border border-[#b2915e] bg-linear-to-br from-[#f3dfb2] via-[#dfc293] to-[#bb9764] text-[#38281d] shadow-lg shadow-black/25">
           <span lang="zh" class="text-6xl leading-none">{{ character.char }}</span>

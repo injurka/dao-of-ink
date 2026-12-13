@@ -2,17 +2,15 @@ import type { CharacterData, MysteryScrollData } from '@dao-of-ink/data'
 import type { GridConnection, PuzzleNode } from '@dao-of-ink/domain'
 import type { ResearchWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters, mysteryScrolls } from '@dao-of-ink/data'
-import { countCharacters, getStudyChapterCounts, isStudyScrollDiscovered } from '@dao-of-ink/domain'
+import { countCharacters, getStudyChapterCounts, hasUnlockedStudyComponents, isCompositeStudyTarget, isStudyScrollDiscovered } from '@dao-of-ink/domain'
 import ResearchWorker from '@dao-of-ink/infrastructure/src/workers/research-worker?worker'
 import { createBirpc } from 'birpc'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
-import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 
 export type MysteryScrollStatus = 'locked-merchant' | 'locked-study' | 'missing-components' | 'ready' | 'completed'
 
 export const useResearchStore = defineStore('research', () => {
   const inventory = useInventoryStore()
-  const onboarding = useOnboardingStore()
 
   const reservationOwner = 'research'
 
@@ -36,6 +34,7 @@ export const useResearchStore = defineStore('research', () => {
 
   const ownedScrollIds = computed(() => inventory.ownedScrollIds)
   const completedScrollIds = computed(() => inventory.completedScrollIds)
+  const isFreeSynthesisUnlocked = computed(() => inventory.isFreeSynthesisUnlocked)
   const unlocked = computed(() => new Set(inventory.unlockedCharacters))
   const chapterCounts = computed(() => getStudyChapterCounts(allCharacters, unlocked.value))
 
@@ -56,15 +55,11 @@ export const useResearchStore = defineStore('research', () => {
     return isStudyScrollDiscovered(scroll, chapterCounts.value)
   }
 
-  function isCompositeStudyTarget(character: CharacterData | undefined): character is CharacterData {
-    return Boolean(character && character.tier > 0 && character.components.length >= 2)
-  }
-
   function hasUnlockedComponents(character: CharacterData | undefined): boolean {
-    if (!isCompositeStudyTarget(character))
+    if (!isCompositeStudyTarget(character) || !inventory.canSynthesizeCharacter(character.id))
       return false
 
-    return character.components.every(id => unlocked.value.has(characters.get(id)?.id ?? id))
+    return hasUnlockedStudyComponents(character, unlocked.value, characters)
   }
 
   function canStudyCharacterScroll(character: CharacterData | undefined): boolean {
@@ -79,7 +74,7 @@ export const useResearchStore = defineStore('research', () => {
       return status === 'ready'
     }
 
-    return hasUnlockedComponents(character)
+    return isFreeSynthesisUnlocked.value && hasUnlockedComponents(character)
   }
 
   function getScrollStatus(scroll: MysteryScrollData): MysteryScrollStatus {
@@ -102,18 +97,13 @@ export const useResearchStore = defineStore('research', () => {
   })
 
   const compositeStudyEntries = computed(() => {
+    if (!isFreeSynthesisUnlocked.value)
+      return []
+
     return allCharacters
-      .filter((character): character is CharacterData => isCompositeStudyTarget(character) && !scrollByTargetId.has(character.id))
-      .map(character => ({
-        character,
-        isUnlocked: unlocked.value.has(character.id),
-        canStudy: hasUnlockedComponents(character),
-        missingComponents: character.components
-          .map(id => characters.get(id))
-          .filter((comp): comp is CharacterData => Boolean(comp))
-          .filter(comp => !unlocked.value.has(comp.id)),
-      }))
-      .sort((a, b) => Number(b.canStudy) - Number(a.canStudy) || Number(a.isUnlocked) - Number(b.isUnlocked) || a.character.tier - b.character.tier)
+      .filter(character => !scrollByTargetId.has(character.id) && hasUnlockedComponents(character))
+      .map(character => ({ character, isUnlocked: unlocked.value.has(character.id) }))
+      .sort((a, b) => Number(a.isUnlocked) - Number(b.isUnlocked) || a.character.tier - b.character.tier)
   })
 
   const availableScrolls = computed<CharacterData[]>(() => {
@@ -236,9 +226,12 @@ export const useResearchStore = defineStore('research', () => {
   }
 
   async function loadCharacterScroll(character: CharacterData, explicitScroll?: MysteryScrollData) {
+    if (explicitScroll && explicitScroll.targetCharacterId !== character.id)
+      return
+
     const scroll = explicitScroll ?? scrollByTargetId.get(character.id)
 
-    if (scroll && getScrollStatus(scroll) !== 'ready')
+    if (scroll ? getScrollStatus(scroll) !== 'ready' : !canStudyCharacterScroll(character))
       return
 
     clearGrid()
@@ -248,7 +241,7 @@ export const useResearchStore = defineStore('research', () => {
     isLoading.value = true
 
     try {
-      const board = await rpc.createBoard(character.id)
+      const board = await rpc.createBoard(character.id, scroll?.useComponentSlots ?? false)
 
       if (request !== revision)
         return
@@ -283,15 +276,6 @@ export const useResearchStore = defineStore('research', () => {
 
       if (target)
         await loadCharacterScroll(target, chosen)
-
-      return
-    }
-
-    const readyComposite = compositeStudyEntries.value.find(entry => entry.canStudy && entry.character.id !== activeTargetChar.value?.id)
-      ?? compositeStudyEntries.value.find(entry => entry.canStudy)
-
-    if (readyComposite) {
-      await loadCharacterScroll(readyComposite.character)
 
       return
     }
@@ -367,7 +351,6 @@ export const useResearchStore = defineStore('research', () => {
         }
         else {
           lastCompletionWasFirstTime.value = !wasAlreadyCompleted
-          await onboarding.onScrollCompleted(target.id)
         }
       }
     }
@@ -435,6 +418,7 @@ export const useResearchStore = defineStore('research', () => {
     lastCompletionWasFirstTime,
     ownedScrollIds,
     completedScrollIds,
+    isFreeSynthesisUnlocked,
     ownedScrolls,
     uncompletedOwnedScrolls,
     readyScrolls,

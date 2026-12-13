@@ -56,6 +56,43 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(result.slotDiagnostics[2].valid).toBe(false)
   })
 
+  it('only accepts learned formulas during gameplay, including freehand matching', () => {
+    const ids = ['R-wo', 'C-yo-5', 'R-mai', 'R-shu']
+    const locked = validateAmuletLayout(
+      ids,
+      null,
+      allCharacters,
+      ['F-question'],
+    )
+
+    expect(locked.valid).toBe(false)
+    expect(locked.matchedFormula).toBeNull()
+    expect(locked.estimatedCopperValue).toBe(0)
+    expect(validateAmuletLayout(
+      ids,
+      'F-modal',
+      allCharacters,
+      [],
+    ).valid).toBe(false)
+
+    const learned = validateAmuletLayout(
+      ids,
+      null,
+      allCharacters,
+      ['F-modal'],
+    )
+    const stencil = validateAmuletLayout(
+      ids,
+      'F-modal',
+      allCharacters,
+      ['F-modal'],
+    )
+
+    expect(learned.matchedFormula?.id).toBe('F-modal')
+    expect(learned.valid).toBe(true)
+    expect(learned.estimatedCopperValue).toBe(2 * stencil.estimatedCopperValue)
+  })
+
   it('grants ×2 mastery value bonus when crafting a valid sentence without a stencil', () => {
     const withStencil = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], 'F-svo', allCharacters)
     const freehand = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], null, allCharacters)

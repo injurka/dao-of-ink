@@ -2,11 +2,12 @@
 const props = defineProps<{
   ink: number
   capacity: number
+  unlimited?: boolean
 }>()
 
 const gain = ref(0)
 const pulse = ref(0)
-const level = computed(() => `${100 * props.ink / props.capacity}%`)
+const level = computed(() => `${props.unlimited ? 100 : 100 * props.ink / props.capacity}%`)
 
 watch(() => props.ink, (ink, previous) => {
   gain.value = Math.max(0, ink - previous)
@@ -21,9 +22,9 @@ watch(() => props.ink, (ink, previous) => {
     class="flex shrink-0 flex-col items-center gap-1.5"
     role="meter"
     aria-label="Запас туши"
-    :aria-valuenow="ink"
+    :aria-valuenow="unlimited ? capacity : ink"
     :aria-valuemax="capacity"
-    :aria-valuetext="`${ink} из ${capacity}`"
+    :aria-valuetext="unlimited ? 'Без расхода' : `${ink} из ${capacity}`"
   >
     <span
       v-if="gain"
@@ -38,13 +39,13 @@ watch(() => props.ink, (ink, previous) => {
       aria-hidden="true"
     >
       <div class="ink-liquid" :style="{ height: level }">
-        <div v-if="ink" class="ink-current" />
+        <div v-if="ink || unlimited" class="ink-current" />
         <div v-if="gain" :key="pulse" class="ink-flash" />
       </div>
       <span class="ink-ticks absolute inset-y-2 right-1.5 w-2" />
       <span class="ink-major-ticks absolute inset-y-2 right-1.5 w-3.5" />
     </div>
-    <span class="whitespace-nowrap font-mono text-[10px] text-sky-100 sm:text-xs">{{ ink }}/{{ capacity }}</span>
+    <span class="whitespace-nowrap font-mono text-[10px] text-sky-100 sm:text-xs">{{ unlimited ? '∞' : `${ink}/${capacity}` }}</span>
   </div>
 </template>
 

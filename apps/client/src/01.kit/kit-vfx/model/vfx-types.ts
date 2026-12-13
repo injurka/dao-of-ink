@@ -16,6 +16,11 @@ export interface CalligraphyCompletePayload extends VfxPoint {
   target?: VfxPoint | null
 }
 
+export interface HeartPulsePayload extends VfxPoint {
+  outcome: 'lost' | 'restored'
+  delay?: number
+}
+
 export interface InkMistPayload extends VfxPoint {
   radius?: number
   tone?: 'ink' | 'crimson'
@@ -58,6 +63,7 @@ export interface DragBurstPayload extends VfxPoint {
 export interface VfxController {
   calligraphyStroke: (payload: CalligraphyStrokePayload) => void
   calligraphyComplete: (payload: CalligraphyCompletePayload) => void
+  heartPulse: (payload: HeartPulsePayload) => void
   inkMist: (payload: InkMistPayload) => void
   qiRipple: (payload: QiRipplePayload) => void
   shopSale: (payload: ShopSalePayload) => void

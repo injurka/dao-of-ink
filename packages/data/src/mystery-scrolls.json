@@ -89,6 +89,7 @@
   },
   {
     "id": "scroll-ming",
+    "useComponentSlots": true,
     "targetCharacterId": "C-ming",
     "char": "明",
     "title": "Свиток Света",
@@ -105,6 +106,7 @@
   },
   {
     "id": "scroll-hao",
+    "useComponentSlots": true,
     "targetCharacterId": "C-hao",
     "title": "Свиток Добра",
     "char": "好",
@@ -121,6 +123,7 @@
   },
   {
     "id": "scroll-cong",
+    "useComponentSlots": true,
     "targetCharacterId": "C-cong",
     "title": "Свиток Следования",
     "char": "从",

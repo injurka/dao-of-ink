@@ -13,7 +13,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ requestSymbol: [node: PuzzleNode] }>()
+const emit = defineEmits<{ requestSymbol: [node: PuzzleNode], requestComposite: [] }>()
 
 const scrollStore = useResearchStore()
 const uiStore = useUiStore()
@@ -25,6 +25,7 @@ const boardScale = ref(1)
 let resizeObserver: ResizeObserver | undefined
 
 const boardStyle = computed(() => ({ width: `${boardSize}px`, transform: `translate(-50%, -50%) scale(${boardScale.value})` }))
+const canChooseComposite = computed(() => scrollStore.compositeStudyEntries.length > 0)
 
 function updateBoardScale() {
   const viewport = viewportRef.value
@@ -68,7 +69,7 @@ function onDrop(event: DragEvent, node: PuzzleNode) {
   }
 }
 function onNodeClick(node: PuzzleNode) {
-  if (props.selectOnClick && !node.character && !scrollStore.isFinished) {
+  if ((props.selectOnClick || node.requiredCharacter) && !node.character && !scrollStore.isFinished) {
     emit('requestSymbol', node)
 
     return
@@ -111,7 +112,8 @@ onUnmounted(() => resizeObserver?.disconnect())
 </script>
 
 <template>
-  <div class="board-viewport">
+  <div class="board-viewport" :class="{ 'with-result': scrollStore.isFinished }">
+    <slot name="above-board" />
     <div ref="viewportRef" class="board-stage">
       <div
         class="research-board-container pointer-events-auto"
@@ -168,12 +170,14 @@ onUnmounted(() => resizeObserver?.disconnect())
             <span class="i-mdi-yin-yang inline-block " aria-hidden="true" />
           </div>
           <h2 class="empty-title">
-            {{ scrollStore.readyScrolls.length > 0 ? 'Стол постижения ждёт свиток' : 'Нет новых свитков для постижения' }}
+            {{ scrollStore.readyScrolls.length > 0 || canChooseComposite ? 'Стол постижения' : 'Нет новых свитков для постижения' }}
           </h2>
           <p class="empty-subtitle">
             {{ scrollStore.readyScrolls.length > 0
               ? 'Разверните приобретённый свиток, чтобы соединить ключи и открыть новый рецепт.'
-              : 'Загляните к Странствующему монаху в Лавке, чтобы приобрести новые Загадочные Свитки.' }}
+              : canChooseComposite
+                ? 'Выберите рецепт из изученных ключей.'
+                : 'Загляните к Странствующему монаху в Лавке, чтобы приобрести новые Загадочные Свитки.' }}
           </p>
           <button
             v-if="scrollStore.readyScrolls.length > 0"
@@ -181,6 +185,13 @@ onUnmounted(() => resizeObserver?.disconnect())
             @click="scrollStore.initGrid"
           >
             Развернуть свиток
+          </button>
+          <button
+            v-else-if="canChooseComposite"
+            class="start-btn"
+            @click="emit('requestComposite')"
+          >
+            Выбрать составной знак
           </button>
           <button
             v-else
@@ -206,6 +217,15 @@ onUnmounted(() => resizeObserver?.disconnect())
   flex-direction: column;
   align-items: center;
   gap: 12px;
+}
+
+.board-viewport.with-result {
+  container-type: inline-size;
+  justify-content: center;
+
+  .board-stage {
+    max-height: min(100cqw, 710px);
+  }
 }
 
 .board-stage {

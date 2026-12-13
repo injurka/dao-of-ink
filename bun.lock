@@ -62,6 +62,21 @@
         "typescript": "catalog:",
       },
     },
+    "apps/pseudo-sandbox": {
+      "name": "@dao-of-ink/pseudo-sandbox",
+      "dependencies": {
+        "@dao-of-ink/data": "workspace:*",
+        "@dao-of-ink/domain": "workspace:*",
+        "vue": "^3.5.43",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@vitejs/plugin-vue": "^6.0.9",
+        "typescript": "catalog:",
+        "vite": "^8.3.3",
+        "vue-tsc": "^3.3.12",
+      },
+    },
     "packages/data": {
       "name": "@dao-of-ink/data",
       "version": "1.0.0",
@@ -141,6 +156,8 @@
     "@dao-of-ink/infrastructure": ["@dao-of-ink/infrastructure@workspace:packages/infrastructure"],
 
     "@dao-of-ink/postcss-hover": ["@dao-of-ink/postcss-hover@workspace:tools/css"],
+
+    "@dao-of-ink/pseudo-sandbox": ["@dao-of-ink/pseudo-sandbox@workspace:apps/pseudo-sandbox"],
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.12.0", "", {}, "sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow=="],
 

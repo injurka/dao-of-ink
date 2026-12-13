@@ -104,12 +104,19 @@ onBeforeUnmount(() => {
     <ShopDaySummary v-if="shop.isDayComplete" />
 
     <!-- Wandering Monk visiting right at the same counter! -->
-    <ShopMerchant v-else-if="shop.currentMerchant" />
+    <ShopMerchant
+      v-else-if="shop.currentMerchant"
+      :key="`merchant-${shop.visitorIndex}-${shop.currentMerchant.id}`"
+      :is-over-barter="isOverScales"
+      class="visitor-card-enter"
+    />
 
     <!-- Carved Walnut & Cream Parchment Speech Scroll for Buyer -->
     <article
       v-else-if="shop.currentVisitor"
-      class="parchment-scroll relative flex flex-col rounded-2xl border-[4px] bg-gradient-to-b from-[#f7ead0] via-[#f0deb8] to-[#e4ca9a] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
+      :key="`customer-${shop.visitorIndex}-${shop.currentVisitor.id}`"
+      data-coach="shop-customer"
+      class="parchment-scroll visitor-card-enter relative flex flex-col rounded-2xl border-[4px] bg-gradient-to-b from-[#f7ead0] via-[#f0deb8] to-[#e4ca9a] p-4 text-[#3a1f0c] shadow-[0_20px_48px_rgba(20,9,2,0.68),inset_0_2px_0_rgba(255,252,240,0.85)]"
       :class="[
         shop.currentVisitor.kind === 'special'
           ? 'border-[#6d2618]'
@@ -375,12 +382,25 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.visitor-card-enter {
+  animation:
+    visitor-card-appear 0.3s ease-out,
+    var(--visitor-feedback-animation, none);
+}
+
+@keyframes visitor-card-appear {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
 .stamp-burst {
   animation: stamp-expand 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .scroll-reject {
-  animation: scroll-shudder 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --visitor-feedback-animation: scroll-shudder 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
 @keyframes scroll-shudder {
@@ -403,8 +423,8 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp-burst,
-  .scroll-reject {
+  .visitor-card-enter,
+  .stamp-burst {
     animation: none;
   }
 }

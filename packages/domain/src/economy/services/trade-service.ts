@@ -7,7 +7,7 @@ import type {
 import type { AvailabilityInput } from '../../book/services/chapter-pacing'
 import type { CraftedAmulet } from '../../grammar/entities/amulet'
 import type { CharacterStock } from '../../inventory/inventory-service'
-import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
+import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders, getChapterByNumber, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
 import { canCustomerSpawn } from '../../book/services/chapter-pacing'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 
@@ -125,6 +125,14 @@ function mulberry32(seed: number): () => number {
 
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+/** Один случайный визит на каждую пару дней. Расписание воспроизводится при загрузке. */
+export function isCharacterMerchantDay(day: number): boolean {
+  const offset = day - 1
+  const visit = Math.floor(mulberry32(Math.floor(offset / 2) + 6193)() * 2)
+
+  return offset % 2 === visit
 }
 
 function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
@@ -464,6 +472,24 @@ export function evaluateCustomerDismissal(customer: CustomerData, dismissedToday
   }
 }
 
+export interface ShopLessonProgress {
+  chapter: number
+  visitorId?: string
+}
+
+export function getShopRoster(day: number, lessonChapter?: number) {
+  return lessonChapter !== undefined && lessonChapter >= 5 && lessonChapter <= 9
+    ? getChapterByNumber(lessonChapter)
+    : getChapterRoster(day)
+}
+
+export function getWalkInCustomerBlockers(customer: CustomerData, reputation: number, availability: AvailabilityInput) {
+  return {
+    reputation: customer.minReputation > reputation,
+    request: !canCustomerSpawn(customer, availability),
+  }
+}
+
 /**
  * Детерминированно формирует очередь посетителей лавки на конкретный день.
  * Состав очереди задаёт ростер главы: число гостей, доступность просьб и визит монаха.
@@ -478,6 +504,7 @@ export function generateDailyVisitors(
   ownedFormulaIds: readonly string[] = [],
   completedOrderIds: readonly string[] = [],
   unlockedCharacterIds: readonly string[] = [],
+  lesson?: ShopLessonProgress,
 ): ShopVisitor[] {
   const safeDay = Math.max(0, Math.floor(day))
 
@@ -485,18 +512,25 @@ export function generateDailyVisitors(
     return []
 
   const availability: AvailabilityInput = { unlockedCharacterIds, ownedFormulaIds }
-  const roster = getChapterRoster(safeDay)
-  const chapter = getChapterNumber(safeDay)
+  const isTutorialSchedule = safeDay <= 2 && (!lesson || lesson.chapter === 0)
+  const isFirstChapter = lesson?.chapter === 1
+  const isLateLesson = lesson && lesson.chapter >= 5 && lesson.chapter <= 9
+  const roster = getShopRoster(safeDay, lesson?.chapter)
+  const chapter = isLateLesson ? lesson.chapter : getChapterNumber(safeDay)
   const visitorsPerDay = roster?.visitorsPerDay ?? 4
   const queue: ShopVisitor[] = []
   const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 
-  const eligible = catalog.filter(customer =>
-    !customer.campaign
-    && customer.minReputation <= reputation
-    && canCustomerSpawn(customer, availability))
+  const eligible = catalog.filter((customer) => {
+    if (customer.campaign || customer.kind === 'story')
+      return false
 
-  if (safeDay <= 2) {
+    const blockers = getWalkInCustomerBlockers(customer, reputation, availability)
+
+    return !blockers.reputation && !blockers.request
+  })
+
+  if (isTutorialSchedule) {
     const starterCustomerIds = safeDay === 1 ? ['NPC-farmer-day1'] : ['NPC-farmer-01']
 
     for (const id of starterCustomerIds) {
@@ -507,27 +541,38 @@ export function generateDailyVisitors(
     }
   }
   else {
-    const regulars = deterministicShuffle(eligible.filter(c => c.kind === 'regular'), safeDay * 7919 + 17)
     const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
-    const story = campaign.nextCustomer
-    const hasStory = Boolean(story)
-      && campaign.nextDay !== null
-      && safeDay >= campaign.nextDay!
-      && reputation >= story!.minReputation
-      && canCustomerSpawnWithFormulas(story!, ownedFormulaIds)
+    const lessonVisitor = isLateLesson && lesson.visitorId
+      ? catalog.find(customer => customer.id === lesson.visitorId && customer.campaign?.chapter === lesson.chapter)
+      : undefined
+    const calendarVisitor = campaign.nextCustomer
+    const calendarVisitAllowed = calendarVisitor && (!lesson || (calendarVisitor.campaign?.chapter ?? 0) < 5)
+      && campaign.nextDay !== null && safeDay >= campaign.nextDay
+      && reputation >= calendarVisitor.minReputation
+    const alreadyServedStoryToday = completedOrderIds.some(id => id.startsWith('story:') && id.endsWith(`:${safeDay}`))
+    const story = lessonVisitor && !alreadyServedStoryToday && !hasCompletedCampaignScene(completedOrderIds, lessonVisitor.id)
+      ? lessonVisitor
+      : calendarVisitAllowed && !lessonVisitor ? calendarVisitor : null
+    const hasStory = story && canCustomerSpawnWithFormulas(story, ownedFormulaIds)
     const regularCount = Math.max(1, visitorsPerDay - Number(specials.length > 0) - Number(hasStory))
+    const storyGuestName = isFirstChapter && hasStory ? story.name : undefined
+    const regulars = eligible.filter(c => c.kind === 'regular' && c.name !== storyGuestName)
+    const rotationStart = (safeDay - 1) % Math.max(1, regulars.length)
+    const orderedRegulars = isFirstChapter
+      ? [...regulars.slice(rotationStart), ...regulars.slice(0, rotationStart)]
+      : deterministicShuffle(regulars, safeDay * 7919 + 17)
 
     if (hasStory)
-      queue.push({ type: 'customer', customer: story! })
+      queue.push({ type: 'customer', customer: story })
 
-    for (const client of regulars.slice(0, regularCount))
+    for (const client of orderedRegulars.slice(0, regularCount))
       queue.push({ type: 'customer', customer: client })
 
     if (specials.length > 0)
       queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: specials[0]! })
   }
 
-  if (safeDay === 1)
+  if (safeDay === 1 && isTutorialSchedule)
     return queue
 
   // Монах приходит в дни, заданные ростером главы (null — каждый день).
@@ -537,7 +582,7 @@ export function generateDailyVisitors(
   if (!merchantArrives)
     return queue
 
-  const dailyOffers = offersCatalog.filter(offer => offer.chapter <= chapter)
+  const dailyOffers = offersCatalog.filter(offer => offer.chapter > 0 && offer.chapter <= chapter)
   const upcomingChapter = campaign.nextCustomer?.campaign?.chapter
   const priorityFormulaId = upcomingChapter === undefined
     ? undefined

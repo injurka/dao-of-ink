@@ -61,7 +61,7 @@ const rows = computed(() => {
       <button
         type="button"
         data-amulet-hanger
-        class="hanger flex min-h-14 w-full shrink-0 items-center gap-2.5 rounded-2xl border bg-[#18130e]/84 px-3 py-2 text-left shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md transition-colors"
+        class="hanger flex min-h-14 w-full shrink-0 items-center gap-2.5 rounded-2xl border bg-[#18130e]/84 px-3 py-2 text-left backdrop-blur-md transition-colors"
         :data-over="over === 'hanger' || undefined"
         aria-controls="amulet-formulas"
         :aria-expanded="formulasOpen"
@@ -86,7 +86,7 @@ const rows = computed(() => {
 
       <div
         data-amulet-paper
-        class="frame relative shrink-0 rounded-2xl border border-amber-300/24 bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,220,160,0.16)]"
+        class="frame relative shrink-0 rounded-2xl border border-amber-300/24 bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[inset_0_1px_0_rgba(255,220,160,0.16)]"
         :data-mastery="result?.withoutStencil || undefined"
         :data-stamping="stamping || undefined"
       >
@@ -170,7 +170,7 @@ const rows = computed(() => {
       </div>
 
       <div v-if="amulet.selectedFormulaId !== undefined" class="flex shrink-0 items-center gap-2.5">
-        <div class="inline-flex shrink-0 items-center gap-1 rounded-2xl border border-amber-200/18 bg-[#18130e]/84 p-1 shadow-[0_12px_30px_rgba(3,8,20,0.45)] backdrop-blur-md">
+        <div class="inline-flex shrink-0 items-center gap-1 rounded-2xl border border-amber-200/18 bg-[#18130e]/84 p-1 backdrop-blur-md">
           <button
             type="button"
             class="inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-all active:scale-95"
@@ -199,7 +199,7 @@ const rows = computed(() => {
         <button
           v-if="result"
           type="button"
-          class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95"
+          class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95"
           @click="emit('clear')"
         >
           <span class="i-mdi-file-document-refresh-outline text-base" aria-hidden="true" />
@@ -212,7 +212,8 @@ const rows = computed(() => {
         <button
           v-else
           type="button"
-          class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
+          data-coach="first-amulet-seal"
+          class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
           aria-label="Запечатать амулет"
           :title="amulet.canSeal ? 'Запечатать амулет' : 'Заполните обязательные гнёзда'"
           :disabled="!amulet.canSeal || amulet.isSealing"
@@ -226,7 +227,7 @@ const rows = computed(() => {
       <p
         v-if="status"
         role="status"
-        class="m-0 shrink-0 rounded-xl border border-amber-200/18 bg-[#18130e]/84 px-3 py-1.5 text-center text-xs leading-snug text-amber-100/90 shadow-md backdrop-blur-md"
+        class="m-0 shrink-0 rounded-xl border border-amber-200/18 bg-[#18130e]/84 px-3 py-1.5 text-center text-xs leading-snug text-amber-100/90 backdrop-blur-md"
       >
         {{ status }}
       </p>
@@ -251,9 +252,7 @@ const rows = computed(() => {
 }
 
 .hanger[data-over] {
-  box-shadow:
-    0 0 24px rgb(246 196 91 / 0.28),
-    0 12px 30px rgb(3 8 20 / 0.45);
+  box-shadow: 0 0 24px rgb(246 196 91 / 0.28);
 }
 
 .frame {
@@ -421,9 +420,7 @@ const rows = computed(() => {
 
 .frame[data-stamping] {
   border-color: rgb(252 211 77 / 0.8);
-  box-shadow:
-    0 0 42px rgb(246 196 91 / 0.42),
-    0 22px 54px rgb(0 0 0 / 0.6);
+  box-shadow: 0 0 42px rgb(246 196 91 / 0.42);
   animation: paper-lift 920ms both;
 }
 

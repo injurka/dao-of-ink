@@ -45,7 +45,6 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
           completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
           ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
           craftedAmulets: state.craftedAmulets ?? [],
-          progression: state.progression ?? createProgressionState(),
         }
       }
 

@@ -2,16 +2,19 @@
 import { useMediaQuery } from '@vueuse/core'
 import { useKitCursor } from '../composables/use-kit-cursor'
 
+defineProps<{ inDialog?: boolean }>()
+
 const isTouchDevice = useMediaQuery('(hover: none), (pointer: coarse)')
 const { x, y, isPointerDown, isDragging } = useKitCursor()
 </script>
 
 <template>
-  <Teleport v-if="!isTouchDevice" to="body">
+  <Teleport v-if="!isTouchDevice" to="body" :disabled="inDialog">
     <!-- Custom Ink Cursor (Dot + Focus Ring on Click) -->
     <div
       class="fixed inset-0 pointer-events-none z-[200] overflow-hidden transition-opacity duration-200"
-      :class="isDragging ? 'opacity-0' : 'opacity-100'"
+      :class="[inDialog ? 'kit-cursor-dialog' : 'kit-cursor-global', isDragging ? 'opacity-0' : 'opacity-100']"
+      aria-hidden="true"
     >
       <!-- Focus Ring: appears around the dot only while clicking -->
       <Transition
@@ -44,3 +47,10 @@ const { x, y, isPointerDown, isDragging } = useKitCursor()
     </div>
   </Teleport>
 </template>
+
+<style>
+body:has(dialog:modal .kit-cursor-dialog) .kit-cursor-global,
+.normal-cursor .kit-cursor-dialog {
+  display: none;
+}
+</style>

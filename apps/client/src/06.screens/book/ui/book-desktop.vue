@@ -23,6 +23,9 @@ const shop = useShopStore()
 const activeTab = ref<BookTab>('treatise')
 const selectedCharacterId = ref<string | null>(null)
 
+const isBookGuide = computed(() => onboarding.chapterZeroStep === 'book')
+const isWaterGuide = computed(() => isBookGuide.value && onboarding.hasSeenHint('ch0-book-water'))
+const isNatureGuide = computed(() => isBookGuide.value && onboarding.hasSeenHint('ch0-book-nature'))
 const overview = computed(() => buildTreatiseOverview({
   unlockedCharacters: inventory.unlockedCharacters,
   srsProgress: inventory.srsProgress,
@@ -30,45 +33,52 @@ const overview = computed(() => buildTreatiseOverview({
   currentDay: inventory.day,
   writableCharacterIds,
 }))
-
 const overallPercent = computed(() => Math.round(overview.value.overallProgress * 100))
 const hasChronicle = computed(() => shop.campaignChronicle.chapters.length > 0)
 
+watch(isWaterGuide, (show) => {
+  if (show) {
+    selectedCharacterId.value = 'R-shui'
+    activeTab.value = 'dictionary'
+  }
+}, { immediate: true })
+watch(() => uiStore.currentScreen, (screen) => {
+  if (screen === 'book' && isBookGuide.value)
+    void onboarding.markHintSeen('ch0-book-entered')
+}, { immediate: true })
 watch(() => uiStore.dictionaryLookup, (lookup) => {
   if (lookup) {
     selectedCharacterId.value = lookup.characterId
     activeTab.value = 'dictionary'
   }
 }, { immediate: true })
-
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
   if (!unlocked && activeTab.value === 'formulas')
     activeTab.value = 'treatise'
 }, { immediate: true })
-
 watch(hasChronicle, (visible) => {
   if (!visible && activeTab.value === 'chronicle')
     activeTab.value = 'treatise'
 }, { immediate: true })
 
 function setTab(tab: BookTab) {
-  if (activeTab.value === tab)
+  if (isBookGuide.value || activeTab.value === tab)
     return
 
   activeTab.value = tab
   playUiSound('select')
 }
-
 function handleInspectCharacter(characterId: string) {
+  if (isBookGuide.value && characterId === 'R-shui')
+    void onboarding.markHintSeen('ch0-book-water')
+
   selectedCharacterId.value = characterId
   activeTab.value = 'dictionary'
   playUiSound('select')
 }
-
 function handleSelectCharacter(characterId: string) {
   selectedCharacterId.value = characterId
 }
-
 function goToScrolls(characterId?: string) {
   playUiSound('select')
 
@@ -77,13 +87,11 @@ function goToScrolls(characterId?: string) {
   else
     uiStore.setScreen('scroll')
 }
-
 function goToShop() {
   playUiSound('select')
   shop.setSection('counter')
   uiStore.setScreen('shop')
 }
-
 function returnToActivity() {
   playUiSound('select')
   uiStore.returnFromDictionary()
@@ -129,6 +137,7 @@ function returnToActivity() {
             <button
               type="button"
               role="tab"
+              :disabled="isBookGuide"
               :aria-selected="activeTab === 'treatise'"
               :aria-label="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0 ? `Небесный Трактат, знаков к повторению: ${overview.dueCount}` : 'Небесный Трактат'"
               class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
@@ -151,6 +160,7 @@ function returnToActivity() {
             <button
               type="button"
               role="tab"
+              :disabled="isBookGuide"
               :aria-selected="activeTab === 'dictionary'"
               class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
               :class="activeTab === 'dictionary'
@@ -169,6 +179,7 @@ function returnToActivity() {
               v-if="onboarding.isAmuletUnlocked"
               type="button"
               role="tab"
+              :disabled="isBookGuide"
               :aria-selected="activeTab === 'formulas'"
               class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
               :class="activeTab === 'formulas'
@@ -184,6 +195,7 @@ function returnToActivity() {
               v-if="hasChronicle"
               type="button"
               role="tab"
+              :disabled="isBookGuide"
               :aria-selected="activeTab === 'chronicle'"
               class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
               :class="activeTab === 'chronicle'
@@ -240,8 +252,10 @@ function returnToActivity() {
         <!-- Active Tab Content -->
         <BookTreatiseTab
           v-show="activeTab === 'treatise'"
+          :guide-nature="isNatureGuide"
           :active="activeTab === 'treatise' && uiStore.currentScreen === 'book'"
           :overview="overview"
+          @open-nature="isBookGuide && onboarding.markHintSeen('ch0-book-nature')"
           @inspect-character="handleInspectCharacter"
           @go-to-scrolls="goToScrolls"
         />

@@ -48,6 +48,7 @@ export interface MysteryScrollData {
   tier: number
   /** Игровая глава, с которой свиток доступен в лавке и на Столе постижения. */
   chapter: number
+  useComponentSlots?: boolean
   anchors?: MysteryScrollAnchor[]
   targetPos?: { q: number, r: number }
   hintText: string
@@ -116,7 +117,7 @@ export interface CustomerData {
   studyLine?: CustomerStudyLineData
 }
 
-export type MerchantOfferKind = 'ink' | 'character' | 'bundle' | 'scroll' | 'formula' | 'ink-capacity'
+export type MerchantOfferKind = 'ink' | 'character' | 'bundle' | 'scroll' | 'formula' | 'ink-capacity' | 'character-lesson'
 
 export interface MerchantOfferData {
   id: string

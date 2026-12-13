@@ -319,7 +319,7 @@ function goToScroll() {
       </div>
       <div v-if="selectedEntry" class="flex flex-col gap-4 p-4 sm:p-5">
         <!-- Hero Row -->
-        <div class="flex flex-wrap items-start gap-4 rounded-2xl border border-amber-200/18 bg-gradient-to-br from-[#281e15]/85 to-[#17120e]/85 p-4">
+        <div :data-coach="selectedEntry.character.id === 'R-shui' ? 'book-water-detail' : undefined" class="flex flex-wrap items-start gap-4 rounded-2xl border border-amber-200/18 bg-gradient-to-br from-[#281e15]/85 to-[#17120e]/85 p-4">
           <div
             class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 text-5xl leading-none shadow-inner"
             :class="selectedEntry.isUnlocked

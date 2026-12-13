@@ -7,8 +7,6 @@ const branchIcons: Record<string, string> = {
 }
 const fallbackIcon = 'i-mdi-book-open-variant'
 
-export const branchIconClasses = [...Object.values(branchIcons), fallbackIcon]
-
 /** Класс иконки по ключу `icon` из radical-group.json. */
 export function getBranchIconClass(icon: string): string {
   return branchIcons[icon] ?? fallbackIcon

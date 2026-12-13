@@ -3,6 +3,7 @@ import type {
   CalligraphyStrokePayload,
   DragBurstPayload,
   DragTrailPayload,
+  HeartPulsePayload,
   InkMistPayload,
   QiRipplePayload,
   ScrollMasteryPayload,
@@ -48,6 +49,9 @@ const vfxFacade: VfxController = {
   },
   calligraphyComplete(payload: CalligraphyCompletePayload) {
     activeController?.calligraphyComplete(payload)
+  },
+  heartPulse(payload: HeartPulsePayload) {
+    activeController?.heartPulse(payload)
   },
   inkMist(payload: InkMistPayload) {
     activeController?.inkMist(payload)

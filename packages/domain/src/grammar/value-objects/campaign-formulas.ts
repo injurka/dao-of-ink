@@ -4,7 +4,7 @@ type FormulaSlot = Omit<SpellFormulaSlot, 'index'>
 
 function glyphs(label: string, allowedGlyphs: string, icon = 'i-mdi-feather'): FormulaSlot {
   return {
-    label: `${label} · ${[...allowedGlyphs].join(' / ')}`,
+    label: [...allowedGlyphs].length === 1 ? `${label} ${allowedGlyphs}` : label,
     roleHint: label,
     icon,
     allowedPartsOfSpeech: [],

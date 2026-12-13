@@ -70,6 +70,7 @@ function handleDragLeave() {
       `cell-${node.type}`,
       {
         'filled': !!node.character,
+        'component-slot': !!node.requiredCharacter,
         'finished-cell': isFinished && (node.type === 'anchor' || node.type === 'target' || !!node.character),
         'dimmed-cell': isFinished && node.type === 'empty' && !node.character,
         'interactive': isInteractive,
@@ -84,7 +85,7 @@ function handleDragLeave() {
     }"
     :role="isInteractive ? 'button' : undefined"
     :tabindex="isInteractive ? 0 : undefined"
-    :aria-label="node.character || 'Пустая ячейка'"
+    :aria-label="node.character || (node.requiredCharacter ? (node.q < 0 ? 'Левая ячейка' : 'Правая ячейка') : 'Пустая ячейка')"
     @dragover="handleDragOver"
     @dragenter.prevent="isDragOver = true"
     @dragleave="handleDragLeave"
@@ -95,6 +96,7 @@ function handleDragLeave() {
   >
     <div class="hex-cell-inner">
       <div class="cell-surface" />
+      <span v-if="node.requiredCharacter && !node.character" class="pointer-events-none relative text-lg text-[#45634d]" aria-hidden="true">+</span>
 
       <Transition name="placement">
         <span
@@ -165,6 +167,14 @@ function handleDragLeave() {
   text-align: center;
   line-height: 1.15;
   pointer-events: none;
+}
+
+.component-slot:not(.filled) .cell-surface {
+  width: 66%;
+  height: 57%;
+  border: 1.5px dashed #567661;
+  border-radius: 7px;
+  background: #e9f1e4;
 }
 
 .filled .cell-surface {

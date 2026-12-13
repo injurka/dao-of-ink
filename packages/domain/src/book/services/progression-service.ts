@@ -1,25 +1,26 @@
 import type { ProgressionRequirement, ProgressionStepData } from '@dao-of-ink/data'
-import { progressionActionIds, progressionPlan } from '@dao-of-ink/data'
+import { getRosterLessonsUpToDayFrom, progressionActionIds, progressionPlan } from '@dao-of-ink/data'
+import { hasCompletedCampaignScene } from '../../economy/services/campaign-service'
 
 /**
  * Прогресс по учебным шагам.
  *
- * Сохранение хранит только факты — ID выполненных действий и ID шагов, чьи знаки уже
- * выданы. Текущий шаг всякий раз выводится из плана, поэтому повтор действия,
- * перезагрузка или перенос сохранения не могут выдать карточку дважды.
+ * Сохранение хранит только факты — ID выполненных действий и ID начатых шагов. Текущий шаг выводится из плана, а купленные знаки
+ * хранятся среди известных знаков в инвентаре.
  */
 
-export const PROGRESSION_VERSION = 1
+export const PROGRESSION_VERSION = 4
 
 export interface ProgressionState {
   /** Версия правил переноса сохранения. */
   version: number
   completedActionIds: string[]
-  /** Шаги, чьи новые знаки уже зачислены в запас. */
+  /** Шаги, для которых подготовлены предусмотренные планом свитки и формулы. */
   startedStepIds: string[]
 }
 
 const knownActions = new Set(progressionActionIds())
+const lateLessonCharacterIds = new Set(progressionPlan.filter(step => step.chapter >= 5).flatMap(step => step.newCharacters))
 
 export function createProgressionState(): ProgressionState {
   return { version: PROGRESSION_VERSION, completedActionIds: [], startedStepIds: [] }
@@ -80,6 +81,14 @@ export function openProgressionSections(state: ProgressionState, plan: readonly 
     .flatMap(entry => entry.grants?.sections ?? []))]
 }
 
+export function isFreeSynthesisAvailable(step: ProgressionStepData | undefined, sections: readonly string[]): boolean {
+  return (!step || step.chapter >= 2) && sections.includes('free-synthesis')
+}
+
+export function canSynthesizeProgressionCharacter(id: string, unlockedIds: readonly string[]): boolean {
+  return !lateLessonCharacterIds.has(id) || unlockedIds.includes(id)
+}
+
 /** Выполнено ли конкретное действие. */
 export function isProgressionActionDone(state: ProgressionState, actionId: string): boolean {
   return state.completedActionIds.includes(actionId)
@@ -89,7 +98,34 @@ export function isProgressionActionDone(state: ProgressionState, actionId: strin
 export function stepOpenCharacterIds(state: ProgressionState, plan: readonly ProgressionStepData[] = progressionPlan): string[] {
   const current = currentProgressionStep(state, plan)
 
-  return current ? current.newCharacters : []
+  if (current?.id === 'ch0-step01')
+    return [isProgressionActionDone(state, 'sell:R-shui') ? 'R-ri' : 'R-shui']
+
+  return current?.newCharacters ?? []
+}
+
+export function getCharacterLessonOfferIds(
+  step: ProgressionStepData | undefined,
+  state: ProgressionState,
+  unlockedCharacterIds: readonly string[],
+  seenHints: readonly string[],
+  day: number,
+): string[] {
+  if (step?.grants?.scroll)
+    return []
+
+  if (step?.chapter === 0 && step.shift === 1) {
+    const soldWater = isProgressionActionDone(state, 'sell:R-shui')
+    const ready = seenHints.includes(soldWater ? 'ch0-resources' : 'ch0-welcome')
+    const offered = soldWater ? 'R-ri' : 'R-shui'
+
+    return ready && !unlockedCharacterIds.includes(offered) ? [offered] : []
+  }
+
+  const offeredIds = step?.newCharacters
+    ?? getRosterLessonsUpToDayFrom(day, lastPlanChapter() + 1).flatMap(lesson => lesson.characters)
+
+  return [...new Set(offeredIds)].filter(id => !unlockedCharacterIds.includes(id))
 }
 
 /** Доступные для действия знаки: известные плюс знаки текущего шага. */
@@ -123,7 +159,7 @@ export function recordProgressionAction(state: ProgressionState, actionId: strin
   return { ...state, completedActionIds: [...state.completedActionIds, actionId], version: PROGRESSION_VERSION }
 }
 
-/** Шаг, чьи новые знаки пора выдать: текущий, если его ещё не начинали. */
+/** Текущий шаг, для которого ещё не подготовлены свиток или формула. */
 export function stepAwaitingGrant(state: ProgressionState, plan: readonly ProgressionStepData[] = progressionPlan): ProgressionStepData | undefined {
   const current = currentProgressionStep(state, plan)
 
@@ -147,6 +183,34 @@ export function isChapterComplete(chapter: number, state: ProgressionState, plan
     .every(entry => isStepComplete(entry, state))
 }
 
+/** Известные знаки и проведённые сделки из бывшего календаря глав 5–9. */
+export function restoreLateCampaignActions(unlockedCharacterIds: readonly string[], completedOrderIds: readonly string[]): string[] {
+  const known = new Set(unlockedCharacterIds)
+
+  return progressionPlan
+    .filter(step => step.chapter >= 5 && step.chapter <= 9)
+    .flatMap(step => step.requirements.flatMap(requirement => requirement.actions))
+    .filter((id) => {
+      if (id.startsWith('trace:'))
+        return known.has(id.slice('trace:'.length))
+
+      return id.startsWith('visit:') && hasCompletedCampaignScene(completedOrderIds, id.slice('visit:'.length))
+    })
+}
+
+export function getProgressionVisitorId(step: ProgressionStepData | undefined): string | undefined {
+  return step?.requirements.flatMap(requirement => requirement.actions)
+    .find(action => action.startsWith('visit:'))
+    ?.slice('visit:'.length)
+}
+
+/** Старая Луна уже была получена до введения заказа на 日 и учебного обмена. */
+export function restoreMoonTutorialActions(unlockedCharacterIds: readonly string[]): string[] {
+  return unlockedCharacterIds.includes('R-yue')
+    ? ['visit:NPC-farmer-day2-sun', 'lesson:R-yue']
+    : []
+}
+
 export interface LegacySaveFacts {
   unlockedCharacterIds: readonly string[]
   srsProgress: Readonly<Record<string, { repetitions: number, lastReviewedDay: number | null }>>
@@ -155,6 +219,7 @@ export interface LegacySaveFacts {
   craftedAmuletTexts: readonly string[]
   /** Сюжетная сцена первой сделки: подтверждает продажу первого знака. */
   firstTradeSceneId?: string
+  day?: number
 }
 
 const COMPLETION_PREFIX = 'story:'
@@ -179,7 +244,7 @@ function actionSubject(actionId: string): string {
 /**
  * Перенос старого календарного сохранения на шаги.
  *
- * Правила из `docs/migration/readme.md`: известный знак остаётся известным, пропись по
+ * Известный знак остаётся известным, пропись по
  * образцу закрывается уже известным знаком, повторение по памяти засчитывается только
  * по подтверждающей карточке SRS (иначе игроку предложат короткую проверку), сданные
  * свитки и амулеты переносятся по своим журналам. Новые карточки при переносе не выдаются:
@@ -192,13 +257,26 @@ export function migrateProgressionFromLegacy(facts: LegacySaveFacts): Progressio
   const firstTradeDone = Boolean(facts.firstTradeSceneId)
     && facts.completedOrderIds.some(id => id.startsWith(`${COMPLETION_PREFIX}${facts.firstTradeSceneId}:`))
 
+  const moonTutorialActions = new Set(restoreMoonTutorialActions(facts.unlockedCharacterIds))
   const completedActionIds = progressionActionIds().flatMap((id) => {
+    if (moonTutorialActions.has(id))
+      return [id]
+
     const subject = actionSubject(id)
     const kind = actionKind(id)
     const card = facts.srsProgress[subject]
     const independentRecalls = card && card.lastReviewedDay !== null
       ? Math.max(0, Math.floor(card.repetitions))
       : 0
+
+    if (id === 'lesson:R-ri')
+      return known.has('R-ri') ? [id] : []
+
+    if (id === 'guide:book-water')
+      return firstTradeDone && known.has('R-ri') && (facts.day ?? 1) > 1 ? [id] : []
+
+    if (id === 'guide:amulet-already-learned')
+      return amulets.has('你喝茶吗') || amulets.has('你喝水吗') ? [id] : []
 
     if (TRACE_KINDS.has(kind))
       return known.has(subject) ? [id] : []
@@ -218,6 +296,9 @@ export function migrateProgressionFromLegacy(facts: LegacySaveFacts): Progressio
       return recalls
     }
 
+    if (kind === 'visit')
+      return hasCompletedCampaignScene(facts.completedOrderIds, subject) ? [id] : []
+
     if (SELL_KINDS.has(kind))
       return firstTradeDone && known.has(subject) ? [id] : []
 
@@ -231,7 +312,8 @@ export function migrateProgressionFromLegacy(facts: LegacySaveFacts): Progressio
   })
 
   const startedStepIds = progressionPlan
-    .filter(entry => entry.newCharacters.length > 0 && entry.newCharacters.every(id => known.has(id)))
+    .filter(entry => !entry.grants?.scroll && !entry.grants?.formula
+      && entry.newCharacters.length > 0 && entry.newCharacters.every(id => known.has(id)))
     .map(entry => entry.id)
 
   return { version: PROGRESSION_VERSION, completedActionIds, startedStepIds }
