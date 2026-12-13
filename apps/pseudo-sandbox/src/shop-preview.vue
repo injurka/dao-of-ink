@@ -28,7 +28,12 @@ const day = defineModel<number>('day', { required: true })
       </div>
       <label v-if="preview" class="day-control">
         Игровой день
-        <input v-model.number="day" type="number" min="1" step="1">
+        <input
+          v-model.number="day"
+          type="number"
+          min="1"
+          step="1"
+        >
       </label>
       <span v-else class="panel-count">{{ visits.length }}</span>
     </header>

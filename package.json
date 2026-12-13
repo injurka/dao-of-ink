@@ -27,6 +27,7 @@
     "build:sandbox": "turbo run build --filter=@dao-of-ink/pseudo-sandbox",
     "-----------------------------< TEST, LINT & FORMAT >------------------------------": "",
     "test": "turbo run test",
+    "audit:grammar": "bun run --cwd packages/domain grammar:audit",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck"
   },

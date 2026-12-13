@@ -1,0 +1,292 @@
+import type { CharacterData, LexemeData } from '@dao-of-ink/data'
+import type { AmuletSlotDiagnostic, SpellFormulaDefinition } from '../entities/amulet'
+import type { SentenceParse, SlotFill } from '../entities/grammar'
+import { glossSentence } from './glosser'
+import { resolveCharacterLexeme, resolveWordLexeme } from './lexicon-service'
+import { realizeSentence } from './realizer'
+import {
+  frameQuery,
+  matchesQuery,
+  parseBinds,
+  queryFailure,
+} from './unification'
+
+function slotMaxWidth(slot: SpellFormulaDefinition['slots'][number]): number {
+  return Math.max(1, Math.floor(slot.width ?? 1))
+}
+
+function slotMinWidth(slot: SpellFormulaDefinition['slots'][number]): number {
+  return Math.min(slotMaxWidth(slot), Math.max(1, Math.floor(slot.minWidth ?? 1)))
+}
+
+function widthOptions(slot: SpellFormulaDefinition['slots'][number]): number[] {
+  const options: number[] = []
+
+  for (let width = slotMaxWidth(slot); width >= slotMinWidth(slot); width--)
+    options.push(width)
+
+  return options
+}
+
+const MAX_WIDTH_COMBINATIONS = 64
+
+function widthCombinations(formula: SpellFormulaDefinition): number[][] {
+  let combinations: number[][] = [[]]
+
+  for (const slot of formula.slots) {
+    const next: number[][] = []
+
+    for (const combination of combinations) {
+      for (const width of widthOptions(slot)) {
+        next.push([...combination, width])
+
+        if (next.length >= MAX_WIDTH_COMBINATIONS)
+          break
+      }
+
+      if (next.length >= MAX_WIDTH_COMBINATIONS)
+        break
+    }
+
+    combinations = next
+  }
+
+  return combinations.length > 0 ? combinations : [[]]
+}
+
+function makeDiagnostic(
+  formula: SpellFormulaDefinition,
+  slotIndex: number,
+  characterId: string | null,
+  valid: boolean,
+  message: string | null,
+): AmuletSlotDiagnostic {
+  return {
+    slotIndex,
+    expectedLabel: formula.slots[slotIndex]?.label ?? `Слот ${slotIndex + 1}`,
+    characterId,
+    valid,
+    message,
+  }
+}
+
+function invalidate(fill: SlotFill, message: string): void {
+  fill.valid = false
+  fill.message = fill.message ?? message
+}
+
+function resolveFill(formula: SpellFormulaDefinition, slotIndex: number, chunk: readonly (CharacterData | null)[]): SlotFill {
+  const slot = formula.slots[slotIndex]!
+  const filled = chunk.filter((character): character is CharacterData => character !== null)
+  const character = filled[0] ?? null
+
+  if (filled.length === 0) {
+    const message = slot.optional
+      ? null
+      : `Слот ${slotIndex + 1} пуст: требуется «${slot.label}».`
+
+    return {
+      slot,
+      character: null,
+      characters: [],
+      lexeme: null,
+      valid: Boolean(slot.optional),
+      message,
+    }
+  }
+
+  if (filled.length !== chunk.length) {
+    return {
+      slot,
+      character,
+      characters: filled,
+      lexeme: null,
+      valid: false,
+      message: `Слот ${slotIndex + 1}: слово собрано не полностью.`,
+    }
+  }
+
+  if (slot.fixedForm) {
+    const valid = filled.length === 1 && character?.char === slot.fixedForm
+
+    return {
+      slot,
+      character,
+      characters: filled,
+      lexeme: character ? resolveCharacterLexeme(character) : null,
+      valid,
+      message: valid
+        ? null
+        : `В слоте ${slotIndex + 1} нужен знак «${slot.fixedForm}», а стоит «${filled.map(item => item.char).join('')}».`,
+    }
+  }
+
+  const lexeme = resolveWordLexeme(filled)
+
+  if (!lexeme) {
+    const phrase = filled.map(item => item.char).join('')
+
+    return {
+      slot,
+      character,
+      characters: filled,
+      lexeme: null,
+      valid: false,
+      message: filled.length === 1
+        ? `Слот ${slotIndex + 1}: знак «${phrase}» не описан для фраз.`
+        : `Слот ${slotIndex + 1}: сочетание «${phrase}» не является известным словом.`,
+    }
+  }
+
+  const failure = queryFailure(lexeme, slot.query)
+
+  return {
+    slot,
+    character,
+    characters: filled,
+    lexeme,
+    valid: !failure,
+    message: failure
+      ? `Поток в слоте ${slotIndex + 1} нарушен: «${character?.char ?? lexeme.form}» не подходит для роли «${slot.label}» — ${failure}.`
+      : null,
+  }
+}
+
+function applyDistinctness(fills: SlotFill[], slotIndex: number): void {
+  const fill = fills[slotIndex]!
+
+  if (!fill.lexeme || !fill.slot.distinctFrom)
+    return
+
+  const roles = Array.isArray(fill.slot.distinctFrom)
+    ? fill.slot.distinctFrom
+    : [fill.slot.distinctFrom]
+
+  for (const role of roles) {
+    const other = fills.find(item => item.slot.role === role)
+
+    if (other?.lexeme?.id === fill.lexeme.id) {
+      invalidate(
+        fill,
+        `В слоте ${slotIndex + 1} должно быть другое слово, чем в «${other.slot.label}».`,
+      )
+
+      return
+    }
+  }
+}
+
+function applyBindings(fills: SlotFill[], slotIndex: number): void {
+  const fill = fills[slotIndex]!
+
+  if (!fill.lexeme || !fill.valid)
+    return
+
+  for (const target of parseBinds(fill.slot.bind)) {
+    const targetFill = fills.find(item => item.slot.role === target.role)
+
+    // Если опорный слот пуст или в нём неизвестное слово, ошибка принадлежит
+    // ему, а не зависимому слоту.
+    if (!targetFill?.lexeme || !targetFill.valid)
+      continue
+
+    const requirement = frameQuery(targetFill.lexeme, target.frameRole)
+
+    if (!requirement) {
+      invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${targetFill.lexeme.form}» не открывает роль «${target.frameRole}».`)
+
+      continue
+    }
+
+    if (!matchesQuery(fill.lexeme, requirement)) {
+      invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${fill.character?.char ?? fill.lexeme.form}» не подходит к «${targetFill.lexeme.form}» — ${queryFailure(fill.lexeme, requirement)}.`)
+    }
+  }
+}
+
+function evaluateWithWidths(cells: readonly (CharacterData | null)[], formula: SpellFormulaDefinition, widths: readonly number[]): SentenceParse {
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0)
+  const overflow = cells.length > totalWidth
+  const fills: SlotFill[] = []
+  let cursor = 0
+
+  for (let index = 0; index < formula.slots.length; index++) {
+    const width = widths[index] ?? 1
+    const chunk = cells.slice(cursor, cursor + width)
+
+    fills.push(resolveFill(formula, index, chunk))
+    cursor += width
+  }
+
+  for (let index = 0; index < fills.length; index++) {
+    applyBindings(fills, index)
+    applyDistinctness(fills, index)
+  }
+
+  const diagnostics = fills.map((fill, index) =>
+    makeDiagnostic(
+      formula,
+      index,
+      fill.character?.id ?? null,
+      fill.valid,
+      fill.message,
+    ))
+
+  const firstInvalid = fills.findIndex(fill => !fill.valid)
+  const firstError = overflow
+    ? `Для формулы «${formula.title}» нужно не больше ${totalWidth} знаков (сейчас ${cells.length}).`
+    : firstInvalid >= 0
+      ? (fills[firstInvalid]!.message ?? 'Порядок иероглифов противоречит формуле.')
+      : null
+
+  const realized = realizeSentence(fills)
+  const gloss = glossSentence(formula, fills)
+  const validFilled = fills.filter(fill => fill.character && fill.valid).length
+  const invalidFilled = fills.filter(fill => fill.character && !fill.valid).length
+  const emptyRequired = fills.filter(fill => !fill.character && !fill.slot.optional).length
+  const valid = !overflow && fills.every(fill => fill.valid)
+
+  return {
+    formula,
+    fills,
+    text: realized.text,
+    pinyin: realized.pinyin,
+    translation: gloss.translation,
+    translationSource: 'construction',
+    valid,
+    diagnostics,
+    firstError,
+    score: (valid ? 1000 : 0) + validFilled * 4 - invalidFilled * 3 - emptyRequired - (overflow ? 10 : 0),
+    degradedGloss: gloss.degraded,
+    overflow,
+  }
+}
+
+/**
+ * Разбор последовательности клеток против конструкции. Если слот допускает
+ * несколько ширин (今 / 今天), перебираются все варианты и выбирается лучший.
+ */
+export function evaluateFormula(cells: readonly (CharacterData | null)[], formula: SpellFormulaDefinition): SentenceParse {
+  const parses = widthCombinations(formula)
+    .map(widths => evaluateWithWidths(cells, formula, widths))
+    .sort((left, right) => right.score - left.score)
+
+  return parses[0]!
+}
+
+/** Все разборы, отсортированные от самого точного. */
+export function parseFormulaSet(cells: readonly (CharacterData | null)[], formulas: readonly SpellFormulaDefinition[]): SentenceParse[] {
+  return formulas
+    .map(formula => evaluateFormula(cells, formula))
+    .sort((left, right) => right.score - left.score)
+}
+
+/** Лучший разбор: сначала валидный, иначе самый близкий к валидному. */
+export function pickBestParse(parses: readonly SentenceParse[]): SentenceParse | null {
+  return parses.find(parse => parse.valid) ?? parses[0] ?? null
+}
+
+/** Лексема, которая стоит в слоте с данной ролью. */
+export function lexemeInRole(parse: SentenceParse, role: string): LexemeData | null {
+  return parse.fills.find(fill => fill.slot.role === role)?.lexeme ?? null
+}

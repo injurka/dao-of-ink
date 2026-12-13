@@ -1,12 +1,32 @@
-import { getChapterSteps, progressionActions } from '@dao-of-ink/data'
-import { createProgressionState, currentProgressionStep, getChapterZeroStage } from '@dao-of-ink/domain'
+import type { CustomerData, ProgressionStepData } from '@dao-of-ink/data'
+import type { ProgressionState } from '@dao-of-ink/domain'
+import { allCharacters, customers, getChapterSteps, merchantOffers, mysteryScrolls } from '@dao-of-ink/data'
+import {
+  CHAPTER_ZERO_HINTS,
+  completedActionCounts,
+  createProgressionState,
+  currentProgressionStep,
+  FIRST_AMULET_CHARACTERS,
+  getChapterZeroCustomerId,
+  getChapterZeroSpecialOfferId,
+  getChapterZeroStage,
+  getCharacterLessonOfferIds,
+  isRequirementSatisfied,
+  recordProgressionAction,
+} from '@dao-of-ink/domain'
 
-interface TutorialMilestone {
-  id: NonNullable<ReturnType<typeof getChapterZeroStage>>
-  title: string
-  action: string
-  after: Partial<TutorialFacts>
-}
+/**
+ * Маршрут главы 0.
+ *
+ * Последовательность этапов не задаётся списком: её ведёт `getChapterZeroStage`,
+ * а действия берутся из требований плана, уроков каллиграфа и товаров монаха.
+ * Список ниже описывает только то, чего нет в данных игры: подсказки интерфейса
+ * и таблички на полке. Новый этап в домене сразу потребует правила в `stageRules`
+ * (тип `Record<ChapterZeroStage, …>` не даст забыть), а изменение шага или знака
+ * подхватится из `@dao-of-ink/data` само.
+ */
+
+type ChapterZeroStage = NonNullable<ReturnType<typeof getChapterZeroStage>>
 
 interface TutorialFacts {
   day: number
@@ -15,81 +35,385 @@ interface TutorialFacts {
   unlockedCharacters: string[]
   ownedScrollIds: string[]
   ownsSvo: boolean
-  hasSvoTablets: boolean
-  waterTablets: number
-  actionIds: string[]
+  tablets: Record<string, number>
+  progression: ProgressionState
 }
 
-const {
-  trace,
-  sell,
-  lesson,
-  guide,
-  visit,
-} = progressionActions
-const waterTrace = trace('R-shui').id
-const waterSale = sell('R-shui').id
-const sunLesson = lesson('R-ri').id
-const bookGuide = guide('book-water').id
-const sunOrder = visit('NPC-farmer-day2-sun').id
-const moonLesson = lesson('R-yue').id
-const moonTrace = trace('R-yue').id
-const lightScroll = progressionActions.scroll('scroll-ming').id
-const beforeLight = [waterTrace, waterSale, sunLesson, bookGuide, sunOrder, moonLesson, moonTrace]
-const afterLight = [...beforeLight, lightScroll]
-const afterSubject = [...afterLight, trace('R-ni').id]
-const afterVerb = [...afterSubject, trace('R-he').id]
+export interface TutorialFrame extends TutorialFacts {
+  /** Этап домена: он же используется в адресе `#шаг/этап`. */
+  id: ChapterZeroStage
+  stage: ChapterZeroStage
+  title: string
+  /** Действие игрока, которое ведёт из этого этапа в следующий. */
+  action: string
+  step: ProgressionStepData
+  waterTablets: number
+  hasSvoTablets: boolean
+}
 
-const milestones: TutorialMilestone[] = [
-  { id: 'welcome', title: 'Приветствие', action: 'Открыть лавку', after: { seenHints: ['ch0-welcome'] } },
-  { id: 'water-lesson', title: 'Первый урок 水', action: 'Принять бесплатный урок у каллиграфа', after: { unlockedCharacters: ['R-shui'] } },
-  { id: 'water-writing', title: 'Первая пропись', action: 'Написать 水 по образцу и получить табличку', after: { actionIds: [waterTrace], waterTablets: 1 } },
-  { id: 'shelf', title: 'Полка табличек', action: 'Посмотреть, где лежат таблички', after: { seenHints: ['ch0-welcome', 'ch0-shelf'] } },
-  { id: 'water-sale', title: 'Первая продажа', action: 'Отдать табличку 水 крестьянину Ли', after: { actionIds: [waterTrace, waterSale], waterTablets: 0, reputation: 6 } },
-  { id: 'resources', title: 'Ресурсы и прогресс', action: 'Открыть и прочитать подсказку о меди и Дао', after: { seenHints: ['ch0-welcome', 'ch0-shelf', 'ch0-resources'] } },
-  { id: 'sun-lesson', title: 'Урок 日', action: 'Купить урок за 2 меди', after: { actionIds: [waterTrace, waterSale, sunLesson], unlockedCharacters: ['R-shui', 'R-ri'] } },
-  { id: 'dawn', title: 'Первый рассвет', action: 'Открыть День 2', after: { day: 2 } },
-  { id: 'memory', title: 'Письмо по памяти', action: 'Открыть вкладку «Память»', after: { seenHints: ['ch0-memory'] } },
-  { id: 'review', title: 'Повторение', action: 'Открыть вкладку «Повторение»', after: { seenHints: ['ch0-memory', 'ch0-review'] } },
-  { id: 'book', title: 'Книга Дао', action: 'Открыть карточку 水 в ветви «Природа и стихии»', after: { actionIds: [waterTrace, waterSale, sunLesson, bookGuide] } },
-  { id: 'sun-order', title: 'Солнце для рассады', action: 'Написать 日 и отдать одну табличку Ли', after: { actionIds: [waterTrace, waterSale, sunLesson, bookGuide, sunOrder], reputation: 10 } },
-  { id: 'moon-barter', title: 'Обмен на урок 月', action: 'Отдать по одной табличке 水 и 日 каллиграфу', after: { actionIds: [waterTrace, waterSale, sunLesson, bookGuide, sunOrder, moonLesson], unlockedCharacters: ['R-shui', 'R-ri', 'R-yue'] } },
-  { id: 'moon-writing', title: 'Первая пропись 月', action: 'Написать 月 по образцу', after: { actionIds: beforeLight } },
-  { id: 'ming-purchase', title: 'Покупка Свитка Света', action: 'Купить Свиток Света у каллиграфа за 2 меди', after: { ownedScrollIds: ['scroll-ming'] } },
-  { id: 'ming-scroll', title: 'Сборка 明', action: 'Сложить 日 слева и 月 справа в Свитке Света', after: { actionIds: afterLight, unlockedCharacters: ['R-shui', 'R-ri', 'R-yue', 'C-ming'] } },
-  { id: 'svo-lesson', title: 'Урок 你', action: 'Купить урок «ты»', after: { unlockedCharacters: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-ni'] } },
-  { id: 'svo-lesson-writing', title: 'Первая пропись 你', action: 'Написать 你', after: { actionIds: afterSubject } },
-  { id: 'svo-lesson', title: 'Урок 喝', action: 'Купить урок «пить»', after: { unlockedCharacters: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-ni', 'R-he'] } },
-  { id: 'svo-lesson-writing', title: 'Первая пропись 喝', action: 'Написать 喝', after: { actionIds: afterVerb } },
-  { id: 'svo-preparation', title: 'Подготовка табличек', action: 'Восполнить 水, чтобы на полке были 你、喝、水', after: { hasSvoTablets: true } },
-  { id: 'svo-purchase', title: 'Покупка трафарета', action: 'Купить «Простую фразу (SVO)»', after: { ownsSvo: true } },
-  { id: 'svo-assembly', title: 'Первый амулет', action: 'Запечатать 你喝水', after: { actionIds: [...afterVerb, progressionActions.amulet('你喝水').id] } },
-]
+interface StageContext {
+  facts: TutorialFacts
+  step: ProgressionStepData
+  stage: ChapterZeroStage
+}
 
-function buildTutorialRoute() {
-  let facts: TutorialFacts = {
+interface TutorialAdvance {
+  facts: TutorialFacts
+  title: string
+  action: string
+}
+
+interface StageRule {
+  (context: StageContext): TutorialAdvance
+}
+
+const characterById = new Map(allCharacters.map(character => [character.id, character]))
+const customerById = new Map(customers.map(customer => [customer.id, customer]))
+const offerById = new Map(merchantOffers.map(offer => [offer.id, offer]))
+const scrollById = new Map(mysteryScrolls.map(scroll => [scroll.id, scroll]))
+
+function glyph(id: string | undefined): string {
+  return (id && characterById.get(id)?.char) || id || '?'
+}
+
+function tabletsOf(facts: TutorialFacts, id: string): number {
+  return facts.tablets[id] ?? 0
+}
+
+function hasSvoTablets(facts: TutorialFacts): boolean {
+  return FIRST_AMULET_CHARACTERS.every(id => tabletsOf(facts, id) > 0)
+}
+
+function addHint(facts: TutorialFacts, hint: string): TutorialFacts {
+  if (facts.seenHints.includes(hint))
+    return facts
+
+  return { ...facts, seenHints: [...facts.seenHints, hint] }
+}
+
+function unlock(facts: TutorialFacts, id: string): TutorialFacts {
+  return facts.unlockedCharacters.includes(id)
+    ? facts
+    : { ...facts, unlockedCharacters: [...facts.unlockedCharacters, id] }
+}
+
+function addTablet(facts: TutorialFacts, id: string, amount = 1): TutorialFacts {
+  return { ...facts, tablets: { ...facts.tablets, [id]: Math.max(0, tabletsOf(facts, id) + amount) } }
+}
+
+function addReputation(facts: TutorialFacts, customer: CustomerData | undefined): TutorialFacts {
+  return customer ? { ...facts, reputation: facts.reputation + customer.reward.reputation } : facts
+}
+
+/** Выполнить действие плана и обновить вытекающие из него факты. */
+function applyPlanAction(facts: TutorialFacts, actionId: string): TutorialFacts {
+  const [kind, subject] = actionId.split(':', 2)
+  let next = { ...facts, progression: recordProgressionAction(facts.progression, actionId) }
+
+  if (kind === 'trace')
+    next = addTablet(next, subject)
+
+  if (kind === 'sell')
+    next = addTablet(next, subject, -1)
+
+  if (kind === 'scroll') {
+    const targetId = scrollById.get(subject)?.targetCharacterId
+    next = targetId ? unlock(next, targetId) : next
+  }
+
+  return next
+}
+
+/** Первое незакрытое требование шага задаёт действие, которое двигает маршрут. */
+function nextRequirementAction(step: ProgressionStepData, progression: ProgressionState): string {
+  const counts = completedActionCounts(progression)
+  const requirement = step.requirements.find(entry => !isRequirementSatisfied(entry, counts))
+  const actionId = requirement?.actions[0]
+
+  if (!actionId)
+    throw new Error(`Tutorial: у шага ${step.id} нет невыполненного требования`)
+
+  return actionId
+}
+
+function describePlanAction(actionId: string): string {
+  const [kind, subject] = actionId.split(':', 2)
+
+  switch (kind) {
+    case 'trace':
+      return `Написать ${glyph(subject)} по образцу`
+    case 'sell':
+      return `Отдать табличку ${glyph(subject)} гостю`
+    case 'guide':
+      return 'Открыть разбор знака в Книге Дао'
+    case 'visit': {
+      const customer = customerById.get(subject!)
+
+      return customer ? `Выполнить просьбу · ${customer.name}` : 'Выполнить просьбу гостя'
+    }
+    case 'scroll': {
+      const scroll = scrollById.get(subject!)
+      const target = scroll && characterById.get(scroll.targetCharacterId)
+      const components = target?.components.map(id => glyph(id)).join(' и ')
+
+      return scroll && components
+        ? `Сложить ${components} в «${scroll.title}»`
+        : `Собрать «${scroll?.title ?? subject}»`
+    }
+    case 'amulet':
+      return `Запечатать ${subject}`
+    default:
+      return actionId
+  }
+}
+
+/** Действие, которое закрывает первое незакрытое требование текущего шага. */
+function planRule(title: string | ((context: StageContext, actionId: string) => string)): StageRule {
+  return (context) => {
+    const actionId = nextRequirementAction(context.step, context.facts.progression)
+    let facts = applyPlanAction(context.facts, actionId)
+    const [kind, subject] = actionId.split(':', 2)
+    let action = describePlanAction(actionId)
+
+    if (kind === 'sell') {
+      const customerId = getChapterZeroCustomerId(context.stage, context.step)
+      const customer = customerId ? customerById.get(customerId) : undefined
+
+      facts = addReputation(facts, customer)
+
+      if (customer)
+        action = `Отдать табличку ${glyph(subject)} · ${customer.name}`
+    }
+
+    if (kind === 'visit')
+      facts = addReputation(facts, subject ? customerById.get(subject) : undefined)
+
+    return {
+      facts,
+      title: typeof title === 'function' ? title(context, actionId) : title,
+      action,
+    }
+  }
+}
+
+function scrollTargetOf(actionId: string) {
+  const scroll = scrollById.get(actionId.split(':', 2)[1] ?? '')
+
+  return scroll ? characterById.get(scroll.targetCharacterId) : undefined
+}
+
+function hintRule(hint: string, title: string, action: string): StageRule {
+  return context => ({ facts: addHint(context.facts, hint), title, action })
+}
+
+interface LessonOptions {
+  title: (glyph: string) => string
+  action: (glyph: string) => string
+}
+
+function lessonRule(options: LessonOptions): StageRule {
+  return (context) => {
+    const [characterId] = getCharacterLessonOfferIds(
+      context.step,
+      context.facts.progression,
+      context.facts.unlockedCharacters,
+      context.facts.seenHints,
+      context.facts.day,
+    )
+
+    if (!characterId)
+      throw new Error(`Tutorial: на этапе ${context.stage} каллиграф не предлагает урок`)
+
+    let facts = unlock(context.facts, characterId)
+    facts = { ...facts, progression: recordProgressionAction(facts.progression, `lesson:${characterId}`) }
+    const char = glyph(characterId)
+
+    return {
+      facts,
+      title: options.title(char),
+      action: options.action(char),
+    }
+  }
+}
+
+/** Покупка особого товара монаха: свиток или трафарет из данных предложения. */
+function offerRule(prefix: string): StageRule {
+  return (context) => {
+    const offerId = getChapterZeroSpecialOfferId(context.stage, hasSvoTablets(context.facts))
+    const offer = offerId ? offerById.get(offerId) : undefined
+
+    if (!offer)
+      throw new Error(`Tutorial: на этапе ${context.stage} монах не предлагает товар`)
+
+    let facts = context.facts
+
+    if (offer.scrollId)
+      facts = { ...facts, ownedScrollIds: [...new Set([...facts.ownedScrollIds, offer.scrollId])] }
+
+    if (offer.formulaId)
+      facts = { ...facts, ownsSvo: true }
+
+    return {
+      facts,
+      title: `${prefix} «${offer.title}»`,
+      action: `Купить «${offer.title}» за ${offer.priceCopper} меди`,
+    }
+  }
+}
+
+/** Восполнить таблички, которых не хватает для трафарета: 你、喝、水. */
+const prepareTabletsRule: StageRule = (context) => {
+  const missing = FIRST_AMULET_CHARACTERS.filter(id => tabletsOf(context.facts, id) === 0)
+
+  if (missing.length === 0)
+    throw new Error('Tutorial: таблички для трафарета уже собраны')
+
+  let facts = context.facts
+
+  for (const id of missing) {
+    facts = applyPlanAction(facts, `trace:${id}`)
+    facts = unlock(facts, id)
+  }
+
+  const glyphs = missing.map(id => glyph(id)).join('、')
+
+  return {
+    facts,
+    title: 'Подготовка табличек',
+    action: `Написать ${glyphs} и восполнить запас табличек`,
+  }
+}
+
+const stageRules: Record<ChapterZeroStage, StageRule> = {
+  'welcome': hintRule(CHAPTER_ZERO_HINTS.welcome, 'Приветствие', 'Открыть лавку'),
+  'water-lesson': lessonRule({
+    title: char => `Первый урок ${char}`,
+    action: char => `Принять бесплатный урок ${char} у каллиграфа`,
+  }),
+  'water-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
+  'shelf': hintRule(CHAPTER_ZERO_HINTS.shelf, 'Полка табличек', 'Посмотреть, где лежат таблички'),
+  'water-sale': planRule('Первая продажа'),
+  'resources': hintRule(CHAPTER_ZERO_HINTS.resources, 'Ресурсы и прогресс', 'Открыть и прочитать подсказку о меди и Дао'),
+  'sun-lesson': lessonRule({
+    title: char => `Урок ${char}`,
+    action: char => `Купить урок ${char} у каллиграфа`,
+  }),
+  'dawn': (context) => {
+    const day = context.facts.day + 1
+
+    return {
+      facts: { ...context.facts, day },
+      title: 'Первый рассвет',
+      action: `Открыть день ${day}`,
+    }
+  },
+  'memory': hintRule(CHAPTER_ZERO_HINTS.memory, 'Письмо по памяти', 'Открыть вкладку «Память»'),
+  'review': hintRule(CHAPTER_ZERO_HINTS.review, 'Повторение', 'Открыть вкладку «Повторение»'),
+  'book': planRule('Книга Дао'),
+  'sun-order': planRule(context => context.step.title),
+  'moon-barter': lessonRule({
+    title: char => `Обмен на урок ${char}`,
+    action: char => `Обменять таблички на урок ${char}`,
+  }),
+  'moon-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
+  'ming-purchase': offerRule('Покупка'),
+  'ming-scroll': planRule((_context, actionId) => {
+    const target = scrollTargetOf(actionId)
+
+    return target ? `Сборка ${target.char}` : 'Сборка знака'
+  }),
+  'svo-lesson': lessonRule({
+    title: char => `Урок ${char}`,
+    action: char => `Купить урок ${char} у каллиграфа`,
+  }),
+  'svo-lesson-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
+  'svo-preparation': prepareTabletsRule,
+  'svo-purchase': offerRule('Покупка'),
+  'svo-assembly': planRule('Первый амулет'),
+}
+
+function createFacts(): TutorialFacts {
+  return {
     day: 1,
     reputation: 0,
     seenHints: [],
     unlockedCharacters: [],
     ownedScrollIds: [],
     ownsSvo: false,
-    hasSvoTablets: false,
-    waterTablets: 0,
-    actionIds: [],
+    tablets: {},
+    progression: createProgressionState(),
   }
-  const steps = getChapterSteps(0)
+}
 
-  return milestones.map(({ after, ...milestone }) => {
-    const progression = { ...createProgressionState(), completedActionIds: facts.actionIds }
-    const step = currentProgressionStep(progression, steps)!
-    const scenario = { ...facts, step, progression }
-    const stage = getChapterZeroStage(scenario)
-    facts = { ...facts, ...after }
+function toStageInput(facts: TutorialFacts, step: ProgressionStepData) {
+  return {
+    step,
+    progression: facts.progression,
+    day: facts.day,
+    seenHints: facts.seenHints,
+    unlockedCharacters: facts.unlockedCharacters,
+    ownedScrollIds: facts.ownedScrollIds,
+    ownsSvo: facts.ownsSvo,
+    hasSvoTablets: hasSvoTablets(facts),
+    waterTablets: tabletsOf(facts, 'R-shui'),
+  }
+}
 
-    return { ...milestone, ...scenario, stage } as const
-  })
+function makeFrame(
+  stage: ChapterZeroStage,
+  step: ProgressionStepData,
+  facts: TutorialFacts,
+  advance: TutorialAdvance,
+): TutorialFrame {
+  return {
+    ...facts,
+    id: stage,
+    stage,
+    step,
+    title: advance.title,
+    action: advance.action,
+    waterTablets: tabletsOf(facts, 'R-shui'),
+    hasSvoTablets: hasSvoTablets(facts),
+  }
+}
+
+export const TUTORIAL_STAGES = Object.keys(stageRules) as ChapterZeroStage[]
+
+/**
+ * Пройти главу 0 по этапам домена. Порядок выводится из `getChapterZeroStage`,
+ * действия — из требований плана, поэтому правки данных не требуют правок здесь.
+ */
+export function buildTutorialRoute(steps: readonly ProgressionStepData[] = getChapterSteps(0)): TutorialFrame[] {
+  let facts = createFacts()
+  const frames: TutorialFrame[] = []
+
+  while (frames.length < 256) {
+    const step = currentProgressionStep(facts.progression, steps)
+
+    if (!step)
+      return frames
+
+    const stage = getChapterZeroStage(toStageInput(facts, step))
+
+    if (!stage)
+      throw new Error(`Tutorial: домен не выбрал этап для шага ${step.id}`)
+
+    const advance = stageRules[stage]({ facts, step, stage })
+
+    if (advance.facts === facts)
+      throw new Error(`Tutorial: этап ${stage} не продвигает состояние`)
+
+    frames.push(makeFrame(
+      stage,
+      step,
+      facts,
+      advance,
+    ))
+    facts = advance.facts
+  }
+
+  throw new Error('Tutorial: маршрут не завершился за 256 этапов')
 }
 
 export const tutorialRoute = buildTutorialRoute()
-export type TutorialFrame = typeof tutorialRoute[number]
+export type TutorialFrameStage = ChapterZeroStage

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SpellFormulaId } from '@dao-of-ink/domain'
+import { buildFormulaGuide } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
@@ -15,10 +16,25 @@ const emit = defineEmits<{
 const inventory = useInventoryStore()
 const amulet = useAmuletStore()
 
-const activeTab = ref<'amulets' | 'formulas'>('formulas')
+const activeTab = ref<'amulets' | 'formulas' | 'phrases'>('formulas')
+const showAllPhrases = ref(false)
 
-const showFormulas = computed(() => {
-  return inventory.craftedAmulets.length === 0 || activeTab.value === 'formulas'
+const phraseGuides = computed(() =>
+  amulet.ownedFormulas.map(formula => buildFormulaGuide(formula, {
+    knownCharacterIds: showAllPhrases.value ? undefined : inventory.unlockedCharacters,
+    phraseLimit: 2,
+  })))
+
+const panelTitle = computed(() => {
+  if (activeTab.value === 'phrases')
+    return 'Книга фраз'
+
+  return activeTab.value === 'amulets' ? 'Готовые' : 'Формулы'
+})
+
+watch(() => inventory.craftedAmulets.length, (count) => {
+  if (!count && activeTab.value === 'amulets')
+    activeTab.value = 'formulas'
 })
 </script>
 
@@ -27,7 +43,7 @@ const showFormulas = computed(() => {
     <div class="game-side-panel-header">
       <div class="flex items-center justify-between gap-2">
         <h2 class="m-0 text-sm font-semibold text-amber-100">
-          Формулы
+          {{ panelTitle }}
         </h2>
         <button
           type="button"
@@ -40,12 +56,12 @@ const showFormulas = computed(() => {
       </div>
 
       <div
-        v-if="inventory.craftedAmulets.length > 0"
         class="mt-2 flex gap-1 rounded-xl border border-white/8 bg-black/25 p-1"
         role="group"
         aria-label="Раздел амулетов"
       >
         <button
+          v-if="inventory.craftedAmulets.length > 0"
           type="button"
           class="flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
           :class="activeTab === 'amulets' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
@@ -61,10 +77,18 @@ const showFormulas = computed(() => {
         >
           Формулы
         </button>
+        <button
+          type="button"
+          class="flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
+          :class="activeTab === 'phrases' ? 'bg-amber-200/15 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+          @click="activeTab = 'phrases'"
+        >
+          Фразы
+        </button>
       </div>
     </div>
 
-    <KitScrollbar v-if="!showFormulas" variant="ink" class="min-h-0 flex-1">
+    <KitScrollbar v-if="activeTab === 'amulets'" variant="ink" class="min-h-0 flex-1">
       <div class="flex flex-col gap-2 p-3">
         <article
           v-for="item in inventory.craftedAmulets"
@@ -105,7 +129,7 @@ const showFormulas = computed(() => {
       </div>
     </KitScrollbar>
 
-    <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
+    <KitScrollbar v-else-if="activeTab === 'formulas'" variant="ink" class="min-h-0 flex-1">
       <div class="flex flex-col gap-3 p-3">
         <div class="relative">
           <button
@@ -116,8 +140,8 @@ const showFormulas = computed(() => {
             @click="emit('select', null)"
             @pointerdown="emit('pickUp', $event, null, '符')"
           >
-            <span>Без формулы</span>
-            <span class="text-[11px] font-normal text-amber-200">Мастерство ×2</span>
+            <span>Вне урока</span>
+            <span class="text-[11px] font-normal text-amber-200">Проверка без награды</span>
           </button>
         </div>
         <article
@@ -160,6 +184,67 @@ const showFormulas = computed(() => {
             size="xs"
             class="absolute bottom-2.5 right-3"
           />
+        </article>
+      </div>
+    </KitScrollbar>
+
+    <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
+      <div class="flex flex-col gap-3 p-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="m-0 text-[10px] leading-snug text-stone-400">
+            {{ showAllPhrases ? 'Справочник: все слова, даже те, чьи знаки ещё не открыты.' : 'Только слова из открытых знаков.' }}
+          </p>
+          <button
+            type="button"
+            class="shrink-0 rounded-lg border border-amber-200/25 bg-black/20 px-2 py-1 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-200/10"
+            @click="showAllPhrases = !showAllPhrases"
+          >
+            {{ showAllPhrases ? 'Только доступные' : 'Все слова' }}
+          </button>
+        </div>
+
+        <p v-if="!phraseGuides.length" class="text-xs leading-relaxed text-stone-400">
+          Купите первую формулу — и здесь появится пространство фраз: какие слова подходят к каждому гнезду.
+        </p>
+
+        <article
+          v-for="guide in phraseGuides"
+          :key="guide.formulaId"
+          class="rounded-xl border border-amber-200/18 bg-white/[0.03] p-2.5"
+        >
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span class="text-xs font-semibold text-amber-100">{{ guide.title }}</span>
+            <span class="text-[10px] text-amber-300" lang="zh-Hans">{{ guide.chineseTitle }}</span>
+          </div>
+
+          <div class="mt-1 text-[11px] leading-snug text-stone-300">
+            <span class="font-bold text-amber-100" lang="zh-Hans">{{ guide.example.text }}</span>
+            · {{ guide.example.translation }}
+          </div>
+
+          <ul class="mt-2 grid list-none gap-1.5 p-0">
+            <li v-for="slot in guide.slots" :key="slot.slotIndex" class="text-[10px] leading-snug">
+              <span class="font-semibold text-stone-200">{{ slot.label }}</span>
+              <span class="text-stone-400"> — {{ slot.requirement }}</span>
+              <span v-if="slot.suggestions.length" class="mt-0.5 flex flex-wrap gap-1">
+                <span
+                  v-for="suggestion in slot.suggestions"
+                  :key="suggestion.lexemeId"
+                  class="inline-flex items-center gap-1 rounded border border-amber-200/15 bg-black/20 px-1 py-0.5 text-[9px] text-stone-300"
+                >
+                  <b class="font-mono text-amber-100" lang="zh-Hans">{{ suggestion.form }}</b>
+                  {{ suggestion.translation }}
+                </span>
+              </span>
+            </li>
+          </ul>
+
+          <div v-if="guide.phrases.length" class="mt-2 grid gap-1 border-t border-white/8 pt-1.5">
+            <div v-for="phrase in guide.phrases" :key="phrase.text" class="text-[10px] leading-snug text-stone-300">
+              <span class="font-mono text-amber-100" lang="zh-Hans">{{ phrase.text }}</span>
+              · {{ phrase.translation }}
+            </div>
+          </div>
         </article>
       </div>
     </KitScrollbar>

@@ -1,5 +1,6 @@
 import type { ProgressionStepData } from '@dao-of-ink/data'
 import type { ProgressionState } from './progression-service'
+import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
 import { getProgressionVisitorId, isProgressionActionDone } from './progression-service'
 
 export const FIRST_AMULET_CHARACTERS = ['R-ni', 'R-he', 'R-shui'] as const
@@ -22,16 +23,16 @@ export function getChapterZeroStage(state: ChapterZeroState) {
 
   if (!isProgressionActionDone(state.progression, 'sell:R-shui')) {
     if (!state.unlockedCharacters.includes('R-shui'))
-      return state.seenHints.includes('ch0-welcome') ? 'water-lesson' : 'welcome'
+      return state.seenHints.includes(CHAPTER_ZERO_HINTS.welcome) ? 'water-lesson' : 'welcome'
 
     if (!isProgressionActionDone(state.progression, 'trace:R-shui') || state.waterTablets === 0)
       return 'water-writing'
 
-    return state.seenHints.includes('ch0-shelf') ? 'water-sale' : 'shelf'
+    return state.seenHints.includes(CHAPTER_ZERO_HINTS.shelf) ? 'water-sale' : 'shelf'
   }
 
   if (!isProgressionActionDone(state.progression, 'lesson:R-ri'))
-    return state.seenHints.includes('ch0-resources') ? 'sun-lesson' : 'resources'
+    return state.seenHints.includes(CHAPTER_ZERO_HINTS.resources) ? 'sun-lesson' : 'resources'
 
   switch (state.step.shift) {
     case 3:
@@ -54,10 +55,10 @@ export function getChapterZeroStage(state: ChapterZeroState) {
   if (state.day === 1)
     return 'dawn'
 
-  if (!state.seenHints.includes('ch0-memory'))
+  if (!state.seenHints.includes(CHAPTER_ZERO_HINTS.memory))
     return 'memory'
 
-  if (!state.seenHints.includes('ch0-review'))
+  if (!state.seenHints.includes(CHAPTER_ZERO_HINTS.review))
     return 'review'
 
   return 'book'

@@ -1,0 +1,3985 @@
+[
+  {
+    "id": "L-wo",
+    "form": "我",
+    "pinyin": "wo3",
+    "pos": [
+      "pronoun"
+    ],
+    "sem": [
+      "person",
+      "tall"
+    ],
+    "gloss": {
+      "lemma": "я",
+      "person": 1,
+      "forms": {
+        "nom": "я",
+        "gen": "меня",
+        "dat": "мне",
+        "acc": "меня",
+        "possM": "мой",
+        "possF": "моя",
+        "possN": "моё",
+        "accRefl": "себя",
+        "genRefl": "себя"
+      }
+    }
+  },
+  {
+    "id": "L-ni",
+    "form": "你",
+    "pinyin": "ni3",
+    "pos": [
+      "pronoun"
+    ],
+    "sem": [
+      "person",
+      "tall"
+    ],
+    "gloss": {
+      "lemma": "ты",
+      "person": 2,
+      "forms": {
+        "nom": "ты",
+        "gen": "тебя",
+        "dat": "тебе",
+        "acc": "тебя",
+        "possM": "твой",
+        "possF": "твоя",
+        "possN": "твоё",
+        "accRefl": "себя",
+        "genRefl": "себя"
+      }
+    }
+  },
+  {
+    "id": "L-ta",
+    "form": "他",
+    "pinyin": "ta1",
+    "pos": [
+      "pronoun"
+    ],
+    "sem": [
+      "person",
+      "tall"
+    ],
+    "gloss": {
+      "lemma": "он",
+      "gender": "m",
+      "person": 3,
+      "forms": {
+        "nom": "он",
+        "gen": "его",
+        "dat": "ему",
+        "acc": "его",
+        "possM": "его",
+        "possF": "его",
+        "possN": "его",
+        "accRefl": "себя",
+        "genRefl": "себя"
+      }
+    }
+  },
+  {
+    "id": "L-ta-f",
+    "form": "她",
+    "pinyin": "ta1",
+    "pos": [
+      "pronoun"
+    ],
+    "sem": [
+      "person",
+      "tall"
+    ],
+    "gloss": {
+      "lemma": "она",
+      "gender": "f",
+      "person": 3,
+      "forms": {
+        "nom": "она",
+        "gen": "её",
+        "dat": "ей",
+        "acc": "её",
+        "possM": "её",
+        "possF": "её",
+        "possN": "её",
+        "accRefl": "себя",
+        "genRefl": "себя"
+      }
+    }
+  },
+  {
+    "id": "L-ren",
+    "form": "人",
+    "pinyin": "ren2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "person",
+      "tall"
+    ],
+    "gloss": {
+      "lemma": "человек",
+      "gender": "m",
+      "person": 3,
+      "forms": {
+        "nom": "человек",
+        "gen": "человека",
+        "dat": "человеку",
+        "acc": "человека"
+      }
+    }
+  },
+  {
+    "id": "L-shan",
+    "form": "山",
+    "pinyin": "shan1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "tall",
+      "sized",
+      "place",
+      "thing",
+      "temperature"
+    ],
+    "gloss": {
+      "lemma": "гора",
+      "gender": "f",
+      "forms": {
+        "nom": "гора",
+        "gen": "горы",
+        "dat": "горе",
+        "acc": "гору"
+      }
+    }
+  },
+  {
+    "id": "L-feng",
+    "form": "风",
+    "pinyin": "feng1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "sized",
+      "temperature",
+      "weather",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "ветер",
+      "gender": "m",
+      "forms": {
+        "nom": "ветер",
+        "gen": "ветра",
+        "dat": "ветру",
+        "acc": "ветер"
+      }
+    }
+  },
+  {
+    "id": "L-shui",
+    "form": "水",
+    "pinyin": "shui3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "liquid",
+      "temperature",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "вода",
+      "gender": "f",
+      "forms": {
+        "nom": "вода",
+        "gen": "воды",
+        "dat": "воде",
+        "acc": "воду"
+      }
+    }
+  },
+  {
+    "id": "L-cha",
+    "form": "茶",
+    "pinyin": "cha2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "liquid",
+      "temperature",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "чай",
+      "gender": "m",
+      "forms": {
+        "nom": "чай",
+        "gen": "чая",
+        "dat": "чаю",
+        "acc": "чай"
+      }
+    }
+  },
+  {
+    "id": "L-shu",
+    "form": "书",
+    "pinyin": "shu1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "readable",
+      "sized",
+      "ageable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "книга",
+      "gender": "f",
+      "forms": {
+        "nom": "книга",
+        "gen": "книги",
+        "dat": "книге",
+        "acc": "книгу"
+      }
+    }
+  },
+  {
+    "id": "L-mi",
+    "form": "米",
+    "pinyin": "mi3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "рис",
+      "gender": "m",
+      "forms": {
+        "nom": "рис",
+        "gen": "риса",
+        "dat": "рису",
+        "acc": "рис"
+      }
+    }
+  },
+  {
+    "id": "L-yu",
+    "form": "鱼",
+    "pinyin": "yu2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "рыба",
+      "gender": "f",
+      "forms": {
+        "nom": "рыба",
+        "gen": "рыбы",
+        "dat": "рыбе",
+        "acc": "рыбу"
+      }
+    }
+  },
+  {
+    "id": "L-fan",
+    "form": "饭",
+    "pinyin": "fan4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "еда",
+      "gender": "f",
+      "forms": {
+        "nom": "еда",
+        "gen": "еды",
+        "dat": "еде",
+        "acc": "еду"
+      }
+    }
+  },
+  {
+    "id": "L-men",
+    "form": "门",
+    "pinyin": "men2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "tall",
+      "sized",
+      "ageable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "дверь",
+      "gender": "f",
+      "forms": {
+        "nom": "дверь",
+        "gen": "двери",
+        "dat": "двери",
+        "acc": "дверь"
+      }
+    }
+  },
+  {
+    "id": "L-yu-rain",
+    "form": "雨",
+    "pinyin": "yu3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "weather",
+      "thing",
+      "precipitation"
+    ],
+    "gloss": {
+      "lemma": "дождь",
+      "gender": "m",
+      "forms": {
+        "nom": "дождь",
+        "gen": "дождя",
+        "dat": "дождю",
+        "acc": "дождь",
+        "clause": "идёт дождь",
+        "clauseFut": "пойдёт дождь"
+      }
+    }
+  },
+  {
+    "id": "L-xue",
+    "form": "雪",
+    "pinyin": "xue3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "weather",
+      "thing",
+      "precipitation"
+    ],
+    "gloss": {
+      "lemma": "снег",
+      "gender": "m",
+      "forms": {
+        "nom": "снег",
+        "gen": "снега",
+        "dat": "снегу",
+        "acc": "снег",
+        "clause": "идёт снег",
+        "clauseFut": "пойдёт снег"
+      }
+    }
+  },
+  {
+    "id": "L-jin",
+    "form": "今",
+    "pinyin": "jin1",
+    "pos": [
+      "time_word"
+    ],
+    "sem": [
+      "time"
+    ],
+    "gloss": {
+      "lemma": "сегодня",
+      "forms": {
+        "adv": "сегодня"
+      }
+    }
+  },
+  {
+    "id": "L-jintian",
+    "form": "今天",
+    "characters": [
+      "R-jin-now",
+      "R-tian"
+    ],
+    "pinyin": "jin1tian1",
+    "pos": [
+      "time_word"
+    ],
+    "sem": [
+      "time"
+    ],
+    "gloss": {
+      "lemma": "сегодня",
+      "forms": {
+        "adv": "сегодня"
+      }
+    }
+  },
+  {
+    "id": "L-he",
+    "form": "喝",
+    "pinyin": "he1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "liquid"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "пить",
+      "forms": {
+        "inf": "пить",
+        "infModal": "выпить",
+        "pres1": "пью",
+        "pres2": "пьёшь",
+        "pres3": "пьёт",
+        "pastM": "пил",
+        "pastF": "пила"
+      }
+    }
+  },
+  {
+    "id": "L-kan",
+    "form": "看",
+    "pinyin": "kan4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "readable",
+            "visual"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "читать",
+      "forms": {
+        "inf": "читать",
+        "infModal": "почитать",
+        "pres1": "читаю",
+        "pres2": "читаешь",
+        "pres3": "читает",
+        "pastM": "читал",
+        "pastF": "читала"
+      }
+    },
+    "senses": [
+      {
+        "when": {
+          "sem": [
+            "visual"
+          ]
+        },
+        "forms": {
+          "lemma": "смотреть",
+          "inf": "смотреть",
+          "infModal": "посмотреть",
+          "pres1": "смотрю",
+          "pres2": "смотришь",
+          "pres3": "смотрит",
+          "pastM": "смотрел",
+          "pastF": "смотрела"
+        },
+        "patientPrefix": "на "
+      }
+    ]
+  },
+  {
+    "id": "L-mai",
+    "form": "买",
+    "pinyin": "mai3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ],
+          "excludeSem": [
+            "weather"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "покупать",
+      "forms": {
+        "inf": "покупать",
+        "infModal": "купить",
+        "pres1": "покупаю",
+        "pres2": "покупаешь",
+        "pres3": "покупает",
+        "pastM": "покупал",
+        "pastF": "покупала"
+      }
+    }
+  },
+  {
+    "id": "L-chi",
+    "form": "吃",
+    "pinyin": "chi1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "есть",
+      "forms": {
+        "inf": "есть",
+        "infModal": "поесть",
+        "pres1": "ем",
+        "pres2": "ешь",
+        "pres3": "ест",
+        "pastM": "ел",
+        "pastF": "ела"
+      },
+      "omitObjectFor": [
+        "L-fan"
+      ]
+    }
+  },
+  {
+    "id": "L-ai",
+    "form": "爱",
+    "pinyin": "ai4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing",
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "любить",
+      "forms": {
+        "inf": "любить",
+        "infModal": "полюбить",
+        "pres1": "люблю",
+        "pres2": "любишь",
+        "pres3": "любит",
+        "pastM": "любил",
+        "pastF": "любила"
+      }
+    }
+  },
+  {
+    "id": "L-qu",
+    "form": "去",
+    "pinyin": "qu4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [
+      "motion"
+    ],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "идти",
+      "forms": {
+        "inf": "идти",
+        "infModal": "пойти",
+        "pres1": "иду",
+        "pres2": "идёшь",
+        "pres3": "идёт",
+        "fut1": "пойду",
+        "fut2": "пойдёшь",
+        "fut3": "пойдёт",
+        "pastM": "шёл",
+        "pastF": "шла",
+        "pastPerfM": "пошёл",
+        "pastPerfF": "пошла"
+      }
+    }
+  },
+  {
+    "id": "L-lai",
+    "form": "来",
+    "pinyin": "lai2",
+    "pos": [
+      "verb"
+    ],
+    "sem": [
+      "motion"
+    ],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "приходить",
+      "forms": {
+        "inf": "приходить",
+        "infModal": "прийти",
+        "pres1": "прихожу",
+        "pres2": "приходишь",
+        "pres3": "приходит",
+        "fut1": "приду",
+        "fut2": "придёшь",
+        "fut3": "придёт",
+        "pastM": "пришёл",
+        "pastF": "пришла",
+        "pastPerfM": "пришёл",
+        "pastPerfF": "пришла"
+      }
+    }
+  },
+  {
+    "id": "L-zou",
+    "form": "走",
+    "pinyin": "zou3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [
+      "motion"
+    ],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "уходить",
+      "forms": {
+        "inf": "уходить",
+        "infModal": "уйти",
+        "pres1": "ухожу",
+        "pres2": "уходишь",
+        "pres3": "уходит",
+        "fut1": "уйду",
+        "fut2": "уйдёшь",
+        "fut3": "уйдёт",
+        "pastM": "ушёл",
+        "pastF": "ушла",
+        "pastPerfM": "ушёл",
+        "pastPerfF": "ушла"
+      }
+    }
+  },
+  {
+    "id": "L-yao",
+    "form": "要",
+    "pinyin": "yao4",
+    "pos": [
+      "modal_verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "хотеть",
+      "forms": {
+        "pres1": "хочу",
+        "pres2": "хочешь",
+        "pres3": "хочет"
+      }
+    }
+  },
+  {
+    "id": "L-xiang",
+    "form": "想",
+    "pinyin": "xiang3",
+    "pos": [
+      "modal_verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "хотеть",
+      "forms": {
+        "pres1": "хочу",
+        "pres2": "хочешь",
+        "pres3": "хочет"
+      }
+    }
+  },
+  {
+    "id": "L-neng",
+    "form": "能",
+    "pinyin": "neng2",
+    "pos": [
+      "modal_verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "мочь",
+      "forms": {
+        "pres1": "могу",
+        "pres2": "можешь",
+        "pres3": "может"
+      },
+      "verbForm": "inf"
+    }
+  },
+  {
+    "id": "L-hui",
+    "form": "会",
+    "pinyin": "hui4",
+    "pos": [
+      "modal_verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "уметь",
+      "forms": {
+        "pres1": "умею",
+        "pres2": "умеешь",
+        "pres3": "умеет"
+      },
+      "verbForm": "inf"
+    }
+  },
+  {
+    "id": "L-gao",
+    "form": "高",
+    "pinyin": "gao1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "tall"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "высокий",
+      "forms": {
+        "predM": "высокий",
+        "predF": "высокая",
+        "predN": "высокое",
+        "comp": "выше"
+      }
+    }
+  },
+  {
+    "id": "L-da",
+    "form": "大",
+    "pinyin": "da4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "sized"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "большой",
+      "forms": {
+        "predM": "большой",
+        "predF": "большая",
+        "predN": "большое",
+        "comp": "больше"
+      }
+    }
+  },
+  {
+    "id": "L-xiao",
+    "form": "小",
+    "pinyin": "xiao3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "sized"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "маленький",
+      "forms": {
+        "predM": "маленький",
+        "predF": "маленькая",
+        "predN": "маленькое",
+        "comp": "меньше"
+      }
+    }
+  },
+  {
+    "id": "L-leng",
+    "form": "冷",
+    "pinyin": "leng3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "temperature"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "холодный",
+      "forms": {
+        "predM": "холодный",
+        "predF": "холодная",
+        "predN": "холодное",
+        "comp": "холоднее"
+      }
+    }
+  },
+  {
+    "id": "L-re",
+    "form": "热",
+    "pinyin": "re4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "temperature"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "горячий",
+      "forms": {
+        "predM": "горячий",
+        "predF": "горячая",
+        "predN": "горячее",
+        "comp": "горячее"
+      }
+    }
+  },
+  {
+    "id": "L-hao",
+    "form": "好",
+    "pinyin": "hao3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing",
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "хороший",
+      "forms": {
+        "predM": "хороший",
+        "predF": "хорошая",
+        "predN": "хорошее",
+        "comp": "лучше"
+      }
+    }
+  },
+  {
+    "id": "L-xin",
+    "form": "新",
+    "pinyin": "xin1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "ageable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "новый",
+      "forms": {
+        "predM": "новый",
+        "predF": "новая",
+        "predN": "новое",
+        "comp": "новее"
+      }
+    }
+  },
+  {
+    "id": "L-jiu",
+    "form": "旧",
+    "pinyin": "jiu4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "ageable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "старый",
+      "forms": {
+        "predM": "старый",
+        "predF": "старая",
+        "predN": "старое",
+        "comp": "старее"
+      }
+    }
+  },
+  {
+    "id": "L-bu",
+    "form": "不",
+    "pinyin": "bu4",
+    "pos": [
+      "adverb"
+    ],
+    "sem": [
+      "negation"
+    ],
+    "gloss": {
+      "lemma": "не",
+      "forms": {
+        "neg": "не"
+      }
+    },
+    "frame": {
+      "roles": {
+        "predicate": {
+          "pos": [
+            "verb",
+            "modal_verb",
+            "adjective"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "L-mei",
+    "form": "没",
+    "pinyin": "mei2",
+    "pos": [
+      "adverb"
+    ],
+    "sem": [
+      "negation"
+    ],
+    "gloss": {
+      "lemma": "не",
+      "forms": {
+        "neg": "не",
+        "tense": "past"
+      }
+    },
+    "frame": {
+      "roles": {
+        "predicate": {
+          "pos": [
+            "verb",
+            "modal_verb"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "L-rou",
+    "form": "肉",
+    "pinyin": "rou4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "мясо",
+      "gender": "n",
+      "forms": {
+        "nom": "мясо",
+        "gen": "мяса",
+        "dat": "мясу",
+        "acc": "мясо"
+      }
+    }
+  },
+  {
+    "id": "L-mian",
+    "form": "面",
+    "pinyin": "mian4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "лапша",
+      "gender": "f",
+      "forms": {
+        "nom": "лапша",
+        "gen": "лапши",
+        "dat": "лапше",
+        "acc": "лапшу"
+      }
+    }
+  },
+  {
+    "id": "L-tang",
+    "form": "汤",
+    "pinyin": "tang1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "liquid",
+      "thing",
+      "temperature"
+    ],
+    "gloss": {
+      "lemma": "суп",
+      "gender": "m",
+      "forms": {
+        "nom": "суп",
+        "gen": "супа",
+        "dat": "супу",
+        "acc": "суп"
+      }
+    }
+  },
+  {
+    "id": "L-cai",
+    "form": "菜",
+    "pinyin": "cai4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "блюдо",
+      "gender": "n",
+      "forms": {
+        "nom": "блюдо",
+        "gen": "блюда",
+        "dat": "блюду",
+        "acc": "блюдо"
+      }
+    }
+  },
+  {
+    "id": "L-guo",
+    "form": "果",
+    "pinyin": "guo3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "плод",
+      "gender": "m",
+      "forms": {
+        "nom": "плод",
+        "gen": "плода",
+        "dat": "плоду",
+        "acc": "плод"
+      }
+    }
+  },
+  {
+    "id": "L-dan",
+    "form": "蛋",
+    "pinyin": "dan4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "яйцо",
+      "gender": "n",
+      "forms": {
+        "nom": "яйцо",
+        "gen": "яйца",
+        "dat": "яйцу",
+        "acc": "яйцо"
+      }
+    }
+  },
+  {
+    "id": "L-tang-sugar",
+    "form": "糖",
+    "pinyin": "tang2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "сахар",
+      "gender": "m",
+      "forms": {
+        "nom": "сахар",
+        "gen": "сахара",
+        "dat": "сахару",
+        "acc": "сахар"
+      }
+    }
+  },
+  {
+    "id": "L-bing",
+    "form": "冰",
+    "pinyin": "bing1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing",
+      "temperature"
+    ],
+    "gloss": {
+      "lemma": "лёд",
+      "gender": "m",
+      "forms": {
+        "nom": "лёд",
+        "gen": "льда",
+        "dat": "льду",
+        "acc": "лёд"
+      }
+    }
+  },
+  {
+    "id": "L-jiu-wine",
+    "form": "酒",
+    "pinyin": "jiu3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "liquid",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "вино",
+      "gender": "n",
+      "forms": {
+        "nom": "вино",
+        "gen": "вина",
+        "dat": "вину",
+        "acc": "вино"
+      }
+    }
+  },
+  {
+    "id": "L-yao-med",
+    "form": "药",
+    "pinyin": "yao4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "лекарство",
+      "gender": "n",
+      "forms": {
+        "nom": "лекарство",
+        "gen": "лекарства",
+        "dat": "лекарству",
+        "acc": "лекарство"
+      }
+    }
+  },
+  {
+    "id": "L-you",
+    "form": "油",
+    "pinyin": "you2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "масло",
+      "gender": "n",
+      "forms": {
+        "nom": "масло",
+        "gen": "масла",
+        "dat": "маслу",
+        "acc": "масло"
+      }
+    }
+  },
+  {
+    "id": "L-yan",
+    "form": "盐",
+    "pinyin": "yan2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "food",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "соль",
+      "gender": "f",
+      "forms": {
+        "nom": "соль",
+        "gen": "соли",
+        "dat": "соли",
+        "acc": "соль"
+      }
+    }
+  },
+  {
+    "id": "L-zhi",
+    "form": "纸",
+    "pinyin": "zhi3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "readable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "бумага",
+      "gender": "f",
+      "forms": {
+        "nom": "бумага",
+        "gen": "бумаги",
+        "dat": "бумаге",
+        "acc": "бумагу"
+      }
+    }
+  },
+  {
+    "id": "L-bao-paper",
+    "form": "报",
+    "pinyin": "bao4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "readable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "газета",
+      "gender": "f",
+      "forms": {
+        "nom": "газета",
+        "gen": "газеты",
+        "dat": "газете",
+        "acc": "газету"
+      }
+    }
+  },
+  {
+    "id": "L-zi",
+    "form": "字",
+    "pinyin": "zi4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "readable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "иероглиф",
+      "gender": "m",
+      "forms": {
+        "nom": "иероглиф",
+        "gen": "иероглифа",
+        "dat": "иероглифу",
+        "acc": "иероглиф"
+      }
+    }
+  },
+  {
+    "id": "L-xin-letter",
+    "form": "信",
+    "pinyin": "xin4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "readable",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "письмо",
+      "gender": "n",
+      "forms": {
+        "nom": "письмо",
+        "gen": "письма",
+        "dat": "письму",
+        "acc": "письмо"
+      }
+    }
+  },
+  {
+    "id": "L-hua-flower",
+    "form": "花",
+    "pinyin": "hua1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "цветок",
+      "gender": "m",
+      "forms": {
+        "nom": "цветок",
+        "gen": "цветка",
+        "dat": "цветку",
+        "acc": "цветок"
+      }
+    }
+  },
+  {
+    "id": "L-cao",
+    "form": "草",
+    "pinyin": "cao3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "трава",
+      "gender": "f",
+      "forms": {
+        "nom": "трава",
+        "gen": "травы",
+        "dat": "траве",
+        "acc": "траву"
+      }
+    }
+  },
+  {
+    "id": "L-shu-tree",
+    "form": "树",
+    "pinyin": "shu4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "tall",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "дерево",
+      "gender": "n",
+      "forms": {
+        "nom": "дерево",
+        "gen": "дерева",
+        "dat": "дереву",
+        "acc": "дерево"
+      }
+    }
+  },
+  {
+    "id": "L-niao",
+    "form": "鸟",
+    "pinyin": "niao3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "птица",
+      "gender": "f",
+      "forms": {
+        "nom": "птица",
+        "gen": "птицы",
+        "dat": "птице",
+        "acc": "птицу"
+      }
+    }
+  },
+  {
+    "id": "L-mao",
+    "form": "猫",
+    "pinyin": "mao1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "кот",
+      "gender": "m",
+      "forms": {
+        "nom": "кот",
+        "gen": "кота",
+        "dat": "коту",
+        "acc": "кота"
+      }
+    }
+  },
+  {
+    "id": "L-gou",
+    "form": "狗",
+    "pinyin": "gou3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "собака",
+      "gender": "f",
+      "forms": {
+        "nom": "собака",
+        "gen": "собаки",
+        "dat": "собаке",
+        "acc": "собаку"
+      }
+    }
+  },
+  {
+    "id": "L-ma-horse",
+    "form": "马",
+    "pinyin": "ma3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "лошадь",
+      "gender": "f",
+      "forms": {
+        "nom": "лошадь",
+        "gen": "лошади",
+        "dat": "лошади",
+        "acc": "лошадь"
+      }
+    }
+  },
+  {
+    "id": "L-niu",
+    "form": "牛",
+    "pinyin": "niu2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "бык",
+      "gender": "m",
+      "forms": {
+        "nom": "бык",
+        "gen": "быка",
+        "dat": "быку",
+        "acc": "быка"
+      }
+    }
+  },
+  {
+    "id": "L-yang",
+    "form": "羊",
+    "pinyin": "yang2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "овца",
+      "gender": "f",
+      "forms": {
+        "nom": "овца",
+        "gen": "овцы",
+        "dat": "овце",
+        "acc": "овцу"
+      }
+    }
+  },
+  {
+    "id": "L-yun",
+    "form": "云",
+    "pinyin": "yun2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "weather"
+    ],
+    "gloss": {
+      "lemma": "облако",
+      "gender": "n",
+      "forms": {
+        "nom": "облако",
+        "gen": "облака",
+        "dat": "облаку",
+        "acc": "облако"
+      }
+    }
+  },
+  {
+    "id": "L-xing",
+    "form": "星",
+    "pinyin": "xing1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "звезда",
+      "gender": "f",
+      "forms": {
+        "nom": "звезда",
+        "gen": "звезды",
+        "dat": "звезде",
+        "acc": "звезду"
+      }
+    }
+  },
+  {
+    "id": "L-yue",
+    "form": "月",
+    "pinyin": "yue4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "месяц",
+      "gender": "m",
+      "forms": {
+        "nom": "месяц",
+        "gen": "месяца",
+        "dat": "месяцу",
+        "acc": "месяц"
+      }
+    }
+  },
+  {
+    "id": "L-deng",
+    "form": "灯",
+    "pinyin": "deng1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "лампа",
+      "gender": "f",
+      "forms": {
+        "nom": "лампа",
+        "gen": "лампы",
+        "dat": "лампе",
+        "acc": "лампу"
+      }
+    }
+  },
+  {
+    "id": "L-huo",
+    "form": "火",
+    "pinyin": "huo3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "temperature"
+    ],
+    "gloss": {
+      "lemma": "огонь",
+      "gender": "m",
+      "forms": {
+        "nom": "огонь",
+        "gen": "огня",
+        "dat": "огню",
+        "acc": "огонь"
+      }
+    }
+  },
+  {
+    "id": "L-che",
+    "form": "车",
+    "pinyin": "che1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "sized",
+      "ageable"
+    ],
+    "gloss": {
+      "lemma": "машина",
+      "gender": "f",
+      "forms": {
+        "nom": "машина",
+        "gen": "машины",
+        "dat": "машине",
+        "acc": "машину"
+      }
+    }
+  },
+  {
+    "id": "L-chuan",
+    "form": "船",
+    "pinyin": "chuan2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "лодка",
+      "gender": "f",
+      "forms": {
+        "nom": "лодка",
+        "gen": "лодки",
+        "dat": "лодке",
+        "acc": "лодку"
+      }
+    }
+  },
+  {
+    "id": "L-qiao",
+    "form": "桥",
+    "pinyin": "qiao2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "place",
+      "tall",
+      "ageable"
+    ],
+    "gloss": {
+      "lemma": "мост",
+      "gender": "m",
+      "forms": {
+        "nom": "мост",
+        "gen": "моста",
+        "dat": "мосту",
+        "acc": "мост"
+      }
+    }
+  },
+  {
+    "id": "L-jia",
+    "form": "家",
+    "pinyin": "jia1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "дом",
+      "gender": "m",
+      "forms": {
+        "nom": "дом",
+        "gen": "дома",
+        "dat": "дому",
+        "acc": "дом"
+      }
+    }
+  },
+  {
+    "id": "L-dian",
+    "form": "店",
+    "pinyin": "dian4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "sized",
+      "ageable"
+    ],
+    "gloss": {
+      "lemma": "магазин",
+      "gender": "m",
+      "forms": {
+        "nom": "магазин",
+        "gen": "магазина",
+        "dat": "магазину",
+        "acc": "магазин"
+      }
+    }
+  },
+  {
+    "id": "L-lu",
+    "form": "路",
+    "pinyin": "lu4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "дорога",
+      "gender": "f",
+      "forms": {
+        "nom": "дорога",
+        "gen": "дороги",
+        "dat": "дороге",
+        "acc": "дорогу"
+      }
+    }
+  },
+  {
+    "id": "L-he-river",
+    "form": "河",
+    "pinyin": "he2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "река",
+      "gender": "f",
+      "forms": {
+        "nom": "река",
+        "gen": "реки",
+        "dat": "реке",
+        "acc": "реку"
+      }
+    }
+  },
+  {
+    "id": "L-hai",
+    "form": "海",
+    "pinyin": "hai3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "море",
+      "gender": "n",
+      "forms": {
+        "nom": "море",
+        "gen": "моря",
+        "dat": "морю",
+        "acc": "море"
+      }
+    }
+  },
+  {
+    "id": "L-bi",
+    "form": "笔",
+    "pinyin": "bi3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "ручка",
+      "gender": "f",
+      "forms": {
+        "nom": "ручка",
+        "gen": "ручки",
+        "dat": "ручке",
+        "acc": "ручку"
+      }
+    }
+  },
+  {
+    "id": "L-chuang",
+    "form": "窗",
+    "pinyin": "chuang1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "окно",
+      "gender": "n",
+      "forms": {
+        "nom": "окно",
+        "gen": "окна",
+        "dat": "окну",
+        "acc": "окно"
+      }
+    }
+  },
+  {
+    "id": "L-chuang-bed",
+    "form": "床",
+    "pinyin": "chuang2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "кровать",
+      "gender": "f",
+      "forms": {
+        "nom": "кровать",
+        "gen": "кровати",
+        "dat": "кровати",
+        "acc": "кровать"
+      }
+    }
+  },
+  {
+    "id": "L-zhuo",
+    "form": "桌",
+    "pinyin": "zhuo1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "стол",
+      "gender": "m",
+      "forms": {
+        "nom": "стол",
+        "gen": "стола",
+        "dat": "столу",
+        "acc": "стол"
+      }
+    }
+  },
+  {
+    "id": "L-yi-chair",
+    "form": "椅",
+    "pinyin": "yi3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "кресло",
+      "gender": "n",
+      "forms": {
+        "nom": "кресло",
+        "gen": "кресла",
+        "dat": "креслу",
+        "acc": "кресло"
+      }
+    }
+  },
+  {
+    "id": "L-yi-clothes",
+    "form": "衣",
+    "pinyin": "yi1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "ageable"
+    ],
+    "gloss": {
+      "lemma": "одежда",
+      "gender": "f",
+      "forms": {
+        "nom": "одежда",
+        "gen": "одежды",
+        "dat": "одежде",
+        "acc": "одежду"
+      }
+    }
+  },
+  {
+    "id": "L-xie",
+    "form": "鞋",
+    "pinyin": "xie2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "ageable"
+    ],
+    "gloss": {
+      "lemma": "обувь",
+      "gender": "f",
+      "forms": {
+        "nom": "обувь",
+        "gen": "обуви",
+        "dat": "обуви",
+        "acc": "обувь"
+      }
+    }
+  },
+  {
+    "id": "L-qian",
+    "form": "钱",
+    "pinyin": "qian2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "деньги",
+      "gender": "f",
+      "forms": {
+        "nom": "деньги",
+        "gen": "денег",
+        "dat": "деньгам",
+        "acc": "деньги"
+      }
+    }
+  },
+  {
+    "id": "L-bao-bag",
+    "form": "包",
+    "pinyin": "bao1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "сумка",
+      "gender": "m",
+      "forms": {
+        "nom": "сумка",
+        "gen": "сумки",
+        "dat": "сумке",
+        "acc": "сумку"
+      }
+    }
+  },
+  {
+    "id": "L-san",
+    "form": "伞",
+    "pinyin": "san3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "зонт",
+      "gender": "m",
+      "forms": {
+        "nom": "зонт",
+        "gen": "зонта",
+        "dat": "зонту",
+        "acc": "зонт"
+      }
+    }
+  },
+  {
+    "id": "L-qiu",
+    "form": "球",
+    "pinyin": "qiu2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "мяч",
+      "gender": "m",
+      "forms": {
+        "nom": "мяч",
+        "gen": "мяча",
+        "dat": "мячу",
+        "acc": "мяч"
+      }
+    }
+  },
+  {
+    "id": "L-qin",
+    "form": "琴",
+    "pinyin": "qin2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "цинь",
+      "gender": "m",
+      "forms": {
+        "nom": "цинь",
+        "gen": "циня",
+        "dat": "циню",
+        "acc": "цинь"
+      }
+    }
+  },
+  {
+    "id": "L-qi",
+    "form": "棋",
+    "pinyin": "qi2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "шахматы",
+      "gender": "f",
+      "forms": {
+        "nom": "шахматы",
+        "gen": "шахмат",
+        "dat": "шахматам",
+        "acc": "шахматы"
+      }
+    }
+  },
+  {
+    "id": "L-hua-pic",
+    "form": "画",
+    "pinyin": "hua4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "readable"
+    ],
+    "gloss": {
+      "lemma": "картина",
+      "gender": "f",
+      "forms": {
+        "nom": "картина",
+        "gen": "картины",
+        "dat": "картине",
+        "acc": "картину"
+      }
+    }
+  },
+  {
+    "id": "L-cheng",
+    "form": "城",
+    "pinyin": "cheng2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "sized"
+    ],
+    "gloss": {
+      "lemma": "город",
+      "gender": "m",
+      "forms": {
+        "nom": "город",
+        "gen": "города",
+        "dat": "городу",
+        "acc": "город"
+      }
+    }
+  },
+  {
+    "id": "L-cun",
+    "form": "村",
+    "pinyin": "cun1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "деревня",
+      "gender": "f",
+      "forms": {
+        "nom": "деревня",
+        "gen": "деревни",
+        "dat": "деревне",
+        "acc": "деревню"
+      }
+    }
+  },
+  {
+    "id": "L-tian-field",
+    "form": "田",
+    "pinyin": "tian2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "поле",
+      "gender": "n",
+      "forms": {
+        "nom": "поле",
+        "gen": "поля",
+        "dat": "полю",
+        "acc": "поле"
+      }
+    }
+  },
+  {
+    "id": "L-shi",
+    "form": "石",
+    "pinyin": "shi2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "камень",
+      "gender": "m",
+      "forms": {
+        "nom": "камень",
+        "gen": "камня",
+        "dat": "камню",
+        "acc": "камень"
+      }
+    }
+  },
+  {
+    "id": "L-tu",
+    "form": "土",
+    "pinyin": "tu3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "place"
+    ],
+    "gloss": {
+      "lemma": "земля",
+      "gender": "f",
+      "forms": {
+        "nom": "земля",
+        "gen": "земли",
+        "dat": "земле",
+        "acc": "землю"
+      }
+    }
+  },
+  {
+    "id": "L-mu",
+    "form": "木",
+    "pinyin": "mu4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "древесина",
+      "gender": "n",
+      "forms": {
+        "nom": "древесина",
+        "gen": "древесины",
+        "dat": "древесине",
+        "acc": "древесину"
+      }
+    }
+  },
+  {
+    "id": "L-zhu",
+    "form": "竹",
+    "pinyin": "zhu2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "бамбук",
+      "gender": "m",
+      "forms": {
+        "nom": "бамбук",
+        "gen": "бамбука",
+        "dat": "бамбуку",
+        "acc": "бамбук"
+      }
+    }
+  },
+  {
+    "id": "L-ye",
+    "form": "叶",
+    "pinyin": "ye4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing"
+    ],
+    "gloss": {
+      "lemma": "лист",
+      "gender": "m",
+      "forms": {
+        "nom": "лист",
+        "gen": "листа",
+        "dat": "листу",
+        "acc": "лист"
+      }
+    }
+  },
+  {
+    "id": "L-tian-sky",
+    "form": "天",
+    "pinyin": "tian1",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "visual",
+      "thing",
+      "weather"
+    ],
+    "gloss": {
+      "lemma": "небо",
+      "gender": "n",
+      "forms": {
+        "nom": "небо",
+        "gen": "неба",
+        "dat": "небу",
+        "acc": "небо"
+      }
+    }
+  },
+  {
+    "id": "L-di",
+    "form": "地",
+    "pinyin": "di4",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "земля",
+      "gender": "f",
+      "forms": {
+        "nom": "земля",
+        "gen": "земли",
+        "dat": "земле",
+        "acc": "землю"
+      }
+    }
+  },
+  {
+    "id": "L-hu",
+    "form": "湖",
+    "pinyin": "hu2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "озеро",
+      "gender": "n",
+      "forms": {
+        "nom": "озеро",
+        "gen": "озера",
+        "dat": "озеру",
+        "acc": "озеро"
+      }
+    }
+  },
+  {
+    "id": "L-lin",
+    "form": "林",
+    "pinyin": "lin2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "лес",
+      "gender": "m",
+      "forms": {
+        "nom": "лес",
+        "gen": "леса",
+        "dat": "лесу",
+        "acc": "лес"
+      }
+    }
+  },
+  {
+    "id": "L-dao",
+    "form": "岛",
+    "pinyin": "dao3",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "остров",
+      "gender": "m",
+      "forms": {
+        "nom": "остров",
+        "gen": "острова",
+        "dat": "острову",
+        "acc": "остров"
+      }
+    }
+  },
+  {
+    "id": "L-yuan",
+    "form": "园",
+    "pinyin": "yuan2",
+    "pos": [
+      "noun"
+    ],
+    "sem": [
+      "place",
+      "thing",
+      "visual"
+    ],
+    "gloss": {
+      "lemma": "сад",
+      "gender": "m",
+      "forms": {
+        "nom": "сад",
+        "gen": "сада",
+        "dat": "саду",
+        "acc": "сад"
+      }
+    }
+  },
+  {
+    "id": "L-mai-verb",
+    "form": "卖",
+    "pinyin": "mai4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ],
+          "excludeSem": [
+            "weather"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "продавать",
+      "forms": {
+        "inf": "продавать",
+        "infModal": "продать",
+        "pres1": "продаю",
+        "pres2": "продаёшь",
+        "pres3": "продаёт",
+        "pastM": "продавал",
+        "pastF": "продавала"
+      }
+    }
+  },
+  {
+    "id": "L-zuo",
+    "form": "做",
+    "pinyin": "zuo4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "делать",
+      "forms": {
+        "inf": "делать",
+        "infModal": "сделать",
+        "pres1": "делаю",
+        "pres2": "делаешь",
+        "pres3": "делает",
+        "pastM": "делал",
+        "pastF": "делала"
+      }
+    }
+  },
+  {
+    "id": "L-xie-write",
+    "form": "写",
+    "pinyin": "xie3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "readable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "писать",
+      "forms": {
+        "inf": "писать",
+        "infModal": "написать",
+        "pres1": "пишу",
+        "pres2": "пишешь",
+        "pres3": "пишет",
+        "pastM": "писал",
+        "pastF": "писала"
+      }
+    }
+  },
+  {
+    "id": "L-du",
+    "form": "读",
+    "pinyin": "du2",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "readable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "читать",
+      "forms": {
+        "inf": "читать",
+        "infModal": "прочитать",
+        "pres1": "читаю",
+        "pres2": "читаешь",
+        "pres3": "читает",
+        "pastM": "читал",
+        "pastF": "читала"
+      }
+    }
+  },
+  {
+    "id": "L-ting",
+    "form": "听",
+    "pinyin": "ting1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "слушать",
+      "forms": {
+        "inf": "слушать",
+        "infModal": "послушать",
+        "pres1": "слушаю",
+        "pres2": "слушаешь",
+        "pres3": "слушает",
+        "pastM": "слушал",
+        "pastF": "слушала"
+      }
+    }
+  },
+  {
+    "id": "L-kai",
+    "form": "开",
+    "pinyin": "kai1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "открывать",
+      "forms": {
+        "inf": "открывать",
+        "infModal": "открыть",
+        "pres1": "открываю",
+        "pres2": "открываешь",
+        "pres3": "открывает",
+        "pastM": "открывал",
+        "pastF": "открывала"
+      }
+    }
+  },
+  {
+    "id": "L-guan",
+    "form": "关",
+    "pinyin": "guan1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "закрывать",
+      "forms": {
+        "inf": "закрывать",
+        "infModal": "закрыть",
+        "pres1": "закрываю",
+        "pres2": "закрываешь",
+        "pres3": "закрывает",
+        "pastM": "закрывал",
+        "pastF": "закрывала"
+      }
+    }
+  },
+  {
+    "id": "L-na",
+    "form": "拿",
+    "pinyin": "na2",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "брать",
+      "forms": {
+        "inf": "брать",
+        "infModal": "взять",
+        "pres1": "беру",
+        "pres2": "берёшь",
+        "pres3": "берёт",
+        "pastM": "брал",
+        "pastF": "брала"
+      }
+    }
+  },
+  {
+    "id": "L-fang",
+    "form": "放",
+    "pinyin": "fang4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "класть",
+      "forms": {
+        "inf": "класть",
+        "infModal": "положить",
+        "pres1": "кладу",
+        "pres2": "кладёшь",
+        "pres3": "кладёт",
+        "pastM": "клал",
+        "pastF": "клала"
+      }
+    }
+  },
+  {
+    "id": "L-zhao",
+    "form": "找",
+    "pinyin": "zhao3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "искать",
+      "forms": {
+        "inf": "искать",
+        "infModal": "найти",
+        "pres1": "ищу",
+        "pres2": "ищешь",
+        "pres3": "ищет",
+        "pastM": "искал",
+        "pastF": "искала"
+      }
+    }
+  },
+  {
+    "id": "L-song",
+    "form": "送",
+    "pinyin": "song4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "дарить",
+      "forms": {
+        "inf": "дарить",
+        "infModal": "подарить",
+        "pres1": "дарю",
+        "pres2": "даришь",
+        "pres3": "дарит",
+        "pastM": "дарил",
+        "pastF": "дарила"
+      }
+    }
+  },
+  {
+    "id": "L-yong",
+    "form": "用",
+    "pinyin": "yong4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "использовать",
+      "forms": {
+        "inf": "использовать",
+        "infModal": "использовать",
+        "pres1": "использую",
+        "pres2": "используешь",
+        "pres3": "использует",
+        "pastM": "использовал",
+        "pastF": "использовала"
+      }
+    }
+  },
+  {
+    "id": "L-xi",
+    "form": "洗",
+    "pinyin": "xi3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "мыть",
+      "forms": {
+        "inf": "мыть",
+        "infModal": "помыть",
+        "pres1": "мою",
+        "pres2": "моешь",
+        "pres3": "моет",
+        "pastM": "мыл",
+        "pastF": "мыла"
+      }
+    }
+  },
+  {
+    "id": "L-qie",
+    "form": "切",
+    "pinyin": "qie1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "резать",
+      "forms": {
+        "inf": "резать",
+        "infModal": "порезать",
+        "pres1": "режу",
+        "pres2": "режешь",
+        "pres3": "режет",
+        "pastM": "резал",
+        "pastF": "резала"
+      }
+    }
+  },
+  {
+    "id": "L-zhu-cook",
+    "form": "煮",
+    "pinyin": "zhu3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "варить",
+      "forms": {
+        "inf": "варить",
+        "infModal": "сварить",
+        "pres1": "варю",
+        "pres2": "варишь",
+        "pres3": "варит",
+        "pastM": "варил",
+        "pastF": "варила"
+      }
+    }
+  },
+  {
+    "id": "L-shao",
+    "form": "烧",
+    "pinyin": "shao1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "жарить",
+      "forms": {
+        "inf": "жарить",
+        "infModal": "пожарить",
+        "pres1": "жарю",
+        "pres2": "жаришь",
+        "pres3": "жарит",
+        "pastM": "жарил",
+        "pastF": "жарила"
+      }
+    }
+  },
+  {
+    "id": "L-xiu",
+    "form": "修",
+    "pinyin": "xiu1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "чинить",
+      "forms": {
+        "inf": "чинить",
+        "infModal": "починить",
+        "pres1": "чиню",
+        "pres2": "чинишь",
+        "pres3": "чинит",
+        "pastM": "чинил",
+        "pastF": "чинила"
+      }
+    }
+  },
+  {
+    "id": "L-xue-learn",
+    "form": "学",
+    "pinyin": "xue2",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "readable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "изучать",
+      "forms": {
+        "inf": "изучать",
+        "infModal": "выучить",
+        "pres1": "изучаю",
+        "pres2": "изучаешь",
+        "pres3": "изучает",
+        "pastM": "изучал",
+        "pastF": "изучала"
+      }
+    }
+  },
+  {
+    "id": "L-jiao",
+    "form": "教",
+    "pinyin": "jiao1",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "readable"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "преподавать",
+      "forms": {
+        "inf": "преподавать",
+        "infModal": "преподать",
+        "pres1": "преподаю",
+        "pres2": "преподаёшь",
+        "pres3": "преподаёт",
+        "pastM": "преподавал",
+        "pastF": "преподавала"
+      }
+    }
+  },
+  {
+    "id": "L-wen",
+    "form": "问",
+    "pinyin": "wen4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "спрашивать",
+      "forms": {
+        "inf": "спрашивать",
+        "infModal": "спросить",
+        "pres1": "спрашиваю",
+        "pres2": "спрашиваешь",
+        "pres3": "спрашивает",
+        "pastM": "спрашивал",
+        "pastF": "спрашивала"
+      }
+    }
+  },
+  {
+    "id": "L-jie",
+    "form": "借",
+    "pinyin": "jie4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "одалживать",
+      "forms": {
+        "inf": "одалживать",
+        "infModal": "одолжить",
+        "pres1": "одалживаю",
+        "pres2": "одалживаешь",
+        "pres3": "одалживает",
+        "pastM": "одалживал",
+        "pastF": "одалживала"
+      }
+    }
+  },
+  {
+    "id": "L-huan",
+    "form": "换",
+    "pinyin": "huan4",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "менять",
+      "forms": {
+        "inf": "менять",
+        "infModal": "поменять",
+        "pres1": "меняю",
+        "pres2": "меняешь",
+        "pres3": "меняет",
+        "pastM": "менял",
+        "pastF": "меняла"
+      }
+    }
+  },
+  {
+    "id": "L-shu-count",
+    "form": "数",
+    "pinyin": "shu3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "считать",
+      "forms": {
+        "inf": "считать",
+        "infModal": "посчитать",
+        "pres1": "считаю",
+        "pres2": "считаешь",
+        "pres3": "считает",
+        "pastM": "считал",
+        "pastF": "считала"
+      }
+    }
+  },
+  {
+    "id": "L-xuan",
+    "form": "选",
+    "pinyin": "xuan3",
+    "pos": [
+      "verb"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "agent": {
+          "sem": [
+            "person"
+          ]
+        },
+        "patient": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "выбирать",
+      "forms": {
+        "inf": "выбирать",
+        "infModal": "выбрать",
+        "pres1": "выбираю",
+        "pres2": "выбираешь",
+        "pres3": "выбирает",
+        "pastM": "выбирал",
+        "pastF": "выбирала"
+      }
+    }
+  },
+  {
+    "id": "L-chang",
+    "form": "长",
+    "pinyin": "chang2",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "sized"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "длинный",
+      "forms": {
+        "predM": "длинный",
+        "predF": "длинная",
+        "predN": "длинное",
+        "comp": "длиннее"
+      }
+    }
+  },
+  {
+    "id": "L-duan",
+    "form": "短",
+    "pinyin": "duan3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "sized"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "короткий",
+      "forms": {
+        "predM": "короткий",
+        "predF": "короткая",
+        "predN": "короткое",
+        "comp": "короче"
+      }
+    }
+  },
+  {
+    "id": "L-yuan-far",
+    "form": "远",
+    "pinyin": "yuan3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "place"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "далёкий",
+      "forms": {
+        "predM": "далёкий",
+        "predF": "далёкая",
+        "predN": "далёкое",
+        "comp": "дальше"
+      }
+    }
+  },
+  {
+    "id": "L-jin-near",
+    "form": "近",
+    "pinyin": "jin4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "place"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "близкий",
+      "forms": {
+        "predM": "близкий",
+        "predF": "близкая",
+        "predN": "близкое",
+        "comp": "ближе"
+      }
+    }
+  },
+  {
+    "id": "L-gui",
+    "form": "贵",
+    "pinyin": "gui4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "дорогой",
+      "forms": {
+        "predM": "дорогой",
+        "predF": "дорогая",
+        "predN": "дорогое",
+        "comp": "дороже"
+      }
+    }
+  },
+  {
+    "id": "L-mei-beauty",
+    "form": "美",
+    "pinyin": "mei3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "visual",
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "красивый",
+      "forms": {
+        "predM": "красивый",
+        "predF": "красивая",
+        "predN": "красивое",
+        "comp": "красивее"
+      }
+    }
+  },
+  {
+    "id": "L-tian-sweet",
+    "form": "甜",
+    "pinyin": "tian2",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "сладкий",
+      "forms": {
+        "predM": "сладкий",
+        "predF": "сладкая",
+        "predN": "сладкое",
+        "comp": "слаще"
+      }
+    }
+  },
+  {
+    "id": "L-ku",
+    "form": "苦",
+    "pinyin": "ku3",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "горький",
+      "forms": {
+        "predM": "горький",
+        "predF": "горькая",
+        "predN": "горькое",
+        "comp": "горче"
+      }
+    }
+  },
+  {
+    "id": "L-suan",
+    "form": "酸",
+    "pinyin": "suan1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "кислый",
+      "forms": {
+        "predM": "кислый",
+        "predF": "кислая",
+        "predN": "кислое",
+        "comp": "кислее"
+      }
+    }
+  },
+  {
+    "id": "L-la",
+    "form": "辣",
+    "pinyin": "la4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "food"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "острый",
+      "forms": {
+        "predM": "острый",
+        "predF": "острая",
+        "predN": "острое",
+        "comp": "острее"
+      }
+    }
+  },
+  {
+    "id": "L-liang",
+    "form": "亮",
+    "pinyin": "liang4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "светлый",
+      "forms": {
+        "predM": "светлый",
+        "predF": "светлая",
+        "predN": "светлое",
+        "comp": "светлее"
+      }
+    }
+  },
+  {
+    "id": "L-an",
+    "form": "暗",
+    "pinyin": "an4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "тёмный",
+      "forms": {
+        "predM": "тёмный",
+        "predF": "тёмная",
+        "predN": "тёмное",
+        "comp": "темнее"
+      }
+    }
+  },
+  {
+    "id": "L-gan-dry",
+    "form": "干",
+    "pinyin": "gan1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "сухой",
+      "forms": {
+        "predM": "сухой",
+        "predF": "сухая",
+        "predN": "сухое",
+        "comp": "суше"
+      }
+    }
+  },
+  {
+    "id": "L-shi-wet",
+    "form": "湿",
+    "pinyin": "shi1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "влажный",
+      "forms": {
+        "predM": "влажный",
+        "predF": "влажная",
+        "predN": "влажное",
+        "comp": "влажнее"
+      }
+    }
+  },
+  {
+    "id": "L-bai",
+    "form": "白",
+    "pinyin": "bai2",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "белый",
+      "forms": {
+        "predM": "белый",
+        "predF": "белая",
+        "predN": "белое",
+        "comp": "белее"
+      }
+    }
+  },
+  {
+    "id": "L-hei",
+    "form": "黑",
+    "pinyin": "hei1",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "чёрный",
+      "forms": {
+        "predM": "чёрный",
+        "predF": "чёрная",
+        "predN": "чёрное",
+        "comp": "чернее"
+      }
+    }
+  },
+  {
+    "id": "L-hong",
+    "form": "红",
+    "pinyin": "hong2",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "thing"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "красный",
+      "forms": {
+        "predM": "красный",
+        "predF": "красная",
+        "predN": "красное",
+        "comp": "краснее"
+      }
+    }
+  },
+  {
+    "id": "L-pang",
+    "form": "胖",
+    "pinyin": "pang4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "полный",
+      "forms": {
+        "predM": "полный",
+        "predF": "полная",
+        "predN": "полное",
+        "comp": "полнее"
+      }
+    }
+  },
+  {
+    "id": "L-shou",
+    "form": "瘦",
+    "pinyin": "shou4",
+    "pos": [
+      "adjective"
+    ],
+    "sem": [],
+    "frame": {
+      "roles": {
+        "subject": {
+          "sem": [
+            "person"
+          ]
+        }
+      }
+    },
+    "gloss": {
+      "lemma": "худой",
+      "forms": {
+        "predM": "худой",
+        "predF": "худая",
+        "predN": "худое",
+        "comp": "худее"
+      }
+    }
+  },
+  {
+    "id": "L-shui-who",
+    "form": "谁",
+    "pinyin": "shui2",
+    "pos": [
+      "pronoun"
+    ],
+    "sem": [
+      "person"
+    ],
+    "gloss": {
+      "lemma": "кто",
+      "person": 3,
+      "forms": {
+        "nom": "кто",
+        "gen": "кого",
+        "dat": "кому",
+        "acc": "кого"
+      }
+    }
+  }
+]

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "src/index.ts",
   "scripts": {
+    "grammar:audit": "bun run src/grammar/services/audit-cli.ts",
     "lint": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "test": "bun test --pass-with-no-tests"

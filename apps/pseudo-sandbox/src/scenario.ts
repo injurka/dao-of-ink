@@ -78,9 +78,15 @@ export function getActionLabel(id: string): string {
     case 'scroll':
       return `Собрать «${scrollById.get(subject)?.title ?? subject}»`
     case 'amulet':
-      return `Собрать амулет ${subject}`
+      return `Запечатать амулет ${subject}`
     case 'guide':
-      return subject === 'book-water' ? 'Посмотреть карточку 水 в Книге Дао' : subject
+      if (subject === 'book-water')
+        return 'Посмотреть карточку 水 в Книге Дао'
+
+      if (subject === 'amulet-already-learned')
+        return 'Амулет уже знаком по сохранению'
+
+      return subject
     case 'visit': {
       const customer = customerById.get(subject)
 
@@ -129,7 +135,7 @@ export function makeStepScenario(step: ProgressionStepData) {
       if (missing > 0) {
         const id = requirement.actions[0]!
         counts.set(id, (counts.get(id) ?? 0) + missing)
-        actionIds.push(...Array.from({ length: missing }, () => id))
+        actionIds.push(...Array.from<string>({ length: missing }).fill(id))
       }
     }
   }

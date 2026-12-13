@@ -700,11 +700,11 @@ onBeforeUnmount(() => {
       <section
         v-show="!isReviewOpen"
         aria-label="Стол каллиграфии"
-        class="writing-desk row-start-1 flex h-full min-h-0 min-w-0 flex-col items-center justify-center gap-3 sm:gap-3.5"
+        class="writing-desk row-start-1 grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] justify-items-center gap-y-3 sm:gap-y-3.5"
         :class="[isCompact ? 'col-start-2' : 'col-start-1', { 'is-docked-landscape': isShortLandscape, 'has-hearts': isSrsMode }]"
       >
         <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
-        <div v-if="!isShortLandscape" class="pointer-events-auto w-full max-w-[28rem] shrink-0">
+        <div v-if="!isShortLandscape" class="pointer-events-auto row-start-1 w-full max-w-[28rem] self-end">
           <WritingHearts
             v-if="isSrsMode"
             :hearts="inventoryStore.writingHearts"
@@ -731,7 +731,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Hero Square Rice-Paper Sheet -->
-        <div class="writing-canvas-stage flex shrink-0 items-center justify-center">
+        <div class="writing-canvas-stage row-start-2 flex items-center justify-center">
           <div
             data-coach="writing-canvas"
             class="writing-frame pointer-events-auto relative flex aspect-square items-center justify-center rounded-2xl border bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,220,160,0.16)] transition-[border-color,box-shadow] duration-200"
@@ -776,7 +776,7 @@ onBeforeUnmount(() => {
         <!-- Separate Floating Controls Dock (hidden in mobile landscape where tools sit left & CTA sits right) -->
         <WritingActionBar
           v-if="!isShortLandscape"
-          class="writing-actions-slot pointer-events-auto w-full max-w-[28rem] shrink-0"
+          class="writing-actions-slot pointer-events-auto row-start-3 w-full max-w-[28rem] self-start"
           :is-srs-mode="isSrsMode"
           :stroke-count="strokes.length"
           :show-grid="showGrid"

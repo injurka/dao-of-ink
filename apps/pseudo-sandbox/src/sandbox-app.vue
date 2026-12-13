@@ -2,6 +2,7 @@
 import { progressionPlan } from '@dao-of-ink/data'
 import { createProgressionState, getSpellFormulaById, isStepComplete, recordProgressionAction } from '@dao-of-ink/domain'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import CampaignMap from './campaign-map.vue'
 import CharacterConnection from './character-connection.vue'
 import {
   chapters,
@@ -50,10 +51,16 @@ const previous = computed(() => {
 
   const previousStep = progressionPlan[stepIndex.value - 1]
 
-  if (previousStep?.chapter === 0 && !tutorial.value)
-    return `${previousStep.id}/${tutorialRoute.at(-1)?.id}`
+  if (!previousStep)
+    return undefined
 
-  return tutorial.value ? undefined : previousStep?.id
+  if (previousStep.chapter === 0) {
+    const lastFrame = tutorialRoute.filter(frame => frame.step.id === previousStep.id).at(-1)
+
+    return lastFrame ? `${previousStep.id}/${lastFrame.id}` : previousStep.id
+  }
+
+  return previousStep.id
 })
 const next = computed(() => {
   if (frameIndex.value >= 0 && frameIndex.value < tutorialRoute.length - 1) {
@@ -88,6 +95,18 @@ const combinations = computed(() => previewCombinations(
   tutorial.value ? [] : completedScrollIds.value,
   tutorial.value,
 ))
+const stageCounts = computed(() => {
+  const counts = new Map<string, number>()
+
+  for (const frame of tutorialRoute)
+    counts.set(frame.step.id, (counts.get(frame.step.id) ?? 0) + 1)
+
+  return counts
+})
+const tabletGlyphs = computed(() => Object.entries(tutorial.value?.tablets ?? {})
+  .filter(([, count]) => count > 0)
+  .map(([id]) => characterById.get(id)?.char ?? id)
+  .join(' '))
 
 watch(step, resetPreview, { immediate: true })
 watch([step, graph], () => {
@@ -250,7 +269,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncRoute))
             <ol class="chapter-scenes">
               <li v-for="customer in chapterScenes" :key="customer.id">
                 <span>
-                  <a v-if="visitSource.has(customer.id)" :href="'#' + visitSource.get(customer.id)?.id">
+                  <a v-if="visitSource.has(customer.id)" :href="`#${visitSource.get(customer.id)?.id}`">
                     <strong>{{ customer.campaign?.sceneTitle }} <span aria-hidden="true">↗</span></strong>
                   </a>
                   <strong v-else>{{ customer.campaign?.sceneTitle }}</strong>
@@ -300,6 +319,11 @@ onUnmounted(() => window.removeEventListener('hashchange', syncRoute))
                 <div>
                   <dt>Известные знаки</dt><dd lang="zh">
                     {{ getGlyphs(tutorial.unlockedCharacters) || '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Таблички на полке</dt><dd lang="zh">
+                    {{ tabletGlyphs || '—' }}
                   </dd>
                 </div>
                 <div v-if="tutorial.ownsSvo">
@@ -363,6 +387,12 @@ onUnmounted(() => window.removeEventListener('hashchange', syncRoute))
           </section>
         </div>
       </div>
+
+      <CampaignMap
+        :chapters="chapters"
+        :current-step-id="step.id"
+        :stage-counts="stageCounts"
+      />
     </main>
   </div>
 </template>

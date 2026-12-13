@@ -2,6 +2,7 @@ import type {
   CharacterData,
   CustomerData,
   FormulaData,
+  LexemeData,
   MeaningTagData,
   MerchantOfferData,
   MysteryScrollData,
@@ -13,6 +14,7 @@ import { examCharacters, withHskLevel } from './curriculum/hsk-exam-2025'
 import curriculumCharacters from './curriculum/json/hsk-2021-characters.json'
 import customersData from './customers.json'
 import formulasData from './formulas.json'
+import lexiconData from './lexicon.json'
 import meaningTagsData from './meaning-tags.json'
 import merchantOffersData from './merchant-offers.json'
 import mysteryScrollsData from './mystery-scrolls.json'
@@ -40,6 +42,7 @@ export const tier2 = (tier2Data as CharacterData[]).map(withHskLevel)
 export const tier3 = (tier3Data as CharacterData[]).map(withHskLevel)
 
 export const formulas = formulasData as FormulaData[]
+export const lexicon = lexiconData as unknown as LexemeData[]
 export const customers = customersData as CustomerData[]
 export const meaningTags = meaningTagsData as MeaningTagData[]
 export const radicalGroups = radicalGroupData as RadicalGroupData[]

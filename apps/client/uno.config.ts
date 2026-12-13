@@ -5,7 +5,7 @@ export default defineConfig({
     pipeline: {
       include: [
         /\.(vue|svelte|[jt]sx|vine\.ts|mdx?|astro|elm|php|phtml|marko|html)($|\?)/,
-        /\/(branch-icons\.ts|grammar-service\.ts|shop\.store\.ts|merchant-offers\.json)$/,
+        /\/(branch-icons\.ts|grammar-service\.ts|formulas\.ts|formula-slots\.ts|shop\.store\.ts|merchant-offers\.json)$/,
       ],
     },
     filesystem: ['../../packages/data/src/merchant-offers.json'],

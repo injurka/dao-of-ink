@@ -1,6 +1,7 @@
 import type { ProgressionRequirement, ProgressionStepData } from '@dao-of-ink/data'
 import { getRosterLessonsUpToDayFrom, progressionActionIds, progressionPlan } from '@dao-of-ink/data'
 import { hasCompletedCampaignScene } from '../../economy/services/campaign-service'
+import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
 
 /**
  * Прогресс по учебным шагам.
@@ -116,7 +117,7 @@ export function getCharacterLessonOfferIds(
 
   if (step?.chapter === 0 && step.shift === 1) {
     const soldWater = isProgressionActionDone(state, 'sell:R-shui')
-    const ready = seenHints.includes(soldWater ? 'ch0-resources' : 'ch0-welcome')
+    const ready = seenHints.includes(soldWater ? CHAPTER_ZERO_HINTS.resources : CHAPTER_ZERO_HINTS.welcome)
     const offered = soldWater ? 'R-ri' : 'R-shui'
 
     return ready && !unlockedCharacterIds.includes(offered) ? [offered] : []

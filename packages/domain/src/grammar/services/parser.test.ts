@@ -1,0 +1,125 @@
+import type { CharacterData } from '@dao-of-ink/data'
+import type { SpellFormulaDefinition, SpellFormulaId } from '../entities/amulet'
+import { allCharacters } from '@dao-of-ink/data'
+import { describe, expect, it } from 'bun:test'
+import { getSpellFormulaById, SPELL_FORMULAS } from './grammar-service'
+import {
+  getCharacterById,
+  resolveCharacterLexeme,
+  resolveWordLexeme,
+} from './lexicon-service'
+import { evaluateFormula, parseFormulaSet } from './parser'
+
+const byGlyph = new Map(allCharacters.map(character => [character.char, character]))
+const cells = (text: string): CharacterData[] => [...text].map(glyph => byGlyph.get(glyph)!)
+
+describe('Lexicon: words, not only characters', () => {
+  it('resolves one-character and multi-character words', () => {
+    expect(resolveCharacterLexeme(byGlyph.get('喝')!)?.id).toBe('L-he')
+    expect(resolveWordLexeme([byGlyph.get('今')!])?.id).toBe('L-jin')
+    expect(resolveWordLexeme([
+      getCharacterById('R-jin-now')!,
+      getCharacterById('R-tian')!,
+    ])?.id).toBe('L-jintian')
+  })
+
+  it('does not invent a lexeme for an undescribed sign', () => {
+    expect(resolveCharacterLexeme(byGlyph.get('的')!)).toBeNull()
+    expect(resolveWordLexeme([byGlyph.get('的')!])).toBeNull()
+  })
+})
+
+describe('Parser over constructions', () => {
+  it('finds exactly the construction whose roles match the sentence', () => {
+    const parses = parseFormulaSet(cells('我喝茶'), SPELL_FORMULAS)
+    const valid = parses.filter(parse => parse.valid)
+
+    expect(valid).toHaveLength(1)
+    expect(valid[0]?.formula.id).toBe('F-svo')
+  })
+
+  it('does not match a formula whose markers are absent', () => {
+    const question = evaluateFormula(cells('我喝茶'), getSpellFormulaById('F-question')!)
+    const possession = evaluateFormula(cells('我喝茶'), getSpellFormulaById('F-possession')!)
+
+    expect(question.valid).toBe(false)
+    expect(question.firstError).toContain('Слот 4')
+    expect(possession.valid).toBe(false)
+    expect(possession.firstError).toContain('слоте 2')
+  })
+
+  it('reports overflow instead of silently truncating a phrase', () => {
+    const parse = evaluateFormula(cells('我喝茶吗'), getSpellFormulaById('F-svo')!)
+
+    expect(parse.valid).toBe(false)
+    expect(parse.firstError).toContain('не больше')
+  })
+
+  it('keeps optional trailing slots empty', () => {
+    expect(evaluateFormula(cells('我不喝'), getSpellFormulaById('F-negation')!).valid).toBe(true)
+    expect(evaluateFormula(cells('我不喝'), getSpellFormulaById('F-svo')!).valid).toBe(false)
+  })
+
+  it('supports a multi-cell slot at the engine level', () => {
+    const base = getSpellFormulaById('F-time')!
+    const formula: SpellFormulaDefinition = {
+      ...base,
+      slots: base.slots.map(slot => slot.role === 'time' ? { ...slot, width: 2 } : slot),
+    }
+    const parse = evaluateFormula(cells('今天我看书'), formula)
+
+    expect(parse.valid).toBe(true)
+    expect(parse.text).toBe('今天我看书')
+    expect(parse.translation).toBe('Сегодня я читаю книгу.')
+    expect(parse.fills[0]?.lexeme?.id).toBe('L-jintian')
+  })
+
+  it('does not treat an unknown two-character combination as a word', () => {
+    const base = getSpellFormulaById('F-svo')!
+    const formula: SpellFormulaDefinition = {
+      ...base,
+      slots: base.slots.map(slot => slot.role === 'patient' ? { ...slot, width: 2 } : slot),
+    }
+    const parse = evaluateFormula(cells('我喝米茶'), formula)
+
+    expect(parse.valid).toBe(false)
+    expect(parse.firstError).toContain('не является известным словом')
+  })
+
+  it('keeps the public SVG/amulet helpers working with selections', () => {
+    const selected = evaluateFormula(cells('我要买书'), getSpellFormulaById('F-modal')!)
+
+    expect(selected.valid).toBe(true)
+    expect(selected.formula.id).toBe('F-modal')
+    expect(selected.text).toBe('我要买书')
+  })
+
+  it('reports the first broken slot with a one-based index', () => {
+    const parse = evaluateFormula(cells('我茶爱'), getSpellFormulaById('F-svo')!)
+
+    expect(parse.valid).toBe(false)
+    expect(parse.diagnostics[1]?.valid).toBe(false)
+    expect(parse.diagnostics[2]?.valid).toBe(false)
+    expect(parse.firstError).toContain('слоте 2')
+  })
+
+  it('parses every curated lesson sentence as a freehand phrase', () => {
+    const sentences: [string, SpellFormulaId][] = [
+      ['你喝茶吗', 'F-question'],
+      ['我的书', 'F-possession'],
+      ['山很高', 'F-degree'],
+      ['我要买书', 'F-modal'],
+      ['他在看书', 'F-progressive'],
+      ['他比我高', 'F-comparison'],
+      ['因为下雨所以我不去', 'F-cause'],
+      ['虽然下雨但我还去', 'F-concession'],
+      ['如果下雨我就不去', 'F-conditional'],
+    ]
+
+    for (const [text, formulaId] of sentences) {
+      const parse = parseFormulaSet(cells(text), SPELL_FORMULAS).find(item => item.valid)
+
+      expect(parse?.formula.id).toBe(formulaId)
+    }
+  })
+})

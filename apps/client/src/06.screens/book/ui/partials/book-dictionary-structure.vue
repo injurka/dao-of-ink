@@ -35,7 +35,7 @@ const etymology = computed(() => props.structure && props.etymology.startsWith('
     <div v-if="parts.length" class="mt-2.5 flex flex-wrap gap-1.5">
       <template v-for="({ glyph, entry }, index) in parts" :key="`${glyph}-${index}`">
         <button
-          v-if="entry"
+          v-if="entry && inventory.unlockedCharacters.includes(entry.id)"
           type="button"
           class="flex items-center gap-2 rounded-lg border border-amber-200/16 bg-amber-400/7 px-2.5 py-1.5 text-left hover:border-amber-200/50"
           @click="emit('select', entry.id)"
@@ -45,12 +45,22 @@ const etymology = computed(() => props.structure && props.etymology.startsWith('
             {{ entry.translation }}
             <span lang="zh-Latn-pinyin" class="text-stone-400">{{ formatPinyin(entry.pinyin) }}</span>
           </span>
+        </button>
+        <span
+          v-else-if="entry"
+          class="flex items-center gap-2 rounded-lg border border-dashed border-white/10 bg-black/20 px-2.5 py-1.5 text-left"
+        >
+          <span lang="zh-Hans" class="text-xl leading-none text-amber-100">{{ glyph }}</span>
+          <span class="flex flex-col text-[11px] leading-snug text-stone-300">
+            {{ entry.translation }}
+            <span lang="zh-Latn-pinyin" class="text-stone-400">{{ formatPinyin(entry.pinyin) }}</span>
+          </span>
           <span
-            v-if="!inventory.unlockedCharacters.includes(entry.id)"
             class="i-mdi-lock-outline shrink-0 text-xs text-stone-400"
+            role="img"
             aria-label="Знак ещё не открыт"
           />
-        </button>
+        </span>
         <span v-else lang="zh-Hans" class="rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-xl leading-none text-amber-100">
           {{ glyph }}
         </span>

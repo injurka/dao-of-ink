@@ -40,7 +40,7 @@ const scroll = computed(() => props.step.grants?.scroll ? scrollById.get(props.s
           {{ tutorial?.title ?? step.title }}
         </h2>
       </div>
-      <code class="step-id">{{ step.id }}</code>
+      <code class="step-id">{{ step.id }}<template v-if="tutorial"> · {{ tutorial.stage }}</template></code>
     </header>
 
     <p v-if="tutorial" class="tutorial-action">

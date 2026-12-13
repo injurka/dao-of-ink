@@ -39,7 +39,7 @@ const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
 const indexScroll = shallowRef<HTMLElement | null>(null)
 const searchQuery = ref('')
-const activeFilter = ref<'known' | 'all' | 'mastered' | 'due' | 'tier0' | 'composite'>('known')
+const activeFilter = ref<'known' | 'mastered' | 'due' | 'tier0' | 'composite'>('known')
 const levelFilter = ref('all')
 const levelOptions = [{ value: 'all', label: 'Все уровни' }, ...hskLevelOptions, extraSignsOption]
 const page = ref(0)
@@ -80,6 +80,8 @@ const filteredEntries = computed(() => {
     if (levelFilter.value !== 'all' && levelFilter.value !== String(entry.character.hskLevel || 'extra'))
       return false
 
+    // Поиск — только по открытым знакам; закрытые видны лишь в структурных
+    // фильтрах «Базовые»/«Сложные», где они показаны маской.
     if (!entry.isUnlocked && (activeFilter.value === 'known' || q))
       return false
 
@@ -100,7 +102,11 @@ const filteredEntries = computed(() => {
 })
 const pageCount = computed(() => Math.ceil(filteredEntries.value.length / pageSize))
 const pageEntries = computed(() => filteredEntries.value.slice(page.value * pageSize, (page.value + 1) * pageSize))
-const selectedEntry = computed(() => filteredEntries.value.find(entry => entry.character.id === props.selectedCharacterId)
+const selectedEntry = computed(() =>
+  filteredEntries.value.find(entry => entry.character.id === props.selectedCharacterId)
+  // Переход из другого экрана к закрытому знаку: список фильтру не подменяем,
+  // а статья показывает запрошенный знак и «Ключи для свитка».
+  ?? entries.value.find(entry => entry.character.id === props.selectedCharacterId && !entry.isUnlocked)
   ?? pageEntries.value[0]
   ?? null)
 const selectedComponents = computed<CharacterData[]>(() => {
@@ -152,7 +158,6 @@ function changePage(nextPage: number) {
 function revealEntry(id: string) {
   if (!filteredEntries.value.some(entry => entry.character.id === id)) {
     searchQuery.value = ''
-    activeFilter.value = 'all'
     levelFilter.value = 'all'
   }
 
@@ -225,7 +230,6 @@ function goToScroll() {
           <button
             v-for="tab in ([
               { id: 'known', label: `Открыты (${inventory.unlockedCharacters.length})` },
-              { id: 'all', label: `Все (${entries.length})` },
               { id: 'due', label: 'Повтор' },
               { id: 'mastered', label: 'Освоены' },
               { id: 'tier0', label: 'Базовые' },

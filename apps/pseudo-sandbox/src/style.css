@@ -1,5 +1,6 @@
 :root {
-  font-family: Inter, 'Segoe UI', sans-serif;
+  --font-ui: 'Maple Mono CN', ui-monospace, 'SFMono-Regular', monospace;
+  font-family: var(--font-ui);
   color: #23332d;
   background: #f5f4ed;
   font-synthesis: none;
@@ -10,7 +11,7 @@
   --jade: #235a48;
   --pale-jade: #e7efe7;
   --gold: #eed9ac;
-  --han: 'Noto Serif CJK SC', 'Noto Sans CJK SC', 'PingFang SC', serif;
+  --han: 'Maple Mono CN', 'Noto Serif CJK SC', 'Noto Sans CJK SC', 'PingFang SC', serif;
 }
 
 * {
@@ -139,9 +140,7 @@ summary {
 
 .chapter-index {
   color: #b6cfc2;
-  font:
-    12px ui-monospace,
-    monospace;
+  font: 12px var(--font-ui);
 }
 
 .chapter-nav a:hover {
@@ -176,10 +175,7 @@ main {
 
 .eyebrow {
   color: var(--jade);
-  font:
-    650 11px/1.3 Inter,
-    'Segoe UI',
-    sans-serif;
+  font: 650 11px/1.3 var(--font-ui);
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
@@ -237,6 +233,33 @@ h2 {
 
 .panel-header .eyebrow {
   margin-bottom: 5px;
+}
+
+.shop-preview .panel-header {
+  flex-wrap: wrap;
+}
+
+.shop-preview .panel-header > div {
+  min-width: 0;
+}
+
+.day-control {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.day-control input {
+  width: 104px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: #fffefa;
 }
 
 .route-controls {
@@ -308,9 +331,7 @@ h2 {
   left: 100%;
   width: 27px;
   color: #4a7565;
-  font:
-    700 20px/1 system-ui,
-    sans-serif;
+  font: 700 20px/1 var(--font-ui);
   text-align: center;
   content: '→';
   transform: translateY(-53%);
@@ -343,9 +364,7 @@ h2 {
 
 .node-index {
   color: #466c5c;
-  font:
-    650 12px ui-monospace,
-    monospace;
+  font: 650 12px var(--font-ui);
 }
 
 .graph-node[aria-current] .node-index {
@@ -708,9 +727,7 @@ input[type='checkbox'] {
   border-radius: 7px;
   color: var(--jade);
   background: var(--pale-jade);
-  font:
-    650 12px ui-monospace,
-    monospace;
+  font: 650 12px var(--font-ui);
 }
 
 .visit-list,
@@ -849,6 +866,113 @@ input[type='checkbox'] {
   padding-inline: 0;
 }
 
+.campaign-map {
+  margin-top: 18px;
+}
+
+.campaign-chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 12px;
+  align-items: start;
+  padding: 0 22px 20px;
+  list-style: none;
+}
+
+.campaign-chapters > li {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fbfaf3;
+}
+
+.campaign-chapters > li.campaign-chapter--current {
+  border-color: #9bb5a5;
+  box-shadow: 0 0 0 1px #c7d8cb inset;
+}
+
+.campaign-chapter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  background: #f2f1e7;
+}
+
+.campaign-chapter--current > .campaign-chapter {
+  background: var(--pale-jade);
+}
+
+.campaign-chapter-index {
+  color: #5d7d6e;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.campaign-chapter strong {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.campaign-chapter small {
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.campaign-steps {
+  display: grid;
+  gap: 1px;
+  padding: 5px;
+  list-style: none;
+}
+
+.campaign-steps a {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.campaign-steps a:hover {
+  background: #eef2e8;
+}
+
+.campaign-steps a[aria-current] {
+  color: #fffdf1;
+  background: #26513f;
+}
+
+.campaign-step-index {
+  color: #6d8378;
+  font-size: 9px;
+}
+
+.campaign-steps a[aria-current] .campaign-step-index {
+  color: #f3d9a1;
+}
+
+.campaign-step-title {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.campaign-steps .count {
+  padding: 1px 4px;
+  font-size: 9px;
+}
+
+.campaign-steps a[aria-current] .count {
+  color: #143d30;
+  background: #e7efe7;
+}
+
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: 202px minmax(0, 1fr);
@@ -907,6 +1031,7 @@ input[type='checkbox'] {
   .detail-block,
   .disclosure,
   .facts,
+  .campaign-chapters,
   .visit-list,
   .chapter-scenes {
     padding-inline: 14px;

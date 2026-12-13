@@ -15,6 +15,67 @@ export interface CharacterData {
   strokeCount: number
 }
 
+/**
+ * Запрос к признакам лексемы. Используется слотами конструкций и ролями
+ * глагольных/адъективных фреймов. Все перечисленные условия должны выполняться.
+ */
+export interface FeatureQueryData {
+  /** Любая из частей речи. */
+  pos?: string[]
+  /** Любой из семантических классов. */
+  sem?: string[]
+  /** Классы, которых у слова быть не должно (например, weather у покупаемого). */
+  excludeSem?: string[]
+  /** Явный список лексем (для служебных слов вроде 不 / 没). */
+  lexemeIds?: string[]
+  /** Явный список написаний (форма слова). */
+  forms?: string[]
+  /** Формы русской глоссы, которые обязаны быть у лексемы (например, comp). */
+  requiresGloss?: string[]
+}
+
+/** Роли, которые слово открывает для своих зависимых. */
+export interface VerbFrameData {
+  roles: Record<string, FeatureQueryData>
+}
+
+/**
+ * Русские формы лексемы. Глосса конструкции выбирает форму по тегу и
+ * согласует её с другой ролью: {predicate:pres:agr(agent)}.
+ */
+export interface LexemeGlossData {
+  lemma: string
+  gender?: 'm' | 'f' | 'n'
+  person?: 1 | 2 | 3
+  forms: Record<string, string>
+  /** Какой инфинитив выбирает модальный глагол: 要/想 — infModal, 能/会 — inf. */
+  verbForm?: 'inf' | 'infModal'
+  /** Лексемы-объекты, которые не переводятся отдельно (吃饭 → «ест»). */
+  omitObjectFor?: string[]
+}
+
+/** Смысловой вариант слова, выбираемый по объекту (看鱼 → смотреть на). */
+export interface LexemeSenseData {
+  when: FeatureQueryData
+  forms?: Record<string, string>
+  patientPrefix?: string
+}
+
+/** Слово, а не иероглиф: может состоять из нескольких знаков. */
+export interface LexemeData {
+  id: string
+  form: string
+  /** ID знаков для многосложных слов; для односложных выводится из form. */
+  characters?: string[]
+  pinyin: string
+  pos: string[]
+  sem: string[]
+  frame?: VerbFrameData
+  gloss: LexemeGlossData
+  senses?: LexemeSenseData[]
+  note?: string
+}
+
 export interface FormulaData {
   id: string
   name: string

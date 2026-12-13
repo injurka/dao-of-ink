@@ -93,6 +93,22 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(learned.estimatedCopperValue).toBe(2 * stencil.estimatedCopperValue)
   })
 
+  it('marks free-form experiments as off-lesson and gives no value', () => {
+    const free = validateAmuletLayout(
+      ['R-wo', 'R-he', 'R-cha'],
+      null,
+      allCharacters,
+      undefined,
+      { mode: 'free' },
+    )
+
+    expect(free.valid).toBe(true)
+    expect(free.offLesson).toBe(true)
+    expect(free.estimatedCopperValue).toBe(0)
+    expect(free.sageFeedback).toContain('вне урока')
+    expect(createCraftedAmulet(free, ['R-wo', 'R-he', 'R-cha'], 2, 'AMU-free')).toBeNull()
+  })
+
   it('grants ×2 mastery value bonus when crafting a valid sentence without a stencil', () => {
     const withStencil = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], 'F-svo', allCharacters)
     const freehand = validateAmuletSentence(['R-wo', 'R-ai', 'R-cha'], null, allCharacters)

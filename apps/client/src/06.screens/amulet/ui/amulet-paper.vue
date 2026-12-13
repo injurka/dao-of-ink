@@ -31,7 +31,7 @@ const formulaTitle = computed(() => {
   if (formula)
     return formula.id === 'F-svo' ? 'Простая фраза' : formula.title
 
-  return amulet.selectedFormulaId === null ? 'Без трафарета' : 'Выбрать формулу'
+  return amulet.selectedFormulaId === null ? 'Вне урока' : 'Выбрать формулу'
 })
 const formulaHint = computed(() => {
   const formula = amulet.selectedFormula
@@ -39,9 +39,16 @@ const formulaHint = computed(() => {
   if (formula)
     return `${formula.chineseTitle} · ${formula.shortTitle}`
 
-  return amulet.selectedFormulaId === null ? 'Свободная лента' : 'Нажмите, чтобы повесить трафарет'
+  return amulet.selectedFormulaId === null ? 'Песочница · без награды' : 'Нажмите, чтобы повесить трафарет'
 })
-const result = computed(() => amulet.lastSealedAmulet)
+const result = computed(() => {
+  if (amulet.freePreview)
+    return amulet.freePreview.valid ? amulet.freePreview : null
+
+  return amulet.lastSealedAmulet
+})
+const isFreePreview = computed(() => Boolean(amulet.freePreview && result.value))
+const resultValue = computed(() => amulet.lastSealedAmulet?.baseValueCopper ?? 0)
 const hasTablets = computed(() => amulet.slots.some(Boolean))
 const rows = computed(() => {
   const count = amulet.selectedFormula ? amulet.maxSlots : Math.max(4, Math.max(amulet.slots.findLastIndex(Boolean), props.burning.findLastIndex(Boolean)) + 2)
@@ -50,7 +57,13 @@ const rows = computed(() => {
     const hint = amulet.selectedFormula?.slots[index]
     const label = hint?.label.split(' · ')[0] ?? `Гнездо ${index + 1}`
 
-    return { character, ash: props.burning[index], hint, label }
+    return {
+      character,
+      ash: props.burning[index],
+      hint,
+      label,
+      guide: amulet.slotGuides[index],
+    }
   })
 })
 </script>
@@ -87,7 +100,7 @@ const rows = computed(() => {
       <div
         data-amulet-paper
         class="frame relative shrink-0 rounded-2xl border border-amber-300/24 bg-gradient-to-b from-[#342317] via-[#241810] to-[#17100b] p-2.5 shadow-[inset_0_1px_0_rgba(255,220,160,0.16)]"
-        :data-mastery="result?.withoutStencil || undefined"
+        :data-mastery="amulet.lastSealedAmulet?.withoutStencil || undefined"
         :data-stamping="stamping || undefined"
       >
         <div
@@ -126,6 +139,10 @@ const rows = computed(() => {
               <div class="mt-1">
                 {{ result.translation }}
               </div>
+              <div v-if="isFreePreview" class="mt-2 inline-flex items-center gap-1 rounded-md border border-[#b0614a]/35 bg-[#e8d3a8]/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a4a30]">
+                <span class="i-mdi-flask-outline text-[11px]" aria-hidden="true" />
+                Вне урока · без награды
+              </div>
             </div>
             <div class="seal-imprint absolute bottom-1 right-1 grid size-9 place-items-center rounded-[0.2rem] border-2 text-base font-bold" aria-hidden="true">
               印
@@ -133,7 +150,7 @@ const rows = computed(() => {
           </div>
 
           <ol v-else class="relative m-0 grid list-none gap-0 p-0">
-            <li v-for="({ character, ash, hint, label }, index) in rows" :key="index" class="row">
+            <li v-for="({ character, ash, hint, label, guide }, index) in rows" :key="index" class="row">
               <button
                 type="button"
                 :data-amulet-slot="index"
@@ -161,7 +178,20 @@ const rows = computed(() => {
                 <span class="min-w-0 flex-1">
                   <span class="label block truncate text-xs font-semibold sm:text-sm">{{ label }}</span>
                   <span v-if="character" class="sub block truncate font-mono text-[11px]">{{ formatPinyin(character.pinyin) }} · {{ character.translation }}</span>
-                  <span v-else-if="hint?.optional" class="sub block truncate text-[11px]">По желанию</span>
+                  <template v-else>
+                    <span v-if="hint?.optional" class="sub block truncate text-[11px]">По желанию</span>
+                    <span v-if="guide?.requirement" class="sub block text-[11px] leading-snug text-[#7a5a43]">{{ guide.requirement }}</span>
+                    <span v-if="guide?.suggestions.length" class="mt-1 flex flex-wrap gap-1">
+                      <span
+                        v-for="suggestion in guide.suggestions.slice(0, 2)"
+                        :key="suggestion.lexemeId"
+                        class="inline-flex items-center gap-1 rounded-md border border-[#b0614a]/25 bg-[#f6e7c8]/55 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#6b4a32]"
+                      >
+                        <b lang="zh-Hans">{{ suggestion.form }}</b>
+                        <span class="font-sans">{{ suggestion.translation }}</span>
+                      </span>
+                    </span>
+                  </template>
                 </span>
               </button>
             </li>
@@ -204,9 +234,12 @@ const rows = computed(() => {
         >
           <span class="i-mdi-file-document-refresh-outline text-base" aria-hidden="true" />
           <span>Новая лента</span>
-          <span class="inline-flex items-center gap-1 rounded-md border border-amber-200/25 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] leading-none text-amber-200">
+          <span v-if="isFreePreview" class="inline-flex items-center gap-1 rounded-md border border-amber-200/25 bg-black/30 px-1.5 py-0.5 text-[10px] leading-none text-amber-200/80">
+            вне урока
+          </span>
+          <span v-else class="inline-flex items-center gap-1 rounded-md border border-amber-200/25 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] leading-none text-amber-200">
             <span class="i-mdi-circle-multiple-outline text-[11px]" aria-hidden="true" />
-            {{ result.baseValueCopper }}
+            {{ resultValue }}
           </span>
         </button>
         <button
@@ -214,13 +247,13 @@ const rows = computed(() => {
           type="button"
           data-coach="first-amulet-seal"
           class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
-          aria-label="Запечатать амулет"
-          :title="amulet.canSeal ? 'Запечатать амулет' : 'Заполните обязательные гнёзда'"
+          :aria-label="amulet.selectedFormulaId === null ? 'Проверить фразу' : 'Запечатать амулет'"
+          :title="amulet.canSeal ? (amulet.selectedFormulaId === null ? 'Проверить фразу без награды' : 'Запечатать амулет') : 'Заполните обязательные гнёзда'"
           :disabled="!amulet.canSeal || amulet.isSealing"
           @click="emit('seal')"
         >
-          <span class="text-base" :class="amulet.isSealing ? 'i-mdi-loading animate-spin' : 'i-mdi-stamper'" aria-hidden="true" />
-          <span>{{ amulet.isSealing ? 'Печать…' : 'Запечатать' }}</span>
+          <span class="text-base" :class="amulet.isSealing ? 'i-mdi-loading animate-spin' : amulet.selectedFormulaId === null ? 'i-mdi-magnify' : 'i-mdi-stamper'" aria-hidden="true" />
+          <span>{{ amulet.isSealing ? 'Печать…' : amulet.selectedFormulaId === null ? 'Проверить' : 'Запечатать' }}</span>
         </button>
       </div>
 

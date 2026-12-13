@@ -208,6 +208,22 @@ async function seal() {
     return
 
   status.value = ''
+
+  if (amulet.selectedFormulaId === null) {
+    const preview = amulet.checkFreePhrase()
+
+    if (!preview)
+      return
+
+    selected.value = null
+    status.value = preview.valid
+      ? 'Фраза верна — вне урока. Награда не начисляется.'
+      : preview.sageFeedback
+    playUiSound(preview.valid ? 'seal' : 'remove')
+
+    return
+  }
+
   const attempted = amulet.slots.slice()
 
   try {
