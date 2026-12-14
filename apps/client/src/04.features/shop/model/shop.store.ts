@@ -21,6 +21,7 @@ import {
   getShopCampaignProgress,
   isCharacterMerchantDay,
   matchesLessonBarterTerms,
+  updateShopTraffic,
 } from '@dao-of-ink/domain'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
@@ -30,16 +31,27 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 
 export type ShopSection = 'counter' | 'orders'
 
-export interface ShopDealFeedback {
-  kind: 'sale' | 'rejected' | 'merchant' | 'order' | 'dismissed'
-  verdict?: OfferVerdict
-  customerName?: string
-  char?: string
-  bonusLabel?: string | null
+interface ShopDealFeedback {
+  kind: 'merchant' | 'order'
   copperDelta?: number
   reputationDelta?: number
   dialogue: string
-  timestamp: number
+}
+
+export interface ShopVisitResult {
+  kind: 'sale' | 'rejected' | 'dismissed'
+  followUp: 'queue' | 'tutorial' | 'retry'
+  verdict?: OfferVerdict
+  customerName: string
+  offering?: {
+    kind: 'tablet' | 'amulet'
+    text: string
+    outcome: 'sold' | 'lost' | 'returned'
+  }
+  bonusLabel?: string | null
+  copperDelta?: number
+  reputationDelta?: number
+  dialogue?: string
 }
 
 export interface ShopDealLogEntry {
@@ -63,19 +75,20 @@ export interface ShopDayStats {
   dealsLog: ShopDealLogEntry[]
 }
 
+interface ShopShift {
+  day: number
+  closed?: boolean
+  visitors: ShopVisitor[]
+  visitorIndex: number
+  boughtToday: Record<string, number>
+  dayStats: ShopDayStats
+}
+
+const SHOP_SHIFT_KEY = 'dao-of-ink:shop-shift:v1'
 const RESERVATION_OWNER = 'shop-counter'
 const CHARACTER_MERCHANT_ID = 'character-merchant'
 const GUEST_PANEL_LEAD_MS = 320
-const GUEST_PAUSE_MIN_MS = 1200
-const GUEST_PAUSE_MAX_MS = 4000
 const FIRST_GUEST_PAUSE_MS = 900
-
-/** Пауза между гостями: игрок успевает прочитать ответ и выдохнуть. */
-function guestPauseMs(dialogue?: string | null): number {
-  const chars = dialogue?.length ?? 0
-
-  return Math.min(GUEST_PAUSE_MAX_MS, Math.max(GUEST_PAUSE_MIN_MS, 600 + chars * 45))
-}
 
 function formatTime(date: Date): string {
   return date.toTimeString().slice(0, 8)
@@ -91,6 +104,26 @@ function createEmptyDayStats(): ShopDayStats {
     copperSpent: 0,
     reputationEarned: 0,
     dealsLog: [],
+  }
+}
+
+function loadShift(day: number): ShopShift | null {
+  try {
+    const saved = sessionStorage.getItem(SHOP_SHIFT_KEY)
+    const shift: ShopShift | null = saved ? JSON.parse(saved) : null
+
+    return shift?.day === day
+      && Array.isArray(shift.visitors)
+      && Number.isInteger(shift.visitorIndex)
+      && shift.visitorIndex >= 0
+      && shift.visitorIndex <= shift.visitors.length
+      && shift.boughtToday
+      && Array.isArray(shift.dayStats?.dealsLog)
+      ? shift
+      : null
+  }
+  catch {
+    return null
   }
 }
 
@@ -128,6 +161,7 @@ export const useShopStore = defineStore('shop', () => {
   const barterDraft = ref<{ lessonId: string, tablets: (string | null)[] } | null>(null)
   const isBusy = ref(false)
   const lastFeedback = ref<ShopDealFeedback | null>(null)
+  const visitResult = shallowRef<ShopVisitResult | null>(null)
   const rank = ref<ShopRankInfo>({
     level: 1,
     title: 'Ученик лавки',
@@ -140,6 +174,7 @@ export const useShopStore = defineStore('shop', () => {
   const boughtToday = ref<Record<string, number>>({})
   const dayStats = ref<ShopDayStats>(createEmptyDayStats())
   const initializedForDay = ref<number | null>(null)
+  const isShiftClosed = ref(false)
 
   let logSeq = 0
   let refreshRev = 0
@@ -159,7 +194,7 @@ export const useShopStore = defineStore('shop', () => {
         dialogue: offersLightScroll.value
           ? 'Я принёс Свиток Света. В нём солнце и луна складываются в новый знак.'
           : offersSvo.value
-            ? 'У тебя есть 你, 喝 и 水. На этом трафарете из них получится первая фраза.'
+            ? 'У тебя есть 你, 买 и 水. На этом трафарете из них получится первая фраза.'
             : onboarding.chapterZeroStep === 'moon-barter'
               ? 'У меня есть образец 月. Отдайте по табличке 水 и 日, и урок луны ваш.'
               : 'Я привёз образцы письма. Какой знак хотите освоить?',
@@ -171,6 +206,9 @@ export const useShopStore = defineStore('shop', () => {
 
   const tutorialCustomers = new Map(customers.filter(customer => ['NPC-farmer-day1', 'NPC-farmer-day2-sun'].includes(customer.id)).map(customer => [customer.id, customer]))
   const currentVisitorEntry = computed<ShopVisitor | null>(() => {
+    if (visitResult.value && visitResult.value.followUp !== 'retry')
+      return null
+
     if (!onboarding.isChapterZero) {
       const index = presentedIndex.value
 
@@ -299,18 +337,17 @@ export const useShopStore = defineStore('shop', () => {
       closeBarter()
   })
 
-  const isDayComplete = computed(() => onboarding.isChapterZero
+  const isDayComplete = computed(() => !visitResult.value && (onboarding.isChapterZero
     ? onboarding.isFirstDawnPending
     : initializedForDay.value === inventory.day
-      && !isAwaitingNextGuest.value
-      && visitorIndex.value >= visitors.value.length)
+      && (isShiftClosed.value || (!isAwaitingNextGuest.value && visitorIndex.value >= visitors.value.length))))
+
+  const scheduledCustomers = computed(() => visitors.value.filter(visitor => visitor.type === 'customer').length)
+  const isBusyShift = computed(() => scheduledCustomers.value >= 5)
 
   const remainingVisitorsCount = computed(() => onboarding.isChapterZero
     ? Number(Boolean(currentVisitorEntry.value))
-    : Math.max(0, visitors.value.length - visitorIndex.value))
-
-  /** Номер гостя, который вот-вот подойдёт к прилавку (1-based). */
-  const nextGuestNumber = computed(() => Math.min(visitorIndex.value + 1, visitors.value.length))
+    : isShiftClosed.value ? 0 : Math.max(0, visitors.value.length - visitorIndex.value))
 
   const counterTablet = computed<CharacterData | null>(() => {
     if (!counterTabletId.value)
@@ -406,6 +443,7 @@ export const useShopStore = defineStore('shop', () => {
   function queueCharacterMerchant() {
     if (
       onboarding.isChapterZero
+      || isShiftClosed.value
       || initializedForDay.value !== inventory.day
       || !isCharacterMerchantDay(inventory.day)
       || visitors.value.some(visitor => visitor.type === 'merchant' && visitor.merchant.id === CHARACTER_MERCHANT_ID)
@@ -422,7 +460,7 @@ export const useShopStore = defineStore('shop', () => {
     queueCharacterMerchant()
 
     // Календарь может подкинуть каллиграфа прямо в середине смены.
-    if (visitors.value.length !== before && !isAwaitingNextGuest.value && presentedIndex.value === null)
+    if (visitors.value.length !== before && !visitResult.value && !isAwaitingNextGuest.value && presentedIndex.value === null)
       awaitNextGuest(FIRST_GUEST_PAUSE_MS)
   })
 
@@ -444,28 +482,31 @@ export const useShopStore = defineStore('shop', () => {
     if (!isAwaitingNextGuest.value)
       return false
 
+    showNextVisitor()
+
+    return true
+  }
+
+  function showNextVisitor() {
     clearArrivalTimer()
     clearPanelTimer()
 
     isAwaitingNextGuest.value = false
     arrivalDelayMs.value = 0
-    presentedIndex.value = visitorIndex.value < visitors.value.length ? visitorIndex.value : null
+    presentedIndex.value = !isShiftClosed.value && visitorIndex.value < visitors.value.length ? visitorIndex.value : null
 
     if (presentedIndex.value === null) {
       isGuestPanelReady.value = true
 
-      return true
+      return
     }
 
     isGuestPanelReady.value = false
     panelTimer = setTimeout(() => {
       isGuestPanelReady.value = true
     }, GUEST_PANEL_LEAD_MS)
-
-    return true
   }
 
-  /** Пустой прилавок между гостями: ответ ушедшего остаётся, новый гость ждёт своей очереди. */
   function awaitNextGuest(delayMs: number) {
     if (onboarding.isChapterZero)
       return
@@ -481,9 +522,27 @@ export const useShopStore = defineStore('shop', () => {
     arrivalTimer = setTimeout(presentNextVisitor, delayMs)
   }
 
-  /** Гость обслужен или ушёл: прилавок пустеет, следующий придёт после паузы. */
-  function endGuestTurn(dialogue?: string | null) {
-    awaitNextGuest(guestPauseMs(dialogue))
+  function showVisitResult(result: ShopVisitResult) {
+    lastFeedback.value = null
+    visitResult.value = result
+
+    if (result.followUp === 'queue') {
+      clearPanelTimer()
+      presentedIndex.value = null
+      isGuestPanelReady.value = false
+    }
+  }
+
+  function continueVisit() {
+    const result = visitResult.value
+
+    if (!result)
+      return
+
+    visitResult.value = null
+
+    if (result.followUp === 'queue')
+      showNextVisitor()
   }
 
   async function initDay(force = false) {
@@ -505,7 +564,8 @@ export const useShopStore = defineStore('shop', () => {
     const request = ++dayRev
     const day = inventory.day
     const step = inventory.progressionStep
-    const queue = await rpc.generateVisitors(
+    const savedShift = force ? null : loadShift(day)
+    const queue = savedShift?.visitors ?? await rpc.generateVisitors(
       day,
       inventory.reputation,
       [...inventory.ownedScrollIds],
@@ -514,37 +574,54 @@ export const useShopStore = defineStore('shop', () => {
       [...inventory.completedOrderIds],
       [...inventory.unlockedCharacters],
       { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
+      inventory.shopTraffic.customerTarget,
     )
 
-    if (request !== dayRev || day !== inventory.day)
+    if (request !== dayRev || day !== inventory.day || onboarding.isChapterZero)
       return
 
     visitors.value = queue
-    visitorIndex.value = 0
+    isShiftClosed.value = savedShift?.closed === true
+    visitorIndex.value = savedShift?.visitorIndex ?? 0
+    visitResult.value = null
     clearCounter()
-    boughtToday.value = {}
-    dayStats.value = createEmptyDayStats()
+    boughtToday.value = savedShift?.boughtToday ?? {}
+    dayStats.value = savedShift?.dayStats ?? createEmptyDayStats()
+    logSeq = dayStats.value.dealsLog[0]?.id ?? 0
     initializedForDay.value = day
     queueCharacterMerchant()
     clearArrivalTimer()
 
-    if (visitors.value.length > 0)
+    if (savedShift || visitorIndex.value >= visitors.value.length)
+      showNextVisitor()
+    else
       awaitNextGuest(FIRST_GUEST_PAUSE_MS)
 
     await refreshDerived()
   }
 
-  watch(lastFeedback, (feedback, _, onCleanup) => {
-    if (feedback?.kind !== 'dismissed')
+  watch([initializedForDay, isShiftClosed, visitors, visitorIndex, boughtToday, dayStats], () => {
+    const day = initializedForDay.value
+
+    if (day === null || day !== inventory.day || onboarding.isChapterZero)
       return
 
-    const timer = setTimeout(() => {
-      if (lastFeedback.value === feedback)
-        lastFeedback.value = null
-    }, 4000)
+    const shift: ShopShift = {
+      day,
+      closed: isShiftClosed.value,
+      visitors: visitors.value,
+      visitorIndex: visitorIndex.value,
+      boughtToday: boughtToday.value,
+      dayStats: dayStats.value,
+    }
 
-    onCleanup(() => clearTimeout(timer))
-  })
+    try {
+      sessionStorage.setItem(SHOP_SHIFT_KEY, JSON.stringify(shift))
+    }
+    catch {
+      // The shift remains playable when browser storage is unavailable.
+    }
+  }, { deep: true })
 
   watch(() => [
     inventory.isLoaded,
@@ -665,7 +742,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeOnCounter(characterId: string): boolean {
-    if (isBusy.value || !currentVisitor.value || (onboarding.isTutorialActive && !currentVisitor.value.acceptedItemIds.includes(characterId)))
+    if (isBusy.value || visitResult.value || !currentVisitor.value || (onboarding.isTutorialActive && !currentVisitor.value.acceptedItemIds.includes(characterId)))
       return false
 
     counterAmuletId.value = null
@@ -683,7 +760,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeAmuletOnCounter(amuletId: string): boolean {
-    if (isBusy.value || !currentVisitor.value || onboarding.isTutorialActive)
+    if (isBusy.value || visitResult.value || !currentVisitor.value || onboarding.isTutorialActive)
       return false
 
     if (!inventory.craftedAmulets.some(a => a.id === amuletId))
@@ -711,15 +788,16 @@ export const useShopStore = defineStore('shop', () => {
     ].slice(0, 16)
   }
 
-  async function deliverOffer(): Promise<ShopDealFeedback | null> {
-    if (isBusy.value || !currentVisitor.value || (!counterTabletId.value && !counterAmuletId.value))
+  async function deliverOffer(): Promise<ShopVisitResult | null> {
+    if (isBusy.value || visitResult.value || !currentVisitor.value || (!counterTabletId.value && !counterAmuletId.value))
       return null
 
     isBusy.value = true
 
     try {
       const visitor = currentVisitor.value
-      const storyCustomerId = visitor.campaign || onboarding.isChapterZero ? visitor.id : undefined
+      const isTutorialVisit = onboarding.isChapterZero
+      const storyCustomerId = visitor.campaign || isTutorialVisit ? visitor.id : undefined
 
       // Выдача запечатанного Амулета
       if (counterAmuletId.value) {
@@ -738,15 +816,14 @@ export const useShopStore = defineStore('shop', () => {
 
         if (!appraisal.accepted) {
           clearCounter()
-          const rejected: ShopDealFeedback = {
+          const rejected: ShopVisitResult = {
             kind: 'rejected',
-            verdict: 'rejected',
+            followUp: 'retry',
             customerName: visitor.name,
-            char: offeredAmulet.text,
+            offering: { kind: 'amulet', text: offeredAmulet.text, outcome: 'returned' },
             dialogue: appraisal.dialogue,
-            timestamp: Date.now(),
           }
-          lastFeedback.value = rejected
+          showVisitResult(rejected)
 
           return rejected
         }
@@ -778,19 +855,18 @@ export const useShopStore = defineStore('shop', () => {
           kind: 'sale',
         })
 
-        const feedback: ShopDealFeedback = {
+        const feedback: ShopVisitResult = {
           kind: 'sale',
+          followUp: 'queue',
           verdict: appraisal.verdict,
           customerName: visitor.name,
-          char: offeredAmulet.text,
+          offering: { kind: 'amulet', text: offeredAmulet.text, outcome: 'sold' },
           bonusLabel: appraisal.bonusLabel,
           copperDelta: appraisal.copperReward,
           reputationDelta: appraisal.reputationReward,
           dialogue: appraisal.dialogue,
-          timestamp: Date.now(),
         }
-        lastFeedback.value = feedback
-        endGuestTurn(feedback.dialogue)
+        showVisitResult(feedback)
         await refreshDerived()
 
         return feedback
@@ -820,17 +896,15 @@ export const useShopStore = defineStore('shop', () => {
 
       if (!appraisal.accepted) {
         dayStats.value.dismissedCount += 1
-        const rejected: ShopDealFeedback = {
+        const rejected: ShopVisitResult = {
           kind: 'rejected',
-          verdict: 'rejected',
+          followUp: isTutorialVisit ? 'retry' : 'queue',
           customerName: visitor.name,
-          char: offeredChar.char,
+          offering: { kind: 'tablet', text: offeredChar.char, outcome: 'lost' },
           reputationDelta,
-          dialogue: `${visitor.name} ушёл. Табличка ${offeredChar.char} потеряна.`,
-          timestamp: Date.now(),
+          dialogue: appraisal.dialogue,
         }
-        lastFeedback.value = rejected
-        endGuestTurn(rejected.dialogue)
+        showVisitResult(rejected)
         await refreshDerived()
 
         return rejected
@@ -850,19 +924,18 @@ export const useShopStore = defineStore('shop', () => {
         kind: 'sale',
       })
 
-      const feedback: ShopDealFeedback = {
+      const feedback: ShopVisitResult = {
         kind: 'sale',
+        followUp: isTutorialVisit ? 'tutorial' : 'queue',
         verdict: appraisal.verdict,
         customerName: visitor.name,
-        char: offeredChar.char,
+        offering: { kind: 'tablet', text: offeredChar.char, outcome: 'sold' },
         bonusLabel: appraisal.bonusLabel,
         copperDelta: appraisal.copperReward,
         reputationDelta,
         dialogue: appraisal.dialogue,
-        timestamp: Date.now(),
       }
-      lastFeedback.value = feedback
-      endGuestTurn(feedback.dialogue)
+      showVisitResult(feedback)
       await refreshDerived()
 
       return feedback
@@ -873,24 +946,28 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   async function dismissVisitor() {
-    if (isBusy.value || !currentVisitorEntry.value)
+    if (isBusy.value || visitResult.value || !currentVisitorEntry.value)
       return
 
     if (onboarding.isChapterZero)
       return
 
     const entry = currentVisitorEntry.value
+    const offering: ShopVisitResult['offering'] = counterAmulet.value
+      ? { kind: 'amulet', text: counterAmulet.value.text, outcome: 'returned' }
+      : counterTablet.value
+        ? { kind: 'tablet', text: counterTablet.value.char, outcome: 'returned' }
+        : undefined
     clearCounter()
-    visitorIndex.value += 1
 
     if (entry.type === 'merchant') {
-      lastFeedback.value = {
+      visitorIndex.value += 1
+      showVisitResult({
         kind: 'dismissed',
+        followUp: 'queue',
         customerName: entry.merchant.name,
         dialogue: entry.merchant.farewellDialogue,
-        timestamp: Date.now(),
-      }
-      endGuestTurn(entry.merchant.farewellDialogue)
+      })
 
       return
     }
@@ -900,22 +977,18 @@ export const useShopStore = defineStore('shop', () => {
     try {
       const dismissal = evaluateCustomerDismissal(entry.customer, dayStats.value.dismissedCount)
       const appliedDelta = await inventory.adjustReputation(dismissal.reputationDelta)
-      const dialogue = appliedDelta < 0
-        ? dismissal.dialogue
-        : entry.customer.campaign
-          ? 'Гость ушёл разочарованным, но пообещал заглянуть завтра.'
-          : `${entry.customer.name} покинул лавку ни с чем.`
 
+      visitorIndex.value += 1
       dayStats.value.dismissedCount += 1
       dayStats.value.reputationEarned += appliedDelta
-      lastFeedback.value = {
+      showVisitResult({
         kind: 'dismissed',
+        followUp: 'queue',
         customerName: entry.customer.name,
-        reputationDelta: appliedDelta < 0 ? appliedDelta : undefined,
-        dialogue,
-        timestamp: Date.now(),
-      }
-      endGuestTurn(dialogue)
+        offering,
+        reputationDelta: appliedDelta,
+        dialogue: entry.customer.campaign ? 'Загляну завтра.' : undefined,
+      })
       await refreshDerived()
     }
     finally {
@@ -978,7 +1051,6 @@ export const useShopStore = defineStore('shop', () => {
           : overview.offer.priceCopper === 0
             ? `Получено в дар: «${overview.offer.title}».`
             : `Куплено: «${overview.offer.title}».`,
-        timestamp: Date.now(),
       }
       await refreshDerived()
 
@@ -1026,7 +1098,6 @@ export const useShopStore = defineStore('shop', () => {
         copperDelta: overview.order.reward.copper,
         reputationDelta: overview.order.reward.reputation,
         dialogue: `Заказ «${overview.order.title}» запечатан и передан заказчику (${overview.order.patron})!`,
-        timestamp: Date.now(),
       }
       await refreshDerived()
 
@@ -1046,7 +1117,15 @@ export const useShopStore = defineStore('shop', () => {
     try {
       clearCounter()
       lastFeedback.value = null
-      await inventory.advanceDay()
+      const traffic = onboarding.isChapterZero
+        ? inventory.shopTraffic
+        : updateShopTraffic(
+            inventory.shopTraffic,
+            scheduledCustomers.value,
+            dayStats.value.servedCount,
+            dayStats.value.dismissedCount,
+          )
+      await inventory.advanceDay(traffic)
       await initDay(true)
       activeSection.value = 'counter'
     }
@@ -1056,9 +1135,17 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function resetSession() {
+    try {
+      sessionStorage.removeItem(SHOP_SHIFT_KEY)
+    }
+    catch {
+      // The in-memory shift is reset even when browser storage is unavailable.
+    }
+
     clearCounter()
     activeSection.value = 'counter'
     lastFeedback.value = null
+    visitResult.value = null
     initializedForDay.value = null
     void initDay(true)
   }
@@ -1087,8 +1174,8 @@ export const useShopStore = defineStore('shop', () => {
     removeBarterTablet,
     submitBarter,
     isDayComplete,
+    isBusyShift,
     remainingVisitorsCount,
-    nextGuestNumber,
     presentedIndex,
     isAwaitingNextGuest,
     isGuestPanelReady,
@@ -1102,6 +1189,8 @@ export const useShopStore = defineStore('shop', () => {
     nextDismissPenalty,
     isBusy,
     lastFeedback,
+    visitResult,
+    continueVisit,
     rank,
     orders,
     claimableOrdersCount,

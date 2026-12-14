@@ -154,7 +154,7 @@ useResizeObserver(list, syncPageSize)
           <button
             type="button"
             :data-branch-sign="slot.character.id"
-            :title="slot.isUnlocked || revealAll ? slot.character.translation : undefined"
+            :aria-label="slot.isUnlocked || revealAll ? slot.character.translation : undefined"
             class="flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-[#231a13] px-2.5 py-2 text-left hover:border-amber-300/50 focus-visible:outline-2 focus-visible:outline-amber-300"
             :class="slot.isUnlocked ? 'border-amber-200/20' : 'border-white/10'"
             @click="emit('inspect', slot.character.id)"

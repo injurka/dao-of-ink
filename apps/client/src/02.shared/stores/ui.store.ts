@@ -3,6 +3,7 @@ export type ScreenName = 'shop' | 'amulet' | 'writing' | 'scroll' | 'book'
 interface DictionaryLookup {
   characterId: string
   returnScreen: ScreenName
+  fromText: boolean
 }
 
 export const useUiStore = defineStore('ui', () => {
@@ -40,12 +41,12 @@ export const useUiStore = defineStore('ui', () => {
     }
   }
 
-  function openDictionary(characterId: string) {
-    if (!isScreenAvailable('book'))
+  function openDictionary(characterId: string, { fromText = false } = {}) {
+    if (!fromText && !isScreenAvailable('book'))
       return
 
-    dictionaryLookup.value = { characterId, returnScreen: currentScreen.value }
-    setScreen('book')
+    dictionaryLookup.value = { characterId, returnScreen: currentScreen.value, fromText }
+    setScreen('book', { force: fromText })
   }
 
   function returnFromDictionary() {

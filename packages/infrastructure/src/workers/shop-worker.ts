@@ -30,6 +30,7 @@ export interface ShopWorkerAPI {
     completedOrderIds?: string[],
     unlockedCharacterIds?: string[],
     lesson?: ShopLessonProgress,
+    customerTarget?: number,
   ) => ShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
@@ -58,6 +59,7 @@ const workerApi: ShopWorkerAPI = {
     completedOrderIds: string[] = [],
     unlockedCharacterIds: string[] = [],
     lesson?: ShopLessonProgress,
+    customerTarget?: number,
   ) {
     return generateDailyVisitors(
       day,
@@ -70,6 +72,7 @@ const workerApi: ShopWorkerAPI = {
       completedOrderIds,
       unlockedCharacterIds,
       lesson,
+      customerTarget,
     )
   },
 

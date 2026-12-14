@@ -2,6 +2,7 @@ import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, customers, hskCurriculum, initialInventory, mysteryScrolls, shopOrders } from '@dao-of-ink/data'
 import { campaignCompletionId, completedChapterProgression, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
 import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
 
 export type GameStateSnapshot = Omit<GameState, 'id'>
@@ -142,7 +143,7 @@ const stages: readonly ProgressStage[] = [
     id: 'after-tutorial',
     studied: 84,
     title: 'После обучения',
-    description: 'Глава 0 пройдена целиком: 水, 日, 月, 明 и амулет 你喝水 за плечами. Свитки, формулы и заказы открыты — начинается глава 1 «Чай под дождём».',
+    description: 'Глава 0 пройдена целиком: 水, 日, 月, 明 и амулет 你买水 за плечами. Свитки, формулы и заказы открыты — начинается глава 1 «Чай под дождём».',
     changes: {
       day: TUTORIAL_SKIP.day,
       tutorialStep: 'done',
@@ -331,15 +332,17 @@ function completeSnapshot(snapshot: GameStateSnapshot): GameStateSnapshot {
     const first = reviewSrsCard(
       undefined,
       id,
-      5,
+      'recalled',
       day - 2,
+      scheduleFsrsRecall,
     )
 
     return [id, reviewSrsCard(
       first,
       id,
-      5,
+      'recalled',
       day - 1,
+      scheduleFsrsRecall,
     )]
   }))
 

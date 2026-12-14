@@ -99,7 +99,7 @@ export function computeDayCycleSummary(input: DayCycleInput): DayCycleSummary {
     return {
       phase: 'day',
       label,
-      hint: `У прилавка ждут гостей: ${shopWaitingCount}`,
+      hint: 'У прилавка ждут гости',
       icon: 'i-mdi-storefront-outline',
       dueReviewCount,
       shopWaitingCount,

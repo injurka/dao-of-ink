@@ -107,7 +107,12 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(free.offLesson).toBe(true)
     expect(free.estimatedCopperValue).toBe(0)
     expect(free.sageFeedback).toContain('вне урока')
-    expect(createCraftedAmulet(free, ['R-wo', 'R-he', 'R-cha'], 2, 'AMU-free')).toBeNull()
+    expect(createCraftedAmulet(
+      free,
+      ['R-wo', 'R-he', 'R-cha'],
+      2,
+      'AMU-free',
+    )).toBeNull()
   })
 
   it('grants ×2 mastery value bonus when crafting a valid sentence without a stencil', () => {

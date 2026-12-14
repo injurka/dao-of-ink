@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
+import type { CraftedAmulet } from '@dao-of-ink/domain'
 import type { ShopSection } from '~/04.features/shop/model/shop.store'
 import { useMediaQuery } from '@vueuse/core'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
@@ -17,6 +18,13 @@ import ShopCounter from './shop-counter.vue'
 import ShopOrderBoard from './shop-order-board.vue'
 import ShopShelf from './shop-shelf.vue'
 
+interface ShopDragItem {
+  kind: 'tablet' | 'amulet'
+  id: string
+  char: string
+  pinyin: string
+}
+
 const uiStore = useUiStore()
 const onboarding = useOnboardingStore()
 const inventory = useInventoryStore()
@@ -24,7 +32,7 @@ const shop = useShopStore()
 const vfx = useVfx()
 const isWideShelf = useMediaQuery('(min-width: 48rem)')
 const isShelfDrawerOpen = ref(false)
-const drag = useCardDrag<CharacterData>({
+const drag = useCardDrag<ShopDragItem>({
   vfxTone: 'paper',
   allowTouch: true,
   resolveTarget: (x, y, item) => {
@@ -33,16 +41,20 @@ const drag = useCardDrag<CharacterData>({
     if (!shop.barterOffer)
       return element?.closest('[data-shop-scales]')
 
+    if (item.kind !== 'tablet')
+      return null
+
     const board = element?.closest('[data-shop-barter]')
     const slot = getBarterSlot(element)
 
     return board && shop.findBarterSlot(item.id, slot) >= 0 ? element : null
   },
   onDrop: (item, target) => {
-    if (!shop.barterOffer)
-      return shop.placeOnCounter(item.id)
-
-    const placed = shop.placeBarterTablet(item.id, getBarterSlot(target))
+    const placed = item.kind === 'amulet'
+      ? shop.placeAmuletOnCounter(item.id)
+      : shop.barterOffer
+        ? shop.placeBarterTablet(item.id, getBarterSlot(target))
+        : shop.placeOnCounter(item.id)
 
     if (placed)
       isShelfDrawerOpen.value = false
@@ -67,7 +79,10 @@ const headerSubtitle = computed(() => {
   if (shop.activeSection === 'orders')
     return 'Выполняйте поручения гильдий и Нефритового Дворца'
 
-  if (shop.isDayComplete || (shop.isAwaitingNextGuest && shop.visitorIndex >= shop.visitors.length))
+  if (shop.visitResult)
+    return ''
+
+  if (shop.isDayComplete)
     return 'Смена окончена — посчитайте выручку'
 
   if (shop.isCharacterMerchant)
@@ -85,8 +100,8 @@ const headerSubtitle = computed(() => {
   if (shop.currentVisitor?.kind === 'special')
     return 'Особые гости приносят особые возможности'
 
-  if (!onboarding.isChapterZero && shop.visitors.length > 1)
-    return `Гость ${shop.nextGuestNumber} из ${shop.visitors.length} · жители ждут у прилавка`
+  if (!onboarding.isChapterZero && shop.isBusyShift)
+    return 'Сегодня у лавки людно'
 
   const step = inventory.progressionStep
 
@@ -119,9 +134,6 @@ const activeCharacterSprite = computed(() => {
 
   return null
 })
-
-/** Место под гостя держим и во время паузы: иначе прилавок прыгает вбок. */
-const showsNpcStage = computed(() => Boolean(activeCharacterSprite.value) || shop.isAwaitingNextGuest)
 
 watch(hasShelfItems, (hasItems) => {
   if (!hasItems)
@@ -167,8 +179,8 @@ watch(() => onboarding.isTutorialActive, (active) => {
   if (active && shop.activeSection !== 'counter')
     shop.setSection('counter')
 }, { immediate: true })
-watch(() => shop.counterTabletId, (id) => {
-  if (!id || uiStore.currentScreen !== 'shop')
+watch(() => [shop.counterTabletId, shop.counterAmuletId], ([tabletId, amuletId]) => {
+  if ((!tabletId && !amuletId) || uiStore.currentScreen !== 'shop')
     return
 
   const origin = getElementCenter('[data-shop-scales]') ?? getElementCenter('.parchment-scroll')
@@ -182,13 +194,8 @@ watch(() => shop.counterTabletId, (id) => {
     })
   }
 })
-watch(() => shop.lastFeedback?.timestamp, (ts) => {
-  if (!ts || uiStore.currentScreen !== 'shop')
-    return
-
-  const fb = shop.lastFeedback
-
-  if (!fb)
+watch(() => shop.visitResult, (result) => {
+  if (!result || uiStore.currentScreen !== 'shop' || shop.activeSection !== 'counter')
     return
 
   const origin = getElementCenter('[data-shop-scales]') ?? getElementCenter('.parchment-scroll')
@@ -196,17 +203,17 @@ watch(() => shop.lastFeedback?.timestamp, (ts) => {
   if (!origin)
     return
 
-  if (fb.kind === 'sale') {
+  if (result.kind === 'sale') {
     vfx.shopSale({
       x: origin.x,
       y: origin.y,
-      copper: fb.copperDelta ?? 0,
-      reputation: fb.reputationDelta ?? 0,
-      verdict: fb.verdict === 'perfect' ? 'perfect' : fb.verdict === 'creative' ? 'creative' : 'accepted',
+      copper: result.copperDelta ?? 0,
+      reputation: result.reputationDelta ?? 0,
+      verdict: result.verdict === 'perfect' ? 'perfect' : result.verdict === 'creative' ? 'creative' : 'accepted',
       target: getElementCenter('[data-shop-coins]'),
     })
   }
-  else if (fb.kind === 'rejected') {
+  else if (result.kind === 'rejected') {
     vfx.inkMist({
       x: origin.x,
       y: origin.y,
@@ -225,7 +232,14 @@ function handlePointerDownTablet(event: PointerEvent, item: CharacterData) {
   const glyph = event.target instanceof Element && event.target.closest('.character-card-glyph')
 
   if (event.pointerType !== 'touch' || (shop.barterOffer && glyph))
-    drag.onPointerDown(event, item)
+    drag.onPointerDown(event, { kind: 'tablet', id: item.id, char: item.char, pinyin: item.pinyin })
+}
+
+function handlePointerDownAmulet(event: PointerEvent, item: CraftedAmulet) {
+  const glyph = event.target instanceof Element && event.target.closest('.amulet-glyph')
+
+  if (event.pointerType !== 'touch' || glyph)
+    drag.onPointerDown(event, { kind: 'amulet', id: item.id, char: item.text, pinyin: item.pinyin })
 }
 
 function selectSection(section: ShopSection) {
@@ -327,10 +341,10 @@ onBeforeUnmount(() => {
     <!-- LAYER 2: Living Illustrated NPC Character (Buyer or Wandering Monk) standing BEHIND the wooden counter -->
     <div class="npc-stage pointer-events-none absolute inset-0 z-[5] mx-auto max-w-[1260px]">
       <Transition
-        enter-active-class="transition-all duration-450 ease-out"
-        enter-from-class="opacity-0 -translate-x-10 scale-95"
-        leave-active-class="transition-all duration-250 ease-in"
-        leave-to-class="opacity-0 translate-x-6 scale-95"
+        enter-active-class="motion-safe:transition-all motion-safe:duration-450 motion-safe:ease-out"
+        enter-from-class="motion-safe:opacity-0 motion-safe:-translate-x-10 motion-safe:scale-95"
+        leave-active-class="motion-safe:transition-all motion-safe:duration-250 motion-safe:ease-in"
+        leave-to-class="motion-safe:opacity-0 motion-safe:translate-x-6 motion-safe:scale-95"
       >
         <img
           v-if="activeCharacterSprite"
@@ -417,24 +431,26 @@ onBeforeUnmount(() => {
       class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center gap-4 px-4 pb-[var(--nav-safe-bottom)] pt-4 sm:px-6 lg:gap-5"
       :class="hasShelfItems ? 'justify-end' : 'justify-center'"
     >
-      <!-- Left visual spacer reserving room for the live NPC standing behind the counter -->
       <div
-        v-if="showsNpcStage"
         aria-hidden="true"
-        class="npc-spacer hidden shrink-0 w-[24%] md:block lg:w-[27%]"
+        class="npc-spacer hidden shrink-0 w-[24%] lg:w-[27%]"
       />
 
       <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) OR Notice Board -->
       <div
         class="shop-center-slot flex min-h-0 min-w-0 flex-1 flex-col justify-center"
-        :class="shop.activeSection === 'counter' ? (shop.currentMerchant ? 'max-h-full max-w-[580px]' : 'max-h-full max-w-[520px]') : 'h-[min(64vh,510px)] max-w-[640px]'"
+        :class="shop.activeSection === 'counter' ? 'max-h-full max-w-[520px]' : 'h-[min(64vh,510px)] max-w-[640px]'"
       >
         <ShopCounter v-if="shop.activeSection === 'counter'" :is-over-scales="drag.isOverTarget.value" />
         <ShopOrderBoard v-else />
       </div>
 
       <div v-if="hasShelfItems && isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
-        <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="handlePointerDownTablet" />
+        <ShopShelf
+          v-model:section="shelfSection"
+          @pointerdown-tablet="handlePointerDownTablet"
+          @pointerdown-amulet="handlePointerDownAmulet"
+        />
       </div>
     </div>
 
@@ -448,7 +464,7 @@ onBeforeUnmount(() => {
       <div
         v-if="hasShelfItems && isShelfDrawerOpen && !isWideShelf"
         class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)]"
-        :class="{ 'pointer-events-none opacity-0': shop.barterOffer && drag.isDragging.value }"
+        :class="{ 'pointer-events-none opacity-0': drag.isDragging.value }"
       >
         <button
           type="button"
@@ -457,7 +473,12 @@ onBeforeUnmount(() => {
           @click="isShelfDrawerOpen = false"
         />
         <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),25rem)] flex-col">
-          <ShopShelf v-model:section="shelfSection" @pointerdown-tablet="handlePointerDownTablet" @picked="isShelfDrawerOpen = false" />
+          <ShopShelf
+            v-model:section="shelfSection"
+            @pointerdown-tablet="handlePointerDownTablet"
+            @pointerdown-amulet="handlePointerDownAmulet"
+            @picked="isShelfDrawerOpen = false"
+          />
         </div>
       </div>
     </Transition>
@@ -466,7 +487,7 @@ onBeforeUnmount(() => {
       variant="paper"
       :active="drag.isDragging.value"
       :char="drag.dragItem.value?.char ?? null"
-      :pinyin="drag.dragItem.value?.pinyin"
+      :pinyin="drag.dragItem.value?.kind === 'tablet' ? drag.dragItem.value.pinyin : undefined"
       :x="drag.dragPos.x"
       :y="drag.dragPos.y"
       :rotation="drag.dragRotation.value"
@@ -562,6 +583,23 @@ onBeforeUnmount(() => {
   }
 }
 
+.shop-center-slot:has(.merchant-scroll) {
+  max-width: 580px;
+}
+
+@media (width > 560px) and (height > 540px) {
+  .shop-section-header:not(:has(.section-header-subtitle))::after {
+    content: '';
+    height: 1.34375rem;
+  }
+}
+
+@media (width >= 35rem) {
+  .shop-stage:has(.shop-npc-panel) > .npc-spacer {
+    display: block;
+  }
+}
+
 @media (max-height: 540px) and (min-width: 560px) {
   .shop-topbar {
     flex-direction: row;
@@ -630,16 +668,11 @@ onBeforeUnmount(() => {
 
 @media (width < 48rem) {
   .npc-spacer {
-    display: block;
     width: 19%;
   }
 }
 
 @media (width < 35rem) {
-  .npc-spacer {
-    display: none;
-  }
-
   .npc-sprite {
     top: calc(var(--hud-safe-top) + 4.25rem);
     bottom: auto;
@@ -647,7 +680,7 @@ onBeforeUnmount(() => {
     height: min(56%, 25rem);
   }
 
-  .shop-stage:has(.npc-spacer) {
+  .shop-stage:has(.shop-npc-panel) {
     padding-top: clamp(0px, calc(100dvh - 500px), 13rem);
   }
 }

@@ -236,7 +236,6 @@ function selectSymbol(item: CharacterData) {
                     <span
                       v-if="status === 'completed'"
                       class="i-mdi-check-circle shrink-0 text-sm text-emerald-400"
-                      title="Постигнуто"
                       aria-hidden="true"
                     />
                   </h3>
@@ -323,7 +322,6 @@ function selectSymbol(item: CharacterData) {
                   <span
                     v-if="entry.isUnlocked"
                     class="i-mdi-check-circle shrink-0 text-xs text-emerald-400"
-                    title="Открыт"
                     aria-hidden="true"
                   />
                 </div>

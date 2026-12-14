@@ -3,7 +3,7 @@ import { progressionActions, requirement, step } from '../progression-model'
 
 const { trace, recall, amulet } = progressionActions
 
-/** Глава 2. «Вещи переправы» — 9 смен, 9 знаков. */
+/** Глава 2. «Вещи переправы» — 9 смен, 8 новых знаков. */
 export const chapterTwo: ProgressionStepData[] = [
   step(
     2,
@@ -49,11 +49,8 @@ export const chapterTwo: ProgressionStepData[] = [
     2,
     6,
     'Купить рыбу',
-    ['R-mai', 'R-yu-fish'],
-    [
-      requirement(trace('R-mai').id),
-      requirement(trace('R-yu-fish').id),
-    ],
+    ['R-yu-fish'],
+    [requirement(trace('R-yu-fish').id)],
   ),
   step(
     2,

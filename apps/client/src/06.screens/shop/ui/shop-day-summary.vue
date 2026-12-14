@@ -54,7 +54,7 @@ async function handleNextDay() {
     <div v-if="showDayStats" class="grid grid-cols-4 gap-2 text-center">
       <div class="rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2 py-1.5">
         <div class="text-[10px] font-semibold text-[#7b4c22]">
-          Гости
+          Обслужено
         </div>
         <div class="font-mono text-sm font-extrabold text-[#351a08]">
           {{ shop.dayStats.servedCount }}
@@ -88,14 +88,6 @@ async function handleNextDay() {
         </div>
       </div>
     </div>
-
-    <p
-      v-if="shop.lastFeedback?.kind === 'rejected'"
-      role="status"
-      class="m-0 rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2.5 py-1.5 text-xs text-[#a3281b]"
-    >
-      {{ shop.lastFeedback.dialogue }}
-    </p>
 
     <p v-if="inventory.characterLessonOffers.length" class="m-0 text-xs text-[#754822]">
       Каллиграф может заглянуть к прилавку в одну из следующих смен.

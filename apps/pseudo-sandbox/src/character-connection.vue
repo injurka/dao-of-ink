@@ -2,6 +2,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import { computed } from 'vue'
 import { characterSource, getComponents } from './scenario'
+import { tutorialRoute } from './tutorial-scenario'
 
 interface Props {
   character: CharacterData
@@ -10,7 +11,15 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const components = computed(() => getComponents(props.character.components))
+const components = computed(() => getComponents(props.character.components).map((component) => {
+  const lesson = tutorialRoute.find(frame => !frame.unlockedCharacters.includes(component.id)
+    && frame.after.unlockedCharacters.includes(component.id))
+
+  return {
+    ...component,
+    source: lesson ? `${lesson.step.id}/${lesson.id}` : characterSource.get(component.id)?.id,
+  }
+}))
 </script>
 
 <template>
@@ -19,10 +28,10 @@ const components = computed(() => getComponents(props.character.components))
       <template v-for="(component, index) in components" :key="`${component.id}-${index}`">
         <span v-if="index" aria-hidden="true">+</span>
         <a
-          v-if="characterSource.get(component.id)"
+          v-if="component.source"
           class="glyph-tile"
-          :href="`#${characterSource.get(component.id)?.id}`"
-          :title="`Перейти к уроку ${component.char}`"
+          :href="`#${component.source}`"
+          :title="`Перейти к открытию ${component.char}`"
           lang="zh"
         >{{ component.char }}</a>
         <span v-else class="glyph-tile" lang="zh">{{ component.char }}</span>

@@ -2,6 +2,8 @@
 import type { CharacterData, DictionaryNote } from '@dao-of-ink/data'
 import { formulas } from '@dao-of-ink/data'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { partOfSpeechLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 import { dictionaryCharactersByGlyph } from '../../lib/dictionary-characters'
 
 interface Props {
@@ -21,7 +23,9 @@ const extraRoles: Record<string, { name: string, chineseName: string, descriptio
 const roles = computed(() => (props.note?.grammarRoles ?? props.character.partOfSpeech).map((id) => {
   const formula = formulaById.get(id === 'measure' ? 'measure_word' : id)
 
-  return formula ?? { id, color: '#a8a29e', ...(extraRoles[id] ?? { name: id, chineseName: '', description: '' }) }
+  return formula
+    ? { ...formula, lesson: partOfSpeechLesson(formula) }
+    : { id, color: '#a8a29e', lesson: undefined, ...(extraRoles[id] ?? { name: id, chineseName: '', description: '' }) }
 }))
 const examples = computed(() => props.note?.examples?.map(example => ({
   ...example,
@@ -44,11 +48,18 @@ const examples = computed(() => props.note?.examples?.map(example => ({
       <li
         v-for="role in roles"
         :key="role.id"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-black/25 px-2.5 py-1 text-xs text-stone-100"
       >
-        <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: role.color }" aria-hidden="true" />
-        {{ role.name }}
-        <span v-if="role.chineseName" lang="zh-Hans" class="text-stone-400">{{ role.chineseName }}</span>
+        <StudyLessonButton v-if="role.lesson" :lesson="role.lesson" label="Открыть урок">
+          <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: role.color }" aria-hidden="true" />
+          {{ role.name }}
+          <span lang="zh-Hans" class="text-stone-300">{{ role.chineseName }}</span>
+          <span class="i-mdi-book-open-variant-outline text-sm" aria-hidden="true" />
+        </StudyLessonButton>
+        <span v-else class="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-black/25 px-2.5 py-1 text-xs text-stone-100">
+          <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: role.color }" aria-hidden="true" />
+          {{ role.name }}
+          <span v-if="role.chineseName" lang="zh-Hans" class="text-stone-400">{{ role.chineseName }}</span>
+        </span>
       </li>
     </ul>
 

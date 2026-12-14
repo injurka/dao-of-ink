@@ -10,9 +10,11 @@ import {
   generateDailyVisitors,
   getShopRank,
   getWalkInCustomerBlockers,
+  initialShopTraffic,
   isCharacterMerchantDay,
   listMerchantOffers,
   listShopOrders,
+  updateShopTraffic,
 } from './trade-service'
 
 describe('Shop TradeService', () => {
@@ -180,6 +182,101 @@ describe('Shop TradeService', () => {
     ).map(visitorId))
     expect(day6.some(v => v.type === 'merchant')).toBe(true)
     expect(new Set(day6.map(visitorId)).size).toBe(day6.length)
+  })
+
+  it('changes shop traffic one guest at a time after two shifts with matching majorities', () => {
+    let traffic = initialShopTraffic
+
+    for (const target of [3, 4, 5, 6]) {
+      expect(traffic.customerTarget).toBe(target)
+      traffic = updateShopTraffic(
+        traffic,
+        target,
+        target,
+        0,
+      )
+      expect(traffic.customerTarget).toBe(target)
+      traffic = updateShopTraffic(
+        traffic,
+        target,
+        target,
+        0,
+      )
+    }
+
+    expect(traffic.customerTarget).toBe(6)
+
+    for (const target of [6, 5, 4, 3]) {
+      expect(traffic.customerTarget).toBe(target)
+      traffic = updateShopTraffic(
+        traffic,
+        target,
+        0,
+        target,
+      )
+      expect(traffic.customerTarget).toBe(target)
+      traffic = updateShopTraffic(
+        traffic,
+        target,
+        0,
+        target,
+      )
+    }
+
+    expect(traffic).toEqual(initialShopTraffic)
+  })
+
+  it('treats a shift closed before most guests were served or dismissed as neutral', () => {
+    const strongShift = updateShopTraffic(
+      initialShopTraffic,
+      3,
+      2,
+      0,
+    )
+    expect(strongShift.trend).toBe(1)
+    expect(updateShopTraffic(
+      strongShift,
+      3,
+      1,
+      0,
+    )).toEqual(initialShopTraffic)
+    expect(updateShopTraffic(
+      strongShift,
+      3,
+      0,
+      0,
+    )).toEqual(initialShopTraffic)
+    expect(updateShopTraffic(
+      strongShift,
+      3,
+      0,
+      2,
+    )).toEqual({ customerTarget: 3, trend: -1 })
+  })
+
+  it('fills busier shifts with regulars while keeping story and merchant visits', () => {
+    const queueAt = (target: number) => generateDailyVisitors(
+      6,
+      100,
+      customers,
+      merchantOffers,
+      [],
+      [],
+      [],
+      [],
+      allCharacters.map(character => character.id),
+      { chapter: 1 },
+      target,
+    )
+    const quiet = queueAt(3)
+    const busy = queueAt(6)
+    const fixedVisits = (queue: typeof quiet) => queue.filter(visit => visit.type === 'merchant' || visit.customer.kind !== 'regular')
+
+    expect(quiet.filter(visit => visit.type === 'customer')).toHaveLength(3)
+    expect(busy.filter(visit => visit.type === 'customer')).toHaveLength(6)
+    expect(fixedVisits(quiet).some(visit => visit.type === 'merchant')).toBeTrue()
+    expect(fixedVisits(quiet).some(visit => visit.type === 'customer' && visit.customer.campaign)).toBeTrue()
+    expect(fixedVisits(busy)).toEqual(fixedVisits(quiet))
   })
 
   it('computes shop reputation rank progression accurately', () => {

@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import type { CustomerStudyLineData } from '@dao-of-ink/data'
 import type { CampaignChronicle } from '@dao-of-ink/domain'
+import type { StudyLesson } from '~/05.widgets/study-lesson/model/study-lesson'
 import { allCharacters } from '@dao-of-ink/data'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
+import { dictionaryCharactersByGlyph } from '../lib/dictionary-characters'
 
 interface Props {
   chronicle: CampaignChronicle
@@ -32,6 +36,19 @@ function inspectGlyph(char: string) {
 function goToShopCounter() {
   playUiSound('select')
   emit('goToShop')
+}
+function sceneLesson(title: string, line: CustomerStudyLineData): StudyLesson {
+  const parts = [...new Set(line.target)].flatMap((glyph) => {
+    const character = dictionaryCharactersByGlyph.get(glyph)
+
+    return character ? [[glyph, character.translation] as const] : []
+  })
+
+  return {
+    title,
+    category: 'Фраза из Летописи',
+    featured: { ...line, note: `Надпись, которую вы собирали для этой встречи — «${line.target}».`, parts },
+  }
 }
 </script>
 
@@ -165,13 +182,17 @@ function goToShopCounter() {
                   :key="index"
                   type="button"
                   class="min-w-6 rounded border border-amber-300/25 bg-[#251b12] px-1.5 py-0.5 text-center text-xs font-semibold text-amber-100 transition-colors hover:border-amber-300/50 hover:bg-amber-400/15"
-                  :title="`Открыть «${glyph}» в словаре`"
+                  :aria-label="`Открыть «${glyph}» в словаре`"
                   lang="zh-Hans"
                   @click="inspectGlyph(glyph)"
                 >
                   {{ glyph }}
                 </button>
               </div>
+              <StudyLessonButton
+                :lesson="sceneLesson(entry.sceneTitle, entry.customer.studyLine)"
+                label="Разобрать фразу"
+              />
             </div>
           </article>
         </div>

@@ -3,7 +3,7 @@ import { progressionActions, repeated, requirement, step } from '../progression-
 
 const { trace, recall, scroll, amulet } = progressionActions
 
-/** Глава 1. «Чай под дождём». Шаги 7–8 учитывают письмо из главы 0. */
+/** Глава 1. «Чай под дождём». Пропись 你 уже зачтена в главе 0. */
 export const chapterOne: ProgressionStepData[] = [
   step(
     1,
@@ -66,7 +66,7 @@ export const chapterOne: ProgressionStepData[] = [
     1,
     8,
     'Пить',
-    [],
+    ['R-he'],
     [requirement(trace('R-he').id)],
   ),
   step(
@@ -83,7 +83,7 @@ export const chapterOne: ProgressionStepData[] = [
     ['C-ma'],
     [
       requirement(trace('C-ma').id),
-      requirement(amulet('你喝茶吗').id),
+      requirement(amulet('你买水吗').id),
     ],
     { formula: 'F-question', sections: ['amulets'] },
   ),
@@ -92,6 +92,6 @@ export const chapterOne: ProgressionStepData[] = [
     11,
     'Второй амулет',
     [],
-    [requirement(amulet('你喝水吗').id)],
+    [requirement(amulet('你喝茶吗').id)],
   ),
 ]

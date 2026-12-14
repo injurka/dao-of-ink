@@ -5,7 +5,7 @@ import { createCraftedAmulet, FIRST_AMULET_CHARACTERS, validateAmuletLayout } fr
  * Что игрок получает вместо обучения.
  *
  * Глава 0 закрывается целиком, поэтому открыты прописи, свитки, амулеты и заказы,
- * а знаки, свиток Света, формула SVO и первый амулет 你喝水 переходят в сохранение.
+ * а знаки, свиток Света, формула SVO и первый амулет 你买水 переходят в сохранение.
  * Экономика — то, с чем удобно начинать главу 1: без туши и меди первый заказ
  * пришлось бы откладывать до рассвета.
  */
@@ -20,7 +20,7 @@ export const TUTORIAL_SKIP = {
     'R-yue': 1,
     'C-ming': 1,
     'R-ni': 1,
-    'R-he': 1,
+    'R-mai': 1,
   } as Readonly<Record<string, number>>,
   ownedScrollIds: ['scroll-ming'],
   completedScrollIds: ['scroll-ming'],
@@ -48,14 +48,14 @@ export const TUTORIAL_SKIP = {
   ] as readonly string[],
 } as const
 
-/** Первый амулет 你喝水 — последняя смена главы 0 заканчивается его печатью. */
+/** Первый амулет 你买水 — последняя смена главы 0 заканчивается его печатью. */
 export function tutorialSkipAmulets(): CraftedAmulet[] {
   const validation = validateAmuletLayout(FIRST_AMULET_CHARACTERS, 'F-svo')
   const crafted = createCraftedAmulet(
     validation,
     FIRST_AMULET_CHARACTERS,
     TUTORIAL_SKIP.day,
-    'amulet-ni-he-shui',
+    'amulet-ni-mai-shui',
   )
 
   return crafted ? [crafted] : []

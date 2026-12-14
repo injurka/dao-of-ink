@@ -69,7 +69,7 @@ function getScreenBadge(screen: ScreenName): number | string | null {
 
   if (screen === 'shop') {
     if (dayCycle.value.shopWaitingCount > 0)
-      return dayCycle.value.shopWaitingCount
+      return 'Гости'
 
     return dayCycle.value.allDone ? 'Итог' : null
   }
@@ -95,7 +95,7 @@ function getScreenTitle(screen: ScreenName): string {
     return `${base} · к повторению: ${dayCycle.value.dueReviewCount}`
 
   if (screen === 'shop' && dayCycle.value.shopWaitingCount > 0)
-    return `${base} · ждут гостей: ${dayCycle.value.shopWaitingCount}`
+    return `${base} · у прилавка ждут гости`
 
   if (screen === 'scroll' && dayCycle.value.uncompletedScrollCount > 0)
     return `${base} · нерасшифровано: ${dayCycle.value.uncompletedScrollCount}`
@@ -128,7 +128,7 @@ useWheelNavigation()
         :badge="getScreenBadge(screen)"
         :badge-tone="getScreenBadgeTone(screen)"
         :recommended="dayCycle.recommendedScreen === screen"
-        :title="getScreenTitle(screen)"
+        :aria-description="getScreenTitle(screen)"
         @click="selectScreen(screen)"
       />
     </KitGameNavigation>

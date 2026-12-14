@@ -1,13 +1,38 @@
 <script setup lang="ts">
+import type { PhraseJournalEntry } from '@dao-of-ink/domain'
+import type { StudyLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import { allCharacters } from '@dao-of-ink/data'
+import { evaluateFormula, getSpellFormulaById } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { constructionLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 
 const inventory = useInventoryStore()
 
 const visibleCount = ref(40)
 
+const characterById = new Map(allCharacters.map(character => [character.id, character]))
 const entries = computed(() => inventory.phraseJournal.slice(0, visibleCount.value))
+
+function addPhraseBreakdown(lesson: StudyLesson, entry: PhraseJournalEntry): StudyLesson {
+  const formula = getSpellFormulaById(entry.formulaId)
+  const cells = entry.characterIds.map(id => characterById.get(id) ?? null)
+
+  if (!lesson.featured || !formula || cells.includes(null) || cells.map(cell => cell?.char).join('') !== entry.text)
+    return lesson
+
+  const parse = evaluateFormula(cells, formula)
+
+  if (!parse.valid)
+    return lesson
+
+  const parts = parse.fills.flatMap(({ characters, slot }) =>
+    characters.length ? [[characters.map(character => character.char).join(''), slot.label] as const] : [])
+
+  return { ...lesson, featured: { ...lesson.featured, parts } }
+}
 </script>
 
 <template>
@@ -39,6 +64,13 @@ const entries = computed(() => inventory.phraseJournal.slice(0, visibleCount.val
             <span class="shrink-0">
               {{ entry.times }}× · день {{ entry.firstDay }}<template v-if="entry.lastDay !== entry.firstDay">–{{ entry.lastDay }}</template>
             </span>
+          </div>
+          <div class="mt-2">
+            <StudyLessonButton
+              :lesson="constructionLesson(entry.formulaId, { chinese: entry.text, pinyin: entry.pinyin, translation: entry.translation })"
+              :prepare="lesson => addPhraseBreakdown(lesson, entry)"
+              label="Разобрать фразу"
+            />
           </div>
         </article>
       </div>

@@ -47,7 +47,7 @@ const inventory = useInventoryStore()
           :char="item.char"
           :pinyin="formatPinyin(item.pinyin)"
           :quantity="item.available"
-          :title="item.translation"
+          :aria-label="item.translation"
           :selected="selectedId === item.id"
           :disabled="item.available <= 0 || amulet.isSealing || !!amulet.lastSealedAmulet"
           @click="emit('choose', item)"

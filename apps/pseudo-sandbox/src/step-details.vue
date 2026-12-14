@@ -33,26 +33,23 @@ const scroll = computed(() => props.step.grants?.scroll ? scrollById.get(props.s
   <section class="panel step-details" aria-labelledby="step-heading">
     <header class="panel-header">
       <div>
-        <p class="eyebrow">
-          {{ tutorial ? `День ${tutorial.day} · этап обучения` : `Шаг ${step.shift}${step.optional ? ' · необязательный' : ''}` }}
-        </p>
         <h2 id="step-heading">
-          {{ tutorial?.title ?? step.title }}
+          Условия перехода
         </h2>
+        <p v-if="tutorial">
+          Шаг «{{ step.title }}»
+        </p>
+        <p v-else>
+          Засчитывай действия, чтобы увидеть, как закрываются условия.
+        </p>
       </div>
-      <code class="step-id">{{ step.id }}<template v-if="tutorial"> · {{ tutorial.stage }}</template></code>
     </header>
 
-    <p v-if="tutorial" class="tutorial-action">
-      {{ tutorial.action }}
-    </p>
-
     <section class="detail-block">
-      <h3>Условия перехода</h3>
       <ol class="requirement-list">
         <li
-          v-for="requirement in requirements"
-          :key="requirement.actions.join('|')"
+          v-for="(requirement, number) in requirements"
+          :key="number"
           :class="{ 'requirement--done': requirement.done }"
         >
           <span class="requirement-indicator" :aria-label="requirement.done ? 'Выполнено' : 'Ожидает'">{{ requirement.done ? '✓' : '○' }}</span>
@@ -77,7 +74,7 @@ const scroll = computed(() => props.step.grants?.scroll ? scrollById.get(props.s
     </section>
 
     <section v-if="step.newCharacters.length || scroll || formula || step.grants?.sections?.length" class="detail-block">
-      <h3>Что открывает шаг</h3>
+      <h3>Что появляется на шаге</h3>
       <div v-if="step.newCharacters.length" class="glyph-cards">
         <div v-for="id in step.newCharacters" :key="id" class="glyph-card">
           <span class="glyph-tile" lang="zh">{{ characterById.get(id)?.char ?? id }}</span>

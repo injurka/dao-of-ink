@@ -39,7 +39,7 @@ describe('game state presets', () => {
     expect(isChapterComplete(0, progression)).toBe(true)
     expect(currentProgressionStep(progression)?.id).toBe('ch1-step01')
     expect(openProgressionSections(progression)).toEqual(expect.arrayContaining(['calligraphy', 'counter', 'known-shelf', 'scrolls', 'amulets']))
-    expect(snapshot.craftedAmulets.map(amulet => amulet.text)).toContain('你喝水')
+    expect(snapshot.craftedAmulets.map(amulet => amulet.text)).toContain('你买水')
     expect(snapshot.completedScrollIds).toContain('scroll-ming')
     expect(snapshot.ownedFormulaIds).toContain('F-svo')
     expect(snapshot.seenHints).toContain('ch0-review')

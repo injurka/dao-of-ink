@@ -19,6 +19,7 @@ description: Структура проекта Dao of Ink. Применяетс�
 - `packages/data`: Статические файлы баланса, иероглифов, штрихов и JSON-конфигурации (`tier/`, `strokes/`, `customers.json`, `formulas.json` и т.д.).
 - `apps/client`: Frontend слой. Написан на Vue 3 (Composition API), использует PixiJS для графики: сцена экрана на GLSL-шейдерах и слой эффектов живут в `01.kit` (`kit-scene-background`, `kit-vfx`), Pinia для сторов и UnoCSS для стилей.
 - `apps/desktop`: Electron-приложение (`esbuild` для main/preload и `electron-builder`), упаковывающее сборку `apps/client`.
+- `apps/pseudo-sandbox`: визуализатор прогрессии, глав и очереди лавки (Vue 3 + Vite, отдельный пакет `@dao-of-ink/pseudo-sandbox`). Читает `@dao-of-ink/data` и `@dao-of-ink/domain` напрямую, без Pinia и `packages/infrastructure`; в сборку клиента не входит.
 
 ## 3. Взаимодействие слоев
 UI компоненты из Vue вызывают действия в Pinia. Pinia, в свою очередь, обращается к тяжелой логике через `birpc` RPC-воркеры в `packages/infrastructure` и сохраняет состояние через репозитории Dexie.
@@ -27,12 +28,13 @@ UI компоненты из Vue вызывают действия в Pinia. Pin
 - **Запрет `any`:** Использование типа `any` (включая приведение `as any`) строго запрещено во всём проекте. Вместо этого используй `unknown` (с type guards) или точные интерфейсы/типы.
 
 ## 5. Обязательная документация по слоям (CRITICAL)
-Если ты собираешься вносить изменения в любой из слоев пакета (`domain`, `infrastructure`, `data`, `client`, `desktop`), ты **ОБЯЗАН** предварительно прочитать локальный `readme.md` этого слоя:
+Если ты собираешься вносить изменения в любой из слоев пакета (`domain`, `infrastructure`, `data`, `client`, `desktop`, `pseudo-sandbox`), ты **ОБЯЗАН** предварительно прочитать локальный `readme.md` этого слоя:
 - Для изменения логики ядра: читай `packages/domain/readme.md`
 - Для изменения БД, Workers или Сети: читай `packages/infrastructure/readme.md`
 - Для изменения баланса и DTO: читай `packages/data/readme.md`
 - Для работы с UI, компонентами Vue и 3D-сценой: читай `apps/client/readme.md`
 - Для изменений Electron-обёртки: читай `apps/desktop/readme.md`
+- Для правок визуализатора прогрессии и лавки: читай `apps/pseudo-sandbox/readme.md`
 
 ## 6. Обязательные проверки перед завершением работы
 1. Запусти `bun run lint` (выполняет `eslint . --fix` во всех пакетах через Turborepo).

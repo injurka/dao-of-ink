@@ -1,12 +1,9 @@
 import type { ProgressionStepData } from '@dao-of-ink/data'
 import { getChapterSteps, progressionPlan } from '@dao-of-ink/data'
 import {
-  completedActionCounts,
   currentProgressionStep,
   getChapterZeroStage,
-  isRequirementSatisfied,
   isStepComplete,
-  recordProgressionAction,
 } from '@dao-of-ink/domain'
 import { describe, expect, it } from 'bun:test'
 import { getTutorialVisitors, makeStepScenario, previewCombinations, previewShop } from './scenario'
@@ -52,21 +49,30 @@ describe('маршрут главы 0', () => {
 
   it('закрывает все требования главы 0 и упирается в главу 1', () => {
     const final = tutorialRoute.at(-1)!
-    const counts = completedActionCounts(final.progression)
-    const lastStep = getChapterSteps(0).at(-1)!
-    const requirement = lastStep.requirements.find(entry => !isRequirementSatisfied(entry, counts))
+    const sample = makeStepScenario(getChapterSteps(1)[0]!)
 
-    expect(requirement).toBeDefined()
+    expect(isStepComplete(final.step, final.progression)).toBeFalse()
+    expect(currentProgressionStep(final.after.progression)?.id).toBe('ch1-step01')
+    expect(sample.progression).toEqual(final.after.progression)
+    expect(sample.completedScrollIds).toEqual(final.after.completedScrollIds)
+  })
 
-    const done = recordProgressionAction(final.progression, requirement!.actions[0]!)
-    const completed = new Set(done.completedActionIds)
+  it('показывает отдельные действия и их последствия на полке', () => {
+    const addresses = tutorialRoute.map(frame => `${frame.step.id}/${frame.id}`)
+    const sun = tutorialRoute.find(frame => frame.id === 'sun-order')!
+    const moon = tutorialRoute.find(frame => frame.id === 'moon-barter')!
+    const ming = frameStage('ming-scroll')
+    const amulet = frameStage('svo-assembly')
 
-    for (const step of getChapterSteps(0)) {
-      for (const item of step.requirements)
-        expect(item.actions.some(id => completed.has(id))).toBeTrue()
-    }
-
-    expect(currentProgressionStep(done, getChapterSteps(0))).toBeUndefined()
+    expect(new Set(addresses).size).toBe(tutorialRoute.length)
+    expect(tutorialRoute[tutorialRoute.indexOf(sun) - 1]?.id).toBe('sun-order-write-R-ri')
+    expect(sun.tablets['R-ri']).toBe(3)
+    expect(sun.after.tablets['R-ri']).toBe(2)
+    expect(moon.tablets['R-shui']).toBe(1)
+    expect(moon.after.tablets).toMatchObject({ 'R-shui': 0, 'R-ri': 1 })
+    expect(ming.after.tablets).toMatchObject({ 'R-ri': 0, 'R-yue': 0, 'C-ming': 1 })
+    expect(amulet.after.tablets).toMatchObject({ 'R-ni': 0, 'R-mai': 0, 'R-shui': 0 })
+    expect(amulet.after.craftedAmulets).toEqual(['你买水'])
   })
 
   it('ведёт каллиграфа и гостей по этапам обучения', () => {
@@ -104,6 +110,14 @@ describe('маршрут главы 0', () => {
 })
 
 describe('просмотр кампании', () => {
+  it('не выдаёт формулу вопроса до первой прописи 吗', () => {
+    const step = getChapterSteps(1).find(entry => entry.grants?.formula === 'F-question')!
+    const next = getChapterSteps(1).at(-1)!
+
+    expect(makeStepScenario(step).formulaIds).not.toContain('F-question')
+    expect(makeStepScenario(next).formulaIds).toContain('F-question')
+  })
+
   it('строит очередь и сочетания для каждого шага плана', () => {
     for (const step of progressionPlan) {
       const sample = makeStepScenario(step)

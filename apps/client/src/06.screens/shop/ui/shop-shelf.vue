@@ -15,6 +15,7 @@ import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.v
 
 const emit = defineEmits<{
   (event: 'pointerdownTablet', pointerEvent: PointerEvent, item: CharacterData): void
+  (event: 'pointerdownAmulet', pointerEvent: PointerEvent, item: CraftedAmulet): void
   (event: 'picked'): void
 }>()
 
@@ -25,8 +26,9 @@ const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
 const showAmulets = computed(() => onboarding.isAmuletUnlocked && section.value === 'amulets')
-const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.isBusy)
+const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.visitResult && !shop.isBusy)
 const canTransferTablet = computed(() => canOfferNow.value || Boolean(shop.barterOffer))
+const canTransferAmulet = computed(() => canOfferNow.value && !onboarding.isTutorialActive)
 const offeredCharacter = computed(() => inventory.entries.find(item => item.id === shop.counterTabletId))
 
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
@@ -45,7 +47,7 @@ function handleClickTablet(item: CharacterData) {
     emit('picked')
 }
 function handleClickAmulet(amulet: CraftedAmulet) {
-  if (!canOfferNow.value)
+  if (!canTransferAmulet.value)
     return
 
   const placed = shop.placeAmuletOnCounter(amulet.id)
@@ -84,16 +86,17 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           v-for="amulet in inventory.craftedAmulets"
           :key="amulet.id"
           type="button"
-          :disabled="!canOfferNow"
-          class="flex items-center justify-between gap-2 rounded-xl border p-2 text-left transition-colors disabled:opacity-55"
+          :disabled="!canTransferAmulet"
+          class="flex items-center justify-between gap-2 rounded-xl border p-2 text-left transition-colors disabled:opacity-55 enabled:cursor-grab"
           :class="shop.counterAmuletId === amulet.id
             ? 'border-rose-400/70 bg-rose-500/16'
             : 'border-white/10 bg-white/[0.03] enabled:hover:border-amber-300/45 enabled:hover:bg-amber-300/8'"
           @click="handleClickAmulet(amulet)"
+          @pointerdown="canTransferAmulet && emit('pointerdownAmulet', $event, amulet)"
         >
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-base font-bold tracking-wider text-amber-100">{{ amulet.text }}</span>
+              <span class="amulet-glyph touch-none text-base font-bold tracking-wider text-amber-100" lang="zh-Hans">{{ amulet.text }}</span>
               <span v-if="amulet.withoutStencil" class="rounded bg-rose-500/30 px-1 py-0.25 font-mono text-[9px] font-bold text-rose-100">
                 ×2
               </span>

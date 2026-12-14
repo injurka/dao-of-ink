@@ -3,6 +3,8 @@ import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import { constructionLesson, wordLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 
 const amulet = useAmuletStore()
 const inventory = useInventoryStore()
@@ -58,9 +60,12 @@ const matchingWords = computed(() => {
           :key="guide.formulaId"
           class="rounded-xl border border-amber-200/18 bg-white/[0.03] p-3"
         >
-          <h3 class="m-0 text-xs font-semibold text-amber-100">
-            {{ guide.title }} <span class="text-amber-300" lang="zh-Hans">{{ guide.chineseTitle }}</span>
-          </h3>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="m-0 text-xs font-semibold text-amber-100">
+              {{ guide.title }} <span class="text-amber-300" lang="zh-Hans">{{ guide.chineseTitle }}</span>
+            </h3>
+            <StudyLessonButton :lesson="constructionLesson(guide.formulaId)" icon-only />
+          </div>
           <div v-if="guide.example" class="mt-1 text-xs text-stone-300">
             <b class="text-amber-100" lang="zh-Hans">{{ guide.example.text }}</b> · {{ guide.example.translation }}
           </div>
@@ -100,8 +105,13 @@ const matchingWords = computed(() => {
             :key="word.id"
             class="rounded-lg border border-amber-200/18 bg-white/[0.03] px-3 py-2"
           >
-            <b class="text-lg text-amber-100" lang="zh-Hans">{{ word.form }}</b>
-            <span class="ml-2 font-mono text-xs text-amber-300/90">{{ formatPinyin(word.pinyin) }}</span>
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <b class="text-lg text-amber-100" lang="zh-Hans">{{ word.form }}</b>
+                <span class="ml-2 font-mono text-xs text-amber-300/90">{{ formatPinyin(word.pinyin) }}</span>
+              </div>
+              <StudyLessonButton :lesson="wordLesson(word)" icon-only />
+            </div>
             <div class="text-xs text-stone-200">
               {{ word.gloss.lemma }}
             </div>

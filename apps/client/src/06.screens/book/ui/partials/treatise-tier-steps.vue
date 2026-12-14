@@ -53,7 +53,7 @@ function describeStep(step: TreatiseTierProgress): string {
       <article
         class="grid h-full grid-rows-[1fr_auto_auto_auto] gap-1.5 px-3 py-2.5 lg:px-4"
         :class="{ 'bg-amber-200/7': item.unlockedCount === item.totalCount }"
-        :title="describeStep(item)"
+        :aria-description="describeStep(item)"
       >
         <h4 class="m-0 text-xs font-semibold leading-tight text-stone-200">
           {{ item.step.name }}

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'bun:test'
+import type { RecallScheduler } from './srs-service'
+import { describe, expect, it, mock } from 'bun:test'
 import {
   createInitialSrsCard,
   evaluateWritingAttempt,
@@ -12,24 +13,29 @@ import {
   WRITING_ECONOMY,
 } from './srs-service'
 
+const scheduleRecall: RecallScheduler = () => ({ memory: { stability: 8, difficulty: 4 }, intervalDays: 8 })
+
 describe('Writing SRS & Ink Economy Service', () => {
-  it('advances intervals with SM-2 on memory recall, resets softly on epiphany, and keeps due on miss', () => {
+  it('keeps introductory intervals and uses the next model interval after a third recall', () => {
+    const schedule = mock(scheduleRecall)
     const first = reviewSrsCard(
       undefined,
       'R-mu',
-      5,
+      'recalled',
       1,
+      schedule,
     )
     expect(first.repetitions).toBe(1)
     expect(first.intervalDays).toBe(1)
     expect(first.dueDay).toBe(2)
-    expect(first.easeFactor).toBeGreaterThan(2.5)
+    expect(schedule).toHaveBeenLastCalledWith(null, 0, true)
 
     const second = reviewSrsCard(
       first,
       'R-mu',
-      5,
+      'recalled',
       2,
+      schedule,
     )
     expect(second.repetitions).toBe(2)
     expect(second.intervalDays).toBe(3)
@@ -38,34 +44,42 @@ describe('Writing SRS & Ink Economy Service', () => {
     const third = reviewSrsCard(
       second,
       'R-mu',
-      5,
-      5,
+      'recalled',
+      9,
+      schedule,
     )
     expect(third.repetitions).toBe(3)
-    expect(third.intervalDays).toBeGreaterThanOrEqual(7)
-    expect(third.dueDay).toBe(5 + third.intervalDays)
+    expect(third.intervalDays).toBe(8)
+    expect(third.dueDay).toBe(17)
+    expect(schedule).toHaveBeenLastCalledWith(second.memory, 7, true)
+  })
 
-    // Epiphany (hint) schedules next review for tomorrow and slightly lowers ease
-    const epiphany = reviewSrsCard(
-      third,
-      'R-mu',
-      3,
-      12,
-    )
-    expect(epiphany.intervalDays).toBe(1)
-    expect(epiphany.dueDay).toBe(13)
-    expect(epiphany.easeFactor).toBeLessThan(third.easeFactor)
-
-    // Miss resets repetitions and keeps the card due today
+  it('keeps a failed recall due today and defers guided writing without grading it again', () => {
+    const schedule = mock(scheduleRecall)
     const miss = reviewSrsCard(
-      epiphany,
+      undefined,
       'R-mu',
-      1,
+      'again',
       13,
+      schedule,
     )
     expect(miss.repetitions).toBe(0)
     expect(miss.dueDay).toBe(13)
     expect(miss.lapses).toBe(1)
+    expect(schedule).toHaveBeenLastCalledWith(null, 0, false)
+
+    const epiphany = reviewSrsCard(
+      miss,
+      'R-mu',
+      'assisted',
+      13,
+      schedule,
+    )
+    expect(epiphany.intervalDays).toBe(1)
+    expect(epiphany.dueDay).toBe(14)
+    expect(epiphany.repetitions).toBe(0)
+    expect(epiphany.memory).toBe(miss.memory)
+    expect(schedule).toHaveBeenCalledTimes(1)
   })
 
   it('returns due unlocked writable characters ordered by overdue, then new, then repetitions', () => {
@@ -123,7 +137,7 @@ describe('Writing SRS & Ink Economy Service', () => {
     expect(memoryOk.tabletsEarned).toBe(WRITING_ECONOMY.memoryTabletReward)
     expect(memoryOk.reputationEarned).toBe(WRITING_ECONOMY.memoryReputationReward)
     expect(memoryOk.inkCost).toBe(0)
-    expect(memoryOk.srsQuality).toBe(5)
+    expect(memoryOk.srsQuality).toBe('recalled')
 
     const epiphanyOk = evaluateWritingAttempt({
       mode: 'srs',
@@ -136,7 +150,7 @@ describe('Writing SRS & Ink Economy Service', () => {
     expect(epiphanyOk.tabletsEarned).toBe(WRITING_ECONOMY.epiphanyTabletReward)
     expect(epiphanyOk.reputationEarned).toBe(0)
     expect(epiphanyOk.inkCost).toBe(WRITING_ECONOMY.epiphanyInkCost)
-    expect(epiphanyOk.srsQuality).toBe(3)
+    expect(epiphanyOk.srsQuality).toBe('assisted')
 
     const wrongChar = evaluateWritingAttempt({
       mode: 'srs',
@@ -148,7 +162,7 @@ describe('Writing SRS & Ink Economy Service', () => {
     expect(wrongChar.kind).toBe('wrong-char')
     expect(wrongChar.accepted).toBe(false)
     expect(wrongChar.inkCost).toBe(0)
-    expect(wrongChar.srsQuality).toBe(1)
+    expect(wrongChar.srsQuality).toBe('again')
 
     const assistedMiss = evaluateWritingAttempt({
       mode: 'srs',
@@ -258,17 +272,21 @@ describe('Writing SRS & Ink Economy Service', () => {
   it('shares the mastered threshold and the due rule with every screen', () => {
     const once = { ...createInitialSrsCard('R-mu', 1), lastReviewedDay: 1, repetitions: 1 }
     const twice = { ...createInitialSrsCard('R-mu', 1), lastReviewedDay: 2, repetitions: 2, dueDay: 5 }
-    const proficient = reviewSrsCard(
+    const schedule = mock(scheduleRecall)
+    const migrated = reviewSrsCard(
       twice,
       'R-mu',
+      'recalled',
       5,
-      5,
+      schedule,
     )
 
     expect(isSrsMastered(undefined)).toBe(false)
     expect(isSrsMastered(once)).toBe(false)
     expect(isSrsMastered(twice)).toBe(true)
-    expect(isSrsMastered(proficient)).toBe(true)
+    expect(isSrsMastered(migrated)).toBe(true)
+    expect(migrated.repetitions).toBe(3)
+    expect(schedule).toHaveBeenCalledWith(null, 0, true)
     expect(getSrsMasteryLabel(twice)).toBe('Закреплён')
 
     expect(isSrsDue(undefined, 1)).toBe(true)

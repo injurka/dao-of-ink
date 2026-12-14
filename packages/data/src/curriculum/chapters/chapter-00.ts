@@ -60,16 +60,16 @@ export const chapterZero: ProgressionStepData[] = [
   step(
     0,
     7,
-    'Пить',
-    ['R-he'],
-    [requirement(trace('R-he').id)],
+    'Покупать',
+    ['R-mai'],
+    [requirement(trace('R-mai').id, guide('amulet-already-learned').id)],
   ),
   step(
     0,
     8,
     'Простая фраза',
     [],
-    [requirement(amulet('你喝水').id, guide('amulet-already-learned').id)],
+    [requirement(amulet('你买水').id, guide('amulet-already-learned').id)],
     { sections: ['amulets'] },
   ),
 ]

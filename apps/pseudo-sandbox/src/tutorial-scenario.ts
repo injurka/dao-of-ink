@@ -34,14 +34,15 @@ interface TutorialFacts {
   seenHints: string[]
   unlockedCharacters: string[]
   ownedScrollIds: string[]
+  completedScrollIds: string[]
+  craftedAmulets: string[]
   ownsSvo: boolean
   tablets: Record<string, number>
   progression: ProgressionState
 }
 
 export interface TutorialFrame extends TutorialFacts {
-  /** Этап домена: он же используется в адресе `#шаг/этап`. */
-  id: ChapterZeroStage
+  id: string
   stage: ChapterZeroStage
   title: string
   /** Действие игрока, которое ведёт из этого этапа в следующий. */
@@ -49,7 +50,11 @@ export interface TutorialFrame extends TutorialFacts {
   step: ProgressionStepData
   waterTablets: number
   hasSvoTablets: boolean
+  after: TutorialFacts
+  activity: Activity
 }
+
+type Activity = 'Лавка' | 'Каллиграфия' | 'Книга Дао' | 'Свитки' | 'Амулеты' | 'Новый день'
 
 interface StageContext {
   facts: TutorialFacts
@@ -58,9 +63,11 @@ interface StageContext {
 }
 
 interface TutorialAdvance {
+  id?: string
   facts: TutorialFacts
   title: string
   action: string
+  activity: Activity
 }
 
 interface StageRule {
@@ -71,6 +78,7 @@ const characterById = new Map(allCharacters.map(character => [character.id, char
 const customerById = new Map(customers.map(customer => [customer.id, customer]))
 const offerById = new Map(merchantOffers.map(offer => [offer.id, offer]))
 const scrollById = new Map(mysteryScrolls.map(scroll => [scroll.id, scroll]))
+const moonPayment = ['R-shui', 'R-ri']
 
 function glyph(id: string | undefined): string {
   return (id && characterById.get(id)?.char) || id || '?'
@@ -98,7 +106,16 @@ function unlock(facts: TutorialFacts, id: string): TutorialFacts {
 }
 
 function addTablet(facts: TutorialFacts, id: string, amount = 1): TutorialFacts {
-  return { ...facts, tablets: { ...facts.tablets, [id]: Math.max(0, tabletsOf(facts, id) + amount) } }
+  const quantity = tabletsOf(facts, id) + amount
+
+  if (quantity < 0)
+    throw new Error(`Tutorial: не хватает табличек ${id}`)
+
+  return { ...facts, tablets: { ...facts.tablets, [id]: quantity } }
+}
+
+function consumeTablets(facts: TutorialFacts, ids: readonly string[]): TutorialFacts {
+  return ids.reduce((state, id) => addTablet(state, id, -1), facts)
 }
 
 function addReputation(facts: TutorialFacts, customer: CustomerData | undefined): TutorialFacts {
@@ -117,8 +134,20 @@ function applyPlanAction(facts: TutorialFacts, actionId: string): TutorialFacts 
     next = addTablet(next, subject, -1)
 
   if (kind === 'scroll') {
-    const targetId = scrollById.get(subject)?.targetCharacterId
-    next = targetId ? unlock(next, targetId) : next
+    const target = characterById.get(scrollById.get(subject)?.targetCharacterId ?? '')
+
+    if (target) {
+      const ingredients = target.components.map(symbol =>
+        characterById.get(symbol)?.id ?? allCharacters.find(character => character.char === symbol)?.id ?? symbol)
+
+      next = addTablet(unlock(consumeTablets(next, ingredients), target.id), target.id)
+      next = { ...next, completedScrollIds: [...next.completedScrollIds, subject], reputation: next.reputation + 3 }
+    }
+  }
+
+  if (kind === 'amulet') {
+    next = consumeTablets(next, FIRST_AMULET_CHARACTERS)
+    next = { ...next, craftedAmulets: [...next.craftedAmulets, subject] }
   }
 
   return next
@@ -168,7 +197,7 @@ function describePlanAction(actionId: string): string {
 }
 
 /** Действие, которое закрывает первое незакрытое требование текущего шага. */
-function planRule(title: string | ((context: StageContext, actionId: string) => string)): StageRule {
+function planRule(title: string | ((context: StageContext, actionId: string) => string), activity: Activity): StageRule {
   return (context) => {
     const actionId = nextRequirementAction(context.step, context.facts.progression)
     let facts = applyPlanAction(context.facts, actionId)
@@ -185,13 +214,18 @@ function planRule(title: string | ((context: StageContext, actionId: string) => 
         action = `Отдать табличку ${glyph(subject)} · ${customer.name}`
     }
 
-    if (kind === 'visit')
-      facts = addReputation(facts, subject ? customerById.get(subject) : undefined)
+    if (kind === 'visit') {
+      const customer = customerById.get(subject)
+      const requested = customer?.acceptedItemIds[0]
+
+      facts = addReputation(requested ? consumeTablets(facts, [requested]) : facts, customer)
+    }
 
     return {
       facts,
       title: typeof title === 'function' ? title(context, actionId) : title,
       action,
+      activity,
     }
   }
 }
@@ -202,8 +236,13 @@ function scrollTargetOf(actionId: string) {
   return scroll ? characterById.get(scroll.targetCharacterId) : undefined
 }
 
-function hintRule(hint: string, title: string, action: string): StageRule {
-  return context => ({ facts: addHint(context.facts, hint), title, action })
+function hintRule(
+  hint: string,
+  title: string,
+  action: string,
+  activity: Activity = 'Лавка',
+): StageRule {
+  return context => ({ facts: addHint(context.facts, hint), title, action, activity })
 }
 
 interface LessonOptions {
@@ -232,6 +271,7 @@ function lessonRule(options: LessonOptions): StageRule {
       facts,
       title: options.title(char),
       action: options.action(char),
+      activity: 'Лавка',
     }
   }
 }
@@ -256,33 +296,37 @@ function offerRule(prefix: string): StageRule {
     return {
       facts,
       title: `${prefix} «${offer.title}»`,
-      action: `Купить «${offer.title}» за ${offer.priceCopper} меди`,
+      action: `Купить «${offer.title}» у каллиграфа`,
+      activity: 'Лавка',
     }
   }
 }
 
-/** Восполнить таблички, которых не хватает для трафарета: 你、喝、水. */
-const prepareTabletsRule: StageRule = (context) => {
-  const missing = FIRST_AMULET_CHARACTERS.filter(id => tabletsOf(context.facts, id) === 0)
-
-  if (missing.length === 0)
-    throw new Error('Tutorial: таблички для трафарета уже собраны')
-
-  let facts = context.facts
-
-  for (const id of missing) {
-    facts = applyPlanAction(facts, `trace:${id}`)
-    facts = unlock(facts, id)
-  }
-
-  const glyphs = missing.map(id => glyph(id)).join('、')
+function writeTablets(facts: TutorialFacts, id: string, count = 1): TutorialAdvance {
+  const written = applyPlanAction(facts, `trace:${id}`)
 
   return {
-    facts,
-    title: 'Подготовка табличек',
-    action: `Написать ${glyphs} и восполнить запас табличек`,
+    id: `write-${id}`,
+    facts: count === 1 ? written : addTablet(written, id, count - 1),
+    title: `Подготовка ${glyph(id)}`,
+    action: count === 1 ? `Написать табличку ${glyph(id)} по образцу` : `Написать ${glyph(id)} и получить ${count} таблички`,
+    activity: 'Каллиграфия',
   }
 }
+
+function withTablets(ids: readonly string[], rule: StageRule): StageRule {
+  return (context) => {
+    const missing = ids.find(id => tabletsOf(context.facts, id) === 0)
+
+    return missing ? writeTablets(context.facts, missing) : rule(context)
+  }
+}
+
+const sunOrder = planRule('Передача солнца', 'Лавка')
+const moonLesson = lessonRule({
+  title: char => `Обмен на урок ${char}`,
+  action: char => `Отдать по одной табличке 水 и 日 за урок ${char}`,
+})
 
 const stageRules: Record<ChapterZeroStage, StageRule> = {
   'welcome': hintRule(CHAPTER_ZERO_HINTS.welcome, 'Приветствие', 'Открыть лавку'),
@@ -290,9 +334,9 @@ const stageRules: Record<ChapterZeroStage, StageRule> = {
     title: char => `Первый урок ${char}`,
     action: char => `Принять бесплатный урок ${char} у каллиграфа`,
   }),
-  'water-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
+  'water-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`, 'Каллиграфия'),
   'shelf': hintRule(CHAPTER_ZERO_HINTS.shelf, 'Полка табличек', 'Посмотреть, где лежат таблички'),
-  'water-sale': planRule('Первая продажа'),
+  'water-sale': planRule('Первая продажа', 'Лавка'),
   'resources': hintRule(CHAPTER_ZERO_HINTS.resources, 'Ресурсы и прогресс', 'Открыть и прочитать подсказку о меди и Дао'),
   'sun-lesson': lessonRule({
     title: char => `Урок ${char}`,
@@ -305,31 +349,50 @@ const stageRules: Record<ChapterZeroStage, StageRule> = {
       facts: { ...context.facts, day },
       title: 'Первый рассвет',
       action: `Открыть день ${day}`,
+      activity: 'Новый день',
     }
   },
-  'memory': hintRule(CHAPTER_ZERO_HINTS.memory, 'Письмо по памяти', 'Открыть вкладку «Память»'),
-  'review': hintRule(CHAPTER_ZERO_HINTS.review, 'Повторение', 'Открыть вкладку «Повторение»'),
-  'book': planRule('Книга Дао'),
-  'sun-order': planRule(context => context.step.title),
-  'moon-barter': lessonRule({
-    title: char => `Обмен на урок ${char}`,
-    action: char => `Обменять таблички на урок ${char}`,
+  'memory': hintRule(
+    CHAPTER_ZERO_HINTS.memory,
+    'Письмо по памяти',
+    'Открыть вкладку «Память»',
+    'Каллиграфия',
+  ),
+  'review': hintRule(
+    CHAPTER_ZERO_HINTS.review,
+    'Повторение',
+    'Открыть вкладку «Повторение»',
+    'Каллиграфия',
+  ),
+  'book': planRule('Книга Дао', 'Книга Дао'),
+  'sun-order': context => tabletsOf(context.facts, 'R-ri') === 0 ? writeTablets(context.facts, 'R-ri', 3) : sunOrder(context),
+  'moon-barter': withTablets(moonPayment, (context) => {
+    const lesson = moonLesson(context)
+
+    return { ...lesson, facts: consumeTablets(lesson.facts, moonPayment) }
   }),
-  'moon-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
+  'moon-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`, 'Каллиграфия'),
   'ming-purchase': offerRule('Покупка'),
-  'ming-scroll': planRule((_context, actionId) => {
+  'ming-scroll': withTablets(['R-ri', 'R-yue'], planRule((_context, actionId) => {
     const target = scrollTargetOf(actionId)
 
     return target ? `Сборка ${target.char}` : 'Сборка знака'
-  }),
+  }, 'Свитки')),
   'svo-lesson': lessonRule({
     title: char => `Урок ${char}`,
     action: char => `Купить урок ${char} у каллиграфа`,
   }),
-  'svo-lesson-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`),
-  'svo-preparation': prepareTabletsRule,
+  'svo-lesson-writing': planRule((_context, actionId) => `Первая пропись ${glyph(actionId.split(':', 2)[1])}`, 'Каллиграфия'),
+  'svo-preparation': ({ facts }) => {
+    const missing = FIRST_AMULET_CHARACTERS.find(id => tabletsOf(facts, id) === 0)
+
+    if (!missing)
+      throw new Error('Tutorial: таблички для трафарета уже собраны')
+
+    return writeTablets(facts, missing)
+  },
   'svo-purchase': offerRule('Покупка'),
-  'svo-assembly': planRule('Первый амулет'),
+  'svo-assembly': planRule('Первый амулет', 'Амулеты'),
 }
 
 function createFacts(): TutorialFacts {
@@ -339,6 +402,8 @@ function createFacts(): TutorialFacts {
     seenHints: [],
     unlockedCharacters: [],
     ownedScrollIds: [],
+    completedScrollIds: [],
+    craftedAmulets: [],
     ownsSvo: false,
     tablets: {},
     progression: createProgressionState(),
@@ -367,13 +432,15 @@ function makeFrame(
 ): TutorialFrame {
   return {
     ...facts,
-    id: stage,
+    id: advance.id ? `${stage}-${advance.id}` : stage,
     stage,
     step,
     title: advance.title,
     action: advance.action,
     waterTablets: tabletsOf(facts, 'R-shui'),
     hasSvoTablets: hasSvoTablets(facts),
+    after: advance.facts,
+    activity: advance.activity,
   }
 }
 

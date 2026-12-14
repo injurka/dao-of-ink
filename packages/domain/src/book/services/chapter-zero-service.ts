@@ -3,7 +3,7 @@ import type { ProgressionState } from './progression-service'
 import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
 import { getProgressionVisitorId, isProgressionActionDone } from './progression-service'
 
-export const FIRST_AMULET_CHARACTERS = ['R-ni', 'R-he', 'R-shui'] as const
+export const FIRST_AMULET_CHARACTERS = ['R-ni', 'R-mai', 'R-shui'] as const
 
 interface ChapterZeroState {
   step: ProgressionStepData | undefined
@@ -44,7 +44,7 @@ export function getChapterZeroStage(state: ChapterZeroState) {
     case 6:
       return state.unlockedCharacters.includes('R-ni') ? 'svo-lesson-writing' : 'svo-lesson'
     case 7:
-      return state.unlockedCharacters.includes('R-he') ? 'svo-lesson-writing' : 'svo-lesson'
+      return state.unlockedCharacters.includes('R-mai') ? 'svo-lesson-writing' : 'svo-lesson'
     case 8:
       if (!state.hasSvoTablets)
         return 'svo-preparation'

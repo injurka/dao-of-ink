@@ -45,9 +45,10 @@ describe('phrase guide', () => {
   })
 
   it('uses only available signs for examples before the full archive', () => {
-    const guide = buildFormulaGuide(svo, { knownCharacterIds: ids('你喝水') })
+    const guide = buildFormulaGuide(svo, { knownCharacterIds: ids('你买水') })
 
-    expect(guide.example?.text).toBe('你喝水')
+    expect(guide.example?.text).toBe('你买水')
+    expect(buildFormulaGuide(getSpellFormulaById('F-question')!, { knownCharacterIds: ids('你买水吗') }).example?.text).toBe('你买水吗')
     expect(buildFormulaGuide(svo, { knownCharacterIds: ids('水') }).example).toBeNull()
   })
 

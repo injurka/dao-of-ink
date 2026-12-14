@@ -108,7 +108,6 @@ watch(() => inventory.craftedAmulets.length, (count) => {
                 <span
                   v-if="item.withoutStencil"
                   class="rounded bg-rose-500/25 px-1.5 py-0.25 font-mono text-[9px] font-bold text-rose-100"
-                  title="Собрано по памяти без трафарета — двойная цена"
                 >
                   ×2
                 </span>

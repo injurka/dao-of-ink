@@ -1,7 +1,17 @@
+export interface RecallMemory {
+  readonly stability: number
+  readonly difficulty: number
+}
+
+export type RecallScheduler = (memory: RecallMemory | null, elapsedDays: number, recalled: boolean) => {
+  memory: RecallMemory
+  intervalDays: number
+}
+
 export interface SrsCardProgress {
   characterId: string
   intervalDays: number
-  easeFactor: number
+  memory?: RecallMemory
   repetitions: number
   dueDay: number
   lastReviewedDay: number | null
@@ -12,7 +22,7 @@ export type SrsProgressMap = Record<string, SrsCardProgress>
 
 export type WritingPracticeMode = 'srs' | 'free'
 
-export type SrsReviewQuality = 1 | 3 | 5
+export type SrsReviewQuality = 'again' | 'assisted' | 'recalled'
 
 export type WritingAttemptOutcomeKind
   = | 'memory'
@@ -73,9 +83,8 @@ export interface WritingAttemptEvaluation {
   srsQuality: SrsReviewQuality | null
 }
 
-const MIN_EASE = 1.3
-const MAX_EASE = 2.8
-const INITIAL_EASE = 2.5
+// Первые два самостоятельных повтора задают темп учебных смен.
+const WRITING_LEARNING_INTERVALS = [1, 3]
 
 /** Порог «Закреплён»: знак дважды воспроизведён по памяти. */
 export const SRS_MASTERED_REPETITIONS = 2
@@ -98,21 +107,12 @@ export function isSrsDue(card: SrsCardProgress | undefined, currentDay: number):
   return !card || card.dueDay <= safeDay
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
-
-function roundEase(value: number): number {
-  return Math.round(clamp(value, MIN_EASE, MAX_EASE) * 100) / 100
-}
-
 export function createInitialSrsCard(characterId: string, currentDay = 1): SrsCardProgress {
   const safeDay = Math.max(0, Math.floor(currentDay))
 
   return {
     characterId,
     intervalDays: 0,
-    easeFactor: INITIAL_EASE,
     repetitions: 0,
     dueDay: safeDay,
     lastReviewedDay: null,
@@ -120,62 +120,38 @@ export function createInitialSrsCard(characterId: string, currentDay = 1): SrsCa
   }
 }
 
-/**
- * Упрощённый SM-2 по игровым дням:
- * - quality 5 (по памяти без подсказки): интервал 1 → 3 → round(interval * EF), рост EF
- * - quality 3 (с «Прозрением»): интервал сбрасывается до 1 дня, лёгкое снижение EF
- * - quality 1 (ошибка / неверный знак): карточка остаётся на сегодня, рост lapses
- */
 export function reviewSrsCard(
   existing: SrsCardProgress | undefined,
   characterId: string,
   quality: SrsReviewQuality,
   currentDay: number,
+  scheduleRecall: RecallScheduler,
 ): SrsCardProgress {
   const safeDay = Math.max(0, Math.floor(currentDay))
   const prev = existing ?? createInitialSrsCard(characterId, safeDay)
 
-  if (quality === 1) {
+  if (quality === 'assisted') {
     return {
-      characterId,
-      intervalDays: 0,
-      easeFactor: roundEase(prev.easeFactor - 0.2),
-      repetitions: 0,
-      dueDay: safeDay,
-      lastReviewedDay: safeDay,
-      lapses: prev.lapses + 1,
-    }
-  }
-
-  if (quality === 3) {
-    return {
-      characterId,
+      ...prev,
       intervalDays: 1,
-      easeFactor: roundEase(prev.easeFactor - 0.14),
-      repetitions: Math.max(1, prev.repetitions),
       dueDay: safeDay + 1,
-      lastReviewedDay: safeDay,
-      lapses: prev.lapses,
     }
   }
 
-  const nextRepetitions = prev.repetitions + 1
-  const nextEase = roundEase(prev.easeFactor + 0.1)
-  let nextInterval = 1
-
-  if (nextRepetitions === 2)
-    nextInterval = 3
-  else if (nextRepetitions > 2)
-    nextInterval = Math.max(4, Math.round(Math.max(1, prev.intervalDays) * nextEase))
+  const recalled = quality === 'recalled'
+  const elapsedDays = prev.memory && prev.lastReviewedDay !== null ? Math.max(0, safeDay - prev.lastReviewedDay) : 0
+  const scheduled = scheduleRecall(prev.memory ?? null, elapsedDays, recalled)
+  const repetitions = recalled ? prev.repetitions + 1 : 0
+  const intervalDays = recalled ? (WRITING_LEARNING_INTERVALS[repetitions - 1] ?? scheduled.intervalDays) : 0
 
   return {
     characterId,
-    intervalDays: nextInterval,
-    easeFactor: nextEase,
-    repetitions: nextRepetitions,
-    dueDay: safeDay + nextInterval,
+    intervalDays,
+    memory: scheduled.memory,
+    repetitions,
+    dueDay: safeDay + intervalDays,
     lastReviewedDay: safeDay,
-    lapses: prev.lapses,
+    lapses: prev.lapses + Number(!recalled),
   }
 }
 
@@ -275,7 +251,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         inkCost: 0,
         tabletsEarned: 0,
         reputationEarned: 0,
-        srsQuality: input.targetCharacterId && !input.usedEpiphany ? 1 : null,
+        srsQuality: input.targetCharacterId && !input.usedEpiphany ? 'again' : null,
       }
     }
 
@@ -287,7 +263,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         inkCost: 0,
         tabletsEarned: 0,
         reputationEarned: 0,
-        srsQuality: input.usedEpiphany ? null : 1,
+        srsQuality: input.usedEpiphany ? null : 'again',
       }
     }
 
@@ -299,7 +275,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         inkCost: requiredInk,
         tabletsEarned: WRITING_ECONOMY.epiphanyTabletReward,
         reputationEarned: 0,
-        srsQuality: 3,
+        srsQuality: 'assisted',
       }
     }
 
@@ -310,7 +286,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
       inkCost: requiredInk,
       tabletsEarned: WRITING_ECONOMY.memoryTabletReward,
       reputationEarned: WRITING_ECONOMY.memoryReputationReward,
-      srsQuality: 5,
+      srsQuality: 'recalled',
     }
   }
 

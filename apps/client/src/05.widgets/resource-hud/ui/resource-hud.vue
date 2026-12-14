@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
         data-coach="hud-day"
         class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px] font-semibold transition-colors"
         :class="dayToneClass"
-        :title="`${dayCycle.label} — ${dayCycle.hint}`"
+        :aria-label="`${dayCycle.label} — ${dayCycle.hint}`"
         @click="handlePhaseClick"
       >
         <span :class="dayCycle.icon" class="text-sm" aria-hidden="true" />
@@ -148,7 +148,6 @@ onBeforeUnmount(() => {
           :disabled="!onboarding.showShopResources"
           :aria-expanded="isLegendOpen"
           aria-label="Ресурсы и прогресс"
-          title="Нажмите, чтобы посмотреть пояснение по ресурсам"
           @click="toggleLegend"
         >
           <span

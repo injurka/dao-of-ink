@@ -35,6 +35,7 @@ export const dictionaryNotes: Readonly<Record<string, DictionaryNote | undefined
       parts: ['氵'],
     },
     examples: [
+      { chinese: '买水', pinyin: 'mai3 shui3', translation: 'купить воду' },
       { chinese: '喝水', pinyin: 'he1 shui3', translation: 'пить воду' },
       fruit,
     ],

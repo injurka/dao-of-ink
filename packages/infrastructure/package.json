@@ -11,6 +11,10 @@
     "@dao-of-ink/data": "workspace:*",
     "@dao-of-ink/domain": "workspace:*",
     "birpc": "catalog:",
-    "dexie": "^4.4.6"
+    "dexie": "^4.4.6",
+    "ts-fsrs": "6.0.1"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
   }
 }

@@ -100,8 +100,9 @@ const mainContainerClass = computed(() => {
 const isWritingDebugActive = computed(() => {
   return import.meta.env.DEV && devToolsStore.isOpen && devToolsStore.activeSection === 'writing-debug'
 })
-const isGuidedRetry = computed(() => onboarding.isFirstRecallPending && writingStore.isSrsRetry)
+const isGuidedRetry = computed(() => onboarding.isFirstRecallPending && writingStore.isSrsRetry && !writingStore.isSrsExhausted)
 const srsCharacter = computed(() => writingStore.activeSrsCharacter)
+const isCanvasLocked = computed(() => isSrsMode.value && writingStore.isSrsExhausted && !srsCharacter.value)
 const srsMasteryLabel = computed(() => getSrsMasteryLabel(writingStore.activeSrsCard))
 const selectedFreeCharacter = computed(() => {
   const id = selectedCharacterId.value
@@ -141,7 +142,7 @@ const outcomeFailureMessage = computed(() => {
     return `Недостаточно туши (нужно ${writingStore.currentInkCost}). ${refill}`
   }
 
-  if (isSrsMode.value && writingStore.isSrsExhausted)
+  if (isSrsMode.value && writingStore.isSrsExhausted && !writingStore.isSrsRetry)
     return 'Сердечки закончились. Практика по памяти продолжится на рассвете.'
 
   if (isGuidedRetry.value)
@@ -258,7 +259,7 @@ function triggerFrameFeedback(state: 'success' | 'miss', duration: number) {
   }, duration)
 }
 function handlePointerDown(e: PointerEvent) {
-  if (writingStore.isRecognizing)
+  if (isCanvasLocked.value || writingStore.isRecognizing)
     return
 
   writingStore.clearOutcome()
@@ -335,6 +336,13 @@ async function handleDontKnow() {
 
   resetPracticeCanvas()
   playUiSound('remove')
+}
+function handleSkipSrsTarget() {
+  if (!writingStore.skipRevealedSrsTarget())
+    return
+
+  resetPracticeCanvas()
+  playUiSound('select')
 }
 function handleRetryMemory() {
   writingStore.retryFromMemory()
@@ -621,7 +629,6 @@ onBeforeUnmount(() => {
           class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-amber-200/25 hover:bg-white/6 hover:text-amber-100 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
           aria-label="Назад"
           aria-keyshortcuts="Control+Z Meta+Z"
-          title="Отменить последний штрих (Ctrl+Z)"
           :disabled="strokes.length === 0"
           @click="handleUndo"
         >
@@ -633,7 +640,6 @@ onBeforeUnmount(() => {
           class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-rose-400/35 hover:bg-rose-950/40 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
           aria-label="Стереть"
           aria-keyshortcuts="Escape"
-          title="Стереть все штрихи (Esc)"
           :disabled="strokes.length === 0"
           @click="handleClear"
         >
@@ -648,7 +654,6 @@ onBeforeUnmount(() => {
           :class="showGrid
             ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
             : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
-          title="Показать или скрыть сетку 米字格"
           aria-label="Сетка"
           :aria-pressed="showGrid"
           @click="showGrid = !showGrid"
@@ -663,7 +668,6 @@ onBeforeUnmount(() => {
           :class="showGuide
             ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
             : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
-          title="Показать или скрыть трафарет знака"
           aria-label="Трафарет"
           :aria-pressed="showGuide"
           @click="showGuide = !showGuide"
@@ -727,6 +731,7 @@ onBeforeUnmount(() => {
             :srs-character="srsCharacter"
             :is-srs-retry="writingStore.isSrsRetry"
             :is-guided-retry="isGuidedRetry"
+            :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
             :is-recognizing="writingStore.isRecognizing"
             :srs-mastery-label="srsMasteryLabel"
             :hearts="inventoryStore.writingHearts"
@@ -735,6 +740,7 @@ onBeforeUnmount(() => {
             :guided-tablets="onboarding.guidedTraceTablets"
             :show-shop-cta="onboarding.isFirstSalePending"
             @dont-know="handleDontKnow"
+            @skip="handleSkipSrsTarget"
             @go-to-shop="goToShop"
             @switch-to-free="handleModeChange('free')"
             @clear-selection="handleSelectCharacter(null)"
@@ -757,6 +763,7 @@ onBeforeUnmount(() => {
             <div
               ref="containerRef"
               class="relative h-full w-full overflow-hidden rounded-lg shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"
+              :aria-disabled="isCanvasLocked"
             >
               <canvas
                 ref="canvasRef"
@@ -780,6 +787,11 @@ onBeforeUnmount(() => {
                 <span class="i-mdi-draw-pen shrink-0 text-xs" aria-hidden="true" />
                 <strong class="translate-y-[0.5px] font-mono leading-none">{{ strokes.length }}</strong>
               </span>
+              <div
+                v-if="isCanvasLocked"
+                class="absolute inset-0 cursor-not-allowed bg-black/55"
+                aria-hidden="true"
+              />
             </div>
           </div>
         </div>
@@ -822,6 +834,7 @@ onBeforeUnmount(() => {
           :srs-character="srsCharacter"
           :is-srs-retry="writingStore.isSrsRetry"
           :is-guided-retry="isGuidedRetry"
+          :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
           :hearts="inventoryStore.writingHearts"
@@ -830,6 +843,7 @@ onBeforeUnmount(() => {
           :guided-tablets="onboarding.guidedTraceTablets"
           :show-shop-cta="onboarding.isFirstSalePending"
           @dont-know="handleDontKnow"
+          @skip="handleSkipSrsTarget"
           @go-to-shop="goToShop"
           @switch-to-free="handleModeChange('free')"
           @clear-selection="handleSelectCharacter(null)"

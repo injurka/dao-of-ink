@@ -31,13 +31,16 @@ const shop = useShopStore()
 const research = useResearchStore()
 const amulet = useAmuletStore()
 const inventory = useInventoryStore()
-const guidedGlyphs = new Map([['R-shui', '水'], ['R-ri', '日'], ['R-yue', '月'], ['R-ni', '你'], ['R-he', '喝']])
+const guidedGlyphs = new Map([['R-shui', '水'], ['R-ri', '日'], ['R-yue', '月'], ['R-ni', '你'], ['R-mai', '买']])
 
 const activeCoach = computed<CoachConfig | null>(() => {
   if (props.isResourceLegendOpen)
     return null
 
   const screen = ui.currentScreen
+
+  if (screen === 'shop' && shop.visitResult)
+    return null
 
   const guidedTarget = onboarding.guidedTraceTargetId
   const guidedGlyph = guidedTarget ? guidedGlyphs.get(guidedTarget) : undefined
@@ -360,7 +363,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
       return {
         target: '[data-coach="lesson-M-formula-svo"]',
         title: 'Трафарет первой фразы',
-        text: 'Все три таблички готовы. Возьмите формулу, чтобы собрать 你喝水 — «Ты пьёшь воду».',
+        text: 'Все три таблички готовы. Возьмите формулу, чтобы собрать 你买水 — «Ты покупаешь воду».',
         spotlight: false,
       }
     case 'svo-assembly': {
@@ -368,15 +371,15 @@ const activeCoach = computed<CoachConfig | null>(() => {
         return {
           target: '[data-coach="first-amulet-seal"]',
           title: 'Запечатайте первую фразу',
-          text: 'Получилось 你喝水 — «Ты пьёшь воду». Нажмите «Запечатать».',
+          text: 'Получилось 你买水 — «Ты покупаешь воду». Нажмите «Запечатать».',
           spotlight: false,
         }
       }
 
       return {
         target: '[data-amulet-paper]',
-        title: 'Соберите 你喝水',
-        text: 'Откройте «Полку». Положите 你 в гнездо «Кто», 喝 в «Действие», 水 в «Объект».',
+        title: 'Соберите 你买水',
+        text: 'Откройте «Полку». Положите 你 в гнездо «Кто», 买 в «Действие», 水 в «Объект».',
         spotlight: false,
       }
     }

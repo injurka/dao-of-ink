@@ -58,7 +58,6 @@ async function skipTutorial() {
   <button
     type="button"
     aria-label="Настройки"
-    title="Настройки"
     class="settings-trigger pointer-events-auto absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/92 px-2 py-1.5 text-xs font-semibold text-[#fce9c4] shadow-lg backdrop-blur-sm transition-colors hover:border-amber-200/40 hover:bg-[#33200f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
     @click="open"
   >
@@ -98,7 +97,7 @@ async function skipTutorial() {
             </h3>
             <p v-if="canSkip" class="mt-1 text-xs leading-relaxed text-stone-400">
               Глава 0 закрывается сразу: знаки 水, 日, 月, 明 и 你, свиток Света, формула SVO и амулет
-              你喝水 останутся у вас. Вернуться в обучение будет нельзя.
+              你买水 останутся у вас. Вернуться в обучение будет нельзя.
             </p>
             <p v-else class="mt-1 text-xs leading-relaxed text-stone-400">
               Обучение пройдено — глава 1 идёт своим ходом.

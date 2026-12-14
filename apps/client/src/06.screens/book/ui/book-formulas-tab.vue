@@ -3,17 +3,11 @@ import { formulas } from '@dao-of-ink/data'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
-import { playUiSound } from '~/02.shared/lib/ui-sound'
-import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
+import { constructionLesson, partOfSpeechLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 
-const uiStore = useUiStore()
 const amulet = useAmuletStore()
-
-function openAmuletDesk() {
-  playUiSound('select')
-  uiStore.setScreen('amulet')
-}
 </script>
 
 <template>
@@ -31,9 +25,12 @@ function openAmuletDesk() {
             class="flex flex-col justify-between rounded-xl border border-amber-300/35 bg-amber-500/[0.06] p-3.5"
           >
             <div>
-              <h4 class="m-0 text-xs font-semibold text-amber-100">
-                {{ formula.title }}
-              </h4>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="m-0 text-xs font-semibold text-amber-100">
+                  {{ formula.title }}
+                </h4>
+                <StudyLessonButton :lesson="constructionLesson(formula.id)" icon-only />
+              </div>
 
               <div class="mt-2.5 flex flex-wrap items-center gap-1">
                 <template v-for="(slot, idx) in formula.slots" :key="slot.index">
@@ -48,29 +45,19 @@ function openAmuletDesk() {
               </p>
             </div>
 
-            <div class="mt-3 space-y-2">
-              <div class="flex items-center justify-between gap-2 rounded-lg border border-white/8 bg-black/30 px-2.5 py-1.5">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-sm font-semibold text-amber-100">{{ formula.exampleChinese }}</span>
-                    <span class="truncate font-mono text-[10px] text-amber-300/85">
-                      {{ formatPinyin(formula.examplePinyin) }}
-                    </span>
-                  </div>
-                  <div class="text-[10px] text-stone-400">
-                    {{ formula.exampleTranslation }}
-                  </div>
+            <div class="mt-3 flex items-center justify-between gap-2 rounded-lg border border-white/8 bg-black/30 px-2.5 py-1.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-semibold text-amber-100">{{ formula.exampleChinese }}</span>
+                  <span class="truncate font-mono text-[10px] text-amber-300/85">
+                    {{ formatPinyin(formula.examplePinyin) }}
+                  </span>
                 </div>
-                <KitSpeakBtn :text="formula.exampleChinese" size="xs" />
+                <div class="text-[10px] text-stone-400">
+                  {{ formula.exampleTranslation }}
+                </div>
               </div>
-
-              <button
-                type="button"
-                class="w-full rounded-lg border border-amber-300/35 bg-amber-400/14 px-2.5 py-1 text-[11px] font-medium text-amber-100 transition-colors hover:bg-amber-400/24"
-                @click="openAmuletDesk"
-              >
-                Собрать амулет на столе
-              </button>
+              <KitSpeakBtn :text="formula.exampleChinese" size="xs" />
             </div>
           </article>
         </div>
@@ -105,9 +92,12 @@ function openAmuletDesk() {
                     {{ item.name }}
                   </h4>
                 </div>
-                <span class="shrink-0 font-mono text-[11px] text-amber-200">
-                  {{ item.chineseName }}
-                </span>
+                <div class="flex shrink-0 items-center gap-1">
+                  <span class="font-mono text-[11px] text-amber-200">
+                    {{ item.chineseName }}
+                  </span>
+                  <StudyLessonButton :lesson="partOfSpeechLesson(item)" icon-only />
+                </div>
               </div>
 
               <div class="mt-0.5 pl-4.5 font-mono text-[10px] text-amber-300/80">

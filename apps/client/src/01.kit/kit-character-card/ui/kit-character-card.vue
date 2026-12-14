@@ -52,7 +52,6 @@ const props = withDefaults(defineProps<Props>(), {
         <span
           class="block font-mono text-xs font-medium text-amber-200"
           :class="props.layout === 'compact' ? 'truncate' : 'break-words'"
-          :title="props.layout === 'compact' ? props.pinyin : undefined"
           lang="zh-Latn-pinyin"
         >{{ props.pinyin }}</span>
         <span v-if="$slots.default" class="character-card-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-stone-400">

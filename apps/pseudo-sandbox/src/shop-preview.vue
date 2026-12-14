@@ -4,12 +4,12 @@ import { getSpellFormulaById } from '@dao-of-ink/domain'
 import { getCustomerRequest } from './scenario'
 
 interface Props {
+  day: number
   visits: ShopVisitView[]
   preview: ReturnType<typeof previewShop> | null
 }
 
 defineProps<Props>()
-const day = defineModel<number>('day', { required: true })
 </script>
 
 <template>
@@ -19,29 +19,16 @@ const day = defineModel<number>('day', { required: true })
         <h2 id="shop-heading">
           Очередь лавки
         </h2>
-        <p v-if="preview">
-          При открытии дня<span v-if="preview.roster"> · ростер главы {{ preview.roster.chapter }} · лимит {{ preview.roster.visitorsPerDay }}</span>
-        </p>
-        <p v-else>
-          Учебный сценарий
-        </p>
+        <p>{{ preview ? 'Расчёт при открытии дня' : 'Учебный сценарий' }}<span v-if="preview?.roster"> · лимит гостей {{ preview.roster.visitorsPerDay }}</span></p>
       </div>
-      <label v-if="preview" class="day-control">
-        Игровой день
-        <input
-          v-model.number="day"
-          type="number"
-          min="1"
-          step="1"
-        >
-      </label>
-      <span v-else class="panel-count">{{ visits.length }}</span>
+      <span class="panel-count">День {{ day }}</span>
     </header>
 
     <ol v-if="visits.length" class="visit-list">
-      <li v-for="visit in visits" :key="visit.id">
+      <li v-for="(visit, index) in visits" :key="visit.id">
         <details class="visit">
           <summary>
+            <span class="visit-position">{{ index + 1 }}</span>
             <span class="visit-mark" :class="{ 'visit-mark--merchant': visit.kind === 'merchant' }" aria-hidden="true">{{ visit.kind === 'merchant' ? '商' : '客' }}</span>
             <span class="visit-name">
               <strong>{{ visit.name }}</strong>
@@ -65,7 +52,6 @@ const day = defineModel<number>('day', { required: true })
             <p v-else-if="!visit.description">
               Предлагает {{ visit.request }}
             </p>
-            <code>{{ visit.id }}</code>
           </div>
         </details>
       </li>

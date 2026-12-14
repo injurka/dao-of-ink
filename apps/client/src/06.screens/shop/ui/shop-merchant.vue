@@ -5,6 +5,7 @@ import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
 import ShopLessonBarter from './shop-lesson-barter.vue'
 
 defineProps<{ isOverBarter: boolean }>()
@@ -82,7 +83,7 @@ function handleFarewell() {
     </header>
 
     <p class="merchant-quote relative z-10 m-0 mt-2 shrink-0 text-xs font-medium leading-relaxed text-[#3a1f0c]">
-      «{{ shop.currentMerchant.dialogue }}»
+      <DictionaryText :text="`«${shop.currentMerchant.dialogue}»`" />
     </p>
 
     <!-- Curated Travel Goods List -->

@@ -1,6 +1,7 @@
 // Export infrastructure implementations here
 export * from './database/dao-database'
 export * from './database/inventory-repository'
+export * from './scheduling/fsrs-recall-scheduler'
 
 // Export worker types for RPC (but not the worker instances themselves to avoid Vite bundling issues)
 export type { ResearchWorkerAPI } from './workers/research-worker'

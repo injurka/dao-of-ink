@@ -1,22 +1,18 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import { allCharacters, legacyCharacters, mysteryScrolls, radicalGroups } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { createInitialSrsCard, reviewSrsCard } from '../../writing/services/srs-service'
+import { createInitialSrsCard } from '../../writing/services/srs-service'
 import { buildTreatiseOverview } from './treatise-service'
 
 function buildOverview(unlockedCharacters: readonly string[], currentDay = 3, catalog: readonly CharacterData[] = allCharacters) {
   // 木 закреплён (2 повтора), следующий повтор — день 5.
-  const muCard = reviewSrsCard(
-    reviewSrsCard(
-      createInitialSrsCard('R-mu', 1),
-      'R-mu',
-      5,
-      1,
-    ),
-    'R-mu',
-    5,
-    2,
-  )
+  const muCard = {
+    ...createInitialSrsCard('R-mu', 1),
+    repetitions: 2,
+    intervalDays: 3,
+    lastReviewedDay: 2,
+    dueDay: 5,
+  }
 
   return buildTreatiseOverview({
     unlockedCharacters,

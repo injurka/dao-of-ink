@@ -13,9 +13,9 @@ describe('tutorial skip facts', () => {
   it('grants the signs, scroll, formula and amulet the tutorial would have left behind', () => {
     const [amulet] = tutorialSkipAmulets()
 
-    expect(Object.keys(TUTORIAL_SKIP.quantities).sort()).toEqual(['C-ming', 'R-he', 'R-ni', 'R-ri', 'R-shui', 'R-yue'])
+    expect(Object.keys(TUTORIAL_SKIP.quantities).sort()).toEqual(['C-ming', 'R-mai', 'R-ni', 'R-ri', 'R-shui', 'R-yue'])
     expect(TUTORIAL_SKIP.completedScrollIds.every(id => TUTORIAL_SKIP.ownedScrollIds.includes(id))).toBe(true)
-    expect(amulet?.text).toBe('你喝水')
+    expect(amulet?.text).toBe('你买水')
     expect(amulet?.formulaId).toBe('F-svo')
     expect(amulet?.createdAtDay).toBe(TUTORIAL_SKIP.day)
   })

@@ -7,7 +7,7 @@ metadata:
 
 # Обновление зависимостей Dao of Ink
 
-- Определи затронутые workspace (`apps/client`, `apps/desktop`, `packages/data`, `packages/domain`, `packages/infrastructure`) и разрешённые версии по манифестам, корневому `bun.lock` и задаче. Для major-обновлений проверь официальный migration guide и ищи только затронутые API. Сохраняй остальные пакеты вне обновления.
+- Определи затронутые workspace (`apps/client`, `apps/desktop`, `apps/pseudo-sandbox`, `packages/data`, `packages/domain`, `packages/infrastructure`) и разрешённые версии по манифестам, корневому `bun.lock` и задаче. Для major-обновлений проверь официальный migration guide и ищи только затронутые API. Сохраняй остальные пакеты вне обновления.
 - Перед обновлением проверяй:
   - `patchedDependencies` в корневом [package.json](../../../package.json): при обновлении `eslint-plugin-vue-setup-order` проверь совместимость патча [eslint-plugin-vue-setup-order@1.1.1.patch](../../../patches/eslint-plugin-vue-setup-order@1.1.1.patch) с `eslint` v10.
   - Единообразие версии `typescript` во всех `package.json` монорепозитория.
@@ -18,4 +18,4 @@ metadata:
   - `bun run lint`
   - `bun run typecheck`
   - `bun run test`
-  - `bun run build:client` (и при затрагивании десктопа или Electron-зависимостей — `bun run build:desktop`).
+  - `bun run build:client` (и при затрагивании десктопа или Electron-зависимостей — `bun run build:desktop`, при затрагивании псевдо-сендбокса — `bun run build:sandbox`).

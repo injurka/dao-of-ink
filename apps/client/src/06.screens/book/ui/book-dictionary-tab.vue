@@ -134,6 +134,12 @@ const selectedEntry = computed(() =>
   ?? entries.value.find(entry => entry.character.id === props.selectedCharacterId && !entry.isUnlocked)
   ?? pageEntries.value[0]
   ?? null)
+const isSelectedGlyphVisible = computed(() => {
+  const lookup = uiStore.dictionaryLookup
+
+  return selectedEntry.value?.isVisible
+    || (lookup?.fromText === true && lookup.characterId === selectedEntry.value?.character.id)
+})
 const selectedComponents = computed<CharacterData[]>(() => {
   if (!selectedEntry.value)
     return []
@@ -169,7 +175,15 @@ watch(pageCount, (count) => {
   if (page.value >= count)
     changePage(Math.max(0, count - 1))
 })
-watch(() => uiStore.dictionaryLookup, lookup => lookup && revealEntry(lookup.characterId), { immediate: true })
+watch(() => uiStore.dictionaryLookup, (lookup) => {
+  if (!lookup)
+    return
+
+  revealEntry(lookup.characterId)
+
+  if (lookup.fromText && !compact.value)
+    void nextTick(() => entryHeading.value?.focus({ preventScroll: true }))
+}, { immediate: true })
 watch(() => props.selectedCharacterId, (id) => {
   if (id && !pageEntries.value.some(entry => entry.character.id === id))
     revealEntry(id)
@@ -287,7 +301,7 @@ function goToScroll() {
             :char="entry.isVisible ? entry.character.char : '?'"
             :pinyin="entry.isVisible ? formatPinyin(entry.character.pinyin) : ''"
             :translation="entry.isVisible ? entry.character.translation : 'Неизвестный знак'"
-            :title="entry.isVisible ? entry.character.translation : undefined"
+            :aria-label="entry.isVisible ? entry.character.translation : undefined"
             :selected="selectedEntry?.character.id === entry.character.id"
             @click="selectEntry(entry.character.id)"
           >
@@ -358,10 +372,10 @@ function goToScroll() {
             :class="selectedEntry.isVisible
               ? 'border-[#b2875a] bg-[#ead7ac] text-[#392116]'
               : 'border-amber-200/20 bg-black/25 text-amber-200/70'"
-            :lang="selectedEntry.isVisible ? 'zh-Hans' : undefined"
-            :aria-hidden="!selectedEntry.isVisible"
+            :lang="isSelectedGlyphVisible ? 'zh-Hans' : undefined"
+            :aria-hidden="!isSelectedGlyphVisible"
           >
-            {{ selectedEntry.isVisible ? selectedEntry.character.char : '?' }}
+            {{ isSelectedGlyphVisible ? selectedEntry.character.char : '?' }}
           </div>
 
           <div class="min-w-0 flex-1">

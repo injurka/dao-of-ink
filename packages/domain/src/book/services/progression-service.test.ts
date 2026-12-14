@@ -21,6 +21,7 @@ import {
   openProgressionSections,
   PROGRESSION_VERSION,
   recordProgressionAction,
+  restoreEarlyAmuletActions,
   restoreLateCampaignActions,
   stepAwaitingGrant,
   stepOpenCharacterIds,
@@ -61,16 +62,16 @@ function counts(ids: string[]) {
 }
 
 describe('Progression plan, chapter 1', () => {
-  it('spreads five new signs across the chapter and retains the two previous writing checks', () => {
+  it('spreads six new signs across the chapter and retains the previous writing check for 你', () => {
     expect(chapterShiftCount(1)).toBe(11)
-    expect(chapterNewCharacterIds(1)).toHaveLength(5)
-    expect(new Set(chapterNewCharacterIds(1)).size).toBe(5)
-    expect(getChapterSteps(1).filter(step => step.newCharacters.length === 0).map(step => step.shift)).toEqual([1, 2, 6, 7, 8, 11])
+    expect(chapterNewCharacterIds(1)).toHaveLength(6)
+    expect(new Set(chapterNewCharacterIds(1)).size).toBe(6)
+    expect(getChapterSteps(1).filter(step => step.newCharacters.length === 0).map(step => step.shift)).toEqual([1, 2, 6, 7, 11])
   })
 
   it('opens new signs with 女 and keeps every planned sign inside the HSK 1 band', () => {
     expect(chapterNewCharacterIds(1)[0]).toBe('R-nv')
-    expect(chapterNewCharacterIds(1).map(id => byId.get(id)?.char).join('')).toBe('女子好茶吗')
+    expect(chapterNewCharacterIds(1).map(id => byId.get(id)?.char).join('')).toBe('女子好喝茶吗')
     expect(findProgressionLevelViolations(1, 1, allCharacters)).toEqual([])
     expect(chapterNewCharacterIds(1).every(id => byId.has(id))).toBeTrue()
   })
@@ -82,7 +83,7 @@ describe('Progression plan, chapter 1', () => {
     expect(scrollSteps.map(step => step.shift)).toEqual([5])
     expect(chapters.filter(step => step.grants?.formula).map(step => step.shift)).toEqual([10])
     expect(chapters.flatMap(step => step.newCharacters)).not.toContain('R-huo')
-    expect(getChapterSteps(1).at(-1)?.requirements).toEqual([{ actions: [amulet('你喝水吗').id] }])
+    expect(getChapterSteps(1).at(-1)?.requirements).toEqual([{ actions: [amulet('你喝茶吗').id] }])
   })
 
   it('records only actions the plan knows', () => {
@@ -128,11 +129,12 @@ describe('Progression steps', () => {
     expect(currentProgressionStep(written)?.grants).toMatchObject({ scroll: 'scroll-ming', scrollSource: 'merchant' })
     const light = recordProgressionAction(written, scroll('scroll-ming').id)
     const subject = recordProgressionAction(light, trace('R-ni').id)
-    const verb = recordProgressionAction(subject, trace('R-he').id)
+    const verb = recordProgressionAction(subject, trace('R-mai').id)
     expect(currentProgressionStep(light)?.id).toBe('ch0-step06')
     expect(currentProgressionStep(subject)?.id).toBe('ch0-step07')
     expect(currentProgressionStep(verb)?.id).toBe('ch0-step08')
-    expect(currentProgressionStep(recordProgressionAction(verb, amulet('你喝水').id))?.id).toBe('ch1-step01')
+    expect(stepOpenCharacterIds(subject)).toEqual(['R-mai'])
+    expect(currentProgressionStep(recordProgressionAction(verb, amulet('你买水').id))?.id).toBe('ch1-step01')
   })
 
   it('offers the first formula only with the full set of tablets', () => {
@@ -142,7 +144,7 @@ describe('Progression steps', () => {
       progression,
       day: 2,
       seenHints: [],
-      unlockedCharacters: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-ni', 'R-he'],
+      unlockedCharacters: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-ni', 'R-mai'],
       ownedScrollIds: ['scroll-ming'],
       ownsSvo: false,
       waterTablets: 0,
@@ -183,7 +185,9 @@ describe('Progression steps', () => {
 
     const hao = recordProgressionAction(water, recall('C-hao').id)
 
-    expect(currentProgressionStep(hao)?.id).toBe('ch1-step09')
+    expect(currentProgressionStep(hao)?.id).toBe('ch1-step08')
+    expect(stepOpenCharacterIds(hao)).toEqual(['R-he'])
+    expect(currentProgressionStep(recordProgressionAction(hao, trace('R-he').id))?.id).toBe('ch1-step09')
   })
 
   it('accepts either scroll sign in the spaced recall requirement', () => {
@@ -223,12 +227,16 @@ describe('Progression steps', () => {
 
   it('closes the chapter only after both amulets', () => {
     const chapter = getChapterSteps(1)
-    const almost = passSteps(chapter, 10, passSteps(chapterZero, chapterZero.length))
+    const ready = passSteps(chapter, 9, passSteps(chapterZero, chapterZero.length))
+    const particle = recordProgressionAction(ready, trace('C-ma').id)
+    const almost = recordProgressionAction(particle, amulet('你买水吗').id)
 
+    expect(currentProgressionStep(particle)?.id).toBe('ch1-step10')
+    expect(currentProgressionStep(almost)?.id).toBe('ch1-step11')
     expect(isChapterComplete(1, almost)).toBeFalse()
     expect(openProgressionSections(almost)).not.toContain('free-synthesis')
 
-    const done = recordProgressionAction(almost, amulet('你喝水吗').id)
+    const done = recordProgressionAction(almost, amulet('你喝茶吗').id)
 
     expect(isChapterComplete(1, done)).toBeTrue()
     expect(currentProgressionStep(done)?.id).toBe('ch2-step01')
@@ -330,6 +338,19 @@ describe('Progression migration from the calendar save', () => {
     expect(migrated.completedActionIds).toContain(scroll('scroll-hao').id)
     expect(migrated.completedActionIds).toContain(amulet('你喝茶吗').id)
     expect(currentProgressionStep(migrated)?.id).toBe('ch0-step01')
+  })
+
+  it('keeps the previous first amulet and credits a completed chapter without requiring it again', () => {
+    const beforeBuy = passSteps(getChapterSteps(0), 6)
+    const oldAmulets = [amulet('你喝水').id, amulet('你喝水吗').id, amulet('你喝茶吗').id]
+    const completedActionIds = [...beforeBuy.completedActionIds, ...oldAmulets]
+    const restored = restoreEarlyAmuletActions(completedActionIds)
+    const migrated = { ...beforeBuy, completedActionIds: [...completedActionIds, ...restored] }
+
+    expect(currentProgressionStep(migrated)?.id).toBe('ch1-step01')
+    expect(restored).toEqual(['guide:amulet-already-learned', amulet('你买水吗').id])
+    expect(restoreEarlyAmuletActions(migrated.completedActionIds)).toEqual([])
+    expect(restoreEarlyAmuletActions([trace('R-he').id])).toEqual([])
   })
 
   it('leaves the save on the nearest required step, not on a calendar day', () => {

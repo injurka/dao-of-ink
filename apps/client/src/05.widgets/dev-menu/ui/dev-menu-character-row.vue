@@ -33,12 +33,12 @@ function updateQuantity(event: Event) {
 
 <template>
   <article class="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-white/6 bg-white/[0.025] px-2.5 py-2 transition-colors hover:border-white/12 hover:bg-white/[0.045] sm:grid-cols-[42px_minmax(0,1fr)_76px_82px] sm:gap-3 sm:px-3">
-    <div class="flex h-10 w-[38px] items-center justify-center rounded-lg border border-amber-100/8 bg-[#2a241c] text-2xl text-amber-50 sm:h-11 sm:w-[42px]" :title="character.translation">
+    <div class="flex h-10 w-[38px] items-center justify-center rounded-lg border border-amber-100/8 bg-[#2a241c] text-2xl text-amber-50 sm:h-11 sm:w-[42px]">
       {{ character.char }}
     </div>
 
     <div class="min-w-0">
-      <div class="truncate text-sm font-medium text-stone-100" :title="character.translation">
+      <div class="truncate text-sm font-medium text-stone-100">
         {{ character.translation }}
       </div>
       <div class="mt-0.5 truncate font-mono text-[10px] text-stone-500">

@@ -501,6 +501,31 @@ export interface ShopLessonProgress {
   visitorId?: string
 }
 
+export interface ShopTraffic {
+  customerTarget: number
+  trend: -1 | 0 | 1
+}
+
+export const initialShopTraffic: ShopTraffic = { customerTarget: 3, trend: 0 }
+
+export function updateShopTraffic(
+  traffic: ShopTraffic,
+  scheduledCustomers: number,
+  served: number,
+  dismissed: number,
+): ShopTraffic {
+  const majority = scheduledCustomers / 2
+  const trend = served > majority ? 1 : dismissed > majority ? -1 : 0
+
+  if (trend === 0 || trend !== traffic.trend)
+    return { customerTarget: traffic.customerTarget, trend }
+
+  return {
+    customerTarget: Math.max(3, Math.min(6, traffic.customerTarget + trend)),
+    trend: 0,
+  }
+}
+
 export function getShopRoster(day: number, lessonChapter?: number) {
   return lessonChapter !== undefined && lessonChapter >= 5 && lessonChapter <= 9
     ? getChapterByNumber(lessonChapter)
@@ -516,7 +541,7 @@ export function getWalkInCustomerBlockers(customer: CustomerData, reputation: nu
 
 /**
  * Детерминированно формирует очередь посетителей лавки на конкретный день.
- * Состав очереди задаёт ростер главы: число гостей, доступность просьб и визит монаха.
+ * Ростер задаёт базовое число гостей и расписание монаха.
  */
 export function generateDailyVisitors(
   day: number,
@@ -529,6 +554,7 @@ export function generateDailyVisitors(
   completedOrderIds: readonly string[] = [],
   unlockedCharacterIds: readonly string[] = [],
   lesson?: ShopLessonProgress,
+  customerTarget?: number,
 ): ShopVisitor[] {
   const safeDay = Math.max(0, Math.floor(day))
 
@@ -541,7 +567,7 @@ export function generateDailyVisitors(
   const isLateLesson = lesson && lesson.chapter >= 5 && lesson.chapter <= 9
   const roster = getShopRoster(safeDay, lesson?.chapter)
   const chapter = isLateLesson ? lesson.chapter : getChapterNumber(safeDay)
-  const visitorsPerDay = roster?.visitorsPerDay ?? 4
+  const visitorsPerDay = customerTarget ?? roster?.visitorsPerDay ?? 4
   const queue: ShopVisitor[] = []
   const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 

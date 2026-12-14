@@ -13,6 +13,7 @@ interface Props {
   selectedFreeCharacter: CharacterData | null
   isSrsRetry?: boolean
   isGuidedRetry?: boolean
+  hasNextSrsCharacter?: boolean
   isRecognizing?: boolean
   waiveInk?: boolean
   guidedTablets?: number
@@ -30,6 +31,7 @@ withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   dontKnow: []
+  skip: []
   goToShop: []
   switchToFree: []
   clearSelection: []
@@ -51,7 +53,6 @@ const emit = defineEmits<{
       <div class="flex min-w-0 flex-1 items-center gap-2.5">
         <div
           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#251b13] text-lg font-bold leading-none text-amber-300/90"
-          :title="isSrsRetry ? 'Образец иероглифа' : 'Напишите иероглиф по памяти'"
           lang="zh"
         >
           {{ isSrsRetry ? srsCharacter.char : '?' }}
@@ -92,6 +93,16 @@ const emit = defineEmits<{
         @click="emit('dontKnow')"
       >
         Не знаю
+      </button>
+      <button
+        v-else-if="!isGuidedRetry"
+        :disabled="isRecognizing"
+        type="button"
+        class="min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
+        title="Пропустить знак без траты туши"
+        @click="emit('skip')"
+      >
+        {{ hasNextSrsCharacter ? 'Следующее слово' : 'Пропустить' }}
       </button>
     </template>
 
@@ -186,7 +197,6 @@ const emit = defineEmits<{
           type="button"
           class="inline-flex items-center justify-center rounded-xl border border-white/12 bg-black/30 text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100"
           :class="embedded ? 'h-6 w-6 rounded-lg' : 'h-8 w-8'"
-          title="Снять выбор образца"
           aria-label="Снять выбор образца"
           @click="emit('clearSelection')"
         >

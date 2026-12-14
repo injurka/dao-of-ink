@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test'
 import { allCharacters, lexicon } from '@dao-of-ink/data'
+import { describe, expect, it } from 'bun:test'
 import { validateAmuletSentence } from './grammar-service'
 
 const byGlyph = new Map(allCharacters.map(character => [character.char, character]))

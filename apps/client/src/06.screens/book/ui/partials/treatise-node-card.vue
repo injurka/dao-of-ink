@@ -114,7 +114,6 @@ const memoryClass = computed(() => {
       type="button"
       class="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-lg text-stone-400 transition-colors hover:bg-white/10 hover:text-amber-100"
       aria-label="Сбросить выбор знака"
-      title="Сбросить выбор"
       @click="emit('close')"
     >
       <span
@@ -303,7 +302,7 @@ const memoryClass = computed(() => {
           v-if="node.slot.isDueForReview"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 transition-colors hover:border-amber-200/40"
-          title="Каллиграфия в режиме памяти: знаки идут по очереди повторения"
+          aria-label="Каллиграфия в режиме памяти: знаки идут по очереди повторения"
           @click="emit('goToWriting')"
         >
           <span

@@ -24,6 +24,10 @@
 			"name": "♦️ client",
 			"path": "apps/client"
 		},
+		{
+			"name": "🧪 pseudo-sandbox",
+			"path": "apps/pseudo-sandbox"
+		}
 	],
 	"settings": {
 		"explorer.fileNesting.expand": false

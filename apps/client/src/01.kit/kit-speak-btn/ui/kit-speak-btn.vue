@@ -46,7 +46,6 @@ function handleSpeak() {
         ? 'border-amber-300/70 bg-amber-400/25 text-amber-100 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
         : 'border-amber-200/20 bg-black/25 text-amber-200/85 hover:border-amber-300/45 hover:bg-amber-400/14 hover:text-amber-100',
     ]"
-    :title="title ?? `Прослушать произношение (${text})`"
     :aria-label="title ?? `Прослушать произношение ${text}`"
     @click.stop="handleSpeak"
   >

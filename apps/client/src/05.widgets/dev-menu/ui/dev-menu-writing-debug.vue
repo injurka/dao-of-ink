@@ -489,7 +489,7 @@ function injectReference(withJitter: boolean) {
             <button
               type="button"
               class="shrink-0 rounded-lg border border-emerald-400/30 bg-emerald-400/12 px-2.5 py-1.5 text-[11px] font-medium text-emerald-100 hover:bg-emerald-400/20 disabled:opacity-40"
-              title="Вставить точные штрихи эталона на холст"
+              aria-label="Вставить точные штрихи эталона на холст"
               :disabled="!isWritingActive"
               @click="injectReference(false)"
             >
@@ -498,7 +498,7 @@ function injectReference(withJitter: boolean) {
             <button
               type="button"
               class="shrink-0 rounded-lg border border-sky-400/30 bg-sky-400/12 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 hover:bg-sky-400/20 disabled:opacity-40"
-              title="Вставить штрихи эталона с небольшим дрожанием"
+              aria-label="Вставить штрихи эталона с небольшим дрожанием"
               :disabled="!isWritingActive"
               @click="injectReference(true)"
             >

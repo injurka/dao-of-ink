@@ -93,7 +93,6 @@ const stateClass = computed(() => {
     :style="enterStyle"
     :aria-pressed="selected"
     :aria-label="description"
-    :title="description"
     :data-node-id="node.character.id"
   >
     <span

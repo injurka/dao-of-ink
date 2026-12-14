@@ -42,7 +42,6 @@ const emit = defineEmits<{
         class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-amber-200/25 hover:bg-white/6 hover:text-amber-100 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
         aria-label="Назад"
         aria-keyshortcuts="Control+Z Meta+Z"
-        title="Отменить последний штрих (Ctrl+Z)"
         :disabled="strokeCount === 0"
         @click="emit('undo')"
       >
@@ -54,7 +53,6 @@ const emit = defineEmits<{
         class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-stone-200 transition-all hover:border-rose-400/35 hover:bg-rose-950/40 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
         aria-label="Стереть"
         aria-keyshortcuts="Escape"
-        title="Стереть все штрихи (Esc)"
         :disabled="strokeCount === 0"
         @click="emit('clear')"
       >
@@ -69,7 +67,6 @@ const emit = defineEmits<{
         :class="showGrid
           ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
           : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
-        title="Показать или скрыть сетку 米字格"
         aria-label="Сетка"
         :aria-pressed="showGrid"
         @click="emit('toggleGrid')"
@@ -84,7 +81,6 @@ const emit = defineEmits<{
         :class="showGuide
           ? 'border-amber-300/35 bg-amber-400/18 text-amber-100'
           : 'border-transparent text-stone-400 hover:bg-white/6 hover:text-stone-200'"
-        title="Показать или скрыть трафарет знака"
         aria-label="Трафарет"
         :aria-pressed="showGuide"
         @click="emit('toggleGuide')"
@@ -105,7 +101,7 @@ const emit = defineEmits<{
       class="writing-primary-btn inline-flex h-[2.875rem] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-2 text-sm font-semibold sm:px-5 text-amber-100 shadow-[0_12px_28px_rgba(3,8,20,0.5),0_0_22px_rgba(245,158,11,0.18)] backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
       :disabled="!canSubmit"
       aria-keyshortcuts="Enter"
-      :title="inkCost === 0
+      :aria-description="inkCost === 0
         ? 'Тушь не расходуется'
         : canAffordInk
           ? `Затратит ${inkCost} туши (в запасе ${inkStock})`

@@ -10,7 +10,9 @@ import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
  * хранятся среди известных знаков в инвентаре.
  */
 
-export const PROGRESSION_VERSION = 4
+export const PROGRESSION_VERSION = 5
+
+export const FIRST_AMULET_ALREADY_LEARNED = 'guide:amulet-already-learned'
 
 export interface ProgressionState {
   /** Версия правил переноса сохранения. */
@@ -232,6 +234,20 @@ export function restoreMoonTutorialActions(unlockedCharacterIds: readonly string
     : []
 }
 
+/** Засчитать прежние амулеты как учебные действия, сохранив сами амулеты в исходном виде. */
+export function restoreEarlyAmuletActions(completedActionIds: readonly string[]): string[] {
+  const completed = new Set(completedActionIds)
+  const restored: string[] = []
+
+  if (['amulet:你喝水', 'amulet:你喝水吗', 'amulet:你喝茶吗'].some(id => completed.has(id)))
+    restored.push(FIRST_AMULET_ALREADY_LEARNED)
+
+  if (completed.has('amulet:你喝水吗'))
+    restored.push('amulet:你买水吗')
+
+  return restored.filter(id => !completed.has(id))
+}
+
 export interface LegacySaveFacts {
   unlockedCharacterIds: readonly string[]
   srsProgress: Readonly<Record<string, { repetitions: number, lastReviewedDay: number | null }>>
@@ -279,8 +295,9 @@ export function migrateProgressionFromLegacy(facts: LegacySaveFacts): Progressio
     && facts.completedOrderIds.some(id => id.startsWith(`${COMPLETION_PREFIX}${facts.firstTradeSceneId}:`))
 
   const moonTutorialActions = new Set(restoreMoonTutorialActions(facts.unlockedCharacterIds))
+  const earlyAmuletActions = new Set(restoreEarlyAmuletActions(facts.craftedAmuletTexts.map(text => `amulet:${text}`)))
   const completedActionIds = progressionActionIds().flatMap((id) => {
-    if (moonTutorialActions.has(id))
+    if (moonTutorialActions.has(id) || earlyAmuletActions.has(id))
       return [id]
 
     const subject = actionSubject(id)
@@ -295,9 +312,6 @@ export function migrateProgressionFromLegacy(facts: LegacySaveFacts): Progressio
 
     if (id === 'guide:book-water')
       return firstTradeDone && known.has('R-ri') && (facts.day ?? 1) > 1 ? [id] : []
-
-    if (id === 'guide:amulet-already-learned')
-      return amulets.has('你喝茶吗') || amulets.has('你喝水吗') ? [id] : []
 
     if (TRACE_KINDS.has(kind))
       return known.has(subject) ? [id] : []

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { TreatiseBranchProgress } from '@dao-of-ink/domain'
 import type { TreatiseBranchNav } from '../../model'
+import type { StudyLesson } from '~/05.widgets/study-lesson/model/study-lesson'
+import { allCharacters, dictionaryNotes } from '@dao-of-ink/data'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 import { getBranchIconClass } from '../../lib/branch-icons'
 import { signsLabel } from '../../model/signs-label'
 
@@ -12,7 +16,7 @@ interface Props {
   showTotals?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   showTotals: true,
 })
 const emit = defineEmits<{
@@ -20,6 +24,38 @@ const emit = defineEmits<{
   closeDetail: []
   switchBranch: [groupId: string]
 }>()
+const inventory = useInventoryStore()
+const characterById = new Map(allCharacters.map(character => [character.id, character]))
+
+const branchLesson = computed<StudyLesson>(() => ({
+  title: props.branch.group.name,
+  category: 'Ветвь Трактата',
+  intro: props.branch.group.description,
+  sections: [
+    { title: 'Как читать древо', text: 'Линия показывает, что один знак входит в состав другого. Выберите составной знак, чтобы увидеть его части и родственные страницы.' },
+    { title: 'Что искать в знаке', text: 'Знакомая часть может подсказать значение или звучание. В словаре можно проверить чтение знака и посмотреть, как он употребляется.' },
+  ],
+}))
+
+function addBranchExamples(lesson: StudyLesson): StudyLesson {
+  const unlocked = new Set(inventory.unlockedCharacters)
+  const examples = props.branch.slots
+    .filter(({ isUnlocked, character }) => isUnlocked && character.components.length && character.components.every(id => unlocked.has(id)))
+    .slice(0, 2)
+    .map(({ character }) => ({
+      chinese: character.char,
+      pinyin: character.pinyin,
+      translation: character.translation,
+      note: dictionaryNotes[character.char]?.structure?.note,
+      parts: [...new Set(character.components)].flatMap((id) => {
+        const part = characterById.get(id)
+
+        return part ? [[part.char, part.translation] as const] : []
+      }),
+    }))
+
+  return { ...lesson, examples }
+}
 </script>
 
 <template>
@@ -63,21 +99,19 @@ const emit = defineEmits<{
       </h3>
 
       <div class="flex shrink-0 items-center gap-1.5 text-[11px]">
-        <span class="rounded-lg border border-amber-200/15 bg-black/30 px-2 py-0.5 font-mono text-amber-200" title="Открыто знаков">
+        <span class="rounded-lg border border-amber-200/15 bg-black/30 px-2 py-0.5 font-mono text-amber-200">
           <template v-if="showTotals">{{ branch.unlockedCount }}/{{ branch.totalCount }}</template>
           <template v-else>{{ signsLabel(branch.unlockedCount) }}</template>
         </span>
         <span
           v-if="branch.masteredCount > 0"
           class="hidden rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 sm:block"
-          title="Освоено знаков в ветви"
         >
           Осв. {{ branch.masteredCount }}
         </span>
         <span
           v-if="branch.dueCount > 0"
           class="hidden items-center gap-1 rounded-lg border border-amber-300/30 bg-amber-400/12 px-2 py-0.5 font-mono text-amber-200 sm:inline-flex"
-          title="Знаков к повторению в ветви"
         >
           <span
             class="i-mdi-brain text-xs text-amber-300"
@@ -88,6 +122,12 @@ const emit = defineEmits<{
       </div>
     </div>
 
+    <StudyLessonButton
+      v-if="!detailOpen"
+      :lesson="branchLesson"
+      :prepare="addBranchExamples"
+      label="О ветви"
+    />
     <slot v-if="!detailOpen" />
 
     <!-- Быстрое перелистывание соседних ветвей -->
@@ -99,7 +139,6 @@ const emit = defineEmits<{
         type="button"
         class="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-black/30 text-stone-300 transition-colors enabled:hover:border-amber-300/40 enabled:hover:text-amber-100 disabled:opacity-35"
         :disabled="!nav.prevId"
-        :title="nav.prevName ? `Предыдущая ветвь: ${nav.prevName}` : undefined"
         :aria-label="nav.prevName ? `Предыдущая ветвь: ${nav.prevName}` : 'Нет предыдущей ветви'"
         @click="nav.prevId && emit('switchBranch', nav.prevId)"
       >
@@ -117,7 +156,6 @@ const emit = defineEmits<{
         type="button"
         class="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-black/30 text-stone-300 transition-colors enabled:hover:border-amber-300/40 enabled:hover:text-amber-100 disabled:opacity-35"
         :disabled="!nav.nextId"
-        :title="nav.nextName ? `Следующая ветвь: ${nav.nextName}` : undefined"
         :aria-label="nav.nextName ? `Следующая ветвь: ${nav.nextName}` : 'Нет следующей ветви'"
         @click="nav.nextId && emit('switchBranch', nav.nextId)"
       >

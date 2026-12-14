@@ -222,7 +222,6 @@ const rows = computed(() => {
             type="button"
             class="grid size-9 place-items-center rounded-xl border border-transparent text-stone-300 transition-all hover:border-rose-400/35 hover:bg-rose-950/40 hover:text-rose-200 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
             aria-label="Снять все таблички"
-            title="Снять все таблички"
             :disabled="amulet.isSealing || (!hasTablets && !result)"
             @click="emit('clear')"
           >
@@ -252,7 +251,6 @@ const rows = computed(() => {
           data-coach="first-amulet-seal"
           class="primary-btn inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-amber-400/55 bg-[#1c150e]/85 bg-gradient-to-b from-amber-500/30 to-amber-700/24 px-3 text-sm font-semibold text-amber-100 backdrop-blur-md transition-all hover:border-amber-300/85 hover:from-amber-400/40 hover:to-amber-600/32 active:scale-95 disabled:pointer-events-none disabled:opacity-55"
           :aria-label="amulet.selectedFormulaId === null ? 'Проверить фразу' : 'Запечатать амулет'"
-          :title="amulet.canSeal ? (amulet.selectedFormulaId === null ? 'Проверить фразу без награды' : 'Запечатать амулет') : 'Заполните обязательные гнёзда'"
           :disabled="!amulet.canSeal || amulet.isSealing"
           @click="emit('seal')"
         >

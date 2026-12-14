@@ -20,10 +20,12 @@ import {
   isCharacterMerchantDay,
   isCompositeStudyTarget,
   isFreeSynthesisAvailable,
+  isProgressionActionDone,
   isRequirementSatisfied,
   isStudyScrollDiscovered,
   openProgressionSections,
 } from '@dao-of-ink/domain'
+import { tutorialRoute } from './tutorial-scenario'
 
 export const characterById = new Map(allCharacters.map(character => [character.id, character]))
 const characterByGlyph = new Map(allCharacters.map(character => [character.char, character]))
@@ -56,6 +58,12 @@ export const sectionNames: Record<ProgressionSection, string> = {
   'amulets': 'Амулеты',
   'orders-board': 'Доска заказов',
   'free-synthesis': 'Свободный синтез',
+}
+
+export function stepFormulaId(step: ProgressionStepData, progression: ProgressionState) {
+  const formulaId = step.grants?.formula
+
+  return formulaId === 'F-question' && !isProgressionActionDone(progression, 'trace:C-ma') ? undefined : formulaId
 }
 
 export function getGlyphs(ids: readonly string[]): string {
@@ -124,9 +132,10 @@ export function getRequirements(step: ProgressionStepData, progression: Progress
 export function makeStepScenario(step: ProgressionStepData) {
   const index = progressionPlan.indexOf(step)
   const previous = progressionPlan.slice(0, index)
-  const day = 2 + previous.filter(entry => entry.chapter > 0).length
-  const counts = new Map<string, number>()
-  const actionIds: string[] = []
+  const tutorialEnd = step.chapter > 0 ? tutorialRoute.at(-1)?.after : undefined
+  const day = (tutorialEnd?.day ?? 2) + previous.filter(entry => entry.chapter > 0).length
+  const counts = new Map(tutorialEnd ? completedActionCounts(tutorialEnd.progression) : [])
+  const actionIds = [...(tutorialEnd?.progression.completedActionIds ?? [])]
 
   for (const entry of previous) {
     for (const requirement of entry.requirements) {
@@ -143,9 +152,9 @@ export function makeStepScenario(step: ProgressionStepData) {
   const previousSceneIds = new Set(previous.map(getProgressionVisitorId))
   const storyCount = storyScenes.filter(customer => customer.campaign!.chapter < step.chapter || previousSceneIds.has(customer.id)).length
   const progression: ProgressionState = { ...createProgressionState(), completedActionIds: actionIds }
-  const formulaIds = [...previous, step].flatMap(entry => entry.grants?.formula ?? [])
+  const formulaIds = [...previous, step].flatMap(entry => stepFormulaId(entry, progression) ?? [])
 
-  if (counts.has('amulet:你喝水'))
+  if (counts.has('amulet:你买水'))
     formulaIds.unshift('F-svo')
 
   return {
@@ -154,7 +163,7 @@ export function makeStepScenario(step: ProgressionStepData) {
     progression,
     characterIds: [...new Set(previous.flatMap(entry => entry.newCharacters))],
     formulaIds: [...new Set(formulaIds)],
-    completedScrollIds: [...new Set(previous.flatMap(entry => entry.grants?.scroll ?? []))],
+    completedScrollIds: [...new Set(actionIds.filter(id => id.startsWith('scroll:')).map(id => id.slice('scroll:'.length)))],
   }
 }
 

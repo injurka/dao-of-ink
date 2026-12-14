@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test'
 import { lexicon } from '@dao-of-ink/data'
+import { describe, expect, it } from 'bun:test'
 
 const REQUIRED: Record<string, readonly string[]> = {
   noun: ['nom', 'gen', 'dat', 'acc'],

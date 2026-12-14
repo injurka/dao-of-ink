@@ -57,7 +57,7 @@ dao-of-ink/
 │       └── workers/      # Web Workers + birpc (обертки над domain)
 │
 └── apps/                 # 🖥️ ПРИЛОЖЕНИЯ
-    └── client/         # Vue + PixiJS + Vite Приложение
+    ├── client/         # Vue + PixiJS + Vite Приложение
         ├── vite.config.ts
         ├── src/
         │   ├── 01.kit/       # UI-атомы и вся WebGL-графика (kit-vfx, kit-scene-background)
@@ -71,6 +71,8 @@ dao-of-ink/
         │   ├── 05.widgets/   # крупные UI-блоки
         │   ├── 06.screens/   # экраны-рабочие столы
         │   └── app.vue
+    ├── desktop/        # Electron-обёртка клиента (esbuild + electron-builder)
+    └── pseudo-sandbox/ # Визуализатор прогрессии и очереди лавки (Vue + Vite)
 ```
 
 ---

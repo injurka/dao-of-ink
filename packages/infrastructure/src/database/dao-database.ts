@@ -1,4 +1,4 @@
-import type { CraftedAmulet, MeaningReviewDays, PhraseJournalEntry, ProgressionState, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
@@ -10,6 +10,7 @@ export interface GameState {
   coins: number
   reputation: number
   day: number
+  shopTraffic?: ShopTraffic
   tutorialStep: TutorialStep
   discoveredScreens: string[]
   seenHints?: string[]
@@ -19,6 +20,7 @@ export interface GameState {
   writingHearts?: number
   srsProgress: SrsProgressMap
   meaningReviewDays?: MeaningReviewDays
+  meaningReviewProgress?: MeaningReviewProgress
   dailyStudyCharacterIds?: string[]
   ownedScrollIds: string[]
   completedScrollIds: string[]

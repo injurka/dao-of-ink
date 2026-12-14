@@ -347,7 +347,6 @@ onBeforeUnmount(() => growth.value?.stop())
               type="button"
               class="absolute right-2 top-2 z-10 grid size-9 place-items-center rounded-lg border border-amber-200/30 bg-[#251b11] text-lg text-amber-100 hover:bg-[#392a1b] focus-visible:outline-2 focus-visible:outline-amber-200"
               aria-label="Развернуть древо на весь экран"
-              title="Развернуть древо на весь экран"
               @click="expandGraph"
             >
               <span class="i-mdi-fullscreen" aria-hidden="true" />
@@ -618,7 +617,6 @@ onBeforeUnmount(() => growth.value?.stop())
           autofocus
           class="grid size-9 place-items-center rounded-lg border border-amber-200/25 text-lg hover:bg-amber-300/15 focus-visible:outline-2 focus-visible:outline-amber-200"
           aria-label="Свернуть древо"
-          title="Свернуть древо"
           @click="collapseGraph"
         >
           <span class="i-mdi-fullscreen-exit" aria-hidden="true" />
