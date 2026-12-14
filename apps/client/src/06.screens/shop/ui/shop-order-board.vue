@@ -78,8 +78,14 @@ async function handleComplete(orderId: string, reward: { copper: number, reputat
           <div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <h4 class="m-0 text-xs font-extrabold text-[#351a08]">
-                  {{ item.order.title }}
+                <h4 class="m-0 flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-[#351a08]">
+                  <span>{{ item.order.title }}</span>
+                  <span
+                    v-if="item.order.id.startsWith('ORD-word-')"
+                    class="inline-flex rounded-full border border-emerald-700/35 bg-emerald-600/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-900"
+                  >
+                    Слово
+                  </span>
                 </h4>
                 <div class="text-[10px] font-semibold text-[#7a4b22]">
                   {{ item.order.patron }}

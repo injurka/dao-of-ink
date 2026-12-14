@@ -5,10 +5,12 @@ import {
   evaluateWritingAttempt,
   getDueSrsCharacterIds,
   getMorningInkAfterDawn,
+  getShiftBonusSrsCharacterIds,
   getSrsMasteryLabel,
   getWritingInkCost,
   isSrsDue,
   isSrsMastered,
+  MS_PER_REAL_DAY,
   reviewSrsCard,
   WRITING_ECONOMY,
 } from './srs-service'
@@ -307,5 +309,139 @@ describe('Writing SRS & Ink Economy Service', () => {
       { 'R-mu': twice },
       5,
     )).toEqual(['R-mu'])
+  })
+
+  it('uses real elapsed time when nowMs is provided so rapid game days do not accelerate FSRS', () => {
+    const schedule = mock(scheduleRecall)
+    const startMs = Date.UTC(
+      2026,
+      0,
+      1,
+      10,
+      0,
+      0,
+    )
+
+    const first = reviewSrsCard(
+      undefined,
+      'R-mu',
+      'recalled',
+      1,
+      schedule,
+      startMs,
+    )
+    expect(first.dueAtMs).toBe(startMs + MS_PER_REAL_DAY)
+    expect(first.lastReviewedAtMs).toBe(startMs)
+
+    // Игрок прокрутил 10 игровых смен за 5 реальных минут — знак ещё не созрел к повторению!
+    const fiveMinutesLater = startMs + 5 * 60_000
+    expect(isSrsDue(first, 11, fiveMinutesLater)).toBe(false)
+    expect(getDueSrsCharacterIds(
+      ['R-mu'],
+      ['R-mu'],
+      { 'R-mu': first },
+      11,
+      fiveMinutesLater,
+    )).toEqual([])
+
+    // Через 2 реальных дня знак действительно пора повторять, даже если игровой день тот же.
+    const twoDaysLater = startMs + 2 * MS_PER_REAL_DAY
+    expect(isSrsDue(first, 1, twoDaysLater)).toBe(true)
+    const second = reviewSrsCard(
+      first,
+      'R-mu',
+      'recalled',
+      1,
+      schedule,
+      twoDaysLater,
+    )
+    expect(schedule).toHaveBeenLastCalledWith(first.memory, 2, true)
+    expect(second.intervalDays).toBe(3)
+    expect(second.dueAtMs).toBe(twoDaysLater + 3 * MS_PER_REAL_DAY)
+  })
+
+  it('supports free practice mode without ink cost, tablet rewards, or SRS mutations', () => {
+    expect(getWritingInkCost('practice', false)).toBe(0)
+    expect(getWritingInkCost('practice', true)).toBe(0)
+
+    const ok = evaluateWritingAttempt({
+      mode: 'practice',
+      targetCharacterId: 'R-shui',
+      recognizedCharacterId: 'R-shui',
+      usedEpiphany: false,
+      currentInk: 0,
+      knownCharacterIds: ['R-shui'],
+    })
+    expect(ok.kind).toBe('practice')
+    expect(ok.accepted).toBe(true)
+    expect(ok.inkCost).toBe(0)
+    expect(ok.tabletsEarned).toBe(0)
+    expect(ok.reputationEarned).toBe(0)
+    expect(ok.srsQuality).toBeNull()
+
+    const wrong = evaluateWritingAttempt({
+      mode: 'practice',
+      targetCharacterId: 'R-shui',
+      recognizedCharacterId: 'R-huo',
+      usedEpiphany: false,
+      currentInk: 10,
+      knownCharacterIds: ['R-shui', 'R-huo'],
+    })
+    expect(wrong.kind).toBe('wrong-char')
+    expect(wrong.accepted).toBe(false)
+    expect(wrong.inkCost).toBe(0)
+  })
+
+  it('prevents early recall from inflating real-time FSRS intervals and supports shift bonus SRS', () => {
+    const schedule = mock(scheduleRecall)
+    const startMs = Date.UTC(
+      2026,
+      0,
+      1,
+      10,
+      0,
+      0,
+    )
+    const first = reviewSrsCard(
+      undefined,
+      'R-mu',
+      'recalled',
+      1,
+      schedule,
+      startMs,
+    )
+    const earlyRecall = reviewSrsCard(
+      first,
+      'R-mu',
+      'recalled',
+      2,
+      schedule,
+      startMs + 60_000,
+    )
+
+    expect(earlyRecall).toBe(first)
+    expect(schedule).toHaveBeenCalledTimes(1)
+
+    const bonusEval = evaluateWritingAttempt({
+      mode: 'srs',
+      targetCharacterId: 'R-mu',
+      recognizedCharacterId: 'R-mu',
+      usedEpiphany: false,
+      currentInk: 0,
+      isShiftBonus: true,
+    })
+    expect(bonusEval.accepted).toBe(true)
+    expect(bonusEval.tabletsEarned).toBe(WRITING_ECONOMY.shiftBonusTabletReward)
+    expect(bonusEval.reputationEarned).toBe(WRITING_ECONOMY.shiftBonusReputationReward)
+    expect(bonusEval.srsQuality).toBeNull()
+
+    const bonusIds = getShiftBonusSrsCharacterIds(
+      ['R-mu', 'R-shui', 'R-huo'],
+      ['R-mu', 'R-shui', 'R-huo'],
+      { 'R-mu': first },
+      ['R-shui'],
+      3,
+    )
+    expect(bonusIds).toEqual(['R-huo', 'R-mu'])
   })
 })

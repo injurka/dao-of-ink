@@ -159,7 +159,7 @@ describe('просмотр кампании', () => {
   })
 
   it('ставит обязательную встречу поздней главы в очередь по учебному шагу', () => {
-    const step = getChapterSteps(5)[2]!
+    const step = getChapterSteps(5).find(item => item.requirements.some(req => req.actions.includes('visit:NPC-road-05-1')))!
     const initial = makeStepScenario(step)
     const input = { ...initial, step, reputation: 0, storyCompletedToday: false }
 

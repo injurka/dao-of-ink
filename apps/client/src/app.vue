@@ -7,6 +7,8 @@ import KitVfxStage from '~/01.kit/kit-vfx/ui/kit-vfx-stage.vue'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useShopStore } from '~/04.features/shop/model/shop.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
 import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
 import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
@@ -16,6 +18,8 @@ import ShopDesktop from '~/06.screens/shop/ui/shop-desktop.vue'
 import WritingDesktop from '~/06.screens/writing/ui/writing-desktop.vue'
 
 const inventoryStore = useInventoryStore()
+const shopStore = useShopStore()
+const writingStore = useWritingStore()
 const uiStore = useUiStore()
 const screenStage = useTemplateRef('screenStage')
 
@@ -31,6 +35,28 @@ const screenComponents = {
   book: BookDesktop,
 } satisfies Record<ScreenName, Component>
 
+const activeNavigationLock = computed<string | null>(() => {
+  if (writingStore.hasActiveChallenge && !writingStore.lastRushResult && !writingStore.examCompletedResult)
+    return 'Завершите испытание кисти, прежде чем покинуть стол'
+
+  if (uiStore.currentScreen === 'shop') {
+    if (shopStore.pendingToneCheck)
+      return 'Завершите проверку тона у прилавка'
+
+    if (shopStore.activeHaggle)
+      return 'Завершите торг за знание у прилавка'
+
+    if (shopStore.currentInspection)
+      return 'Завершите осмотр подделки у прилавка'
+
+    if (shopStore.currentCustomerEntry?.audioChallenge)
+      return 'Ответьте гостю на слух, не подглядывая в другие разделы'
+  }
+
+  return null
+})
+
+watch(activeNavigationLock, reason => uiStore.setNavigationLock(reason), { immediate: true })
 watch(() => uiStore.currentScreen, screen => updateScreenFade(screen, !reducedMotion.matches))
 
 function updateScreenFade(screen: ScreenName, animate: boolean) {

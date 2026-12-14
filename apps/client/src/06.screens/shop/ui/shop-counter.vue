@@ -1,22 +1,32 @@
 <script setup lang="ts">
+import type { InspectionSubmission } from '@dao-of-ink/domain'
 import { meaningTags } from '@dao-of-ink/data'
-import { getSpellFormulaById } from '@dao-of-ink/domain'
+import { getSpellFormulaById, MASTER_SEAL_BONUS_PERCENT } from '@dao-of-ink/domain'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
+import ShopAudioGuest from './shop-audio-guest.vue'
 import ShopDaySummary from './shop-day-summary.vue'
 import ShopGuestPause from './shop-guest-pause.vue'
+import ShopHagglePanel from './shop-haggle-panel.vue'
+import ShopInspection from './shop-inspection.vue'
 import ShopMerchant from './shop-merchant.vue'
+import ShopSpecialChallenge from './shop-special-challenge.vue'
 import ShopStudyDialogue from './shop-study-dialogue.vue'
+import ShopToneCheck from './shop-tone-check.vue'
 import ShopVisitResult from './shop-visit-result.vue'
 
-defineProps<{
+interface Props {
   isOverScales: boolean
-}>()
+}
 
+defineProps<Props>()
+
+const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
@@ -35,6 +45,13 @@ const tagLabels: Record<string, string> = {
 }
 
 const isGuestPanelReady = computed(() => onboarding.isChapterZero || shop.isGuestPanelReady)
+const activeAudioChallenge = computed(() => shop.currentCustomerEntry?.audioChallenge ?? null)
+const activeMemoryContext = computed(() => shop.currentCustomerEntry?.memoryContext ?? null)
+const hideCounterPinyin = computed(() => Boolean(shop.pendingToneCheck
+  || shop.activeHaggle?.kind === 'reading'
+  || shop.activeHaggle?.kind === 'tone-contour'
+  || activeAudioChallenge.value))
+const canRemoveCounterTablet = computed(() => !shop.pendingToneCheck && !shop.activeHaggle)
 const requiredFormulaLabel = computed(() => {
   const id = shop.currentVisitor?.requiredFormulaId
 
@@ -45,7 +62,7 @@ function tagLabel(id: string): string {
   return tagLabels[id] ?? id
 }
 function handleClearScales() {
-  if (!shop.hasCounterOffering)
+  if (!shop.hasCounterOffering || !canRemoveCounterTablet.value)
     return
 
   shop.clearCounter()
@@ -53,6 +70,34 @@ function handleClearScales() {
 }
 async function handleDeliver() {
   const feedback = await shop.deliverOffer()
+
+  if (!feedback)
+    return
+
+  playUiSound(feedback.kind === 'sale' ? 'place' : 'remove')
+}
+async function handleToneCheckAnswer(pinyin: string) {
+  const feedback = await shop.answerToneCheck(pinyin)
+
+  if (!feedback)
+    return
+
+  playUiSound(feedback.kind === 'sale' ? 'place' : 'remove')
+}
+async function handleStartHaggle() {
+  playUiSound('select')
+  await shop.startHaggle()
+}
+function handleHaggleAnswer(choiceId: string) {
+  const resolution = shop.answerHaggle(choiceId)
+
+  if (!resolution)
+    return
+
+  playUiSound(resolution.won ? 'place' : 'remove')
+}
+async function handleInspectionSubmit(submission: InspectionSubmission) {
+  const feedback = await shop.submitInspection(submission)
 
   if (!feedback)
     return
@@ -86,6 +131,29 @@ function disableLeavingPanel(element: Element) {
         :key="`merchant-${shop.visitorIndex}-${shop.currentMerchant.id}`"
         :is-over-barter="isOverScales"
         class="shop-npc-panel"
+      />
+
+      <!-- Counterfeit Inspection Guest («Подделка и хитрые двойники») -->
+      <ShopInspection
+        v-else-if="shop.currentInspection && isGuestPanelReady"
+        :key="`inspection-${shop.visitorIndex}-${shop.currentInspection.id}`"
+        :inspection="shop.currentInspection"
+        :disabled="shop.isBusy"
+        class="shop-npc-panel"
+        @submit="handleInspectionSubmit"
+        @dismiss="handleDismiss"
+      />
+
+      <!-- Urgent Courier («Спешка vs. Качество») or Calligrapher Inspector («Экзамен каллиграфа») -->
+      <ShopSpecialChallenge
+        v-else-if="(shop.currentUrgentOrder || shop.currentExamVisitor) && isGuestPanelReady"
+        :key="`challenge-${shop.visitorIndex}-${shop.currentUrgentOrder?.id ?? shop.currentExamVisitor?.id}`"
+        :urgent-order="shop.currentUrgentOrder"
+        :exam="shop.currentExamVisitor"
+        :disabled="shop.isBusy"
+        class="shop-npc-panel"
+        @accept="shop.currentUrgentOrder ? shop.acceptUrgentOrder() : shop.acceptCalligraphyExam()"
+        @dismiss="handleDismiss"
       />
 
       <!-- Carved Walnut & Cream Parchment Speech Scroll for Buyer -->
@@ -124,7 +192,7 @@ function disableLeavingPanel(element: Element) {
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
               <h3 class="m-0 text-sm font-bold text-[#351a08] sm:text-base">
-                {{ shop.currentVisitor.name }}
+                {{ activeAudioChallenge ? activeAudioChallenge.guestName : shop.currentVisitor.name }}
               </h3>
               <span
                 v-if="shop.currentVisitor.campaign"
@@ -145,22 +213,56 @@ function disableLeavingPanel(element: Element) {
               >
                 Заказ на амулет
               </span>
+              <span
+                v-if="activeAudioChallenge"
+                class="rounded border border-[#365a77]/60 bg-[#365a77] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#eef6ff]"
+              >
+                На слух
+              </span>
+              <span
+                v-if="activeMemoryContext"
+                class="rounded border border-[#8a5a1f]/65 bg-[#f3d997] px-1.5 py-0.5 text-[9px] font-bold text-[#5b3510]"
+              >
+                ★ {{ activeMemoryContext.loyaltyLabel }}
+              </span>
+              <span
+                v-if="inventory.hasMasterSealToday"
+                class="rounded border border-[#8c271b]/65 bg-[#b93324] px-1.5 py-0.5 text-[9px] font-bold text-[#fff2d6]"
+              >
+                印 Печать +{{ MASTER_SEAL_BONUS_PERCENT }}%
+              </span>
             </div>
             <p class="m-0 text-[11px] font-medium text-[#754822]">
-              {{ shop.currentVisitor.role }}
+              {{ activeAudioChallenge ? activeAudioChallenge.guestRole : shop.currentVisitor.role }}
             </p>
           </div>
         </header>
 
+        <!-- Memory Ribbon for Returning Guest -->
+        <p
+          v-if="activeMemoryContext"
+          class="relative z-10 m-0 mt-2 rounded-lg border border-[#c4923e]/65 bg-[#f7e7bf]/85 px-2.5 py-1.5 text-[11px] font-medium italic leading-snug text-[#5b3510]"
+        >
+          «{{ activeMemoryContext.followUpLine }}»
+        </p>
+
+        <!-- Audio-Only Guest («У меня в кармане только обрывок…») -->
+        <ShopAudioGuest
+          v-if="activeAudioChallenge"
+          :challenge="activeAudioChallenge"
+          :repeats-used="shop.audioRepeatsUsed"
+          @repeat="shop.requestAudioRepeat()"
+        />
+
         <!-- Dialogue Story -->
-        <p class="scroll-dialogue relative z-10 m-0 mt-2.5 text-xs font-medium leading-relaxed text-[#3a1f0c] sm:text-[13px]">
+        <p v-else class="scroll-dialogue relative z-10 m-0 mt-2.5 text-xs font-medium leading-relaxed text-[#3a1f0c] sm:text-[13px]">
           <DictionaryText :text="`«${shop.currentVisitor.dialogue}»`" />
         </p>
 
-        <ShopStudyDialogue v-if="shop.currentVisitor.studyLine" :line="shop.currentVisitor.studyLine" />
+        <ShopStudyDialogue v-if="shop.currentVisitor.studyLine && !activeAudioChallenge" :line="shop.currentVisitor.studyLine" />
 
         <!-- Semantic Hint Tags -->
-        <div class="scroll-tags relative z-10 mt-2 flex flex-wrap gap-1">
+        <div v-if="!activeAudioChallenge" class="scroll-tags relative z-10 mt-2 flex flex-wrap gap-1">
           <span
             v-if="requiredFormulaLabel"
             class="rounded border border-[#6e3a88]/55 bg-[#e6d1f0]/80 px-2 py-0.5 text-[10px] font-bold text-[#4a1e63]"
@@ -223,16 +325,23 @@ function disableLeavingPanel(element: Element) {
             </button>
 
             <div v-else-if="shop.counterTablet" class="flex flex-wrap items-center justify-center gap-2.5 text-[#774820]">
-              <button type="button" class="group flex items-center gap-2.5 text-left" @click="handleClearScales">
+              <button
+                type="button"
+                class="group flex items-center gap-2.5 text-left disabled:cursor-default"
+                :disabled="!canRemoveCounterTablet"
+                @click="handleClearScales"
+              >
                 <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[#7b4a22] bg-gradient-to-b from-[#fff7e2] to-[#ecd5a4] text-2xl font-bold text-[#2b1507] shadow-sm" lang="zh-Hans">
                   {{ shop.counterTablet.char }}
                 </span>
                 <span class="min-w-0">
-                  <span class="block text-xs font-medium" lang="zh-Latn-pinyin">{{ formatPinyin(shop.counterTablet.pinyin) }}</span>
-                  <span class="block text-[10px] text-[#9b3d2c] group-hover:underline">Убрать с прилавка</span>
+                  <span v-if="!hideCounterPinyin" class="block text-xs font-medium" lang="zh-Latn-pinyin">{{ formatPinyin(shop.counterTablet.pinyin) }}</span>
+                  <span v-else class="block text-xs font-medium italic text-[#8c4a1d]">Чтение скрыто</span>
+                  <span v-if="canRemoveCounterTablet" class="block text-[10px] text-[#9b3d2c] group-hover:underline">Убрать с прилавка</span>
+                  <span v-else class="block text-[10px] text-[#7c5328]">Идёт проверка…</span>
                 </span>
               </button>
-              <DictionaryLink :character-id="shop.counterTablet.id" />
+              <DictionaryLink v-if="!hideCounterPinyin && !shop.isCounterCheckActive" :character-id="shop.counterTablet.id" />
             </div>
 
             <div v-else class="flex items-center gap-2 text-center text-[#784b24]">
@@ -281,8 +390,48 @@ function disableLeavingPanel(element: Element) {
           </div>
         </div>
 
+        <!-- Active Tone & Reading Check («А как это вообще читается?») -->
+        <ShopToneCheck
+          v-if="shop.pendingToneCheck"
+          :challenge="shop.pendingToneCheck.challenge"
+          :disabled="shop.isBusy"
+          @answer="handleToneCheckAnswer"
+        />
+
+        <!-- Active Knowledge Haggle («Торг за знание») -->
+        <ShopHagglePanel
+          v-else-if="shop.activeHaggle"
+          :challenge="shop.activeHaggle"
+          :disabled="shop.isBusy"
+          @answer="handleHaggleAnswer"
+        />
+
+        <!-- Haggle Result Banner -->
+        <p
+          v-else-if="shop.haggleResult"
+          class="relative z-10 m-0 mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold"
+          :class="shop.haggleResult.won
+            ? 'border-[#8a6a21]/70 bg-[#f6e4aa]/85 text-[#4e3406]'
+            : 'border-[#a34c3c]/65 bg-[#f2d3bb]/85 text-[#7d2412]'"
+        >
+          {{ shop.haggleResult.bonusLabel }} — «{{ shop.haggleResult.dialogue }}»
+        </p>
+
+        <!-- Knowledge Haggle Trigger -->
+        <div v-if="shop.canStartHaggle" class="relative z-10 mt-2 flex justify-end">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-[#9a621a]/75 bg-[#f7e5b4]/90 px-2.5 py-1 text-[11px] font-bold text-[#5b3510] shadow-sm transition hover:bg-[#fae29c] active:scale-95"
+            @click="handleStartHaggle"
+          >
+            <span class="i-mdi-scale-balance text-sm text-[#a66712]" aria-hidden="true" />
+            <span>Торг за знание (+25%)</span>
+          </button>
+        </div>
+
         <!-- Tactile Carved Buttons (Image 2 exact contrast: dark walnut Reject + bright golden Accept!) -->
         <div
+          v-if="!shop.pendingToneCheck && !shop.activeHaggle"
           class="scroll-actions relative z-10 mt-3 grid gap-2.5"
           :class="onboarding.isTutorialActive ? 'grid-cols-1' : 'grid-cols-2'"
         >
@@ -313,7 +462,7 @@ function disableLeavingPanel(element: Element) {
       <ShopGuestPause v-else-if="shop.isAwaitingNextGuest" class="shop-npc-panel" />
 
       <div
-        v-else-if="!shop.currentVisitor && !shop.currentMerchant"
+        v-else-if="!shop.currentVisitor && !shop.currentMerchant && !shop.currentInspection && !shop.currentUrgentOrder && !shop.currentExamVisitor"
         class="rounded-2xl border-[3px] border-[#4d2911] bg-[#f4e6c8]/95 px-6 py-4 text-xs font-semibold text-[#4d2911] shadow-xl"
       >
         Открываем ставни лавки…

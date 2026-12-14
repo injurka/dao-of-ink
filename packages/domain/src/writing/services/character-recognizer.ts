@@ -84,7 +84,7 @@ const W_CENTER = 0.2
 const W_ENDPOINTS = 0.2
 const W_LENGTH = 0.2
 
-interface StrokeFeatures {
+export interface StrokeFeatures {
   /** Нормализованная гистограмма направлений сегментов (взвешена длиной) */
   directions: number[]
   center: StrokePoint
@@ -94,7 +94,7 @@ interface StrokeFeatures {
   relativeLength: number
 }
 
-interface ExtractedFeatures {
+export interface ExtractedStrokeFeatures {
   features: StrokeFeatures[]
   normalizedStrokes: StrokePoint[][]
 }
@@ -196,7 +196,7 @@ function directionHistogram(points: StrokePoint[]): number[] {
  * Извлекает признаки штрихов, нормализованные в единичный квадрат
  * (масштабно- и сдвиго-инвариантно, с сохранением пропорций).
  */
-function computeFeatures(strokes: DrawnStroke[]): ExtractedFeatures {
+export function extractStrokeFeatures(strokes: DrawnStroke[]): ExtractedStrokeFeatures {
   const all = strokes.flat()
 
   if (all.length === 0)
@@ -363,7 +363,7 @@ export function recognizeCharacter(
     }
   }
 
-  const inputExtracted = computeFeatures(drawable)
+  const inputExtracted = extractStrokeFeatures(drawable)
 
   // Жёсткий фильтр по количеству штрихов — самый дешёвый отсекатель ложных срабатываний
   const eligible = candidates.filter(c => Math.abs(c.medians.length - drawable.length) <= resolvedOptions.strokeTolerance)
@@ -388,7 +388,7 @@ export function recognizeCharacter(
 
   const scored: RecognizedMatch[] = eligible
     .map((candidate) => {
-      const referenceExtracted = computeFeatures(mediansToScreenStrokes(candidate.medians))
+      const referenceExtracted = extractStrokeFeatures(mediansToScreenStrokes(candidate.medians))
       const { distance, breakdown } = characterDistance(inputExtracted.features, referenceExtracted.features)
 
       return {

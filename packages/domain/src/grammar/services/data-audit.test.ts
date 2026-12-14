@@ -86,8 +86,8 @@ describe('Grammar data audit', () => {
   it('keeps every construction self-consistent', () => {
     const idsSeen = new Set<string>()
 
-    expect(SPELL_FORMULAS.length).toBe(12)
-    expect(SPELL_FORMULAS.filter(formula => formula.kind === 'base')).toHaveLength(3)
+    expect(SPELL_FORMULAS.length).toBe(17)
+    expect(SPELL_FORMULAS.filter(formula => formula.kind === 'base')).toHaveLength(8)
     expect(SPELL_FORMULAS.filter(formula => formula.kind === 'campaign')).toHaveLength(9)
     expect(MAX_AMULET_SLOTS).toBe(9)
 

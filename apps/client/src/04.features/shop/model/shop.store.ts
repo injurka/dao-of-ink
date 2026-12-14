@@ -1,33 +1,47 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type {
+  CalligraphyExamVisitor,
+  CounterfeitInspectionVisitor,
   CraftedAmulet,
+  EnrichedCustomerVisitor,
+  HaggleChallenge,
+  HaggleResolution,
+  InspectionSubmission,
   LessonBarterTerms,
+  LiveShopVisitor,
   MerchantOfferOverview,
   MerchantVisitorData,
   OfferVerdict,
   ShopOrderOverview,
   ShopRankInfo,
-  ShopVisitor,
+  ToneCheckChallenge,
+  UrgentCourierOrder,
 } from '@dao-of-ink/domain'
 import type { ShopWorkerAPI } from '@dao-of-ink/infrastructure'
 import { allCharacters, customers } from '@dao-of-ink/data'
 import {
+  applyMasterSealBonus,
   countCharacters,
   evaluateCustomerDismissal,
+  evaluateHaggleAnswer,
+  evaluateToneCheckAnswer,
   getCampaignChronicle,
   getChapterZeroCustomerId,
   getChapterZeroSpecialOfferId,
   getProgressionVisitorId,
   getShopCampaignProgress,
   isCharacterMerchantDay,
+  MASTER_SEAL_BONUS_PERCENT,
   matchesLessonBarterTerms,
   updateShopTraffic,
 } from '@dao-of-ink/domain'
 import ShopWorker from '@dao-of-ink/infrastructure/src/workers/shop-worker?worker'
 import { createBirpc } from 'birpc'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 
 export type ShopSection = 'counter' | 'orders'
 
@@ -75,16 +89,30 @@ export interface ShopDayStats {
   dealsLog: ShopDealLogEntry[]
 }
 
+interface PendingToneCheckState {
+  challenge: ToneCheckChallenge
+  offeredCharacterId: string
+  offeredChar: CharacterData
+  baseCopper: number
+  baseReputation: number
+  verdict: OfferVerdict
+  bonusLabel: string | null
+  baseDialogue: string
+  storyCustomerId?: string
+}
+
 interface ShopShift {
   day: number
   closed?: boolean
-  visitors: ShopVisitor[]
+  completedAtMs?: number | null
+  visitors: LiveShopVisitor[]
   visitorIndex: number
   boughtToday: Record<string, number>
   dayStats: ShopDayStats
 }
 
-const SHOP_SHIFT_KEY = 'dao-of-ink:shop-shift:v1'
+const SHOP_SHIFT_KEY = 'dao-of-ink:shop-shift:v2'
+export const EVENING_REST_DURATION_MS = 60_000
 const RESERVATION_OWNER = 'shop-counter'
 const CHARACTER_MERCHANT_ID = 'character-merchant'
 const GUEST_PANEL_LEAD_MS = 320
@@ -129,8 +157,10 @@ function loadShift(day: number): ShopShift | null {
 
 export const useShopStore = defineStore('shop', () => {
   const worker = new ShopWorker()
+  const uiStore = useUiStore()
   const inventory = useInventoryStore()
   const onboarding = useOnboardingStore()
+  const writing = useWritingStore()
   const catalogById = new Map(allCharacters.map(c => [c.id, c]))
 
   const rpc = createBirpc<ShopWorkerAPI>({}, {
@@ -150,7 +180,7 @@ export const useShopStore = defineStore('shop', () => {
   })
 
   const activeSection = ref<ShopSection>('counter')
-  const visitors = ref<ShopVisitor[]>([])
+  const visitors = ref<LiveShopVisitor[]>([])
   const visitorIndex = ref(0)
   const presentedIndex = ref<number | null>(null)
   const isAwaitingNextGuest = ref(false)
@@ -159,6 +189,10 @@ export const useShopStore = defineStore('shop', () => {
   const counterTabletId = ref<string | null>(null)
   const counterAmuletId = ref<string | null>(null)
   const barterDraft = ref<{ lessonId: string, tablets: (string | null)[] } | null>(null)
+  const audioRepeatsUsed = ref(0)
+  const activeHaggle = shallowRef<HaggleChallenge | null>(null)
+  const haggleResult = shallowRef<HaggleResolution | null>(null)
+  const pendingToneCheck = shallowRef<PendingToneCheckState | null>(null)
   const isBusy = ref(false)
   const lastFeedback = ref<ShopDealFeedback | null>(null)
   const visitResult = shallowRef<ShopVisitResult | null>(null)
@@ -175,6 +209,7 @@ export const useShopStore = defineStore('shop', () => {
   const dayStats = ref<ShopDayStats>(createEmptyDayStats())
   const initializedForDay = ref<number | null>(null)
   const isShiftClosed = ref(false)
+  const shiftCompletedAtMs = ref<number | null>(null)
 
   let logSeq = 0
   let refreshRev = 0
@@ -184,7 +219,7 @@ export const useShopStore = defineStore('shop', () => {
   const offersLightScroll = computed(() => tutorialOfferId.value === 'M-scroll-ming')
   const offersSvo = computed(() => tutorialOfferId.value === 'M-formula-svo')
 
-  function createCharacterMerchant(): ShopVisitor {
+  function createCharacterMerchant(): LiveShopVisitor {
     return {
       type: 'merchant',
       merchant: {
@@ -205,7 +240,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   const tutorialCustomers = new Map(customers.filter(customer => ['NPC-farmer-day1', 'NPC-farmer-day2-sun'].includes(customer.id)).map(customer => [customer.id, customer]))
-  const currentVisitorEntry = computed<ShopVisitor | null>(() => {
+  const currentVisitorEntry = computed<LiveShopVisitor | null>(() => {
     if (visitResult.value && visitResult.value.followUp !== 'retry')
       return null
 
@@ -227,16 +262,53 @@ export const useShopStore = defineStore('shop', () => {
     return null
   })
 
-  const currentVisitor = computed<CustomerData | null>(() => {
+  const currentCustomerEntry = computed<EnrichedCustomerVisitor | null>(() => {
     const entry = currentVisitorEntry.value
 
-    return entry?.type === 'customer' ? entry.customer : null
+    return entry?.type === 'customer' ? entry : null
   })
+
+  const currentVisitor = computed<CustomerData | null>(() => currentCustomerEntry.value?.customer ?? null)
 
   const currentMerchant = computed<MerchantVisitorData | null>(() => {
     const entry = currentVisitorEntry.value
 
     return entry?.type === 'merchant' ? entry.merchant : null
+  })
+
+  const currentInspection = computed<CounterfeitInspectionVisitor | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    return entry?.type === 'inspection' ? entry.inspection : null
+  })
+
+  const currentUrgentOrder = computed<UrgentCourierOrder | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    return entry?.type === 'urgent' ? entry.order : null
+  })
+
+  const currentExamVisitor = computed<CalligraphyExamVisitor | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    return entry?.type === 'exam' ? entry.exam : null
+  })
+
+  const isCounterCheckActive = computed(() => Boolean(pendingToneCheck.value || activeHaggle.value || currentInspection.value))
+
+  const canStartHaggle = computed(() => {
+    const entry = currentCustomerEntry.value
+
+    return Boolean(entry
+      && !onboarding.isChapterZero
+      && !entry.customer.campaign
+      && !entry.customer.studyLine
+      && !entry.audioChallenge
+      && counterTabletId.value
+      && !activeHaggle.value
+      && !haggleResult.value
+      && !pendingToneCheck.value
+      && !isBusy.value)
   })
 
   const isCharacterMerchant = computed(() => currentMerchant.value?.id === CHARACTER_MERCHANT_ID)
@@ -487,9 +559,17 @@ export const useShopStore = defineStore('shop', () => {
     return true
   }
 
+  function resetVisitorEncounterState() {
+    audioRepeatsUsed.value = 0
+    activeHaggle.value = null
+    haggleResult.value = null
+    pendingToneCheck.value = null
+  }
+
   function showNextVisitor() {
     clearArrivalTimer()
     clearPanelTimer()
+    resetVisitorEncounterState()
 
     isAwaitingNextGuest.value = false
     arrivalDelayMs.value = 0
@@ -565,26 +645,30 @@ export const useShopStore = defineStore('shop', () => {
     const day = inventory.day
     const step = inventory.progressionStep
     const savedShift = force ? null : loadShift(day)
-    const queue = savedShift?.visitors ?? await rpc.generateVisitors(
+    const queue = savedShift?.visitors ?? await rpc.generateLiveVisitors({
       day,
-      inventory.reputation,
-      [...inventory.ownedScrollIds],
-      [...inventory.completedScrollIds],
-      [...inventory.ownedFormulaIds],
-      [...inventory.completedOrderIds],
-      [...inventory.unlockedCharacters],
-      { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
-      inventory.shopTraffic.customerTarget,
-    )
+      reputation: inventory.reputation,
+      isTutorial: onboarding.isChapterZero,
+      ownedScrollIds: [...inventory.ownedScrollIds],
+      completedScrollIds: [...inventory.completedScrollIds],
+      ownedFormulaIds: [...inventory.ownedFormulaIds],
+      completedOrderIds: [...inventory.completedOrderIds],
+      unlockedCharacterIds: [...inventory.unlockedCharacters],
+      lesson: { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
+      customerTarget: inventory.shopTraffic.customerTarget,
+      customerMemories: Object.fromEntries(Object.entries(inventory.customerMemories).map(([k, v]) => [k, { ...v }])),
+      passedExamToday: inventory.hasPassedExamToday,
+    })
 
     if (request !== dayRev || day !== inventory.day || onboarding.isChapterZero)
       return
 
     visitors.value = queue
     isShiftClosed.value = savedShift?.closed === true
+    shiftCompletedAtMs.value = savedShift?.completedAtMs ?? null
     visitorIndex.value = savedShift?.visitorIndex ?? 0
     visitResult.value = null
-    clearCounter()
+    clearCounter(true)
     boughtToday.value = savedShift?.boughtToday ?? {}
     dayStats.value = savedShift?.dayStats ?? createEmptyDayStats()
     logSeq = dayStats.value.dealsLog[0]?.id ?? 0
@@ -600,7 +684,16 @@ export const useShopStore = defineStore('shop', () => {
     await refreshDerived()
   }
 
-  watch([initializedForDay, isShiftClosed, visitors, visitorIndex, boughtToday, dayStats], () => {
+  watch(isDayComplete, (complete) => {
+    if (complete && !onboarding.isChapterZero && inventory.day >= 2) {
+      shiftCompletedAtMs.value ??= Date.now()
+    }
+    else if (!complete) {
+      shiftCompletedAtMs.value = null
+    }
+  }, { immediate: true })
+
+  watch([initializedForDay, isShiftClosed, shiftCompletedAtMs, visitors, visitorIndex, boughtToday, dayStats], () => {
     const day = initializedForDay.value
 
     if (day === null || day !== inventory.day || onboarding.isChapterZero)
@@ -609,6 +702,7 @@ export const useShopStore = defineStore('shop', () => {
     const shift: ShopShift = {
       day,
       closed: isShiftClosed.value,
+      completedAtMs: shiftCompletedAtMs.value,
       visitors: visitors.value,
       visitorIndex: visitorIndex.value,
       boughtToday: boughtToday.value,
@@ -659,6 +753,9 @@ export const useShopStore = defineStore('shop', () => {
   }, { deep: true, immediate: true })
 
   function setSection(section: ShopSection) {
+    if (isCounterCheckActive.value && section !== 'counter')
+      return
+
     activeSection.value = section
   }
 
@@ -742,7 +839,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeOnCounter(characterId: string): boolean {
-    if (isBusy.value || visitResult.value || !currentVisitor.value || (onboarding.isTutorialActive && !currentVisitor.value.acceptedItemIds.includes(characterId)))
+    if (isBusy.value || visitResult.value || isCounterCheckActive.value || !currentVisitor.value || (onboarding.isTutorialActive && !currentVisitor.value.acceptedItemIds.includes(characterId)))
       return false
 
     counterAmuletId.value = null
@@ -760,7 +857,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function placeAmuletOnCounter(amuletId: string): boolean {
-    if (isBusy.value || visitResult.value || !currentVisitor.value || onboarding.isTutorialActive)
+    if (isBusy.value || visitResult.value || isCounterCheckActive.value || !currentVisitor.value || onboarding.isTutorialActive)
       return false
 
     if (!inventory.craftedAmulets.some(a => a.id === amuletId))
@@ -773,11 +870,394 @@ export const useShopStore = defineStore('shop', () => {
     return true
   }
 
-  function clearCounter() {
+  function clearCounter(force = false) {
+    if (!force && (pendingToneCheck.value || activeHaggle.value))
+      return
+
     barterDraft.value = null
     counterTabletId.value = null
     counterAmuletId.value = null
+    activeHaggle.value = null
+    pendingToneCheck.value = null
     inventory.release(RESERVATION_OWNER)
+  }
+
+  function requestAudioRepeat(): boolean {
+    const audio = currentCustomerEntry.value?.audioChallenge
+
+    if (!audio || audioRepeatsUsed.value >= audio.maxRepeats)
+      return false
+
+    audioRepeatsUsed.value += 1
+
+    return true
+  }
+
+  async function startHaggle(): Promise<boolean> {
+    if (!canStartHaggle.value || !counterTabletId.value)
+      return false
+
+    isBusy.value = true
+
+    try {
+      const seed = inventory.day * 977 + visitorIndex.value * 131 + dayStats.value.servedCount * 53 + counterTabletId.value.length * 19
+      const challenge = await rpc.buildHaggle(counterTabletId.value, [...inventory.unlockedCharacters], seed)
+
+      if (!challenge)
+        return false
+
+      activeHaggle.value = challenge
+
+      return true
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  function answerHaggle(choiceId: string): HaggleResolution | null {
+    const challenge = activeHaggle.value
+
+    if (!challenge)
+      return null
+
+    const resolution = evaluateHaggleAnswer(challenge, choiceId)
+    haggleResult.value = resolution
+    activeHaggle.value = null
+
+    return resolution
+  }
+
+  function applySaleModifiers(baseCopper: number, baseReputation: number, existingBonusLabel: string | null) {
+    let copper = baseCopper
+    let reputation = baseReputation
+    const labels: string[] = existingBonusLabel ? [existingBonusLabel] : []
+    const entry = currentCustomerEntry.value
+
+    if (entry?.audioChallenge) {
+      copper = Math.round(copper * entry.audioChallenge.bonusCopperMultiplier)
+      reputation += entry.audioChallenge.bonusReputation
+      labels.push('На слух +20%')
+    }
+
+    if (entry?.memoryContext) {
+      copper = Math.round(copper * entry.memoryContext.loyaltyBonusMultiplier)
+      labels.push(entry.memoryContext.loyaltyLabel)
+    }
+
+    if (haggleResult.value) {
+      copper = Math.max(4, Math.round(copper * haggleResult.value.multiplier))
+      reputation += haggleResult.value.reputationBonus
+      labels.push(haggleResult.value.bonusLabel)
+    }
+
+    if (inventory.hasMasterSealToday) {
+      copper = applyMasterSealBonus(copper, true)
+      labels.push(`Печать Мастера +${MASTER_SEAL_BONUS_PERCENT}%`)
+    }
+
+    return {
+      copper,
+      reputation,
+      bonusLabel: labels.length > 0 ? labels.join(' · ') : null,
+    }
+  }
+
+  async function finalizeTabletSale(params: {
+    visitor: CustomerData
+    offeredId: string
+    offeredChar: CharacterData
+    copperReward: number
+    reputationReward: number
+    verdict: OfferVerdict
+    bonusLabel: string | null
+    dialogue: string
+    storyCustomerId?: string
+    isTutorialVisit: boolean
+  }): Promise<ShopVisitResult | null> {
+    const reputationDelta = await inventory.sellCharacter(
+      params.offeredId,
+      params.copperReward,
+      params.reputationReward,
+      RESERVATION_OWNER,
+      params.storyCustomerId,
+    )
+
+    if (reputationDelta === null)
+      return null
+
+    await inventory.recordGuestMemory({
+      customerName: params.visitor.name,
+      day: inventory.day,
+      itemKind: 'tablet',
+      itemText: params.offeredChar.char,
+      itemTranslation: params.offeredChar.translation,
+    })
+
+    counterTabletId.value = null
+    resetVisitorEncounterState()
+    visitorIndex.value += 1
+    dayStats.value.reputationEarned += reputationDelta
+    dayStats.value.servedCount += 1
+
+    if (params.verdict === 'perfect')
+      dayStats.value.perfectCount += 1
+
+    dayStats.value.copperEarned += params.copperReward
+    pushLog({
+      label: params.visitor.name,
+      char: params.offeredChar.char,
+      copperDelta: params.copperReward,
+      reputationDelta,
+      kind: 'sale',
+    })
+
+    const feedback: ShopVisitResult = {
+      kind: 'sale',
+      followUp: params.isTutorialVisit ? 'tutorial' : 'queue',
+      verdict: params.verdict,
+      customerName: params.visitor.name,
+      offering: { kind: 'tablet', text: params.offeredChar.char, outcome: 'sold' },
+      bonusLabel: params.bonusLabel,
+      copperDelta: params.copperReward,
+      reputationDelta,
+      dialogue: params.dialogue,
+    }
+    showVisitResult(feedback)
+    await refreshDerived()
+
+    return feedback
+  }
+
+  async function answerToneCheck(selectedPinyin: string): Promise<ShopVisitResult | null> {
+    const pending = pendingToneCheck.value
+    const visitor = currentVisitor.value
+
+    if (!pending || !visitor || isBusy.value)
+      return null
+
+    isBusy.value = true
+
+    try {
+      const resolution = evaluateToneCheckAnswer(
+        pending.challenge,
+        selectedPinyin,
+        pending.baseCopper,
+        pending.baseReputation,
+      )
+      pendingToneCheck.value = null
+
+      if (resolution.aborted) {
+        clearCounter(true)
+        const appliedDelta = await inventory.adjustReputation(resolution.reputationReward)
+        resetVisitorEncounterState()
+        visitorIndex.value += 1
+        dayStats.value.dismissedCount += 1
+        dayStats.value.reputationEarned += appliedDelta
+
+        const abortedResult: ShopVisitResult = {
+          kind: 'rejected',
+          followUp: 'queue',
+          customerName: visitor.name,
+          offering: { kind: 'tablet', text: pending.offeredChar.char, outcome: 'returned' },
+          reputationDelta: appliedDelta,
+          dialogue: resolution.dialogue,
+        }
+        showVisitResult(abortedResult)
+        await refreshDerived()
+
+        return abortedResult
+      }
+
+      const combinedBonus = [pending.bonusLabel, resolution.bonusLabel].filter(Boolean).join(' · ') || null
+      const adjusted = applySaleModifiers(resolution.copperReward, resolution.reputationReward, combinedBonus)
+
+      return await finalizeTabletSale({
+        visitor,
+        offeredId: pending.offeredCharacterId,
+        offeredChar: pending.offeredChar,
+        copperReward: adjusted.copper,
+        reputationReward: adjusted.reputation,
+        verdict: resolution.passed ? 'perfect' : pending.verdict,
+        bonusLabel: adjusted.bonusLabel,
+        dialogue: resolution.dialogue,
+        storyCustomerId: pending.storyCustomerId,
+        isTutorialVisit: onboarding.isChapterZero,
+      })
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  async function submitInspection(submission: InspectionSubmission): Promise<ShopVisitResult | null> {
+    const inspection = currentInspection.value
+
+    if (!inspection || isBusy.value)
+      return null
+
+    isBusy.value = true
+
+    try {
+      // Снимаем реактивный Proxy Vue перед отправкой в Web Worker (structured clone)
+      const plainInspection: CounterfeitInspectionVisitor = inspection.mode === 'lookalike'
+        ? {
+            ...inspection,
+            presentedChars: [...inspection.presentedChars],
+            correctionChoices: [...inspection.correctionChoices],
+          }
+        : {
+            ...inspection,
+            scrambledChars: [...inspection.scrambledChars],
+            correctChars: [...inspection.correctChars],
+            swapIndices: [inspection.swapIndices[0], inspection.swapIndices[1]],
+          }
+      const plainSubmission: InspectionSubmission = submission.mode === 'lookalike'
+        ? { mode: 'lookalike', chosenChar: submission.chosenChar }
+        : { mode: 'scrambled-amulet', arrangedChars: [...submission.arrangedChars] }
+      const evaluation = await rpc.evaluateInspection(plainInspection, plainSubmission)
+      const finalCopper = evaluation.passed
+        ? applyMasterSealBonus(evaluation.copperReward, inventory.hasMasterSealToday)
+        : 0
+      const awarded = await inventory.awardEncounterOutcome({
+        copperDelta: finalCopper,
+        reputationDelta: evaluation.reputationDelta,
+      })
+
+      resetVisitorEncounterState()
+      visitorIndex.value += 1
+      dayStats.value.reputationEarned += awarded.reputationDelta
+
+      if (evaluation.passed) {
+        dayStats.value.servedCount += 1
+        dayStats.value.perfectCount += 1
+        dayStats.value.copperEarned += awarded.copperDelta
+        pushLog({
+          label: `${inspection.visitorName} (Осмотр)`,
+          char: inspection.mode === 'lookalike' ? inspection.authenticChar : inspection.correctChars.join(''),
+          copperDelta: awarded.copperDelta,
+          reputationDelta: awarded.reputationDelta,
+          kind: 'sale',
+        })
+      }
+      else {
+        dayStats.value.dismissedCount += 1
+      }
+
+      const result: ShopVisitResult = {
+        kind: evaluation.passed ? 'sale' : 'rejected',
+        followUp: 'queue',
+        verdict: evaluation.passed ? 'perfect' : 'rejected',
+        customerName: inspection.visitorName,
+        bonusLabel: evaluation.passed
+          ? (inventory.hasMasterSealToday ? `Подделка раскрыта · Печать Мастера +${MASTER_SEAL_BONUS_PERCENT}%` : 'Подделка раскрыта')
+          : evaluation.explanation,
+        copperDelta: awarded.copperDelta,
+        reputationDelta: awarded.reputationDelta,
+        dialogue: evaluation.passed ? `${evaluation.dialogue} ${evaluation.explanation}` : evaluation.dialogue,
+      }
+      showVisitResult(result)
+      await refreshDerived()
+
+      return result
+    }
+    finally {
+      isBusy.value = false
+    }
+  }
+
+  function acceptUrgentOrder(): boolean {
+    const order = currentUrgentOrder.value
+
+    if (!order || isBusy.value)
+      return false
+
+    const targetVisitorIdx = visitorIndex.value
+    writing.startUrgentOrder(order, (result) => {
+      if (visitorIndex.value === targetVisitorIdx && currentUrgentOrder.value?.id === order.id) {
+        resetVisitorEncounterState()
+        visitorIndex.value += 1
+        dayStats.value.reputationEarned += result.reputationReward
+
+        if (result.passed) {
+          dayStats.value.servedCount += 1
+          dayStats.value.perfectCount += 1
+          dayStats.value.copperEarned += result.copperReward
+          pushLog({
+            label: `${order.courierName} (Срочно)`,
+            char: order.targetChar,
+            copperDelta: result.copperReward,
+            reputationDelta: result.reputationReward,
+            kind: 'sale',
+          })
+        }
+        else {
+          dayStats.value.dismissedCount += 1
+        }
+
+        showVisitResult({
+          kind: result.passed ? 'sale' : 'rejected',
+          followUp: 'queue',
+          verdict: result.passed ? 'perfect' : 'rejected',
+          customerName: order.courierName,
+          offering: { kind: 'tablet', text: order.targetChar, outcome: result.passed ? 'sold' : 'lost' },
+          bonusLabel: result.passed ? 'Срочный заказ ×2!' : 'Клякса в спешке',
+          copperDelta: result.copperReward,
+          reputationDelta: result.reputationReward,
+          dialogue: result.dialogue,
+        })
+        void refreshDerived()
+      }
+    })
+    uiStore.setScreen('writing', { force: true })
+
+    return true
+  }
+
+  function acceptCalligraphyExam(): boolean {
+    const exam = currentExamVisitor.value
+
+    if (!exam || isBusy.value)
+      return false
+
+    const targetVisitorIdx = visitorIndex.value
+    writing.startCalligraphyExam(exam, (result) => {
+      if (visitorIndex.value === targetVisitorIdx && currentExamVisitor.value?.id === exam.id) {
+        resetVisitorEncounterState()
+        visitorIndex.value += 1
+        dayStats.value.reputationEarned += result.reputationReward
+
+        if (result.passed) {
+          dayStats.value.servedCount += 1
+          dayStats.value.perfectCount += 1
+          dayStats.value.copperEarned += result.copperReward
+          pushLog({
+            label: `${exam.examinerName} (Экзамен)`,
+            char: '印',
+            copperDelta: result.copperReward,
+            reputationDelta: result.reputationReward,
+            kind: 'sale',
+          })
+        }
+
+        showVisitResult({
+          kind: result.passed ? 'sale' : 'dismissed',
+          followUp: 'queue',
+          verdict: result.passed ? 'perfect' : undefined,
+          customerName: exam.examinerName,
+          bonusLabel: result.passed
+            ? `Красная Печать Мастера (+${result.sealBonusPercent}% на весь день)`
+            : undefined,
+          copperDelta: result.copperReward,
+          reputationDelta: result.reputationReward,
+          dialogue: result.dialogue,
+        })
+        void refreshDerived()
+      }
+    })
+    uiStore.setScreen('writing', { force: true })
+
+    return true
   }
 
   function pushLog(entry: Omit<ShopDealLogEntry, 'id' | 'timestamp'>) {
@@ -828,30 +1308,40 @@ export const useShopStore = defineStore('shop', () => {
           return rejected
         }
 
+        const adjustedAmulet = applySaleModifiers(appraisal.copperReward, appraisal.reputationReward, appraisal.bonusLabel)
         const sold = await inventory.sellAmulet(
           offeredAmulet.id,
-          appraisal.copperReward,
-          appraisal.reputationReward,
+          adjustedAmulet.copper,
+          adjustedAmulet.reputation,
           storyCustomerId,
         )
 
         if (!sold)
           return null
 
+        await inventory.recordGuestMemory({
+          customerName: visitor.name,
+          day: inventory.day,
+          itemKind: 'amulet',
+          itemText: offeredAmulet.text,
+          itemTranslation: offeredAmulet.translation,
+        })
+
         counterAmuletId.value = null
+        resetVisitorEncounterState()
         visitorIndex.value += 1
         dayStats.value.servedCount += 1
 
         if (appraisal.verdict === 'perfect')
           dayStats.value.perfectCount += 1
 
-        dayStats.value.copperEarned += appraisal.copperReward
-        dayStats.value.reputationEarned += appraisal.reputationReward
+        dayStats.value.copperEarned += adjustedAmulet.copper
+        dayStats.value.reputationEarned += adjustedAmulet.reputation
         pushLog({
           label: `${visitor.name} (Амулет)`,
           char: offeredAmulet.text,
-          copperDelta: appraisal.copperReward,
-          reputationDelta: appraisal.reputationReward,
+          copperDelta: adjustedAmulet.copper,
+          reputationDelta: adjustedAmulet.reputation,
           kind: 'sale',
         })
 
@@ -861,9 +1351,9 @@ export const useShopStore = defineStore('shop', () => {
           verdict: appraisal.verdict,
           customerName: visitor.name,
           offering: { kind: 'amulet', text: offeredAmulet.text, outcome: 'sold' },
-          bonusLabel: appraisal.bonusLabel,
-          copperDelta: appraisal.copperReward,
-          reputationDelta: appraisal.reputationReward,
+          bonusLabel: adjustedAmulet.bonusLabel,
+          copperDelta: adjustedAmulet.copper,
+          reputationDelta: adjustedAmulet.reputation,
           dialogue: appraisal.dialogue,
         }
         showVisitResult(feedback)
@@ -879,22 +1369,45 @@ export const useShopStore = defineStore('shop', () => {
       if (!appraisal || !offeredChar)
         return null
 
-      const reputationDelta = await inventory.sellCharacter(
-        offeredId,
-        appraisal.copperReward,
-        appraisal.reputationReward,
-        RESERVATION_OWNER,
-        appraisal.accepted ? storyCustomerId : undefined,
-      )
+      // «А как это вообще читается?» — сомневающийся клиент проверяет тон перед оплатой
+      if (appraisal.accepted && currentCustomerEntry.value?.hasToneCheck && !isTutorialVisit) {
+        const seed = inventory.day * 3001 + visitorIndex.value * 107 + dayStats.value.servedCount * 71 + offeredId.length * 13
+        const challenge = await rpc.buildToneCheck(offeredId, visitor.id, seed)
 
-      if (reputationDelta === null)
-        return null
+        if (challenge) {
+          activeHaggle.value = null
+          pendingToneCheck.value = {
+            challenge,
+            offeredCharacterId: offeredId,
+            offeredChar,
+            baseCopper: appraisal.copperReward,
+            baseReputation: appraisal.reputationReward,
+            verdict: appraisal.verdict,
+            bonusLabel: appraisal.bonusLabel,
+            baseDialogue: appraisal.dialogue,
+            storyCustomerId,
+          }
 
-      counterTabletId.value = null
-      visitorIndex.value += 1
-      dayStats.value.reputationEarned += reputationDelta
+          return null
+        }
+      }
 
       if (!appraisal.accepted) {
+        const reputationDelta = await inventory.sellCharacter(
+          offeredId,
+          appraisal.copperReward,
+          appraisal.reputationReward,
+          RESERVATION_OWNER,
+          undefined,
+        )
+
+        if (reputationDelta === null)
+          return null
+
+        counterTabletId.value = null
+        resetVisitorEncounterState()
+        visitorIndex.value += 1
+        dayStats.value.reputationEarned += reputationDelta
         dayStats.value.dismissedCount += 1
         const rejected: ShopVisitResult = {
           kind: 'rejected',
@@ -910,35 +1423,20 @@ export const useShopStore = defineStore('shop', () => {
         return rejected
       }
 
-      dayStats.value.servedCount += 1
+      const adjustedTablet = applySaleModifiers(appraisal.copperReward, appraisal.reputationReward, appraisal.bonusLabel)
 
-      if (appraisal.verdict === 'perfect')
-        dayStats.value.perfectCount += 1
-
-      dayStats.value.copperEarned += appraisal.copperReward
-      pushLog({
-        label: visitor.name,
-        char: offeredChar.char,
-        copperDelta: appraisal.copperReward,
-        reputationDelta,
-        kind: 'sale',
-      })
-
-      const feedback: ShopVisitResult = {
-        kind: 'sale',
-        followUp: isTutorialVisit ? 'tutorial' : 'queue',
+      return await finalizeTabletSale({
+        visitor,
+        offeredId,
+        offeredChar,
+        copperReward: adjustedTablet.copper,
+        reputationReward: adjustedTablet.reputation,
         verdict: appraisal.verdict,
-        customerName: visitor.name,
-        offering: { kind: 'tablet', text: offeredChar.char, outcome: 'sold' },
-        bonusLabel: appraisal.bonusLabel,
-        copperDelta: appraisal.copperReward,
-        reputationDelta,
+        bonusLabel: adjustedTablet.bonusLabel,
         dialogue: appraisal.dialogue,
-      }
-      showVisitResult(feedback)
-      await refreshDerived()
-
-      return feedback
+        storyCustomerId,
+        isTutorialVisit,
+      })
     }
     finally {
       isBusy.value = false
@@ -961,12 +1459,36 @@ export const useShopStore = defineStore('shop', () => {
     clearCounter()
 
     if (entry.type === 'merchant') {
+      resetVisitorEncounterState()
       visitorIndex.value += 1
       showVisitResult({
         kind: 'dismissed',
         followUp: 'queue',
         customerName: entry.merchant.name,
         dialogue: entry.merchant.farewellDialogue,
+      })
+
+      return
+    }
+
+    if (entry.type === 'inspection' || entry.type === 'urgent' || entry.type === 'exam') {
+      resetVisitorEncounterState()
+      visitorIndex.value += 1
+      const name = entry.type === 'inspection'
+        ? entry.inspection.visitorName
+        : entry.type === 'urgent'
+          ? entry.order.courierName
+          : entry.exam.examinerName
+      const farewell = entry.type === 'exam'
+        ? 'Ничего, мастер — проверю твою кисть в другой день.'
+        : entry.type === 'urgent'
+          ? 'Гонец не стал ждать и умчался под дождём дальше.'
+          : 'Что ж, понесу свою находку в другую лавку…'
+      showVisitResult({
+        kind: 'dismissed',
+        followUp: 'queue',
+        customerName: name,
+        dialogue: farewell,
       })
 
       return
@@ -1112,10 +1634,14 @@ export const useShopStore = defineStore('shop', () => {
     if (isBusy.value || !isDayComplete.value || onboarding.isTutorialActive)
       return
 
+    if (!onboarding.isChapterZero && inventory.day >= 2 && shiftCompletedAtMs.value !== null && Date.now() - shiftCompletedAtMs.value < EVENING_REST_DURATION_MS)
+      return
+
     isBusy.value = true
 
     try {
-      clearCounter()
+      clearCounter(true)
+      shiftCompletedAtMs.value = null
       lastFeedback.value = null
       const traffic = onboarding.isChapterZero
         ? inventory.shopTraffic
@@ -1142,7 +1668,8 @@ export const useShopStore = defineStore('shop', () => {
       // The in-memory shift is reset even when browser storage is unavailable.
     }
 
-    clearCounter()
+    clearCounter(true)
+    shiftCompletedAtMs.value = null
     activeSection.value = 'counter'
     lastFeedback.value = null
     visitResult.value = null
@@ -1159,8 +1686,25 @@ export const useShopStore = defineStore('shop', () => {
     visitors,
     visitorIndex,
     currentVisitorEntry,
+    currentCustomerEntry,
     currentVisitor,
     currentMerchant,
+    currentInspection,
+    currentUrgentOrder,
+    currentExamVisitor,
+    audioRepeatsUsed,
+    requestAudioRepeat,
+    activeHaggle,
+    haggleResult,
+    isCounterCheckActive,
+    canStartHaggle,
+    startHaggle,
+    answerHaggle,
+    pendingToneCheck,
+    answerToneCheck,
+    submitInspection,
+    acceptUrgentOrder,
+    acceptCalligraphyExam,
     isCharacterMerchant,
     activeMerchantOffers,
     barterOffer,
@@ -1174,6 +1718,7 @@ export const useShopStore = defineStore('shop', () => {
     removeBarterTablet,
     submitBarter,
     isDayComplete,
+    shiftCompletedAtMs,
     isBusyShift,
     remainingVisitorsCount,
     presentedIndex,

@@ -7,21 +7,30 @@ interface DictionaryLookup {
 }
 
 export const useUiStore = defineStore('ui', () => {
-  const screens: ScreenName[] = ['shop', 'amulet', 'writing', 'scroll', 'book']
+  const screens: ScreenName[] = ['shop', 'writing', 'amulet', 'scroll', 'book']
 
   const currentScreen = ref<ScreenName>('shop')
   const availableScreens = ref<ScreenName[]>([...screens])
+  const navigationLockReason = ref<string | null>(null)
   const dictionaryLookup = shallowRef<DictionaryLookup | null>(null)
   const writingTargetId = ref<string | null>(null)
   const scrollTargetId = ref<string | null>(null)
 
   const currentScreenIndex = computed(() => screens.indexOf(currentScreen.value))
+  const isNavigationLocked = computed(() => navigationLockReason.value !== null)
+
+  function setNavigationLock(reason: string | null) {
+    navigationLockReason.value = reason
+  }
 
   function isScreenAvailable(screen: ScreenName) {
     return availableScreens.value.includes(screen)
   }
 
   function setScreen(screen: ScreenName, options?: { force?: boolean }) {
+    if (!options?.force && isNavigationLocked.value && screen !== currentScreen.value)
+      return
+
     if (!options?.force && !availableScreens.value.includes(screen))
       return
 
@@ -42,6 +51,9 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   function openDictionary(characterId: string, { fromText = false } = {}) {
+    if (isNavigationLocked.value)
+      return
+
     if (!fromText && !isScreenAvailable('book'))
       return
 
@@ -85,6 +97,9 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   function nextScreen() {
+    if (isNavigationLocked.value)
+      return
+
     const visible = availableScreens.value
     const idx = visible.indexOf(currentScreen.value)
 
@@ -93,6 +108,9 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   function prevScreen() {
+    if (isNavigationLocked.value)
+      return
+
     const visible = availableScreens.value
     const idx = visible.indexOf(currentScreen.value)
 
@@ -103,6 +121,9 @@ export const useUiStore = defineStore('ui', () => {
   return {
     currentScreen,
     availableScreens,
+    navigationLockReason,
+    isNavigationLocked,
+    setNavigationLock,
     dictionaryLookup,
     writingTargetId,
     scrollTargetId,

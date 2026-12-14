@@ -14,6 +14,7 @@ import { evaluateFormula } from '../../grammar/services/parser'
 import { matchesPhraseRequest } from '../../grammar/services/phrase-request'
 import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
+import { generateDynamicHskCustomers } from './dynamic-customer-service'
 
 export type OfferVerdict = 'perfect' | 'accepted' | 'creative' | 'rejected'
 
@@ -555,6 +556,7 @@ export function generateDailyVisitors(
   unlockedCharacterIds: readonly string[] = [],
   lesson?: ShopLessonProgress,
   customerTarget?: number,
+  includeDynamicHsk = false,
 ): ShopVisitor[] {
   const safeDay = Math.max(0, Math.floor(day))
 
@@ -608,9 +610,19 @@ export function generateDailyVisitors(
     const storyGuestName = isFirstChapter && hasStory ? story.name : undefined
     const regulars = eligible.filter(c => c.kind === 'regular' && c.name !== storyGuestName)
     const rotationStart = (safeDay - 1) % Math.max(1, regulars.length)
-    const orderedRegulars = isFirstChapter
+    const baseRegulars = isFirstChapter
       ? [...regulars.slice(rotationStart), ...regulars.slice(0, rotationStart)]
       : deterministicShuffle(regulars, safeDay * 7919 + 17)
+    const dynamicHsk = includeDynamicHsk && safeDay >= 3
+      ? generateDynamicHskCustomers(
+          unlockedCharacterIds,
+          catalog,
+          allCharacters,
+          safeDay,
+          2,
+        )
+      : []
+    const orderedRegulars = [...dynamicHsk, ...baseRegulars]
 
     if (hasStory)
       queue.push({ type: 'customer', customer: story })

@@ -32,7 +32,7 @@ function dailyQueue(
 describe('Дорога через перевал', () => {
   it('keeps an unresolved scene available in later days and preserves its order after reloading', () => {
     const first = getShopCampaignProgress([])
-    expect(first.totalCount).toBe(27)
+    expect(first.totalCount).toBe(32)
     expect(first.nextDay).toBe(3)
     expect(storyVisitors(dailyQueue(2, 200, []))).toEqual([])
     expect(storyVisitors(dailyQueue(3, 0, []))).toEqual(['NPC-road-01-1'])
@@ -105,10 +105,10 @@ describe('Дорога через перевал', () => {
       }
     }
 
-    expect(completions).toHaveLength(27)
+    expect(completions).toHaveLength(32)
     expect(getShopCampaignProgress(completions)).toEqual({
-      completedCount: 27,
-      totalCount: 27,
+      completedCount: 32,
+      totalCount: 32,
       nextCustomer: null,
       nextDay: null,
     })
@@ -116,7 +116,7 @@ describe('Дорога через перевал', () => {
 
   it('makes all Chinese requests playable and evaluates a wrong order without accepting the amulet', () => {
     const studyCustomers = customers.filter(customer => customer.studyLine)
-    expect(studyCustomers).toHaveLength(45)
+    expect(studyCustomers).toHaveLength(56)
 
     for (const customer of studyCustomers) {
       const studyLine = customer.studyLine!
@@ -159,7 +159,7 @@ describe('Дорога через перевал', () => {
   it('builds chronicle only for active or completed story encounters without future spoilers', () => {
     const empty = getCampaignChronicle([])
     expect(empty.completedCount).toBe(0)
-    expect(empty.totalCount).toBe(27)
+    expect(empty.totalCount).toBe(32)
     expect(empty.hasActiveVisitor).toBeFalse()
     expect(empty.chapters).toEqual([])
 

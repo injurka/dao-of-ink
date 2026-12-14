@@ -45,6 +45,11 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
           completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
           ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
           craftedAmulets: state.craftedAmulets ?? [],
+          customerMemories: state.customerMemories ?? {},
+          masterSealDay: state.masterSealDay ?? null,
+          passedExamDays: state.passedExamDays ?? [],
+          wordReviewDays: state.wordReviewDays ?? {},
+          wordReviewProgress: state.wordReviewProgress ?? {},
         }
       }
 
@@ -67,6 +72,11 @@ export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabas
         completedScrollIds: [...initialInventory.completedScrollIds],
         ownedFormulaIds: [...initialInventory.ownedFormulaIds],
         craftedAmulets: [],
+        customerMemories: {},
+        masterSealDay: null,
+        passedExamDays: [],
+        wordReviewDays: {},
+        wordReviewProgress: {},
         progression: createProgressionState(),
       }
 

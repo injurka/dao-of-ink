@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
 import { allCharacters, dictionaryNotes, hskWriting, radicalGroups, strokeData } from '@dao-of-ink/data'
-import { formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered } from '@dao-of-ink/domain'
+import { formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered, resolveCharacterStructure } from '@dao-of-ink/domain'
 import { useMediaQuery } from '@vueuse/core'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
@@ -60,7 +60,7 @@ const entries = computed(() => {
       const isVisible = isUnlocked || inventory.isCampaignComplete
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
-      const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day)
+      const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day, inventory.srsClockMs)
       const isMastered = isUnlocked && isSrsMastered(card)
 
       return {
@@ -155,6 +155,10 @@ const selectedGroup = computed(() => {
   return groupById.get(selectedEntry.value.character.themeGroupId) ?? null
 })
 const selectedNote = computed(() => selectedEntry.value?.isVisible ? dictionaryNotes[selectedEntry.value.character.char] : undefined)
+const resolvedStructure = computed(() =>
+  selectedEntry.value?.isVisible
+    ? resolveCharacterStructure(selectedEntry.value.character, charById, dictionaryNotes)
+    : undefined)
 const selectedStrokes = computed(() => selectedEntry.value?.isVisible ? strokesById.get(selectedEntry.value.character.id) : undefined)
 const selectedEtymology = computed(() => selectedEntry.value?.isVisible ? selectedEntry.value.character.etymology : '')
 const canStudySelectedScroll = computed(() =>
@@ -433,13 +437,13 @@ function goToScroll() {
         <div
           v-if="selectedEntry.isVisible || selectedComponents.length > 0"
           class="grid items-stretch gap-3"
-          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedEntry.isVisible && (selectedComponents.length > 0 || selectedNote?.structure || selectedEtymology) }"
+          :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': selectedEntry.isVisible && (selectedComponents.length > 0 || resolvedStructure || selectedEtymology) }"
         >
           <BookDictionaryStructure
             :components="selectedComponents"
             :etymology="selectedEtymology"
             :locked="!selectedEntry.isVisible"
-            :structure="selectedNote?.structure"
+            :structure="resolvedStructure"
             @select="selectRelatedEntry"
           />
           <BookDictionaryTone v-if="selectedEntry.isVisible" :pinyin="selectedEntry.character.pinyin" />

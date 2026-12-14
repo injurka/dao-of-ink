@@ -9,6 +9,7 @@
 export {}
 declare global {
   const DEV_SECTIONS: typeof import('./src/04.features/dev-tools/model/dev-tools.store').DEV_SECTIONS
+  const EVENING_REST_DURATION_MS: typeof import('./src/04.features/shop/model/shop.store').EVENING_REST_DURATION_MS
   const EffectScope: typeof import('vue').EffectScope
   const MAX_WRITING_HEARTS: typeof import('./src/04.features/inventory/model/inventory.store').MAX_WRITING_HEARTS
   const TUTORIAL_SKIP: typeof import('./src/04.features/onboarding/model/tutorial-skip').TUTORIAL_SKIP
@@ -120,7 +121,7 @@ declare global {
   export type { ShopSection, ShopVisitResult, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
   import('./src/04.features/shop/model/shop.store')
   // @ts-ignore
-  export type { WritingOutcomeStatus, WritingOutcome, WritingDebugEntry } from './src/04.features/writing/model/writing.store'
+  export type { WritingOutcomeStatus, WritingOutcome, WritingDebugEntry, ExamChallengeResult } from './src/04.features/writing/model/writing.store'
   import('./src/04.features/writing/model/writing.store')
 }
 
@@ -130,6 +131,7 @@ declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
     readonly DEV_SECTIONS: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['DEV_SECTIONS']>
+    readonly EVENING_REST_DURATION_MS: UnwrapRef<typeof import('./src/04.features/shop/model/shop.store')['EVENING_REST_DURATION_MS']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly MAX_WRITING_HEARTS: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['MAX_WRITING_HEARTS']>
     readonly TUTORIAL_SKIP: UnwrapRef<typeof import('./src/04.features/onboarding/model/tutorial-skip')['TUTORIAL_SKIP']>

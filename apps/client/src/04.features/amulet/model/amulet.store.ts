@@ -185,7 +185,7 @@ export const useAmuletStore = defineStore('amulet', () => {
       slots.value.map(character => character?.id ?? null),
       null,
       allCharacters,
-      inventory.ownedFormulaIds,
+      inventory.isCampaignComplete ? undefined : inventory.ownedFormulaIds,
       { mode: 'free' },
     )
 

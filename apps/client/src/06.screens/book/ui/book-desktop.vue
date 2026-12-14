@@ -37,6 +37,7 @@ const overview = computed(() => buildTreatiseOverview({
   srsProgress: inventory.srsProgress,
   completedScrollIds: inventory.completedScrollIds,
   currentDay: inventory.day,
+  nowMs: inventory.srsClockMs,
   writableCharacterIds,
 }))
 const overallPercent = computed(() => Math.round(overview.value.overallProgress * 100))
@@ -54,6 +55,9 @@ watch(isWaterGuide, (show) => {
   }
 }, { immediate: true })
 watch(() => uiStore.currentScreen, (screen) => {
+  if (screen === 'book')
+    inventory.refreshSrsClock()
+
   if (screen === 'book' && isBookGuide.value)
     void onboarding.markHintSeen('ch0-book-entered')
 }, { immediate: true })

@@ -134,4 +134,72 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(amulet?.withoutStencil).toBe(true)
     expect(amulet?.text).toBe('我爱茶')
   })
+
+  it('supports base HSK 1 constructions (copula, have, measure, completed, wh-question)', () => {
+    const byGlyph = new Map(allCharacters.map(character => [character.char, character.id]))
+    const ids = (text: string) => [...text].map(glyph => byGlyph.get(glyph)!)
+
+    const copula = validateAmuletSentence(ids('我是老师'), null, allCharacters)
+    expect(copula.valid).toBe(true)
+    expect(copula.matchedFormula?.id).toBe('F-copula')
+    expect(copula.translation).toBe('Я — учитель')
+
+    const copulaShort = validateAmuletSentence(ids('我是人'), null, allCharacters)
+    expect(copulaShort.valid).toBe(true)
+    expect(copulaShort.matchedFormula?.id).toBe('F-copula')
+    expect(copulaShort.translation).toBe('Я — человек.')
+
+    const have = validateAmuletSentence(ids('我有书'), null, allCharacters)
+    expect(have.valid).toBe(true)
+    expect(have.matchedFormula?.id).toBe('F-have')
+    expect(have.translation).toBe('У меня есть книга')
+
+    const measure = validateAmuletSentence(ids('一本书'), null, allCharacters)
+    expect(measure.valid).toBe(true)
+    expect(measure.matchedFormula?.id).toBe('F-measure')
+    expect(measure.translation).toBe('Одна книга.')
+    expect(measure.pinyin).toBe('yi4 ben3 shu1.')
+
+    const measureTwo = validateAmuletSentence(ids('两本书'), 'F-measure', allCharacters)
+    expect(measureTwo.valid).toBe(true)
+    expect(measureTwo.translation).toBe('Две книги.')
+
+    const badMeasure = validateAmuletSentence(ids('一本茶'), 'F-measure', allCharacters)
+    expect(badMeasure.valid).toBe(false)
+
+    const completed = validateAmuletSentence(ids('我买了书'), null, allCharacters)
+    expect(completed.valid).toBe(true)
+    expect(completed.matchedFormula?.id).toBe('F-completed')
+    expect(completed.translation).toBe('Я купил книгу.')
+
+    const wh = validateAmuletSentence(ids('你买什么'), null, allCharacters)
+    expect(wh.valid).toBe(true)
+    expect(wh.matchedFormula?.id).toBe('F-wh-question')
+    expect(wh.translation).toBe('Что ты покупаешь?')
+  })
+
+  it('supports generalized non-weather conditions and optional negation in cause/concession/conditional', () => {
+    const byGlyph = new Map(allCharacters.map(character => [character.char, character.id]))
+    const ids = (text: string) => [...text].map(glyph => byGlyph.get(glyph)!)
+
+    const causeCold = validateAmuletSentence(ids('因为冷所以我不去'), null, allCharacters)
+    expect(causeCold.valid).toBe(true)
+    expect(causeCold.matchedFormula?.id).toBe('F-cause')
+    expect(causeCold.translation).toBe('Потому что холодно, поэтому я не иду.')
+
+    const causePositive = validateAmuletSentence(ids('因为下雨所以我去'), null, allCharacters)
+    expect(causePositive.valid).toBe(true)
+    expect(causePositive.matchedFormula?.id).toBe('F-cause')
+    expect(causePositive.translation).toBe('Из-за дождя я пойду.')
+
+    const concessionHot = validateAmuletSentence(ids('虽然热但我还去'), null, allCharacters)
+    expect(concessionHot.valid).toBe(true)
+    expect(concessionHot.matchedFormula?.id).toBe('F-concession')
+    expect(concessionHot.translation).toBe('Хотя жарко, я всё равно пойду.')
+
+    const conditionalCold = validateAmuletSentence(ids('如果冷我就不去'), null, allCharacters)
+    expect(conditionalCold.valid).toBe(true)
+    expect(conditionalCold.matchedFormula?.id).toBe('F-conditional')
+    expect(conditionalCold.translation).toBe('Если будет холодно, я не пойду.')
+  })
 })

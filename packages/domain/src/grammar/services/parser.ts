@@ -25,6 +25,9 @@ function widthOptions(slot: SpellFormulaDefinition['slots'][number]): number[] {
   for (let width = slotMaxWidth(slot); width >= slotMinWidth(slot); width--)
     options.push(width)
 
+  if (slot.optional)
+    options.push(0)
+
   return options
 }
 
@@ -224,6 +227,7 @@ function evaluateFills(fills: SlotFill[], formula: SpellFormulaDefinition, overf
   const realized = realizeSentence(fills)
   const gloss = glossSentence(formula, fills)
   const validFilled = fills.filter(fill => fill.character && fill.valid).length
+  const fixedMatched = fills.filter(fill => fill.slot.fixedForm && fill.valid).length
   const invalidFilled = fills.filter(fill => fill.character && !fill.valid).length
   const emptyRequired = fills.filter(fill => !fill.character && !fill.slot.optional).length
   const valid = !overflowError && fills.every(fill => fill.valid)
@@ -238,7 +242,7 @@ function evaluateFills(fills: SlotFill[], formula: SpellFormulaDefinition, overf
     valid,
     diagnostics,
     firstError,
-    score: (valid ? 1000 : 0) + validFilled * 4 - invalidFilled * 3 - emptyRequired - (overflowError ? 10 : 0),
+    score: (valid ? 1000 : 0) + validFilled * 4 + fixedMatched * 2 - invalidFilled * 3 - emptyRequired - (overflowError ? 10 : 0),
     degradedGloss: gloss.degraded,
     overflow: Boolean(overflowError),
   }

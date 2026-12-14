@@ -1,24 +1,54 @@
+import type { CustomerData } from '@dao-of-ink/data'
 import type {
+  CounterfeitInspectionVisitor,
   CraftedAmulet,
+  CustomerMemoryMap,
   DismissalEvaluation,
+  HaggleChallenge,
+  InspectionEvaluation,
+  InspectionSubmission,
+  LiveShopVisitor,
   MerchantOfferOverview,
   OfferEvaluation,
   ShopLessonProgress,
   ShopOrderOverview,
   ShopRankInfo,
   ShopVisitor,
+  ToneCheckChallenge,
 } from '@dao-of-ink/domain'
-import { customers as defaultCustomers } from '@dao-of-ink/data'
+import { allCharacters, customers as defaultCustomers, shopOrders as defaultShopOrders, lexicon, mysteryScrolls } from '@dao-of-ink/data'
 import {
   appraiseAmuletOfferById,
   appraiseOfferById,
+  buildHaggleChallenge,
+  buildToneCheckChallenge,
+  enrichDailyShopQueue,
+  evaluateCustomerAmuletOffer,
   evaluateCustomerDismissal,
+  evaluateCustomerOffer,
+  evaluateInspectionSubmission,
   generateDailyVisitors,
+  generateDynamicWordOrders,
   getShopRank,
   listMerchantOffers,
   listShopOrders,
 } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
+
+export interface GenerateLiveVisitorsInput {
+  day: number
+  reputation: number
+  isTutorial: boolean
+  ownedScrollIds?: string[]
+  completedScrollIds?: string[]
+  ownedFormulaIds?: string[]
+  completedOrderIds?: string[]
+  unlockedCharacterIds?: string[]
+  lesson?: ShopLessonProgress
+  customerTarget?: number
+  customerMemories?: CustomerMemoryMap
+  passedExamToday?: boolean
+}
 
 export interface ShopWorkerAPI {
   generateVisitors: (
@@ -32,9 +62,13 @@ export interface ShopWorkerAPI {
     lesson?: ShopLessonProgress,
     customerTarget?: number,
   ) => ShopVisitor[]
+  generateLiveVisitors: (input: GenerateLiveVisitorsInput) => LiveShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
   evaluateDismissal: (customerId: string, dismissedTodayCount: number) => DismissalEvaluation | null
+  buildToneCheck: (characterId: string, customerId: string, seed: number) => ToneCheckChallenge | null
+  buildHaggle: (characterId: string, unlockedIds: string[], seed: number) => HaggleChallenge | null
+  evaluateInspection: (inspection: CounterfeitInspectionVisitor, submission: InspectionSubmission) => InspectionEvaluation
   getRank: (reputation: number) => ShopRankInfo
   listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[], unlockedCharacterIds?: string[]) => ShopOrderOverview[]
   listMerchant: (
@@ -49,6 +83,17 @@ export interface ShopWorkerAPI {
   ) => MerchantOfferOverview[]
 }
 
+const characterById = new Map(allCharacters.map(c => [c.id, c]))
+const customerById = new Map(defaultCustomers.map(c => [c.id, c]))
+const dynamicCustomerById = new Map<string, CustomerData>()
+
+function cacheDynamicCustomers(visitors: readonly ShopVisitor[]) {
+  for (const visitor of visitors) {
+    if (visitor.type === 'customer' && !customerById.has(visitor.customer.id))
+      dynamicCustomerById.set(visitor.customer.id, visitor.customer)
+  }
+}
+
 const workerApi: ShopWorkerAPI = {
   generateVisitors(
     day: number,
@@ -61,7 +106,7 @@ const workerApi: ShopWorkerAPI = {
     lesson?: ShopLessonProgress,
     customerTarget?: number,
   ) {
-    return generateDailyVisitors(
+    const result = generateDailyVisitors(
       day,
       reputation,
       undefined,
@@ -73,21 +118,105 @@ const workerApi: ShopWorkerAPI = {
       unlockedCharacterIds,
       lesson,
       customerTarget,
+      true,
     )
+    cacheDynamicCustomers(result)
+
+    return result
+  },
+
+  generateLiveVisitors(input) {
+    const ownedScrolls = input.ownedScrollIds ?? []
+    const completedScrolls = input.completedScrollIds ?? []
+    const unlockedIds = input.unlockedCharacterIds ?? []
+    const baseVisitors = generateDailyVisitors(
+      input.day,
+      input.reputation,
+      undefined,
+      undefined,
+      ownedScrolls,
+      completedScrolls,
+      input.ownedFormulaIds ?? [],
+      input.completedOrderIds ?? [],
+      unlockedIds,
+      input.lesson,
+      input.customerTarget,
+      true,
+    )
+    cacheDynamicCustomers(baseVisitors)
+    const knownScrollSet = new Set([...ownedScrolls, ...completedScrolls])
+    const unownedScrollIds = mysteryScrolls
+      .filter(s => !knownScrollSet.has(s.id) && s.chapter <= Math.max(1, input.lesson?.chapter ?? 1))
+      .map(s => s.id)
+
+    return enrichDailyShopQueue(baseVisitors, {
+      day: input.day,
+      isTutorial: input.isTutorial,
+      unlockedCharacterIds: unlockedIds,
+      customerMemories: input.customerMemories ?? {},
+      unownedScrollIds,
+      passedExamToday: input.passedExamToday,
+    })
   },
 
   appraiseOffer(customerId: string, characterId: string) {
+    const dynamicCustomer = dynamicCustomerById.get(customerId)
+
+    if (dynamicCustomer) {
+      const character = characterById.get(characterId)
+
+      return character ? evaluateCustomerOffer(dynamicCustomer, character) : null
+    }
+
     return appraiseOfferById(customerId, characterId)
   },
 
   appraiseAmuletOffer(customerId: string, amulet: CraftedAmulet) {
+    const dynamicCustomer = dynamicCustomerById.get(customerId)
+
+    if (dynamicCustomer)
+      return evaluateCustomerAmuletOffer(dynamicCustomer, amulet)
+
     return appraiseAmuletOfferById(customerId, amulet)
   },
 
   evaluateDismissal(customerId: string, dismissedTodayCount: number) {
-    const customer = defaultCustomers.find(c => c.id === customerId)
+    const customer = customerById.get(customerId) ?? dynamicCustomerById.get(customerId)
 
     return customer ? evaluateCustomerDismissal(customer, dismissedTodayCount) : null
+  },
+
+  buildToneCheck(characterId: string, customerId: string, seed: number) {
+    const character = characterById.get(characterId)
+    const customer = customerById.get(customerId) ?? dynamicCustomerById.get(customerId)
+
+    if (!character || !customer)
+      return null
+
+    return buildToneCheckChallenge(
+      character,
+      customer,
+      seed,
+      allCharacters,
+    )
+  },
+
+  buildHaggle(characterId: string, unlockedIds: string[], seed: number) {
+    const character = characterById.get(characterId)
+
+    if (!character)
+      return null
+
+    return buildHaggleChallenge(
+      character,
+      unlockedIds,
+      seed,
+      allCharacters,
+    )
+  },
+
+  evaluateInspection(inspection, submission) {
+    return evaluateInspectionSubmission(inspection, submission)
   },
 
   getRank(reputation: number) {
@@ -100,11 +229,18 @@ const workerApi: ShopWorkerAPI = {
     completedOrderIds: string[],
     unlockedCharacterIds?: string[],
   ) {
+    const dynamicOrders = generateDynamicWordOrders(
+      unlockedCharacterIds ?? [],
+      lexicon,
+      allCharacters,
+      completedOrderIds,
+    )
+
     return listShopOrders(
       stock,
       reputation,
       completedOrderIds,
-      undefined,
+      [...defaultShopOrders, ...dynamicOrders],
       unlockedCharacterIds,
     )
   },

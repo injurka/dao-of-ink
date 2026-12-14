@@ -57,7 +57,7 @@ const rows = computed(() => {
     const cell = amulet.stencilCells[index]
     const hint = cell?.slot
     const label = cell?.offset
-      ? 'Второй знак времени'
+      ? (hint?.role === 'time' ? 'Второй знак времени' : 'Второй знак слова')
       : hint?.label.split(' · ')[0] ?? `Гнездо ${index + 1}`
 
     return {

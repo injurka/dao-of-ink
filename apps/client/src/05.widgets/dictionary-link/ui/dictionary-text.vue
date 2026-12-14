@@ -39,7 +39,7 @@ function openCharacter(characterId: string, event: MouseEvent) {
 <template>
   <template v-for="(part, index) in parts" :key="index">
     <button
-      v-if="part.characterId"
+      v-if="part.characterId && !ui.isNavigationLocked"
       type="button"
       class="inline border-0 bg-transparent p-0 align-baseline font-bold text-[#77291b] cursor-pointer [font-size:inherit] [line-height:inherit] hover:text-[#a23a25] focus-visible:outline-2 focus-visible:outline-[#77291b]"
       :aria-label="`Открыть «${part.text}» в Книге Дао`"

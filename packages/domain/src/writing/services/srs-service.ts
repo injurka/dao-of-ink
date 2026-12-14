@@ -8,6 +8,8 @@ export type RecallScheduler = (memory: RecallMemory | null, elapsedDays: number,
   intervalDays: number
 }
 
+export const MS_PER_REAL_DAY = 86_400_000
+
 export interface SrsCardProgress {
   characterId: string
   intervalDays: number
@@ -15,12 +17,16 @@ export interface SrsCardProgress {
   repetitions: number
   dueDay: number
   lastReviewedDay: number | null
+  /** Реальное время следующего повторения (epoch ms), чтобы FSRS не искажался темпом игровых смен. */
+  dueAtMs?: number
+  /** Реальное время последнего повторения (epoch ms). */
+  lastReviewedAtMs?: number
   lapses: number
 }
 
 export type SrsProgressMap = Record<string, SrsCardProgress>
 
-export type WritingPracticeMode = 'srs' | 'free'
+export type WritingPracticeMode = 'srs' | 'free' | 'practice'
 
 export type SrsReviewQuality = 'again' | 'assisted' | 'recalled'
 
@@ -28,6 +34,7 @@ export type WritingAttemptOutcomeKind
   = | 'memory'
     | 'epiphany'
     | 'free'
+    | 'practice'
     | 'wrong-char'
     | 'unknown-char'
     | 'miss'
@@ -44,6 +51,8 @@ export interface WritingEconomyConfig {
   morningInkFloor: number
   memoryTabletReward: number
   memoryReputationReward: number
+  shiftBonusTabletReward: number
+  shiftBonusReputationReward: number
   epiphanyTabletReward: number
   freeTabletReward: number
 }
@@ -57,6 +66,8 @@ export const WRITING_ECONOMY: Readonly<WritingEconomyConfig> = {
   morningInkFloor: 15,
   memoryTabletReward: 3,
   memoryReputationReward: 2,
+  shiftBonusTabletReward: 2,
+  shiftBonusReputationReward: 1,
   epiphanyTabletReward: 1,
   freeTabletReward: 1,
 }
@@ -71,6 +82,8 @@ export interface WritingAttemptInput {
   currentInk: number
   knownCharacterIds?: readonly string[]
   waiveInk?: boolean
+  /** Дополнительная практика в пределах длинной игровой смены (не раздувает интервал FSRS). */
+  isShiftBonus?: boolean
 }
 
 export interface WritingAttemptEvaluation {
@@ -98,13 +111,20 @@ export function isSrsMastered(card: SrsCardProgress | undefined): boolean {
 }
 
 /**
- * Ждёт ли знак повторения в игровой день currentDay.
- * Знак без карточки считается новым и ждёт повторения.
+ * Ждёт ли знак повторения.
+ * Если передано реальное время nowMs и у карточки зафиксировано dueAtMs, срок
+ * проверяется по реальному времени, иначе — по игровому дню.
  */
-export function isSrsDue(card: SrsCardProgress | undefined, currentDay: number): boolean {
+export function isSrsDue(card: SrsCardProgress | undefined, currentDay: number, nowMs?: number): boolean {
+  if (!card)
+    return true
+
+  if (nowMs !== undefined && card.dueAtMs !== undefined)
+    return card.dueAtMs <= nowMs
+
   const safeDay = Math.max(0, Math.floor(currentDay))
 
-  return !card || card.dueDay <= safeDay
+  return card.dueDay <= safeDay
 }
 
 export function createInitialSrsCard(characterId: string, currentDay = 1): SrsCardProgress {
@@ -126,6 +146,7 @@ export function reviewSrsCard(
   quality: SrsReviewQuality,
   currentDay: number,
   scheduleRecall: RecallScheduler,
+  nowMs?: number,
 ): SrsCardProgress {
   const safeDay = Math.max(0, Math.floor(currentDay))
   const prev = existing ?? createInitialSrsCard(characterId, safeDay)
@@ -135,11 +156,23 @@ export function reviewSrsCard(
       ...prev,
       intervalDays: 1,
       dueDay: safeDay + 1,
+      ...(nowMs !== undefined ? { dueAtMs: nowMs + MS_PER_REAL_DAY } : {}),
     }
   }
 
   const recalled = quality === 'recalled'
-  const elapsedDays = prev.memory && prev.lastReviewedDay !== null ? Math.max(0, safeDay - prev.lastReviewedDay) : 0
+  const isNotYetDue = existing
+    ? (nowMs !== undefined && prev.dueAtMs !== undefined
+        ? prev.dueAtMs > nowMs
+        : prev.dueDay > safeDay)
+    : false
+
+  if (recalled && isNotYetDue)
+    return prev
+
+  const elapsedDays = nowMs !== undefined && prev.lastReviewedAtMs !== undefined
+    ? Math.max(0, (nowMs - prev.lastReviewedAtMs) / MS_PER_REAL_DAY)
+    : (prev.memory && prev.lastReviewedDay !== null ? Math.max(0, safeDay - prev.lastReviewedDay) : 0)
   const scheduled = scheduleRecall(prev.memory ?? null, elapsedDays, recalled)
   const repetitions = recalled ? prev.repetitions + 1 : 0
   const intervalDays = recalled ? (WRITING_LEARNING_INTERVALS[repetitions - 1] ?? scheduled.intervalDays) : 0
@@ -151,6 +184,12 @@ export function reviewSrsCard(
     repetitions,
     dueDay: safeDay + intervalDays,
     lastReviewedDay: safeDay,
+    ...(nowMs !== undefined
+      ? {
+          dueAtMs: nowMs + intervalDays * MS_PER_REAL_DAY,
+          lastReviewedAtMs: nowMs,
+        }
+      : {}),
     lapses: prev.lapses + Number(!recalled),
   }
 }
@@ -160,21 +199,32 @@ export function getDueSrsCharacterIds(
   writableCharacterIds: readonly string[],
   progressMap: Readonly<SrsProgressMap>,
   currentDay: number,
+  nowMs?: number,
 ): string[] {
   const safeDay = Math.max(0, Math.floor(currentDay))
   const writableSet = new Set(writableCharacterIds)
   const uniqueUnlocked = [...new Set(unlockedCharacters)].filter(id => writableSet.has(id))
 
-  const due = uniqueUnlocked.filter(id => isSrsDue(progressMap[id], safeDay))
+  const due = uniqueUnlocked.filter(id => isSrsDue(progressMap[id], safeDay, nowMs))
 
   return due.sort((a, b) => {
     const cardA = progressMap[a]
     const cardB = progressMap[b]
-    const dueA = cardA?.dueDay ?? safeDay
-    const dueB = cardB?.dueDay ?? safeDay
 
-    if (dueA !== dueB)
-      return dueA - dueB
+    if (nowMs !== undefined) {
+      const dueAtA = cardA?.dueAtMs ?? (cardA ? cardA.dueDay * MS_PER_REAL_DAY : nowMs)
+      const dueAtB = cardB?.dueAtMs ?? (cardB ? cardB.dueDay * MS_PER_REAL_DAY : nowMs)
+
+      if (dueAtA !== dueAtB)
+        return dueAtA - dueAtB
+    }
+    else {
+      const dueA = cardA?.dueDay ?? safeDay
+      const dueB = cardB?.dueDay ?? safeDay
+
+      if (dueA !== dueB)
+        return dueA - dueB
+    }
 
     const reviewedA = cardA?.lastReviewedDay === null || !cardA ? 0 : 1
     const reviewedB = cardB?.lastReviewedDay === null || !cardB ? 0 : 1
@@ -192,13 +242,60 @@ export function getDueSrsCharacterIds(
   })
 }
 
+/**
+ * Подбирает знаки для дополнительной игровой смены, когда реальные сроки FSRS ещё не наступили:
+ * позволяет тренироваться и получать таблички без искусственного раздувания интервалов памяти.
+ */
+export function getShiftBonusSrsCharacterIds(
+  unlockedCharacters: readonly string[],
+  writableCharacterIds: readonly string[],
+  progressMap: Readonly<SrsProgressMap>,
+  completedBonusIds: readonly string[] = [],
+  limit = 3,
+): string[] {
+  const safeLimit = Math.max(0, Math.floor(limit))
+
+  if (safeLimit === 0)
+    return []
+
+  const writableSet = new Set(writableCharacterIds)
+  const completedSet = new Set(completedBonusIds)
+
+  return [...new Set(unlockedCharacters)]
+    .filter(id => writableSet.has(id) && !completedSet.has(id))
+    .sort((a, b) => {
+      const cardA = progressMap[a]
+      const cardB = progressMap[b]
+      const repA = cardA?.repetitions ?? 0
+      const repB = cardB?.repetitions ?? 0
+
+      if (repA !== repB)
+        return repA - repB
+
+      const dueAtA = cardA?.dueAtMs ?? (cardA ? cardA.dueDay * MS_PER_REAL_DAY : 0)
+      const dueAtB = cardB?.dueAtMs ?? (cardB ? cardB.dueDay * MS_PER_REAL_DAY : 0)
+
+      if (dueAtA !== dueAtB)
+        return dueAtA - dueAtB
+
+      const revA = cardA?.lastReviewedAtMs ?? ((cardA?.lastReviewedDay ?? 0) * MS_PER_REAL_DAY)
+      const revB = cardB?.lastReviewedAtMs ?? ((cardB?.lastReviewedDay ?? 0) * MS_PER_REAL_DAY)
+
+      if (revA !== revB)
+        return revA - revB
+
+      return a.localeCompare(b)
+    })
+    .slice(0, safeLimit)
+}
+
 export function getWritingInkCost(
   mode: WritingPracticeMode,
   usedEpiphany: boolean,
   waiveInk = false,
   chapter?: number,
 ): number {
-  if (waiveInk)
+  if (waiveInk || mode === 'practice')
     return 0
 
   if (mode === 'free')
@@ -279,6 +376,18 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
       }
     }
 
+    if (input.isShiftBonus) {
+      return {
+        kind: 'memory',
+        accepted: true,
+        rewardedCharacterId: input.targetCharacterId,
+        inkCost: requiredInk,
+        tabletsEarned: WRITING_ECONOMY.shiftBonusTabletReward,
+        reputationEarned: WRITING_ECONOMY.shiftBonusReputationReward,
+        srsQuality: null,
+      }
+    }
+
     return {
       kind: 'memory',
       accepted: true,
@@ -290,13 +399,16 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
     }
   }
 
-  // Режим «Свободная практика»
+  // Режим «Свободная практика» и бесплатная «Тренировка»
+  const isPractice = input.mode === 'practice'
+  const effectiveMissCost = isPractice ? 0 : missInkCost
+
   if (!input.recognizedCharacterId) {
     return {
       kind: 'miss',
       accepted: false,
       rewardedCharacterId: null,
-      inkCost: missInkCost,
+      inkCost: effectiveMissCost,
       tabletsEarned: 0,
       reputationEarned: 0,
       srsQuality: null,
@@ -308,7 +420,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
       kind: 'wrong-char',
       accepted: false,
       rewardedCharacterId: null,
-      inkCost: missInkCost,
+      inkCost: effectiveMissCost,
       tabletsEarned: 0,
       reputationEarned: 0,
       srsQuality: null,
@@ -320,7 +432,19 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
       kind: 'unknown-char',
       accepted: false,
       rewardedCharacterId: null,
-      inkCost: missInkCost,
+      inkCost: effectiveMissCost,
+      tabletsEarned: 0,
+      reputationEarned: 0,
+      srsQuality: null,
+    }
+  }
+
+  if (isPractice) {
+    return {
+      kind: 'practice',
+      accepted: true,
+      rewardedCharacterId: input.recognizedCharacterId,
+      inkCost: 0,
       tabletsEarned: 0,
       reputationEarned: 0,
       srsQuality: null,

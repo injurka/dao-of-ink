@@ -13,7 +13,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import shopBg from '../assets/shop-bg.png'
 import shopCounterBg from '../assets/shop-counter-bg.png'
-import { getCustomerSprite, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
+import { AUDIO_GUEST_SPRITE, BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
 import ShopCounter from './shop-counter.vue'
 import ShopOrderBoard from './shop-order-board.vue'
 import ShopShelf from './shop-shelf.vue'
@@ -71,8 +71,11 @@ const announcedStoryKey = ref<string | null>(null)
 
 const hasShelfItems = computed(() => inventory.entries.length > 0
   || (onboarding.isAmuletUnlocked && inventory.craftedAmulets.length > 0))
+const isShelfHidden = computed(() => shop.isCounterCheckActive)
+const hideShelfHints = computed(() => Boolean(shop.currentCustomerEntry?.audioChallenge))
+const showShelf = computed(() => hasShelfItems.value && !isShelfHidden.value)
 
-const visibleSectionTabs = computed(() => onboarding.isTutorialActive
+const visibleSectionTabs = computed(() => onboarding.isTutorialActive || shop.isCounterCheckActive
   ? sectionTabs.filter(tab => tab.id === 'counter')
   : sectionTabs)
 const headerSubtitle = computed(() => {
@@ -90,6 +93,15 @@ const headerSubtitle = computed(() => {
 
   if (shop.currentMerchant)
     return 'Странствующий монах заглянул к прилавку с редкой тушью и табличками'
+
+  if (shop.currentInspection)
+    return 'Осмотрите чужую находку с базара и разоблачите подделку'
+
+  if (shop.currentUrgentOrder)
+    return 'Срочный заказ под дождём: напишите знак по памяти на время за двойную плату'
+
+  if (shop.currentExamVisitor)
+    return 'Инспектор гильдии проверяет строгий порядок и направление черт'
 
   if (shop.currentVisitor?.campaign) {
     const { chapter, chapterTitle } = shop.currentVisitor.campaign
@@ -123,10 +135,37 @@ const activeCharacterSprite = computed(() => {
     }
   }
 
+  if (shop.currentInspection) {
+    return {
+      key: `${shop.currentInspection.id}-${shop.visitorIndex}`,
+      src: BAZAAR_GUEST_SPRITE,
+      alt: shop.currentInspection.visitorName,
+      isLarge: false,
+    }
+  }
+
+  if (shop.currentUrgentOrder) {
+    return {
+      key: `${shop.currentUrgentOrder.id}-${shop.visitorIndex}`,
+      src: COURIER_SPRITE,
+      alt: shop.currentUrgentOrder.courierName,
+      isLarge: true,
+    }
+  }
+
+  if (shop.currentExamVisitor) {
+    return {
+      key: `${shop.currentExamVisitor.id}-${shop.visitorIndex}`,
+      src: INSPECTOR_SPRITE,
+      alt: shop.currentExamVisitor.examinerName,
+      isLarge: true,
+    }
+  }
+
   if (shop.currentVisitor) {
     return {
       key: `${shop.currentVisitor.id}-${shop.visitorIndex}`,
-      src: getCustomerSprite(shop.currentVisitor),
+      src: shop.currentCustomerEntry?.audioChallenge ? AUDIO_GUEST_SPRITE : getCustomerSprite(shop.currentVisitor),
       alt: shop.currentVisitor.name,
       isLarge: shop.currentVisitor.kind === 'special' || Boolean(shop.currentVisitor.campaign),
     }
@@ -135,8 +174,8 @@ const activeCharacterSprite = computed(() => {
   return null
 })
 
-watch(hasShelfItems, (hasItems) => {
-  if (!hasItems)
+watch(showShelf, (visible) => {
+  if (!visible)
     isShelfDrawerOpen.value = false
 })
 
@@ -280,7 +319,7 @@ function handleKeydown(event: KeyboardEvent) {
       return
     }
 
-    if (shop.hasCounterOffering) {
+    if (shop.hasCounterOffering && !shop.isCounterCheckActive) {
       event.preventDefault()
       shop.clearCounter()
       playUiSound('remove')
@@ -289,7 +328,7 @@ function handleKeydown(event: KeyboardEvent) {
     return
   }
 
-  if (event.key === 'Enter' && !event.repeat && shop.activeSection === 'counter' && shop.hasCounterOffering && !(target instanceof HTMLButtonElement)) {
+  if (event.key === 'Enter' && !event.repeat && shop.activeSection === 'counter' && shop.hasCounterOffering && !shop.pendingToneCheck && !shop.activeHaggle && !(target instanceof HTMLButtonElement)) {
     event.preventDefault()
     void shop.deliverOffer().then(feedback => feedback && playUiSound(feedback.kind === 'sale' ? 'place' : 'remove'))
 
@@ -299,7 +338,7 @@ function handleKeydown(event: KeyboardEvent) {
   if (!event.ctrlKey && !event.metaKey && !event.altKey) {
     if (event.key === '1')
       selectSection('counter')
-    else if (event.key === '2' && !onboarding.isTutorialActive)
+    else if (event.key === '2' && !onboarding.isTutorialActive && !shop.isCounterCheckActive)
       selectSection('orders')
   }
 }
@@ -413,7 +452,7 @@ onBeforeUnmount(() => {
           </button>
 
           <button
-            v-if="hasShelfItems"
+            v-if="showShelf"
             type="button"
             data-coach="shop-shelf-toggle"
             class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6] md:hidden"
@@ -429,7 +468,7 @@ onBeforeUnmount(() => {
     <!-- LAYER 6: Interactive Pavilion UI Stage -->
     <div
       class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center gap-4 px-4 pb-[var(--nav-safe-bottom)] pt-4 sm:px-6 lg:gap-5"
-      :class="hasShelfItems ? 'justify-end' : 'justify-center'"
+      :class="showShelf ? 'justify-end' : 'justify-center'"
     >
       <div
         aria-hidden="true"
@@ -445,9 +484,10 @@ onBeforeUnmount(() => {
         <ShopOrderBoard v-else />
       </div>
 
-      <div v-if="hasShelfItems && isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
+      <div v-if="showShelf && isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
         <ShopShelf
           v-model:section="shelfSection"
+          :hide-hints="hideShelfHints"
           @pointerdown-tablet="handlePointerDownTablet"
           @pointerdown-amulet="handlePointerDownAmulet"
         />
@@ -462,7 +502,7 @@ onBeforeUnmount(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="hasShelfItems && isShelfDrawerOpen && !isWideShelf"
+        v-if="showShelf && isShelfDrawerOpen && !isWideShelf"
         class="shop-shelf-drawer absolute inset-0 z-40 flex items-center justify-end px-2.5 pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)]"
         :class="{ 'pointer-events-none opacity-0': drag.isDragging.value }"
       >
@@ -475,6 +515,7 @@ onBeforeUnmount(() => {
         <div class="relative z-10 flex h-full max-h-[34rem] w-[min(calc(100%-0.5rem),25rem)] flex-col">
           <ShopShelf
             v-model:section="shelfSection"
+            :hide-hints="hideShelfHints"
             @pointerdown-tablet="handlePointerDownTablet"
             @pointerdown-amulet="handlePointerDownAmulet"
             @picked="isShelfDrawerOpen = false"

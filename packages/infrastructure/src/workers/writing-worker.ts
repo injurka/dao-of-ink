@@ -1,6 +1,12 @@
-import type { DrawnStroke, RecognizerOptions, WritingRecognition } from '@dao-of-ink/domain'
+import type {
+  DrawnStroke,
+  RecognizerOptions,
+  StrictCalligraphyEvaluation,
+  StrictCalligraphyOptions,
+  WritingRecognition,
+} from '@dao-of-ink/domain'
 import { strokeData } from '@dao-of-ink/data'
-import { recognizeCharacter } from '@dao-of-ink/domain'
+import { evaluateStrictCalligraphy, recognizeCharacter } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 
 interface WritingRecognitionScope {
@@ -10,6 +16,7 @@ interface WritingRecognitionScope {
 
 export interface WritingWorkerAPI {
   recognize: (strokes: DrawnStroke[], options?: Partial<RecognizerOptions>, scope?: WritingRecognitionScope) => WritingRecognition
+  evaluateStrictOrder: (strokes: DrawnStroke[], targetId: string, options?: Partial<StrictCalligraphyOptions>) => StrictCalligraphyEvaluation | null
 }
 
 const profilesById = new Map(strokeData.map(profile => [profile.id, profile]))
@@ -35,6 +42,15 @@ const workerApi: WritingWorkerAPI = {
       options,
       scope?.targetId,
     )
+  },
+
+  evaluateStrictOrder(strokes, targetId, options) {
+    const profile = profilesById.get(targetId)
+
+    if (!profile)
+      return null
+
+    return evaluateStrictCalligraphy(strokes, profile, options)
   },
 }
 

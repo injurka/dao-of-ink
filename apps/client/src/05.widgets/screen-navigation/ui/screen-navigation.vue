@@ -103,7 +103,7 @@ function getScreenTitle(screen: ScreenName): string {
   return base
 }
 function selectScreen(screen: ScreenName) {
-  if (uiStore.currentScreen === screen)
+  if (uiStore.currentScreen === screen || uiStore.isNavigationLocked)
     return
 
   playUiSound('select')
@@ -121,14 +121,16 @@ useWheelNavigation()
         :key="screen"
         :data-coach="`nav-${screen}`"
         :active="uiStore.currentScreen === screen"
-        :class="{ 'opacity-65 hover:opacity-100 focus-visible:opacity-100': screen === 'writing' && isWritingPracticeDone }"
+        :disabled="uiStore.isNavigationLocked && uiStore.currentScreen !== screen"
+        :class="{ 'opacity-65 hover:opacity-100 focus-visible:opacity-100': screen === 'writing' && isWritingPracticeDone && !uiStore.isNavigationLocked }"
         :label="screenConfigs[screen].title"
         :hanzi="screenConfigs[screen].hanzi"
         :icon="screenConfigs[screen].icon"
         :badge="getScreenBadge(screen)"
         :badge-tone="getScreenBadgeTone(screen)"
         :recommended="dayCycle.recommendedScreen === screen"
-        :aria-description="getScreenTitle(screen)"
+        :title="uiStore.isNavigationLocked && uiStore.currentScreen !== screen ? uiStore.navigationLockReason ?? undefined : undefined"
+        :aria-description="uiStore.isNavigationLocked && uiStore.currentScreen !== screen ? uiStore.navigationLockReason ?? getScreenTitle(screen) : getScreenTitle(screen)"
         @click="selectScreen(screen)"
       />
     </KitGameNavigation>

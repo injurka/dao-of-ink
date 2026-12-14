@@ -274,7 +274,7 @@
     "chapter": 5,
     "title": "Фонарь у переправы",
     "fromDay": 35,
-    "toDay": 39,
+    "toDay": 40,
     "maxNewPerDay": 2,
     "visitorsPerDay": 3,
     "maxHskLevel": 3,
@@ -283,76 +283,117 @@
       {
         "day": 35,
         "characters": [
-          "C-zi"
-        ]
+          "C-zi",
+          "C-dng-21"
+        ],
+        "formulaId": "F-progressive"
       },
       {
         "day": 36,
         "characters": [
-          "C-dng-21"
-        ]
+          "C-sh-33",
+          "C-zh-44"
+        ],
+        "formulaId": "F-copula"
       },
       {
         "day": 37,
-        "characters": [],
-        "formulaId": "F-progressive"
+        "characters": [
+          "C-lo-4",
+          "C-sh-39"
+        ]
+      },
+      {
+        "day": 38,
+        "characters": [
+          "C-yu-25",
+          "C-png-4"
+        ],
+        "formulaId": "F-have"
+      },
+      {
+        "day": 39,
+        "characters": [
+          "C-yu-21"
+        ]
       }
     ]
   },
   {
     "chapter": 6,
     "title": "Мост через ущелье",
-    "fromDay": 40,
-    "toDay": 44,
-    "maxNewPerDay": 2,
+    "fromDay": 41,
+    "toDay": 47,
+    "maxNewPerDay": 3,
     "visitorsPerDay": 4,
     "maxHskLevel": 4,
     "merchantDays": null,
     "lessons": [
       {
-        "day": 40,
-        "characters": [
-          "R-b"
-        ]
-      },
-      {
         "day": 41,
         "characters": [
+          "R-b",
           "C-qio-4"
         ]
       },
       {
         "day": 42,
-        "characters": [],
+        "characters": [
+          "R-y-15",
+          "C-ling-11",
+          "C-g-24"
+        ],
         "formulaId": "F-comparison"
+      },
+      {
+        "day": 43,
+        "characters": [
+          "R-bn",
+          "C-bi-18",
+          "C-le"
+        ],
+        "formulaId": "F-measure"
+      },
+      {
+        "day": 44,
+        "characters": [
+          "C-shn-4",
+          "C-me"
+        ],
+        "formulaId": "F-completed"
+      },
+      {
+        "day": 45,
+        "characters": [],
+        "formulaId": "F-wh-question"
       }
     ]
   },
   {
     "chapter": 7,
     "title": "Дождь и снег",
-    "fromDay": 45,
-    "toDay": 51,
+    "fromDay": 48,
+    "toDay": 54,
     "maxNewPerDay": 3,
     "visitorsPerDay": 4,
     "maxHskLevel": 2,
     "merchantDays": null,
     "lessons": [
       {
-        "day": 45,
+        "day": 48,
         "characters": [
           "C-xi-23"
         ]
       },
       {
-        "day": 46,
+        "day": 49,
         "characters": [
           "C-xu-2",
           "C-lng-13"
         ]
       },
       {
-        "day": 47,
+        "day": 50,
         "characters": [
           "C-r",
           "C-yn-44",
@@ -360,14 +401,14 @@
         ]
       },
       {
-        "day": 48,
+        "day": 51,
         "characters": [
           "C-su-13",
           "R-y-7"
         ]
       },
       {
-        "day": 49,
+        "day": 52,
         "characters": [],
         "formulaId": "F-cause"
       }
@@ -376,35 +417,35 @@
   {
     "chapter": 8,
     "title": "Дорога и уступка",
-    "fromDay": 52,
-    "toDay": 57,
+    "fromDay": 55,
+    "toDay": 60,
     "maxNewPerDay": 2,
     "visitorsPerDay": 4,
     "maxHskLevel": 2,
     "merchantDays": null,
     "lessons": [
       {
-        "day": 52,
+        "day": 55,
         "characters": [
           "C-l-45"
         ]
       },
       {
-        "day": 53,
+        "day": 56,
         "characters": [
           "C-su-11",
           "C-rn-6"
         ]
       },
       {
-        "day": 54,
+        "day": 57,
         "characters": [
           "C-dn-12",
           "C-hi-8"
         ]
       },
       {
-        "day": 55,
+        "day": 58,
         "characters": [],
         "formulaId": "F-concession"
       }
@@ -413,34 +454,34 @@
   {
     "chapter": 9,
     "title": "Письмо на перевал",
-    "fromDay": 58,
-    "toDay": 63,
+    "fromDay": 61,
+    "toDay": 66,
     "maxNewPerDay": 2,
     "visitorsPerDay": 4,
     "maxHskLevel": 3,
     "merchantDays": null,
     "lessons": [
       {
-        "day": 58,
+        "day": 61,
         "characters": [
           "C-xn-15"
         ]
       },
       {
-        "day": 59,
+        "day": 62,
         "characters": [
           "C-r-2",
           "C-gu-20"
         ]
       },
       {
-        "day": 60,
+        "day": 63,
         "characters": [
           "C-ji-38"
         ]
       },
       {
-        "day": 61,
+        "day": 64,
         "characters": [],
         "formulaId": "F-conditional"
       }
@@ -449,42 +490,42 @@
   {
     "chapter": 10,
     "title": "Трактат: ключи",
-    "fromDay": 64,
-    "toDay": 70,
+    "fromDay": 67,
+    "toDay": 73,
     "maxNewPerDay": 2,
     "visitorsPerDay": 4,
     "maxHskLevel": 9,
     "merchantDays": null,
     "lessons": [
       {
-        "day": 64,
+        "day": 67,
         "characters": [
           "R-mu",
           "R-mu-eye"
         ]
       },
       {
-        "day": 65,
+        "day": 68,
         "characters": [
           "R-shi",
           "R-kou"
         ]
       },
       {
-        "day": 66,
+        "day": 69,
         "characters": [
           "R-huo",
           "R-tu"
         ]
       },
       {
-        "day": 67,
+        "day": 70,
         "characters": [
           "R-jin"
         ]
       },
       {
-        "day": 68,
+        "day": 71,
         "characters": [
           "R-ai"
         ]

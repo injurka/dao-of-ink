@@ -13,6 +13,14 @@ import { useShopStore } from '~/04.features/shop/model/shop.store'
 import CharacterPickerDetail from '~/05.widgets/character-picker/ui/character-picker-detail.vue'
 import CharacterPicker from '~/05.widgets/character-picker/ui/character-picker.vue'
 
+interface Props {
+  hideHints?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  hideHints: false,
+})
+
 const emit = defineEmits<{
   (event: 'pointerdownTablet', pointerEvent: PointerEvent, item: CharacterData): void
   (event: 'pointerdownAmulet', pointerEvent: PointerEvent, item: CraftedAmulet): void
@@ -25,7 +33,7 @@ const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
-const showAmulets = computed(() => onboarding.isAmuletUnlocked && section.value === 'amulets')
+const showAmulets = computed(() => !props.hideHints && onboarding.isAmuletUnlocked && section.value === 'amulets')
 const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.visitResult && !shop.isBusy)
 const canTransferTablet = computed(() => canOfferNow.value || Boolean(shop.barterOffer))
 const canTransferAmulet = computed(() => canOfferNow.value && !onboarding.isTutorialActive)
@@ -65,7 +73,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
     class="game-side-panel"
   >
     <header
-      v-if="onboarding.isAmuletUnlocked"
+      v-if="onboarding.isAmuletUnlocked && !hideHints"
       class="shop-shelf-header shrink-0 px-4 pt-2.5"
       :class="{ 'game-panel-header pb-2.5': showAmulets }"
     >
@@ -126,16 +134,16 @@ function handleClickAmulet(amulet: CraftedAmulet) {
       class="shop-shelf-picker"
       scope="shop"
       :entries="inventory.entries"
-      :hide-controls="onboarding.hideShopShelfControls"
+      :hide-controls="onboarding.hideShopShelfControls || hideHints"
     >
-      <template v-if="offeredCharacter" #detail>
+      <template v-if="offeredCharacter && !hideHints" #detail>
         <CharacterPickerDetail :character="offeredCharacter" />
       </template>
       <template #tile="{ item }">
         <KitCharacterCard
           layout="compact"
           :char="item.char"
-          :pinyin="formatPinyin(item.pinyin)"
+          :pinyin="hideHints ? '···' : formatPinyin(item.pinyin)"
           :quantity="item.available"
           :disabled="item.available <= 0 || !canTransferTablet || (shop.barterOffer !== null && shop.findBarterSlot(item.id) < 0)"
           :class="shop.barterOffer ? 'barter-source enabled:cursor-grab' : undefined"

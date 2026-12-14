@@ -159,6 +159,31 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
       ?? lexeme.gloss.lemma
   }
 
+  if (tag === 'pastPerf') {
+    const gender = genderOf(placeholder.agreementRole, fills)
+    const completed = gender === 'f' ? forms.completedF : forms.completedM
+    const perfective = gender === 'f' ? forms.pastPerfF : forms.pastPerfM
+    const past = gender === 'f' ? forms.pastF : forms.pastM
+
+    return completed ?? perfective ?? past ?? forms.inf ?? lexeme.gloss.lemma
+  }
+
+  if (tag === 'count') {
+    const gender = genderOf(placeholder.agreementRole, fills)
+    const key = gender === 'f' ? 'nomF' : gender === 'n' ? 'nomN' : 'nomM'
+
+    return forms[key] ?? forms.nom ?? lexeme.gloss.lemma
+  }
+
+  if (tag === 'counted') {
+    const numeral = fillForRole(placeholder.agreementRole ?? 'numeral', fills)?.lexeme
+
+    if (numeral?.gloss.forms.numberGroup === 'few')
+      return forms.gen ?? forms.nom ?? lexeme.gloss.lemma
+
+    return forms.nom ?? lexeme.gloss.lemma
+  }
+
   if (tag === 'pred') {
     const gender = genderOf(placeholder.agreementRole ?? placeholder.role, fills)
     const key = gender === 'f' ? 'predF' : gender === 'n' ? 'predN' : 'predM'

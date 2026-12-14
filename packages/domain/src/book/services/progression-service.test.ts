@@ -375,8 +375,8 @@ describe('Progression plan, chapters 0–9', () => {
 
   it('covers 64 planned signs and one optional sign', () => {
     expect(lastPlanChapter()).toBe(9)
-    expect(planChars).toHaveLength(65)
-    expect(new Set(planChars).size).toBe(65)
+    expect(planChars).toHaveLength(80)
+    expect(new Set(planChars).size).toBe(80)
 
     const optional = progressionPlan.filter(entry => entry.optional)
 
@@ -384,7 +384,7 @@ describe('Progression plan, chapters 0–9', () => {
   })
 
   it('keeps every shift inside its chapter HSK band and in the catalog', () => {
-    const shifts = [8, 11, 9, 10, 10, 5, 5, 7, 6, 6]
+    const shifts = [8, 11, 9, 10, 10, 12, 12, 7, 6, 6]
 
     expect(getChapterSteps(0).length).toBe(shifts[0]!)
 
@@ -476,7 +476,7 @@ describe('Late chapters', () => {
     expect(visitors(16, [campaignCompletionId('NPC-road-04-3', 15)], visit)).toEqual(['NPC-road-05-1'])
   })
 
-  it('serves all 15 late scenes using only the signs and formulas available at their steps', () => {
+  it('serves all 20 late scenes using only the signs and formulas available at their steps', () => {
     const early = progressionPlan.filter(step => step.chapter < 5)
     let state = passSteps(early, early.length)
     const known = new Set(early.flatMap(step => step.newCharacters))
@@ -543,7 +543,7 @@ describe('Late chapters', () => {
       state = passSteps([step], 1, state)
     }
 
-    expect(completed).toHaveLength(15)
+    expect(completed).toHaveLength(20)
     expect(currentProgressionStep(state)).toBeUndefined()
   })
 

@@ -1,4 +1,4 @@
-import type { CraftedAmulet, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
@@ -21,6 +21,8 @@ export interface GameState {
   srsProgress: SrsProgressMap
   meaningReviewDays?: MeaningReviewDays
   meaningReviewProgress?: MeaningReviewProgress
+  wordReviewDays?: MeaningReviewDays
+  wordReviewProgress?: MeaningReviewProgress
   dailyStudyCharacterIds?: string[]
   ownedScrollIds: string[]
   completedScrollIds: string[]
@@ -28,6 +30,12 @@ export interface GameState {
   craftedAmulets: CraftedAmulet[]
   /** Личный журнал собранных фраз: переживает продажу амулета. */
   phraseJournal?: PhraseJournalEntry[]
+  /** Память постоянных гостей о прошлых сделках. */
+  customerMemories?: CustomerMemoryMap
+  /** Игровой день, на который действует Красная Печать Мастера (+25% к выручке). */
+  masterSealDay?: number | null
+  /** Игровые дни, в которые успешно пройден экзамен гильдии каллиграфов. */
+  passedExamDays?: number[]
   /**
    * Прогресс по учебным шагам. Отсутствует у сохранений до перехода на постепенное
    * обучение: такие записи переносятся миграцией схемы, а старый календарь остаётся
@@ -134,6 +142,21 @@ export function createDaoDatabase() {
   db.version(9).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
     await transaction.table('gameState').toCollection().modify((state) => {
       state.phraseJournal ??= []
+    })
+  })
+
+  db.version(10).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      state.customerMemories ??= {}
+      state.masterSealDay ??= null
+      state.passedExamDays ??= []
+    })
+  })
+
+  db.version(11).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      state.wordReviewDays ??= {}
+      state.wordReviewProgress ??= {}
     })
   })
 

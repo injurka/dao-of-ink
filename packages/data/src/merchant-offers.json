@@ -466,5 +466,65 @@
     "minReputation": 180,
     "stockPerDay": 1,
     "formulaId": "F-conditional"
+  },
+  {
+    "id": "M-formula-copula",
+    "kind": "formula",
+    "title": "Связка 是 (кто есть кто)",
+    "subtitle": "Трафарет амулета · 我是老师",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 18,
+    "chapter": 4,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-copula"
+  },
+  {
+    "id": "M-formula-have",
+    "kind": "formula",
+    "title": "Обладание с 有",
+    "subtitle": "Трафарет амулета · 我有书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 20,
+    "chapter": 4,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-have"
+  },
+  {
+    "id": "M-formula-measure",
+    "kind": "formula",
+    "title": "Счётное слово",
+    "subtitle": "Трафарет амулета · 一本书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 22,
+    "chapter": 4,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-measure"
+  },
+  {
+    "id": "M-formula-completed",
+    "kind": "formula",
+    "title": "Завершённость с 了",
+    "subtitle": "Трафарет амулета · 我买了书",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 26,
+    "chapter": 5,
+    "minReputation": 5,
+    "stockPerDay": 1,
+    "formulaId": "F-completed"
+  },
+  {
+    "id": "M-formula-wh-question",
+    "kind": "formula",
+    "title": "Вопрос с 什么 (что?)",
+    "subtitle": "Трафарет амулета · 你买什么",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 24,
+    "chapter": 5,
+    "minReputation": 5,
+    "stockPerDay": 1,
+    "formulaId": "F-wh-question"
   }
 ]

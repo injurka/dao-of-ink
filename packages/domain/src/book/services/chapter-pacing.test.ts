@@ -109,7 +109,7 @@ describe('Chapter pacing', () => {
     const unique = new Set(ids)
 
     expect(unique.size).toBe(ids.length)
-    expect(unique.size).toBe(72)
+    expect(unique.size).toBe(87)
   })
 
   it('plays all nine chapters day by day without a single unplayable guest', () => {
@@ -169,8 +169,8 @@ describe('Chapter pacing', () => {
       }
     }
 
-    // Все девять глав: 27 сюжетных встреч, каждая доходит до прилавка.
-    expect(completions).toHaveLength(27)
-    expect(new Set(completions.map(id => id.split(':')[1])).size).toBe(27)
+    // Все девять глав: 32 сюжетные встречи, каждая доходит до прилавка.
+    expect(completions).toHaveLength(32)
+    expect(new Set(completions.map(id => id.split(':')[1])).size).toBe(32)
   })
 })

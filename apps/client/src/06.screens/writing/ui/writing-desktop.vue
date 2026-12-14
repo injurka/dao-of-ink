@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DrawnStroke } from '@dao-of-ink/domain'
+import type { DrawnStroke, WritingPracticeMode } from '@dao-of-ink/domain'
 import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import type { WritingDebugBridge } from '~/04.features/dev-tools/model/dev-tools.store'
 import { allCharacters, strokeData } from '@dao-of-ink/data'
@@ -19,6 +19,7 @@ import { useInkCanvas } from '~/04.features/writing/lib/use-ink-canvas'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import WritingActionBar from './writing-action-bar.vue'
 import WritingBackground from './writing-background.vue'
+import WritingChallengeBanner from './writing-challenge-banner.vue'
 import WritingCompendium from './writing-compendium.vue'
 import WritingHearts from './writing-hearts.vue'
 import WritingInkGauge from './writing-ink-gauge.vue'
@@ -85,8 +86,11 @@ const selectedCharacterId = computed<string | null>({
   get: () => writingStore.freeTargetId,
   set: id => writingStore.setFreeTarget(id),
 })
-const hasMeaningReviews = computed(() => inventoryStore.dueMeaningReviewIds.length > 0)
+const totalMeaningReviewsCount = computed(() =>
+  inventoryStore.overdueMeaningReviewIds.length + inventoryStore.dueWordReviewIds.length)
+const hasMeaningReviews = computed(() => totalMeaningReviewsCount.value > 0)
 const isSrsMode = computed(() => writingStore.mode === 'srs')
+const isPracticeMode = computed(() => writingStore.mode === 'practice')
 const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
 const mainContainerClass = computed(() => {
   if (isShortLandscape.value)
@@ -102,7 +106,12 @@ const isWritingDebugActive = computed(() => {
 })
 const isGuidedRetry = computed(() => onboarding.isFirstRecallPending && writingStore.isSrsRetry && !writingStore.isSrsExhausted)
 const srsCharacter = computed(() => writingStore.activeSrsCharacter)
-const isCanvasLocked = computed(() => isSrsMode.value && writingStore.isSrsExhausted && !srsCharacter.value)
+const isCanvasLocked = computed(() => {
+  if (writingStore.lastRushResult || writingStore.examCompletedResult)
+    return true
+
+  return !writingStore.hasActiveChallenge && isSrsMode.value && writingStore.isSrsExhausted && !srsCharacter.value
+})
 const srsMasteryLabel = computed(() => getSrsMasteryLabel(writingStore.activeSrsCard))
 const selectedFreeCharacter = computed(() => {
   const id = selectedCharacterId.value
@@ -112,9 +121,14 @@ const selectedFreeCharacter = computed(() => {
 
   return catalogById.get(id) ?? null
 })
-const activeGuideCharacterId = computed(() => isSrsMode.value
-  ? writingStore.isSrsRetry ? writingStore.activeSrsTargetId : null
-  : selectedFreeCharacter.value?.id ?? null)
+const activeGuideCharacterId = computed(() => {
+  if (writingStore.hasActiveChallenge)
+    return null
+
+  return isSrsMode.value
+    ? writingStore.isSrsRetry ? writingStore.activeSrsTargetId : null
+    : selectedFreeCharacter.value?.id ?? null
+})
 const hasMatchingStrokeCount = computed(() => {
   if (strokes.value.length === 0)
     return true
@@ -126,7 +140,7 @@ const hasMatchingStrokeCount = computed(() => {
 const isSuccessOutcome = computed(() => {
   const status = writingStore.lastOutcome?.status
 
-  return status === 'memory' || status === 'epiphany' || status === 'free'
+  return status === 'memory' || status === 'epiphany' || status === 'free' || status === 'practice'
 })
 const outcomeFailureMessage = computed(() => {
   const outcome = writingStore.lastOutcome
@@ -175,6 +189,9 @@ const canSubmitCanvas = computed(() => {
   if (strokes.value.length === 0 || writingStore.isRecognizing || isDrawing.value)
     return false
 
+  if (writingStore.hasActiveChallenge)
+    return !writingStore.lastRushResult && !writingStore.examCompletedResult
+
   if (isSrsMode.value && (!srsCharacter.value || isGuidedRetry.value))
     return false
 
@@ -182,6 +199,9 @@ const canSubmitCanvas = computed(() => {
 })
 
 watch(() => uiStore.currentScreen, (screen, previousScreen) => {
+  if (screen === 'writing')
+    inventoryStore.refreshSrsClock()
+
   if (previousScreen === 'writing' && screen !== 'writing' && isSrsMode.value) {
     writingStore.renewMemoryChallenge()
     resetPracticeCanvas()
@@ -197,6 +217,17 @@ watch(() => writingStore.lastOutcome, (outcome) => {
 watch(isSrsMode, (srs) => {
   if (srs && activeDrawer.value === 'right')
     activeDrawer.value = null
+})
+watch(() => writingStore.hasActiveChallenge, (active) => {
+  if (active) {
+    activeDrawer.value = null
+    showGuide.value = false
+    resetPracticeCanvas()
+  }
+})
+watch(() => writingStore.examStepIndex, () => {
+  if (writingStore.activeExam)
+    resetPracticeCanvas()
 })
 watch(selectedFreeCharacter, (character) => {
   if (!character)
@@ -320,7 +351,7 @@ function continueAfterReview() {
 
   handleModeChange(mode)
 }
-function handleModeChange(nextMode: 'srs' | 'free') {
+function handleModeChange(nextMode: WritingPracticeMode) {
   isReviewOpen.value = false
 
   if (writingStore.mode === nextMode)
@@ -390,14 +421,94 @@ async function create() {
   if (!canSubmitCanvas.value)
     return
 
+  const center = getElementCenter(containerRef.value)
+
+  // Активный срочный заказ («Спешка vs. Качество»)
+  if (writingStore.activeRushOrder) {
+    const result = await writingStore.submitUrgentOrderStrokes(serializeStrokes())
+
+    if (!result)
+      return
+
+    if (result.passed) {
+      playUiSound('place')
+      triggerFrameFeedback('success', 720)
+
+      if (center) {
+        vfx.calligraphyComplete({
+          x: center.x,
+          y: center.y,
+          char: writingStore.activeRushOrder.targetChar,
+          label: `+${result.copperReward} меди · ×2`,
+        })
+      }
+    }
+    else {
+      playUiSound('remove')
+      triggerFrameFeedback('miss', 520)
+
+      if (center) {
+        vfx.inkMist({
+          x: center.x,
+          y: center.y,
+          radius: 82,
+          tone: 'crimson',
+        })
+      }
+    }
+
+    clear()
+
+    return
+  }
+
+  // Активный экзамен гильдии каллиграфов (строгий порядок и направление черт)
+  if (writingStore.activeExam) {
+    const examChar = writingStore.activeExamCharacter
+    const evaluation = await writingStore.submitExamStrokes(serializeStrokes())
+
+    if (!evaluation)
+      return
+
+    if (evaluation.passed) {
+      playUiSound('place')
+      triggerFrameFeedback('success', 720)
+
+      if (center && examChar) {
+        vfx.calligraphyComplete({
+          x: center.x,
+          y: center.y,
+          char: examChar.char,
+          label: writingStore.examCompletedResult ? 'Печать Мастера 印' : 'Верный порядок!',
+          scorePercent: Math.round(evaluation.score * 100),
+        })
+      }
+    }
+    else {
+      playUiSound('remove')
+      triggerFrameFeedback('miss', 460)
+
+      if (center) {
+        vfx.inkMist({
+          x: center.x,
+          y: center.y,
+          radius: 64,
+          tone: 'crimson',
+        })
+      }
+    }
+
+    clear()
+
+    return
+  }
+
   const outcome = await writingStore.recognize(serializeStrokes(), activeGuideCharacterId.value)
 
   if (!outcome)
     return
 
-  const center = getElementCenter(containerRef.value)
-
-  if (outcome.status === 'memory' || outcome.status === 'epiphany' || outcome.status === 'free') {
+  if (outcome.status === 'memory' || outcome.status === 'epiphany' || outcome.status === 'free' || outcome.status === 'practice') {
     playUiSound('place')
     triggerFrameFeedback('success', 720)
 
@@ -407,7 +518,7 @@ async function create() {
         ?? getElementCenter('.writing-top-pill')
 
       const repPart = outcome.reputationEarned > 0 ? ` · +${outcome.reputationEarned} Дао` : ''
-      const label = `+${outcome.tabletsEarned} табл.${repPart}`
+      const label = outcome.status === 'practice' ? 'Тренировка' : `+${outcome.tabletsEarned} табл.${repPart}`
 
       vfx.calligraphyComplete({
         x: center.x,
@@ -526,14 +637,17 @@ onBeforeUnmount(() => {
           seal="书"
           title="Каллиграфия"
           :subtitle="isReviewOpen
-            ? 'Вспоминайте значения изученных знаков и пополняйте тушь'
+            ? 'Вспоминайте значения, пиньинь и тоны изученных знаков и слов'
             : isSrsMode
               ? 'Утренняя практика по памяти — закрепляйте знаки за повышенную награду'
-              : 'Свободное письмо тушью и прописи для пополнения полок'"
+              : isPracticeMode
+                ? 'Бесплатная пропись без траты туши и выдачи табличек'
+                : 'Свободное письмо тушью и прописи для пополнения полок'"
           placement="flow"
         />
 
         <div
+          v-if="!writingStore.hasActiveChallenge"
           class="inline-flex rounded-full border border-amber-200/20 bg-[#211b14]/92 p-0.5 shadow-lg backdrop-blur"
           role="group"
           aria-label="Режим каллиграфии"
@@ -563,15 +677,15 @@ onBeforeUnmount(() => {
 
           <button
             type="button"
-            :aria-pressed="!isSrsMode && !isReviewOpen"
+            :aria-pressed="(writingStore.mode === 'free' || isPracticeMode) && !isReviewOpen"
             class="writing-mode-toggle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
-            :class="!isSrsMode && !isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
+            :class="(writingStore.mode === 'free' || isPracticeMode) && !isReviewOpen ? 'bg-amber-400/24 text-amber-100' : 'text-stone-400 hover:text-stone-200'"
             data-coach="writing-mode-free"
             @click="handleModeChange('free')"
           >
             <span
               class="i-mdi-brush-variant text-sm"
-              :class="!isSrsMode && !isReviewOpen ? 'text-amber-300' : 'text-stone-400'"
+              :class="(writingStore.mode === 'free' || isPracticeMode) && !isReviewOpen ? 'text-amber-300' : 'text-stone-400'"
               aria-hidden="true"
             />
             <span>Свободно</span>
@@ -590,9 +704,9 @@ onBeforeUnmount(() => {
             <span
               v-if="hasMeaningReviews"
               class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-sky-400/25 px-1 font-mono text-[10px] font-bold leading-none text-sky-100"
-              :aria-label="`Карточек на сегодня: ${inventoryStore.dueMeaningReviewIds.length}`"
+              :aria-label="`Карточек на сегодня: ${totalMeaningReviewsCount}`"
             >
-              {{ inventoryStore.dueMeaningReviewIds.length }}
+              {{ totalMeaningReviewsCount }}
             </span>
           </button>
         </div>
@@ -720,31 +834,57 @@ onBeforeUnmount(() => {
       >
         <!-- Compact Floating Prompt / Mode Context (hidden in mobile landscape where it lives in right dock) -->
         <div v-if="!isShortLandscape" class="pointer-events-auto row-start-1 w-full max-w-[28rem] self-end">
-          <WritingHearts
-            v-if="isSrsMode"
-            :hearts="inventoryStore.writingHearts"
-            :visible="uiStore.currentScreen === 'writing' && !isReviewOpen"
-            class="mb-3"
-          />
-          <WritingPromptBar
-            :is-srs-mode="isSrsMode"
-            :srs-character="srsCharacter"
-            :is-srs-retry="writingStore.isSrsRetry"
-            :is-guided-retry="isGuidedRetry"
-            :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
-            :is-recognizing="writingStore.isRecognizing"
-            :srs-mastery-label="srsMasteryLabel"
-            :hearts="inventoryStore.writingHearts"
-            :selected-free-character="selectedFreeCharacter"
-            :waive-ink="writingStore.isGuidedFreeWriting"
-            :guided-tablets="onboarding.guidedTraceTablets"
-            :show-shop-cta="onboarding.isFirstSalePending"
-            @dont-know="handleDontKnow"
-            @skip="handleSkipSrsTarget"
-            @go-to-shop="goToShop"
-            @switch-to-free="handleModeChange('free')"
-            @clear-selection="handleSelectCharacter(null)"
-          />
+          <WritingChallengeBanner v-if="writingStore.hasActiveChallenge" />
+          <template v-else>
+            <WritingHearts
+              v-if="isSrsMode"
+              :hearts="inventoryStore.writingHearts"
+              :visible="uiStore.currentScreen === 'writing' && !isReviewOpen"
+              class="mb-3"
+            />
+            <div class="flex items-stretch gap-2">
+              <WritingPromptBar
+                class="min-w-0 flex-1"
+                :is-srs-mode="isSrsMode"
+                :is-practice-mode="isPracticeMode"
+                :is-shift-bonus="writingStore.isShiftBonusMode"
+                :shift-bonus-count="writingStore.shiftBonusCharacterIds.length"
+                :srs-character="srsCharacter"
+                :is-srs-retry="writingStore.isSrsRetry"
+                :is-guided-retry="isGuidedRetry"
+                :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
+                :is-recognizing="writingStore.isRecognizing"
+                :srs-mastery-label="srsMasteryLabel"
+                :srs-repetitions="writingStore.activeSrsCard?.repetitions ?? 0"
+                :hearts="inventoryStore.writingHearts"
+                :selected-free-character="selectedFreeCharacter"
+                :waive-ink="writingStore.isGuidedFreeWriting"
+                :guided-tablets="onboarding.guidedTraceTablets"
+                :show-shop-cta="onboarding.isFirstSalePending"
+                @dont-know="handleDontKnow"
+                @skip="handleSkipSrsTarget"
+                @go-to-shop="goToShop"
+                @switch-to-free="handleModeChange('free')"
+                @start-bonus-srs="writingStore.startShiftBonusPractice()"
+                @tone-quiz-correct="inventoryStore.grantToneQuizInkBonus()"
+                @clear-selection="handleSelectCharacter(null)"
+              />
+              <button
+                v-if="!isSrsMode && !onboarding.isWritingFreeInk && !onboarding.guidedTraceTargetId"
+                type="button"
+                :aria-pressed="isPracticeMode"
+                aria-label="Режим тренировки (без траты туши)"
+                title="Режим тренировки: пропись без траты туши и без создания табличек"
+                class="inline-flex w-11 shrink-0 items-center justify-center rounded-2xl border backdrop-blur-md transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-amber-300"
+                :class="isPracticeMode
+                  ? 'border-emerald-400/55 bg-emerald-500/22 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.22)]'
+                  : 'border-amber-200/18 bg-[#211b14]/88 text-stone-300 hover:border-amber-200/35 hover:text-amber-100'"
+                @click="handleModeChange(isPracticeMode ? 'free' : 'practice')"
+              >
+                <span class="i-mdi-school-outline text-xl" aria-hidden="true" />
+              </button>
+            </div>
+          </template>
         </div>
 
         <!-- Hero Square Rice-Paper Sheet -->
@@ -801,14 +941,15 @@ onBeforeUnmount(() => {
           v-if="!isShortLandscape"
           class="writing-actions-slot pointer-events-auto row-start-3 w-full max-w-[28rem] self-start"
           :is-srs-mode="isSrsMode"
+          :is-practice-mode="isPracticeMode"
           :stroke-count="strokes.length"
           :show-grid="showGrid"
           :show-guide="showGuide"
-          :has-guide="!isSrsMode && Boolean(activeGuideCharacterId)"
-          :can-afford-ink="writingStore.canAffordInk"
+          :has-guide="!writingStore.hasActiveChallenge && !isSrsMode && Boolean(activeGuideCharacterId)"
+          :can-afford-ink="writingStore.hasActiveChallenge || writingStore.canAffordInk"
           :can-submit="canSubmitCanvas"
           :is-recognizing="writingStore.isRecognizing"
-          :ink-cost="writingStore.currentInkCost"
+          :ink-cost="writingStore.hasActiveChallenge ? 0 : writingStore.currentInkCost"
           :ink-stock="inventoryStore.ink"
           :retry-from-memory="isGuidedRetry"
           @undo="handleUndo"
@@ -822,8 +963,31 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-if="!isReviewOpen" #docked-right>
+      <!-- Active Challenge Mode (Rush Order / Calligrapher Exam) -->
+      <div v-if="writingStore.hasActiveChallenge" class="flex h-full w-full flex-col justify-center gap-2.5">
+        <WritingChallengeBanner />
+        <WritingActionBar
+          :is-srs-mode="false"
+          :stroke-count="strokes.length"
+          :show-grid="showGrid"
+          :show-guide="false"
+          :has-guide="false"
+          :can-afford-ink="true"
+          :can-submit="canSubmitCanvas"
+          :is-recognizing="writingStore.isRecognizing"
+          :ink-cost="0"
+          :ink-stock="inventoryStore.ink"
+          hide-tools
+          @undo="handleUndo"
+          @clear="handleClear"
+          @toggle-grid="showGrid = !showGrid"
+          @toggle-guide="showGuide = !showGuide"
+          @submit="create"
+        />
+      </div>
+
       <!-- SRS Mode: vertically centered prompt + primary seal button -->
-      <div v-if="isSrsMode" class="flex h-full w-full flex-col justify-center gap-2.5">
+      <div v-else-if="isSrsMode" class="flex h-full w-full flex-col justify-center gap-2.5">
         <WritingHearts
           :hearts="inventoryStore.writingHearts"
           :visible="uiStore.currentScreen === 'writing'"
@@ -831,12 +995,16 @@ onBeforeUnmount(() => {
         />
         <WritingPromptBar
           :is-srs-mode="true"
+          :is-practice-mode="false"
+          :is-shift-bonus="writingStore.isShiftBonusMode"
+          :shift-bonus-count="writingStore.shiftBonusCharacterIds.length"
           :srs-character="srsCharacter"
           :is-srs-retry="writingStore.isSrsRetry"
           :is-guided-retry="isGuidedRetry"
           :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
+          :srs-repetitions="writingStore.activeSrsCard?.repetitions ?? 0"
           :hearts="inventoryStore.writingHearts"
           :selected-free-character="null"
           :waive-ink="writingStore.isGuidedFreeWriting"
@@ -846,6 +1014,8 @@ onBeforeUnmount(() => {
           @skip="handleSkipSrsTarget"
           @go-to-shop="goToShop"
           @switch-to-free="handleModeChange('free')"
+          @start-bonus-srs="writingStore.startShiftBonusPractice()"
+          @tone-quiz-correct="inventoryStore.grantToneQuizInkBonus()"
           @clear-selection="handleSelectCharacter(null)"
         />
         <WritingActionBar
@@ -872,21 +1042,42 @@ onBeforeUnmount(() => {
 
       <!-- Free Mode: unified panel with optional selected char header + Compendium + pinned Create CTA footer -->
       <div v-else class="game-side-panel">
-        <WritingPromptBar
-          v-if="selectedFreeCharacter || onboarding.isFirstSalePending"
-          :is-srs-mode="false"
-          :srs-character="null"
-          :srs-mastery-label="srsMasteryLabel"
-          :hearts="inventoryStore.writingHearts"
-          :selected-free-character="selectedFreeCharacter"
-          :waive-ink="writingStore.isGuidedFreeWriting"
-          :guided-tablets="onboarding.guidedTraceTablets"
-          :show-shop-cta="onboarding.isFirstSalePending"
-          embedded
-          @go-to-shop="goToShop"
-          @switch-to-free="handleModeChange('free')"
-          @clear-selection="handleSelectCharacter(null)"
-        />
+        <div
+          v-if="selectedFreeCharacter || onboarding.isFirstSalePending || isPracticeMode || (!onboarding.isWritingFreeInk && !onboarding.guidedTraceTargetId)"
+          class="flex items-stretch gap-1.5 border-b border-white/8"
+        >
+          <WritingPromptBar
+            v-if="selectedFreeCharacter || onboarding.isFirstSalePending || isPracticeMode"
+            class="min-w-0 flex-1"
+            :is-srs-mode="false"
+            :is-practice-mode="isPracticeMode"
+            :srs-character="null"
+            :srs-mastery-label="srsMasteryLabel"
+            :hearts="inventoryStore.writingHearts"
+            :selected-free-character="selectedFreeCharacter"
+            :waive-ink="writingStore.isGuidedFreeWriting"
+            :guided-tablets="onboarding.guidedTraceTablets"
+            :show-shop-cta="onboarding.isFirstSalePending"
+            embedded
+            @go-to-shop="goToShop"
+            @switch-to-free="handleModeChange('free')"
+            @clear-selection="handleSelectCharacter(null)"
+          />
+          <button
+            v-if="!onboarding.isWritingFreeInk && !onboarding.guidedTraceTargetId"
+            type="button"
+            :aria-pressed="isPracticeMode"
+            aria-label="Режим тренировки (без траты туши)"
+            title="Режим тренировки: пропись без туши"
+            class="m-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-colors"
+            :class="isPracticeMode
+              ? 'border-emerald-400/55 bg-emerald-500/22 text-emerald-200'
+              : 'border-white/10 bg-white/5 text-stone-300 hover:text-amber-100'"
+            @click="handleModeChange(isPracticeMode ? 'free' : 'practice')"
+          >
+            <span class="i-mdi-school-outline text-base" aria-hidden="true" />
+          </button>
+        </div>
 
         <WritingCompendium
           id="writing-compendium-panel"
@@ -903,6 +1094,7 @@ onBeforeUnmount(() => {
         <div class="shrink-0 border-t border-white/8 bg-black/32 p-1.5">
           <WritingActionBar
             :is-srs-mode="false"
+            :is-practice-mode="isPracticeMode"
             :stroke-count="strokes.length"
             :show-grid="showGrid"
             :show-guide="showGuide"
@@ -969,11 +1161,19 @@ onBeforeUnmount(() => {
                 <span v-else-if="writingStore.lastOutcome.status === 'epiphany'" class="ml-1 text-emerald-300">
                   · С подсказкой
                 </span>
+                <span v-else-if="writingStore.lastOutcome.status === 'practice'" class="ml-1 text-emerald-300">
+                  · Тренировка
+                </span>
               </div>
               <div class="text-emerald-300">
-                +{{ writingStore.lastOutcome.tabletsEarned }} табл.
-                <template v-if="writingStore.lastOutcome.reputationEarned > 0">
-                  · +{{ writingStore.lastOutcome.reputationEarned }} Дао
+                <template v-if="writingStore.lastOutcome.status === 'practice'">
+                  Пропись верна · без табличек
+                </template>
+                <template v-else>
+                  +{{ writingStore.lastOutcome.tabletsEarned }} табл.
+                  <template v-if="writingStore.lastOutcome.reputationEarned > 0">
+                    · +{{ writingStore.lastOutcome.reputationEarned }} Дао
+                  </template>
                 </template>
                 <span class="text-stone-400">
                   {{ writingStore.lastOutcome.inkSpent > 0 ? `· −${writingStore.lastOutcome.inkSpent} туши` : '· без расхода туши' }}

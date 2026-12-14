@@ -10,6 +10,7 @@ export interface BuildTreatiseInput {
   srsProgress: Readonly<SrsProgressMap>
   completedScrollIds: readonly string[]
   currentDay: number
+  nowMs?: number
   /** Знаки с эталонными штрихами: только они ждут повторения. Без списка прописываемыми считаются все. */
   writableCharacterIds?: readonly string[]
   catalog?: readonly CharacterData[]
@@ -70,7 +71,7 @@ export function buildTreatiseOverview(input: BuildTreatiseInput): TreatiseOvervi
       character,
       isUnlocked,
       isMastered: isSrsMastered(card),
-      isDueForReview: isUnlocked && isWritable && isSrsDue(card, safeDay),
+      isDueForReview: isUnlocked && isWritable && isSrsDue(card, safeDay, input.nowMs),
       isWritable,
       masteryLabel: getSrsMasteryLabel(card),
       restoringScroll: scrollByTarget.get(character.id) ?? null,

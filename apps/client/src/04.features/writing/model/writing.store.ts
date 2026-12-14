@@ -1,18 +1,24 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type {
+  CalligraphyExamVisitor,
   DrawnStroke,
   RecognitionReason,
   RecognizedMatch,
   RecognizerOptions,
+  StrictCalligraphyEvaluation,
+  UrgentCourierOrder,
+  UrgentOrderAttemptResult,
   WritingPracticeMode,
   WritingRecognition,
 } from '@dao-of-ink/domain'
 import type { WritingWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters, getChapterNumber, strokeData } from '@dao-of-ink/data'
+import { allCharacters, getChapterNumber, mysteryScrolls, strokeData } from '@dao-of-ink/data'
 import {
   DEFAULT_RECOGNIZER_OPTIONS,
+  evaluateUrgentOrderAttempt,
   evaluateWritingAttempt,
   getDueSrsCharacterIds,
+  getShiftBonusSrsCharacterIds,
   getWritingInkCost,
   reviewSrsCard,
 } from '@dao-of-ink/domain'
@@ -25,6 +31,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 export type WritingOutcomeStatus
   = | 'memory'
     | 'free'
+    | 'practice'
     | 'epiphany'
     | 'wrong-char'
     | 'unknown-char'
@@ -59,6 +66,15 @@ export interface WritingDebugEntry {
   durationMs: number
 }
 
+export interface ExamChallengeResult {
+  passed: boolean
+  copperReward: number
+  reputationReward: number
+  sealBonusPercent: number
+  bonusScrollTitle?: string
+  dialogue: string
+}
+
 const MAX_DEBUG_HISTORY = 12
 
 function formatTimestamp(date: Date): string {
@@ -86,6 +102,8 @@ export const useWritingStore = defineStore('writing', () => {
   const activeSrsTargetId = ref<string | null>(null)
   const revealedSrsIds = ref<string[]>([])
   const skippedSrsIds = ref<string[]>([])
+  const shiftBonusActive = ref(false)
+  const completedShiftBonusIds = ref<string[]>([])
   const draftStrokeCount = ref(0)
   const isReviewOpen = ref(false)
   /** Выбранный образец для прописи по трафарету: общий для экрана и подсказок обучения. */
@@ -96,6 +114,30 @@ export const useWritingStore = defineStore('writing', () => {
   const lastDurationMs = ref<number | null>(null)
   const debugHistory = ref<WritingDebugEntry[]>([])
   const debugOptions = ref<RecognizerOptions>({ ...DEFAULT_RECOGNIZER_OPTIONS })
+
+  // Активные испытания из лавки: «Спешка vs. Качество» и «Экзамен каллиграфа»
+  const activeRushOrder = shallowRef<UrgentCourierOrder | null>(null)
+  const rushStartedAtMs = ref<number | null>(null)
+  const lastRushResult = shallowRef<UrgentOrderAttemptResult | null>(null)
+  const activeExam = shallowRef<CalligraphyExamVisitor | null>(null)
+  const examStepIndex = ref(0)
+  const lastStrictEvaluation = shallowRef<StrictCalligraphyEvaluation | null>(null)
+  const examCompletedResult = shallowRef<ExamChallengeResult | null>(null)
+  let onRushSettled: ((result: UrgentOrderAttemptResult) => void) | null = null
+  let onExamSettled: ((result: ExamChallengeResult) => void) | null = null
+
+  const activeExamCharacter = computed<CharacterData | null>(() => {
+    const exam = activeExam.value
+
+    if (!exam)
+      return null
+
+    const id = exam.targetCharacterIds[examStepIndex.value]
+
+    return id ? catalogById.get(id) ?? null : null
+  })
+
+  const hasActiveChallenge = computed(() => Boolean(activeRushOrder.value || activeExam.value))
 
   let historySeq = 0
   let practiceSession = 0
@@ -108,7 +150,7 @@ export const useWritingStore = defineStore('writing', () => {
 
   const isSrsExhausted = computed(() => inventoryStore.writingHearts === 0)
 
-  const dueCharacterIds = computed(() => {
+  const realDueCharacterIds = computed(() => {
     if (!inventoryStore.isLoaded || !onboarding.isMemoryWritingUnlocked)
       return []
 
@@ -130,7 +172,31 @@ export const useWritingStore = defineStore('writing', () => {
       writableIds,
       inventoryStore.srsProgress,
       inventoryStore.day,
+      inventoryStore.srsClockMs,
     ).filter(id => !skippedSrsIds.value.includes(id))
+  })
+
+  const shiftBonusCharacterIds = computed(() => {
+    if (!inventoryStore.isLoaded || !onboarding.isMemoryWritingUnlocked || onboarding.isFirstRecallPending || isSrsExhausted.value)
+      return []
+
+    return getShiftBonusSrsCharacterIds(
+      inventoryStore.dailyStudyCharacters,
+      writableIds,
+      inventoryStore.srsProgress,
+      completedShiftBonusIds.value,
+      3,
+    ).filter(id => !skippedSrsIds.value.includes(id))
+  })
+
+  const isShiftBonusMode = computed(() =>
+    shiftBonusActive.value && realDueCharacterIds.value.length === 0 && shiftBonusCharacterIds.value.length > 0)
+
+  const dueCharacterIds = computed(() => {
+    if (realDueCharacterIds.value.length > 0)
+      return realDueCharacterIds.value
+
+    return shiftBonusActive.value ? shiftBonusCharacterIds.value : []
   })
 
   const reviewContinuation = computed(() => {
@@ -200,6 +266,8 @@ export const useWritingStore = defineStore('writing', () => {
   watch(() => inventoryStore.day, () => {
     revealedSrsIds.value = []
     skippedSrsIds.value = []
+    shiftBonusActive.value = false
+    completedShiftBonusIds.value = []
   })
 
   function pushDebugEntry(entryMode: 'create' | 'inspect', result: WritingRecognition, durationMs: number) {
@@ -249,6 +317,15 @@ export const useWritingStore = defineStore('writing', () => {
       activeSrsTargetId.value = dueIds[0] ?? null
   }
 
+  function startShiftBonusPractice() {
+    if (shiftBonusCharacterIds.value.length === 0)
+      return
+
+    shiftBonusActive.value = true
+    mode.value = 'srs'
+    renewMemoryChallenge()
+  }
+
   function retryFromMemory() {
     const targetId = activeSrsTargetId.value
 
@@ -295,6 +372,7 @@ export const useWritingStore = defineStore('writing', () => {
           'again',
           day,
           scheduleFsrsRecall,
+          Date.now(),
         ),
       })
 
@@ -400,6 +478,7 @@ export const useWritingStore = defineStore('writing', () => {
         return null
 
       const recognizedId = result.found && result.match ? result.match.id : null
+      const isShiftBonus = practiceMode === 'srs' && isShiftBonusMode.value
       const evaluation = evaluateWritingAttempt({
         mode: practiceMode,
         chapter: chapter.value,
@@ -409,6 +488,7 @@ export const useWritingStore = defineStore('writing', () => {
         currentInk: inventoryStore.ink,
         knownCharacterIds: unlockedIds,
         waiveInk,
+        isShiftBonus,
       })
 
       const recognitionUncertain = result.reason === 'ambiguous' || result.reason === 'empty-input'
@@ -419,6 +499,7 @@ export const useWritingStore = defineStore('writing', () => {
             evaluation.srsQuality,
             day,
             scheduleFsrsRecall,
+            Date.now(),
           )
         : null
 
@@ -491,6 +572,9 @@ export const useWritingStore = defineStore('writing', () => {
         })
       }
 
+      if (isShiftBonus && evaluation.accepted && targetId && day === inventoryStore.day)
+        completedShiftBonusIds.value = [...completedShiftBonusIds.value, targetId]
+
       if (practiceMode === 'srs' && isSrsExhausted.value && activeSrsTargetId.value === targetId && day === inventoryStore.day)
         activeSrsTargetId.value = null
 
@@ -500,7 +584,13 @@ export const useWritingStore = defineStore('writing', () => {
       const rewardedInfo = evaluation.rewardedCharacterId ? catalogById.get(evaluation.rewardedCharacterId) : undefined
 
       return publishOutcome({
-        status: usedEpiphany ? 'epiphany' : evaluation.kind === 'memory' ? 'memory' : 'free',
+        status: usedEpiphany
+          ? 'epiphany'
+          : evaluation.kind === 'memory'
+            ? 'memory'
+            : evaluation.kind === 'practice'
+              ? 'practice'
+              : 'free',
         reason: result.reason,
         char: rewardedInfo?.char ?? result.match?.char,
         pinyin: rewardedInfo?.pinyin,
@@ -535,7 +625,184 @@ export const useWritingStore = defineStore('writing', () => {
     lastOutcome.value = null
   }
 
+  function startUrgentOrder(order: UrgentCourierOrder, onComplete?: (result: UrgentOrderAttemptResult) => void) {
+    exitChallenge()
+    activeRushOrder.value = order
+    rushStartedAtMs.value = Date.now()
+    lastRushResult.value = null
+    onRushSettled = onComplete ?? null
+    isReviewOpen.value = false
+    resetPracticeAttempt()
+  }
+
+  async function failUrgentOrderByTimeout(): Promise<UrgentOrderAttemptResult | null> {
+    const order = activeRushOrder.value
+
+    if (!order || lastRushResult.value)
+      return null
+
+    const result = evaluateUrgentOrderAttempt({
+      order,
+      recognizedCharacterId: null,
+      elapsedSeconds: order.timeLimitSeconds + 1,
+      timedOut: true,
+    })
+    await inventoryStore.awardEncounterOutcome({ reputationDelta: result.reputationReward })
+    lastRushResult.value = result
+    const callback = onRushSettled
+    onRushSettled = null
+    callback?.(result)
+
+    return result
+  }
+
+  async function submitUrgentOrderStrokes(strokes: DrawnStroke[]): Promise<UrgentOrderAttemptResult | null> {
+    const order = activeRushOrder.value
+
+    if (!order || isRecognizing.value || lastRushResult.value)
+      return null
+
+    isRecognizing.value = true
+
+    try {
+      const elapsedSeconds = rushStartedAtMs.value ? (Date.now() - rushStartedAtMs.value) / 1000 : 0
+      const unlockedIds = [...inventoryStore.unlockedCharacters]
+      const recognition = await rpc.recognize(strokes, { ...debugOptions.value }, {
+        unlockedIds,
+        targetId: order.targetCharacterId,
+      })
+      const recognizedId = recognition.found && recognition.match ? recognition.match.id : null
+      const result = evaluateUrgentOrderAttempt({
+        order,
+        recognizedCharacterId: recognizedId,
+        elapsedSeconds,
+      })
+
+      await inventoryStore.awardEncounterOutcome({
+        copperDelta: result.copperReward,
+        reputationDelta: result.reputationReward,
+      })
+
+      lastRushResult.value = result
+      const callback = onRushSettled
+      onRushSettled = null
+      callback?.(result)
+
+      return result
+    }
+    finally {
+      isRecognizing.value = false
+    }
+  }
+
+  function startCalligraphyExam(exam: CalligraphyExamVisitor, onComplete?: (result: ExamChallengeResult) => void) {
+    exitChallenge()
+    activeExam.value = exam
+    examStepIndex.value = 0
+    lastStrictEvaluation.value = null
+    examCompletedResult.value = null
+    onExamSettled = onComplete ?? null
+    isReviewOpen.value = false
+    resetPracticeAttempt()
+  }
+
+  async function submitExamStrokes(strokes: DrawnStroke[]): Promise<StrictCalligraphyEvaluation | null> {
+    const exam = activeExam.value
+    const targetId = exam?.targetCharacterIds[examStepIndex.value]
+
+    if (!exam || !targetId || isRecognizing.value || examCompletedResult.value)
+      return null
+
+    isRecognizing.value = true
+
+    try {
+      const evaluation = await rpc.evaluateStrictOrder(strokes, targetId)
+
+      if (!evaluation)
+        return null
+
+      lastStrictEvaluation.value = evaluation
+
+      if (evaluation.passed) {
+        if (examStepIndex.value + 1 < exam.targetCharacterIds.length) {
+          examStepIndex.value += 1
+        }
+        else {
+          const outcome = await inventoryStore.awardEncounterOutcome({
+            copperDelta: exam.rewardCopper,
+            reputationDelta: exam.rewardReputation,
+            grantMasterSeal: true,
+            markExamPassed: true,
+            bonusScrollId: exam.bonusScrollId,
+          })
+          const grantedScroll = outcome.grantedScrollId
+            ? mysteryScrolls.find(s => s.id === outcome.grantedScrollId)
+            : undefined
+          const completed: ExamChallengeResult = {
+            passed: true,
+            copperReward: outcome.copperDelta,
+            reputationReward: outcome.reputationDelta,
+            sealBonusPercent: exam.sealBonusPercent,
+            bonusScrollTitle: grantedScroll?.title,
+            dialogue: grantedScroll
+              ? `Безупречная кисть! Наставник вручил Красную Печать Мастера (+${exam.sealBonusPercent}% к сделкам до конца дня) и редкий свиток «${grantedScroll.title}».`
+              : `Безупречная кисть! Наставник вручил Красную Печать Мастера (+${exam.sealBonusPercent}% к сделкам и амулетам до конца дня).`,
+          }
+          examCompletedResult.value = completed
+          const callback = onExamSettled
+          onExamSettled = null
+          callback?.(completed)
+        }
+      }
+
+      return evaluation
+    }
+    finally {
+      isRecognizing.value = false
+    }
+  }
+
+  function abandonActiveChallenge() {
+    if (activeRushOrder.value && !lastRushResult.value) {
+      const result = evaluateUrgentOrderAttempt({
+        order: activeRushOrder.value,
+        recognizedCharacterId: null,
+        elapsedSeconds: activeRushOrder.value.timeLimitSeconds + 1,
+        timedOut: true,
+      })
+      const callback = onRushSettled
+      onRushSettled = null
+      callback?.(result)
+    }
+    else if (activeExam.value && !examCompletedResult.value) {
+      const callback = onExamSettled
+      onExamSettled = null
+      callback?.({
+        passed: false,
+        copperReward: 0,
+        reputationReward: 0,
+        sealBonusPercent: activeExam.value.sealBonusPercent,
+        dialogue: 'Вы отложили экзамен кисти — наставник пообещал заглянуть в другой день.',
+      })
+    }
+
+    exitChallenge()
+  }
+
+  function exitChallenge() {
+    activeRushOrder.value = null
+    rushStartedAtMs.value = null
+    lastRushResult.value = null
+    activeExam.value = null
+    examStepIndex.value = 0
+    lastStrictEvaluation.value = null
+    examCompletedResult.value = null
+    onRushSettled = null
+    onExamSettled = null
+  }
+
   function resetSession() {
+    exitChallenge()
     resetPracticeAttempt()
     isReviewOpen.value = false
     revealedSrsIds.value = []
@@ -553,6 +820,8 @@ export const useWritingStore = defineStore('writing', () => {
     isReviewOpen,
     freeTargetId,
     dueCharacterIds,
+    shiftBonusCharacterIds,
+    isShiftBonusMode,
     reviewContinuation,
     unlockedStrokes,
     isSrsRetry,
@@ -565,8 +834,25 @@ export const useWritingStore = defineStore('writing', () => {
     lastDurationMs,
     debugHistory,
     debugOptions,
+    activeRushOrder,
+    rushStartedAtMs,
+    lastRushResult,
+    activeExam,
+    examStepIndex,
+    activeExamCharacter,
+    lastStrictEvaluation,
+    examCompletedResult,
+    hasActiveChallenge,
+    startUrgentOrder,
+    failUrgentOrderByTimeout,
+    submitUrgentOrderStrokes,
+    startCalligraphyExam,
+    submitExamStrokes,
+    abandonActiveChallenge,
+    exitChallenge,
     setMode,
     renewMemoryChallenge,
+    startShiftBonusPractice,
     isSrsExhausted,
     retryFromMemory,
     skipRevealedSrsTarget,

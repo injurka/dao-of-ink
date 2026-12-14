@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{
+interface Props {
   active: boolean
   label: string
   icon: string
@@ -7,13 +7,17 @@ defineProps<{
   badge?: number | string | null
   badgeTone?: 'amber' | 'vermilion' | 'sky'
   recommended?: boolean
-}>()
+  disabled?: boolean
+}
+
+defineProps<Props>()
 </script>
 
 <template>
   <button
     type="button"
-    class="game-nav-item group relative inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium tracking-wide transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+    :disabled="disabled"
+    class="game-nav-item group relative inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium tracking-wide transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 disabled:pointer-events-none disabled:opacity-35"
     :class="active
       ? 'border-amber-300/45 bg-gradient-to-b from-amber-400/22 to-amber-800/18 text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.16),inset_0_1px_0_rgba(255,232,184,0.22)]'
       : 'border-transparent bg-transparent text-stone-400 hover:border-amber-200/12 hover:bg-white/[0.04] hover:text-amber-100/90'"
@@ -22,7 +26,7 @@ defineProps<{
   >
     <span
       class="game-nav-icon text-base transition-transform duration-200"
-      :class="[icon, active ? 'text-amber-300 scale-105' : 'text-stone-400 group-hover:text-amber-200/90']"
+      :class="[disabled && !active ? 'i-mdi-lock-outline text-stone-500' : icon, active ? 'text-amber-300 scale-105' : 'text-stone-400 group-hover:text-amber-200/90']"
       aria-hidden="true"
     />
     <span class="game-nav-label whitespace-nowrap">{{ label }}</span>

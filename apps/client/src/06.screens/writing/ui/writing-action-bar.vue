@@ -1,6 +1,7 @@
 <script setup lang="ts">
 interface Props {
   isSrsMode: boolean
+  isPracticeMode?: boolean
   strokeCount: number
   showGrid: boolean
   showGuide: boolean
@@ -16,6 +17,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   hideTools: false,
+  isPracticeMode: false,
 })
 
 const emit = defineEmits<{
@@ -113,12 +115,12 @@ const emit = defineEmits<{
         :class="isRecognizing ? 'i-mdi-loading animate-spin' : 'i-mdi-brush'"
         aria-hidden="true"
       />
-      <span>{{ isRecognizing ? 'Проверяем…' : isSrsMode ? 'Запечатлеть' : 'Создать' }}</span>
+      <span>{{ isRecognizing ? 'Проверяем…' : isSrsMode ? 'Запечатлеть' : isPracticeMode ? 'Проверить' : 'Создать' }}</span>
       <span
         v-if="inkCost === 0"
         class="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200"
       >
-        Без туши
+        {{ isPracticeMode ? 'Без туши' : 'Бесплатно' }}
       </span>
       <span
         v-else

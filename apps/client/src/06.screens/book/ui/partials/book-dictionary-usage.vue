@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { CharacterData, DictionaryNote } from '@dao-of-ink/data'
-import { formulas } from '@dao-of-ink/data'
+import { formulas, lexicon } from '@dao-of-ink/data'
+import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { partOfSpeechLesson } from '~/05.widgets/study-lesson/model/study-lesson'
 import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 import { dictionaryCharactersByGlyph } from '../../lib/dictionary-characters'
@@ -14,11 +16,26 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{ select: [id: string] }>()
 
+const inventory = useInventoryStore()
 const formulaById = new Map(formulas.map(formula => [formula.id, formula]))
 const extraRoles: Record<string, { name: string, chineseName: string, description: string } | undefined> = {
   interjection: { name: 'Междометие', chineseName: '叹词', description: 'Выражает реакцию, например удивление или согласие.' },
   onomatopoeia: { name: 'Звукоподражание', chineseName: '拟声词', description: 'Передаёт звук в речи или на письме.' },
 }
+
+const compoundWords = computed(() => {
+  const unlockedSet = new Set(inventory.unlockedCharacters)
+
+  return lexicon.filter((word) => {
+    if (!word.characters || word.characters.length < 2)
+      return false
+
+    if (!word.characters.includes(props.character.id))
+      return false
+
+    return inventory.isCampaignComplete || word.characters.every(id => unlockedSet.has(id))
+  })
+})
 
 const roles = computed(() => (props.note?.grammarRoles ?? props.character.partOfSpeech).map((id) => {
   const formula = formulaById.get(id === 'measure' ? 'measure_word' : id)
@@ -38,7 +55,7 @@ const examples = computed(() => props.note?.examples?.map(example => ({
 </script>
 
 <template>
-  <section v-if="roles.length || note?.grammar || examples?.length" class="rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
+  <section v-if="roles.length || note?.grammar || examples?.length || compoundWords.length" class="rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
     <h4 class="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-200">
       <span class="i-mdi-book-open-variant-outline text-sm" aria-hidden="true" />
       Грамматика и употребление
@@ -102,5 +119,29 @@ const examples = computed(() => props.note?.examples?.map(example => ({
         </p>
       </li>
     </ul>
+
+    <div v-if="compoundWords.length" class="mt-3 border-t border-white/10 pt-3">
+      <h5 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-amber-200/85">
+        Слова с этим знаком
+      </h5>
+      <ul class="m-0 mt-2 grid gap-1.5 p-0 sm:grid-cols-2 list-none">
+        <li
+          v-for="word in compoundWords"
+          :key="word.id"
+          class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/4 px-2.5 py-1.5"
+        >
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span lang="zh-Hans" class="text-sm font-semibold text-amber-100">{{ word.form }}</span>
+              <span lang="zh-Latn-pinyin" class="font-mono text-[11px] text-amber-300/85">{{ formatPinyin(word.pinyin) }}</span>
+            </div>
+            <div class="truncate text-[11px] text-stone-300">
+              {{ word.gloss.lemma }}
+            </div>
+          </div>
+          <KitSpeakBtn :text="word.form" size="xs" />
+        </li>
+      </ul>
+    </div>
   </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MASTER_SEAL_BONUS_PERCENT } from '@dao-of-ink/domain'
 import { onClickOutside, useEventListener, useResizeObserver } from '@vueuse/core'
 import { useDayCycle } from '~/02.shared/composables/use-day-cycle'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -173,6 +174,15 @@ onBeforeUnmount(() => {
           </span>
         </button>
       </template>
+
+      <span
+        v-if="inventory.hasMasterSealToday"
+        class="inline-flex items-center gap-1 rounded-md border border-red-300/60 bg-[#b93324] px-1.5 py-0.5 text-[10px] font-extrabold text-[#fff2d6] shadow-sm"
+        :title="`Красная Печать Мастера активна сегодня: +${MASTER_SEAL_BONUS_PERCENT}% меди за все сделки и амулеты`"
+      >
+        <span aria-hidden="true">印</span>
+        <span>+{{ MASTER_SEAL_BONUS_PERCENT }}%</span>
+      </span>
     </div>
 
     <!-- Compact Resource & Phase Legend Popover -->
