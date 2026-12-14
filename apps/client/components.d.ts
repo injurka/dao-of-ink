@@ -63,6 +63,8 @@ declare module 'vue' {
     MingScrollGuide: typeof import('./src/05.widgets/onboarding-coach/ui/ming-scroll-guide.vue')['default']
     OnboardingCoach: typeof import('./src/05.widgets/onboarding-coach/ui/onboarding-coach.vue')['default']
     ParchmentScrollbar: typeof import('./src/06.screens/scroll/ui/partials/parchment-scrollbar.vue')['default']
+    PhraseBook: typeof import('./src/05.widgets/phrase-library/ui/phrase-book.vue')['default']
+    PhraseJournal: typeof import('./src/05.widgets/phrase-library/ui/phrase-journal.vue')['default']
     ResearchBoard: typeof import('./src/05.widgets/research-board/ui/research-board.vue')['default']
     ResourceHud: typeof import('./src/05.widgets/resource-hud/ui/resource-hud.vue')['default']
     ScreenNavigation: typeof import('./src/05.widgets/screen-navigation/ui/screen-navigation.vue')['default']

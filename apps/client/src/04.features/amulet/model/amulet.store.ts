@@ -1,7 +1,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { AmuletValidationResult, CraftedAmulet, SlotGuide, SpellFormulaId } from '@dao-of-ink/domain'
-import { allCharacters } from '@dao-of-ink/data'
-import { countCharacters, createCraftedAmulet, FIRST_AMULET_CHARACTERS, getSpellFormulaById, MAX_AMULET_SLOTS, slotGuide, SPELL_FORMULAS, validateAmuletLayout } from '@dao-of-ink/domain'
+import { allCharacters, lexicon } from '@dao-of-ink/data'
+import { buildFormulaGuide, countCharacters, createCraftedAmulet, FIRST_AMULET_CHARACTERS, getLexemeCharacters, getSpellFormulaById, MAX_AMULET_SLOTS, slotGuide, slotMaxWidth, slotMinWidth, SPELL_FORMULAS, validateAmuletLayout } from '@dao-of-ink/domain'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
 type Draft = (CharacterData | null)[]
@@ -18,17 +18,25 @@ export const useAmuletStore = defineStore('amulet', () => {
   const freePreview = ref<AmuletValidationResult | null>(null)
 
   const selectedFormula = computed(() => selectedFormulaId.value ? getSpellFormulaById(selectedFormulaId.value) : null)
-  const maxSlots = computed(() => selectedFormula.value?.slots.length ?? MAX_AMULET_SLOTS)
+  const stencilCells = computed(() => selectedFormula.value?.slots.flatMap(slot =>
+    Array.from({ length: slotMaxWidth(slot) }, (_, offset) => ({ slot, offset }))) ?? [])
+  const maxSlots = computed(() => selectedFormula.value ? stencilCells.value.length : MAX_AMULET_SLOTS)
   const slots = computed(() => Array.from({ length: maxSlots.value }, (_, index) => draft.value[index] ?? null))
   const canSeal = computed(() => {
-    if (selectedFormulaId.value === undefined)
+    if (selectedFormulaId.value === undefined || freePreview.value?.valid || lastSealedAmulet.value)
       return false
 
     if (inventory.progressionStep?.id === 'ch0-step08')
       return selectedFormulaId.value === 'F-svo' && FIRST_AMULET_CHARACTERS.every((id, index) => slots.value[index]?.id === id)
 
-    if (selectedFormula.value)
-      return selectedFormula.value.slots.every(slot => slot.optional || slots.value[slot.index])
+    if (selectedFormula.value) {
+      return stencilCells.value.every(({ slot, offset }, index) => {
+        if (offset >= slotMinWidth(slot))
+          return !slots.value[index] || Boolean(slots.value[index - 1])
+
+        return Boolean(slots.value[index] || slot.optional)
+      })
+    }
 
     const last = slots.value.findLastIndex(Boolean)
 
@@ -40,6 +48,22 @@ export const useAmuletStore = defineStore('amulet', () => {
     return Math.min(3, Math.max(0, ...ids.map(id => catalogById.get(id)?.tier ?? 0)))
   })
   const ownedFormulas = computed(() => SPELL_FORMULAS.filter(formula => inventory.ownedFormulaIds.includes(formula.id)))
+  const phraseGuides = computed(() => {
+    const formulas = inventory.isCampaignComplete ? SPELL_FORMULAS : ownedFormulas.value
+
+    return formulas.map(formula => buildFormulaGuide(formula, {
+      knownCharacterIds: inventory.isCampaignComplete ? undefined : inventory.unlockedCharacters,
+      phraseLimit: 2,
+    }))
+  })
+  const phraseLexicon = computed(() => {
+    if (inventory.isCampaignComplete)
+      return lexicon
+
+    const known = new Set(inventory.unlockedCharacters)
+
+    return lexicon.filter(word => getLexemeCharacters(word, known))
+  })
   const slotGuides = computed<SlotGuide[]>(() => {
     const formula = selectedFormula.value
 
@@ -153,8 +177,8 @@ export const useAmuletStore = defineStore('amulet', () => {
     freePreview.value = null
   }
 
-  function checkFreePhrase(): AmuletValidationResult | null {
-    if (selectedFormulaId.value !== null)
+  async function checkFreePhrase(): Promise<AmuletValidationResult | null> {
+    if (selectedFormulaId.value !== null || !canSeal.value || isSealing.value)
       return null
 
     const validation = validateAmuletLayout(
@@ -165,19 +189,26 @@ export const useAmuletStore = defineStore('amulet', () => {
       { mode: 'free' },
     )
 
-    freePreview.value = validation
-
     if (validation.valid && validation.matchedFormula) {
-      void inventory.recordPhrase({
-        text: validation.text,
-        pinyin: validation.pinyin,
-        translation: validation.translation,
-        formulaId: validation.matchedFormula.id,
-        formulaTitle: validation.matchedFormula.title,
-        characterIds: slots.value.flatMap(character => character ? [character.id] : []),
-        source: 'free',
-      })
+      isSealing.value = true
+
+      try {
+        await inventory.recordPhrase({
+          text: validation.text,
+          pinyin: validation.pinyin,
+          translation: validation.translation,
+          formulaId: validation.matchedFormula.id,
+          formulaTitle: validation.matchedFormula.title,
+          characterIds: getCharacterIds(slots.value),
+          source: 'free',
+        })
+      }
+      finally {
+        isSealing.value = false
+      }
     }
+
+    freePreview.value = validation
 
     return validation
   }
@@ -191,6 +222,7 @@ export const useAmuletStore = defineStore('amulet', () => {
       selectedFormulaId.value ?? null,
       allCharacters,
       inventory.ownedFormulaIds,
+      { layout: 'stencil' },
     )
 
     const ingredients = getCharacterIds(slots.value)
@@ -250,11 +282,14 @@ export const useAmuletStore = defineStore('amulet', () => {
     selectedFormula,
     maxSlots,
     slots,
+    stencilCells,
     slotGuides,
     freePreview,
     canSeal,
     visualTier,
     ownedFormulas,
+    phraseGuides,
+    phraseLexicon,
     isSealing,
     lastSealedAmulet,
     selectFormula,

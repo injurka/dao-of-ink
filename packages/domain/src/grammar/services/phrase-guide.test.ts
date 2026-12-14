@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test'
 import { allCharacters } from '@dao-of-ink/data'
+import { describe, expect, it } from 'bun:test'
 import { getSpellFormulaById, validateAmuletSentence } from './grammar-service'
 import { buildFormulaGuide, slotGuide, suggestSlotLexemes } from './phrase-guide'
 
@@ -15,7 +15,13 @@ const comparison = getSpellFormulaById('F-comparison')!
 describe('phrase guide', () => {
   it('suggests only compatible objects after a predicate', () => {
     const draft = [id('我'), id('喝'), null]
-    const forms = suggestSlotLexemes(svo, 2, draft, undefined, 10).map(item => item.form)
+    const forms = suggestSlotLexemes(
+      svo,
+      2,
+      draft,
+      undefined,
+      10,
+    ).map(item => item.form)
 
     expect(forms).toContain('水')
     expect(forms).toContain('茶')
@@ -28,6 +34,48 @@ describe('phrase guide', () => {
 
     expect(guide.requirement).toContain('жидкость')
     expect(guide.requirement).toContain('喝')
+  })
+
+  it('only suggests verbs that preserve the object already on the stencil', () => {
+    const forms = suggestSlotLexemes(svo, 1, [id('我'), null, id('书')]).map(item => item.form)
+
+    expect(forms).toContain('看')
+    expect(forms).not.toContain('喝')
+    expect(forms).not.toContain('吃')
+  })
+
+  it('uses only available signs for examples before the full archive', () => {
+    const guide = buildFormulaGuide(svo, { knownCharacterIds: ids('你喝水') })
+
+    expect(guide.example?.text).toBe('你喝水')
+    expect(buildFormulaGuide(svo, { knownCharacterIds: ids('水') }).example).toBeNull()
+  })
+
+  it('suggests 今天 when both signs of the word are known', () => {
+    const time = getSpellFormulaById('F-time')!
+    const draft = [null, null, ...ids('我看书')]
+    const forms = suggestSlotLexemes(
+      time,
+      0,
+      draft,
+      ids('今天我看书'),
+    ).map(item => item.form)
+
+    expect(forms).toContain('今天')
+    expect(suggestSlotLexemes(
+      time,
+      0,
+      draft,
+      ids('今我看书'),
+    ).map(item => item.form)).toEqual(['今'])
+  })
+
+  it('uses the known edition of a sign with multiple catalogue records', () => {
+    const time = getSpellFormulaById('F-time')!
+    const guide = buildFormulaGuide(time, { knownCharacterIds: [id('今'), id('我'), 'R-kan', id('书')] })
+
+    expect(guide.example?.text).toBe('今我看书')
+    expect(guide.slots[2]?.suggestions.map(item => item.form)).toContain('看')
   })
 
   it('filters suggestions by the known characters', () => {
@@ -43,7 +91,13 @@ describe('phrase guide', () => {
   })
 
   it('suggests subjects that pass the adjective frame', () => {
-    const forms = suggestSlotLexemes(degree, 0, [null, id('很'), id('高')], undefined, 10)
+    const forms = suggestSlotLexemes(
+      degree,
+      0,
+      [null, id('很'), id('高')],
+      undefined,
+      10,
+    )
       .map(item => item.form)
 
     expect(forms).toContain('山')

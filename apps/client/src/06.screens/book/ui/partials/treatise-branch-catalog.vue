@@ -33,7 +33,7 @@ const chapterOptions = [{ value: 'all', label: 'Все главы' }, ...hskLeve
 const page = ref(0)
 const progressOptions = computed(() => props.revealAll
   ? [
-      { value: 'all', label: 'Все знаки' },
+      { value: 'all', label: 'Все знаки ветви' },
       { value: 'open', label: 'Открытые' },
       { value: 'locked', label: 'Закрытые' },
     ]

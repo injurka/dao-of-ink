@@ -9,7 +9,7 @@ console.log(`Уроков: ${report.lessons.length}`)
 console.log(`Не прошли: ${report.lessons.filter(lesson => !lesson.valid || !lesson.freehand).length}`)
 console.log(`Не разобрались без трафарета: ${report.lessons.filter(lesson => !lesson.freehand).length}`)
 console.log(`В уроках и примерах: ${report.lessonLexemes.length}`)
-console.log(`Вне кампании (справочник/песочница): ${report.practiceLexemes.length}`)
+console.log(`Вне уроков и примеров: ${report.practiceLexemes.length}`)
 
 if (report.errors.length > 0) {
   console.error(`\nОшибки (${report.errors.length}):`)

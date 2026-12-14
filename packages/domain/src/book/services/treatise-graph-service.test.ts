@@ -17,7 +17,7 @@ interface LinkSegment {
   lowerLayer: number
 }
 
-function buildGraphs(unlockedCharacters: readonly string[]): TreatiseBranchGraph[] {
+function buildGraphs(unlockedCharacters: readonly string[], revealAll = false): TreatiseBranchGraph[] {
   const overview = buildTreatiseOverview({
     unlockedCharacters,
     srsProgress: {},
@@ -35,8 +35,18 @@ function buildGraphs(unlockedCharacters: readonly string[]): TreatiseBranchGraph
     overview,
     allCharacters,
     legacyIds,
+    revealAll,
   ))
 }
+
+it('reveals archive connections while keeping the sign unopened', () => {
+  const graph = buildGraphs([], true).find(branch => branch.nodes.some(node => node.character.id === 'C-lin' && node.isOwn))!
+  const node = graph.nodes.find(item => item.character.id === 'C-lin')!
+
+  expect(hasEdge(graph, 'R-mu', 'C-lin')?.usage).toBe(2)
+  expect(node.slot.isUnlocked).toBe(false)
+  expect(node.slot.isMastered).toBe(false)
+})
 
 function findGraph(graphs: readonly TreatiseBranchGraph[], groupId: string): TreatiseBranchGraph {
   return graphs.find(graph => graph.group.id === groupId)!

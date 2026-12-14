@@ -1,5 +1,7 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import { allCharacters, chapterRosters, getChapterLesson, getChapterNumber, getChapterRoster, getLessonsUpToDay } from '@dao-of-ink/data'
+import { canBuildRequestedPhrase } from '../../grammar/services/phrase-request'
+import { SPELL_FORMULAS } from '../../grammar/value-objects/formulas'
 
 export interface ChapterGate {
   chapter: number
@@ -116,6 +118,14 @@ export function canCustomerSpawn(customer: CustomerData, input: AvailabilityInpu
   }
 
   if (customer.requestKind === 'amulet') {
+    const request = customer.phraseRequest
+
+    if (request) {
+      return SPELL_FORMULAS.some(formula => formulas.has(formula.id)
+        && (!customer.requiredFormulaId || customer.requiredFormulaId === formula.id)
+        && canBuildRequestedPhrase(request, formula, input.unlockedCharacterIds))
+    }
+
     const required = customer.requiredCharacterIds ?? []
 
     return required.length === 0 || required.some(id => unlocked.has(id))

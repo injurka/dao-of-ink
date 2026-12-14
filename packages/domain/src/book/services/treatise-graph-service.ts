@@ -16,6 +16,7 @@ export function buildTreatiseBranchGraph(
   overview: TreatiseOverview,
   catalog: readonly CharacterData[],
   scopeIds?: ReadonlySet<string>,
+  revealAll = false,
 ): TreatiseBranchGraph {
   const slotById = new Map<string, TreatiseCharacterSlot>()
 
@@ -50,7 +51,9 @@ export function buildTreatiseBranchGraph(
   const edgeByPair = new Map<string, TreatiseGraphEdge>()
 
   for (const character of catalog) {
-    if ((scopeIds && !scopeIds.has(character.id)) || !slotById.get(character.id)?.isUnlocked || character.components.length === 0)
+    const slot = slotById.get(character.id)
+
+    if (!slot || (!revealAll && !slot.isUnlocked) || (scopeIds && !scopeIds.has(character.id)) || character.components.length === 0)
       continue
 
     const touchesBranch = ownIds.has(character.id) || character.components.some(id => ownIds.has(id))
@@ -63,7 +66,7 @@ export function buildTreatiseBranchGraph(
     for (const componentId of character.components) {
       const component = characterById.get(componentId)
 
-      if (!component)
+      if (!component || !slotById.has(componentId))
         continue
 
       addNode(component)

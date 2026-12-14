@@ -112,6 +112,7 @@ export const SPELL_FORMULAS: readonly SpellFormulaDefinition[] = [
         label: 'Время (Когда)',
         icon: ICON.time,
         query: QUERY.time,
+        width: 2,
       },
       {
         role: 'agent',

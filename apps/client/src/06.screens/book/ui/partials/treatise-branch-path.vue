@@ -10,7 +10,7 @@ interface Props {
   showTotals?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   showTotals: true,
 })
 
@@ -36,7 +36,9 @@ function describe(item: TreatiseBranchPathItem): string {
   const { branch } = item
   const due = branch.dueCount > 0 ? `, к повторению ${branch.dueCount}` : ''
 
-  return `Открыть ветвь «${branch.group.name}». ${stateLabels[item.state]}: открыто ${branch.unlockedCount} из ${branch.totalCount}${due}`
+  const opened = props.showTotals ? `${branch.unlockedCount} из ${branch.totalCount}` : signsLabel(branch.unlockedCount)
+
+  return `Открыть ветвь «${branch.group.name}». ${stateLabels[item.state]}: открыто ${opened}${due}`
 }
 
 function select(groupId: string) {

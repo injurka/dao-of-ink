@@ -43,7 +43,7 @@ export interface FormulaGuide {
     text: string
     pinyin: string
     translation: string
-  }
+  } | null
   slots: SlotGuide[]
   phrases: {
     text: string

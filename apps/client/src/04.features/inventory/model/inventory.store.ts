@@ -1,7 +1,8 @@
-import type { CraftedAmulet, MeaningReviewDays, PhraseJournalEntry, ProgressionState, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CraftedAmulet, MeaningReviewDays, PhraseJournalEntry, PhraseJournalRecord, ProgressionState, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, getRosterLessonsUpToDayFrom, initialInventory, mysteryScrolls, progressionActions, progressionPlan } from '@dao-of-ink/data'
 import {
+  addJournalRecord,
   campaignCompletionId,
   canSynthesizeProgressionCharacter,
   completedChapterProgression,
@@ -23,6 +24,7 @@ import {
   isCampaignComplete,
   isFreeSynthesisAvailable,
   isProgressionActionDone,
+  journalRecordFromAmulet,
   lastPlanChapter,
   markStepStarted,
   matchesLessonBarterTerms,
@@ -32,6 +34,7 @@ import {
   recordProgressionAction,
   restoreLateCampaignActions,
   restoreMoonTutorialActions,
+  restorePhraseJournal,
   SPELL_FORMULAS,
   stepAwaitingGrant,
   stepOpenCharacterIds,
@@ -169,25 +172,9 @@ export const useInventoryStore = defineStore('inventory', () => {
       ...amulet,
       characterIds: [...amulet.characterIds],
     }))
-    phraseJournal.value = (state.phraseJournal ?? []).map(entry => ({
-      ...entry,
-      characterIds: [...entry.characterIds],
-    }))
-
-    if (!phraseJournal.value.length && craftedAmulets.value.length) {
-      phraseJournal.value = craftedAmulets.value.map(amulet => ({
-        text: amulet.text,
-        pinyin: amulet.pinyin,
-        translation: amulet.translation,
-        formulaId: amulet.formulaId,
-        formulaTitle: amulet.formulaTitle,
-        characterIds: [...amulet.characterIds],
-        source: 'lesson',
-        times: 1,
-        firstDay: amulet.createdAtDay,
-        lastDay: amulet.createdAtDay,
-      }))
-    }
+    phraseJournal.value = restorePhraseJournal(state.phraseJournal, craftedAmulets.value)
+    const repairedJournal = phraseJournal.value.length !== (state.phraseJournal?.length ?? 0)
+      || state.phraseJournal?.some(entry => !entry.sourceCounts)
 
     progression.value = state.progression
       ? {
@@ -259,7 +246,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     if (canKeepAmuletProgress)
       recordProgressionEvent(learnedAmulet)
 
-    return restoreFirstSale || outdatedProgression || needsSunLesson || canKeepBookProgress || canKeepAmuletProgress || !state.dailyStudyCharacterIds
+    return repairedJournal || restoreFirstSale || outdatedProgression || needsSunLesson || canKeepBookProgress || canKeepAmuletProgress || !state.dailyStudyCharacterIds
   }
 
   function load() {
@@ -322,6 +309,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       phraseJournal: phraseJournal.value.map(entry => ({
         ...entry,
         characterIds: [...entry.characterIds],
+        sourceCounts: { ...entry.sourceCounts },
       })),
       progression: {
         version: progression.value.version,
@@ -575,43 +563,26 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
-  function mergePhraseEntry(entry: Omit<PhraseJournalEntry, 'times' | 'firstDay' | 'lastDay'>) {
-    const existing = phraseJournal.value.find(item => item.text === entry.text)
-
-    if (existing) {
-      phraseJournal.value = phraseJournal.value.map(item => item.text === entry.text
-        ? {
-            ...item,
-            ...entry,
-            source: item.source === 'lesson' ? 'lesson' : entry.source,
-            times: item.times + 1,
-            lastDay: day.value,
-          }
-        : item)
-
-      return
-    }
-
-    phraseJournal.value = [
-      {
-        ...entry,
-        characterIds: [...entry.characterIds],
-        times: 1,
-        firstDay: day.value,
-        lastDay: day.value,
-      },
-      ...phraseJournal.value,
-    ].slice(0, 500)
-  }
-
-  async function recordPhrase(entry: Omit<PhraseJournalEntry, 'times' | 'firstDay' | 'lastDay'>) {
+  async function recordPhrase(entry: PhraseJournalRecord) {
     await load()
 
     if (!entry.text.trim())
       return false
 
-    mergePhraseEntry(entry)
-    await save()
+    const previous = phraseJournal.value
+
+    phraseJournal.value = addJournalRecord(previous, entry, day.value)
+    const updated = phraseJournal.value
+
+    try {
+      await save()
+    }
+    catch (cause) {
+      if (phraseJournal.value === updated)
+        phraseJournal.value = previous
+
+      throw cause
+    }
 
     return true
   }
@@ -623,15 +594,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       return false
 
     craftedAmulets.value = [{ ...amulet, characterIds: [...amulet.characterIds] }, ...craftedAmulets.value]
-    mergePhraseEntry({
-      text: amulet.text,
-      pinyin: amulet.pinyin,
-      translation: amulet.translation,
-      formulaId: amulet.formulaId,
-      formulaTitle: amulet.formulaTitle,
-      characterIds: [...amulet.characterIds],
-      source: 'lesson',
-    })
+    phraseJournal.value = addJournalRecord(phraseJournal.value, journalRecordFromAmulet(amulet), day.value)
 
     recordProgressionEvent(progressionActions.amulet(amulet.text).id)
     await syncProgression()

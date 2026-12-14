@@ -7,6 +7,8 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import PhraseBook from '~/05.widgets/phrase-library/ui/phrase-book.vue'
+import PhraseJournal from '~/05.widgets/phrase-library/ui/phrase-journal.vue'
 import bookBg from '../assets/book-bg.png'
 import { writableCharacterIds } from '../lib/writable-characters'
 import BookChronicleTab from './book-chronicle-tab.vue'
@@ -14,7 +16,7 @@ import BookDictionaryTab from './book-dictionary-tab.vue'
 import BookFormulasTab from './book-formulas-tab.vue'
 import BookTreatiseTab from './book-treatise-tab.vue'
 
-type BookTab = 'treatise' | 'dictionary' | 'formulas' | 'chronicle'
+type BookTab = 'treatise' | 'dictionary' | 'formulas' | 'phrases' | 'chronicle'
 
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
@@ -22,6 +24,7 @@ const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
 const activeTab = ref<BookTab>('treatise')
+const phraseTab = ref<'book' | 'journal'>('book')
 const selectedCharacterId = ref<string | null>(null)
 const campaignCharacterIds = new Set(progressionPlan.filter(step => !step.optional).flatMap(step => step.newCharacters))
 const campaignTotal = campaignCharacterIds.size
@@ -61,7 +64,7 @@ watch(() => uiStore.dictionaryLookup, (lookup) => {
   }
 }, { immediate: true })
 watch(() => onboarding.isAmuletUnlocked, (unlocked) => {
-  if (!unlocked && activeTab.value === 'formulas')
+  if (!unlocked && (activeTab.value === 'formulas' || activeTab.value === 'phrases'))
     activeTab.value = 'treatise'
 }, { immediate: true })
 watch(hasChronicle, (visible) => {
@@ -86,6 +89,10 @@ function handleInspectCharacter(characterId: string) {
 }
 function handleSelectCharacter(characterId: string) {
   selectedCharacterId.value = characterId
+}
+function openArchive() {
+  selectedCharacterId.value = null
+  setTab('dictionary')
 }
 function goToScrolls(characterId?: string) {
   playUiSound('select')
@@ -141,7 +148,7 @@ function returnToActivity() {
       >
         <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
         <header data-coach="book-toolbar" class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
-          <div class="flex w-full rounded-xl border border-amber-200/15 bg-black/35 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Разделы Книги Дао">
+          <div class="flex w-full flex-wrap rounded-xl border border-amber-200/15 bg-black/35 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Разделы Книги Дао">
             <button
               type="button"
               role="tab"
@@ -197,6 +204,20 @@ function returnToActivity() {
             >
               <span class="i-mdi-auto-fix shrink-0 text-sm" aria-hidden="true" />
               <span class="truncate">Формулы</span>
+            </button>
+
+            <button
+              v-if="onboarding.isAmuletUnlocked"
+              type="button"
+              role="tab"
+              :disabled="isBookGuide"
+              :aria-selected="activeTab === 'phrases'"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              :class="activeTab === 'phrases' ? 'bg-amber-400/22 text-amber-100 shadow-sm' : 'text-stone-400 hover:text-stone-200'"
+              @click="setTab('phrases')"
+            >
+              <span class="i-mdi-message-text-outline shrink-0 text-sm" aria-hidden="true" />
+              <span class="truncate">Фразы</span>
             </button>
 
             <button
@@ -265,6 +286,7 @@ function returnToActivity() {
           :overview="overview"
           @open-nature="isBookGuide && onboarding.markHintSeen('ch0-book-nature')"
           @inspect-character="handleInspectCharacter"
+          @open-archive="openArchive"
           @go-to-scrolls="goToScrolls"
         />
 
@@ -275,6 +297,29 @@ function returnToActivity() {
         />
 
         <BookFormulasTab v-else-if="activeTab === 'formulas'" />
+
+        <div v-else-if="activeTab === 'phrases'" class="flex min-h-0 flex-1 flex-col">
+          <div class="flex shrink-0 gap-2 border-b border-amber-200/12 px-3 py-2" role="group" aria-label="Разделы фраз">
+            <button
+              type="button"
+              class="rounded-lg px-2.5 py-1 text-xs text-stone-200 aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100"
+              :aria-pressed="phraseTab === 'book'"
+              @click="phraseTab = 'book'"
+            >
+              Книга фраз
+            </button>
+            <button
+              type="button"
+              class="rounded-lg px-2.5 py-1 text-xs text-stone-200 aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100"
+              :aria-pressed="phraseTab === 'journal'"
+              @click="phraseTab = 'journal'"
+            >
+              Журнал фраз
+            </button>
+          </div>
+          <PhraseBook v-if="phraseTab === 'book'" />
+          <PhraseJournal v-else />
+        </div>
 
         <BookChronicleTab
           v-else-if="activeTab === 'chronicle'"

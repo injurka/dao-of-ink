@@ -2,7 +2,7 @@ import type { CharacterData } from '@dao-of-ink/data'
 import type { SpellFormulaDefinition, SpellFormulaId } from '../entities/amulet'
 import { allCharacters } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { getSpellFormulaById, SPELL_FORMULAS } from './grammar-service'
+import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletLayout } from './grammar-service'
 import {
   getCharacterById,
   resolveCharacterLexeme,
@@ -60,18 +60,49 @@ describe('Parser over constructions', () => {
     expect(evaluateFormula(cells('我不喝'), getSpellFormulaById('F-svo')!).valid).toBe(false)
   })
 
-  it('supports a multi-cell slot at the engine level', () => {
-    const base = getSpellFormulaById('F-time')!
-    const formula: SpellFormulaDefinition = {
-      ...base,
-      slots: base.slots.map(slot => slot.role === 'time' ? { ...slot, width: 2 } : slot),
-    }
+  it('reads 今天 in the time formula from a compact sequence', () => {
+    const formula = getSpellFormulaById('F-time')!
     const parse = evaluateFormula(cells('今天我看书'), formula)
 
     expect(parse.valid).toBe(true)
     expect(parse.text).toBe('今天我看书')
     expect(parse.translation).toBe('Сегодня я читаю книгу.')
     expect(parse.fills[0]?.lexeme?.id).toBe('L-jintian')
+  })
+
+  it('keeps the fixed positions of a stencil with one or two time signs', () => {
+    const knownFormulas = ['F-time']
+    const options = { layout: 'stencil' } as const
+    const [jin, tian, ...rest] = cells('今天我看书').map(character => character.id)
+
+    expect(validateAmuletLayout(
+      [jin!, tian!, ...rest],
+      'F-time',
+      allCharacters,
+      knownFormulas,
+      options,
+    ).valid).toBe(true)
+    expect(validateAmuletLayout(
+      [jin!, null, ...rest],
+      'F-time',
+      allCharacters,
+      knownFormulas,
+      options,
+    ).text).toBe('今我看书')
+    expect(validateAmuletLayout(
+      [jin!, null, ...rest],
+      'F-time',
+      allCharacters,
+      knownFormulas,
+      options,
+    ).valid).toBe(true)
+    expect(validateAmuletLayout(
+      [null, tian!, ...rest],
+      'F-time',
+      allCharacters,
+      knownFormulas,
+      options,
+    ).valid).toBe(false)
   })
 
   it('does not treat an unknown two-character combination as a word', () => {

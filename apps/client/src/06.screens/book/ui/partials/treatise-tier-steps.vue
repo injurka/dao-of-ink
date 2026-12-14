@@ -17,9 +17,7 @@ const visibleSteps = computed(() => {
   if (props.showTotals)
     return props.steps
 
-  const opened = props.steps.filter(step => step.unlockedCount > 0)
-
-  return opened.length > 0 ? opened : props.steps.slice(0, 1)
+  return props.steps.filter(step => step.unlockedCount > 0)
 })
 
 /** Не оставляем пустые колонки, когда до архива показаны не все ступени. */
@@ -39,7 +37,9 @@ const gridClass = computed(() => {
 function describeStep(step: TreatiseTierProgress): string {
   const due = step.dueCount > 0 ? `, ждут повторения ${step.dueCount}` : ''
 
-  return `${step.step.hint}. Открыто ${step.unlockedCount} из ${step.totalCount}, освоено ${step.masteredCount}${due}.`
+  const opened = props.showTotals ? `${step.unlockedCount} из ${step.totalCount}` : signsLabel(step.unlockedCount)
+
+  return `${step.step.hint}. Открыто ${opened}, освоено ${step.masteredCount}${due}.`
 }
 </script>
 

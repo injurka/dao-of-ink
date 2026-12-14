@@ -21,6 +21,7 @@ interface Props {
   fullBranch: TreatiseBranchProgress
   nav: TreatiseBranchNav
   selectedId: string | null
+  revealAll: boolean
   /** Названия ветвей по id — для перехода к «своей» ветви гостя. */
   branchNameById: ReadonlyMap<string, string>
 }
@@ -292,6 +293,7 @@ onBeforeUnmount(() => growth.value?.stop())
   >
     <TreatiseBranchHeader
       :branch="fullBranch"
+      :show-totals="revealAll"
       :nav="nav"
       :detail-open="showMobileCard"
       @back="emit('back')"
@@ -313,6 +315,7 @@ onBeforeUnmount(() => growth.value?.stop())
           :graph="graph"
           :branch="branch"
           :branch-name-by-id="branchNameById"
+          :reveal-all="revealAll"
           @select="emit('select', $event)"
           @inspect="emit('inspect', $event)"
           @go-to-branch="handleGoToBranch"
@@ -450,6 +453,7 @@ onBeforeUnmount(() => growth.value?.stop())
                       >
                         <TreatiseGraphNodeTile
                           :node="node"
+                          :reveal-all="revealAll"
                           :selected="node.character.id === selectedId"
                           :lit="litById.get(node.character.id) ?? null"
                           :entering="isEntering"
@@ -526,6 +530,7 @@ onBeforeUnmount(() => growth.value?.stop())
                 :key="node.character.id"
                 layout="chip"
                 :node="node"
+                :reveal-all="revealAll"
                 :selected="node.character.id === selectedId"
                 :lit="litById.get(node.character.id) ?? null"
                 @click="selectNode(node.character.id)"
@@ -565,7 +570,7 @@ onBeforeUnmount(() => growth.value?.stop())
               <span
                 class="font-mono text-stone-500"
                 aria-hidden="true"
-              >？</span> скрыт
+              >{{ revealAll ? '◇' : '？' }}</span> {{ revealAll ? 'не открыт' : 'скрыт' }}
             </span>
           </p>
         </div>
@@ -576,6 +581,7 @@ onBeforeUnmount(() => growth.value?.stop())
           :graph="graph"
           :branch="branch"
           :branch-name-by-id="branchNameById"
+          :reveal-all="revealAll"
           closable
           @select="emit('select', $event)"
           @close="selectNode(null)"

@@ -20,6 +20,7 @@ const emit = defineEmits<{
   (event: 'selectBranch', groupId: string): void
   (event: 'goToReview'): void
   (event: 'goToScrolls'): void
+  (event: 'openArchive'): void
 }>()
 
 const uiStore = useUiStore()
@@ -43,6 +44,15 @@ const archiveUnlocked = computed(() => inventory.isCampaignComplete)
       <!-- Быстрые действия и общая сводка -->
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="archiveUnlocked"
+            type="button"
+            class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20"
+            @click="emit('openArchive')"
+          >
+            Все знаки Трактата ({{ overview.totalCharacters }})
+          </button>
+
           <button
             v-if="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0"
             type="button"
@@ -117,7 +127,7 @@ const archiveUnlocked = computed(() => inventory.isCampaignComplete)
       />
 
       <!-- Ступени постижения -->
-      <section :aria-labelledby="stepsTitleId">
+      <section v-if="archiveUnlocked || overview.unlockedCount > 0" :aria-labelledby="stepsTitleId">
         <h3
           :id="stepsTitleId"
           class="m-0 mb-2.5 text-sm font-semibold tracking-wide text-amber-100/90"

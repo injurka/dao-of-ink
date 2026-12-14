@@ -1,44 +1,66 @@
 import type { CharacterData, LexemeData } from '@dao-of-ink/data'
-import type { SpellFormulaDefinition } from '../entities/amulet'
+import type { SpellFormulaDefinition, SpellFormulaSlot } from '../entities/amulet'
 import type { FormulaGuide, SlotGuide, SlotSuggestion } from '../entities/grammar'
 import { allCharacters, lexicon } from '@dao-of-ink/data'
-import { resolveCharacterLexeme } from './lexicon-service'
-import { evaluateFormula } from './parser'
-import { describeQuery, frameQuery, parseBinds } from './unification'
+import { getCharacterByGlyph, getLexemeCharacters, resolveCharacterLexeme } from './lexicon-service'
+import { evaluateStencil, slotMaxWidth, slotMinWidth } from './parser'
+import { describeQuery, frameQuery, matchesQuery, parseBinds } from './unification'
 
-const byGlyph = new Map(allCharacters.map(character => [character.char, character]))
 const byId = new Map(allCharacters.map(character => [character.id, character]))
 
-function knownSet(knownCharacterIds?: readonly string[]): Set<string> | null {
-  return knownCharacterIds ? new Set(knownCharacterIds) : null
+interface SlotWord {
+  lexeme?: LexemeData
+  characters: CharacterData[]
 }
 
-function lexemeCharacter(lexeme: LexemeData): CharacterData | null {
-  return byGlyph.get(lexeme.form) ?? null
+function slotRanges(formula: SpellFormulaDefinition) {
+  let start = 0
+
+  return formula.slots.map((slot) => {
+    const range = { slot, start, width: slotMaxWidth(slot) }
+
+    start += range.width
+
+    return range
+  })
 }
 
-function isKnown(lexeme: LexemeData, known: Set<string> | null): boolean {
-  const character = lexemeCharacter(lexeme)
+function slotWords(slot: SpellFormulaSlot, known: ReadonlySet<string> | null): SlotWord[] {
+  if (slot.fixedForm) {
+    const character = getCharacterByGlyph(slot.fixedForm, known)
 
-  return Boolean(character && (!known || known.has(character.id)))
+    return character
+      ? [{ characters: [character], lexeme: resolveCharacterLexeme(character) ?? undefined }]
+      : []
+  }
+
+  return lexicon.flatMap((lexeme) => {
+    if (!matchesQuery(lexeme, slot.query))
+      return []
+
+    const characters = getLexemeCharacters(lexeme, known)
+
+    return characters && characters.length >= slotMinWidth(slot) && characters.length <= slotMaxWidth(slot)
+      ? [{ lexeme, characters }]
+      : []
+  })
 }
 
-function resolveDraftLexeme(draft: readonly (string | null)[], slotIndex: number): LexemeData | null {
-  const id = draft[slotIndex]
-
-  if (!id)
-    return null
-
-  const character = byId.get(id)
-
-  return character ? resolveCharacterLexeme(character) : null
+function resolveDraft(draft: readonly (string | null)[]) {
+  return draft.map(id => id ? byId.get(id) ?? null : null)
 }
 
-/**
- * Слова, которые можно поставить в слот при текущей раскладке.
- * Для трафарета показываем только односложные лексемы: UI рисует один знак
- * на гнездо.
- */
+function writeSlot(
+  cells: (CharacterData | null)[],
+  start: number,
+  width: number,
+  characters: readonly CharacterData[],
+) {
+  for (let offset = 0; offset < width; offset++)
+    cells[start + offset] = characters[offset] ?? null
+}
+
+/** Подстановка должна сохранить корректность уже заполненных гнёзд. */
 export function suggestSlotLexemes(
   formula: SpellFormulaDefinition,
   slotIndex: number,
@@ -46,35 +68,35 @@ export function suggestSlotLexemes(
   knownCharacterIds?: readonly string[],
   limit = 4,
 ): SlotSuggestion[] {
-  const slot = formula.slots[slotIndex]
+  const range = slotRanges(formula)[slotIndex]
 
-  if (!slot || slot.fixedForm || (slot.width ?? 1) > 1)
+  if (!range || range.slot.fixedForm)
     return []
 
-  const known = knownSet(knownCharacterIds)
-  const cells = formula.slots.map((_, index) => draft[index] ?? null)
+  const cells = resolveDraft(draft)
+  const before = evaluateStencil(cells, formula)
+  const known = knownCharacterIds ? new Set(knownCharacterIds) : null
   const suggestions: SlotSuggestion[] = []
 
-  for (const lexeme of lexicon) {
-    if ([...lexeme.form].length !== 1 || !isKnown(lexeme, known))
+  for (const { characters, lexeme } of slotWords(range.slot, known)) {
+    if (!lexeme)
       continue
 
-    const character = lexemeCharacter(lexeme)
+    writeSlot(
+      cells,
+      range.start,
+      range.width,
+      characters,
+    )
+    const { fills } = evaluateStencil(cells, formula)
 
-    if (!character)
+    if (!fills[slotIndex]?.valid || fills.some((fill, index) => {
+      const previous = before.fills[index]
+
+      return previous?.character && previous.valid && !fill.valid
+    })) {
       continue
-
-    const candidate = cells.slice()
-    candidate[slotIndex] = character.id
-
-    const parse = evaluateFormula(candidate.map(id => id ? byId.get(id) ?? null : null), formula)
-    const fill = parse.fills[slotIndex]
-
-    if (!fill?.valid || fill.character?.id !== character.id)
-      continue
-
-    if (suggestions.some(item => item.form === lexeme.form))
-      continue
+    }
 
     suggestions.push({
       lexemeId: lexeme.id,
@@ -106,14 +128,16 @@ export function slotGuide(
   else {
     requirements.push(describeQuery(slot.query))
 
+    const { fills } = evaluateStencil(resolveDraft(draft), formula)
+
     for (const target of parseBinds(slot.bind)) {
-      const targetIndex = formula.slots.findIndex(item => item.role === target.role)
-      const targetLexeme = targetIndex >= 0 ? resolveDraftLexeme(draft, targetIndex) : null
-      const frame = targetLexeme ? frameQuery(targetLexeme, target.frameRole) : undefined
-      const targetLabel = targetIndex >= 0 ? formula.slots[targetIndex]!.label : target.role
+      const targetFill = fills.find(fill => fill.slot.role === target.role)
+      const lexeme = targetFill?.lexeme
+      const frame = lexeme && frameQuery(lexeme, target.frameRole)
+      const targetLabel = targetFill?.slot.label ?? target.role
 
       requirements.push(frame
-        ? `к «${targetLexeme!.form}»: ${describeQuery(frame)}`
+        ? `к «${lexeme.form}»: ${describeQuery(frame)}`
         : `сначала «${targetLabel}»`)
     }
   }
@@ -131,120 +155,125 @@ export function slotGuide(
   }
 }
 
+interface PhraseSearchOptions {
+  knownCharacterIds?: readonly string[]
+  limit: number
+  matchesSlot?: (slot: SpellFormulaSlot, lexeme: LexemeData | undefined) => boolean
+  minMatches?: number
+}
+
+/** Ищет реальные фразы из доступных знаков с учётом всех зависимостей между гнёздами. */
+export function findFormulaPhrases(formula: SpellFormulaDefinition, options: PhraseSearchOptions): FormulaGuide['phrases'] {
+  const known = options.knownCharacterIds ? new Set(options.knownCharacterIds) : null
+  const ranges = slotRanges(formula).map((range) => {
+    const candidates = slotWords(range.slot, known)
+
+    if (range.slot.optional)
+      candidates.push({ characters: [] })
+
+    return {
+      ...range,
+      candidates: candidates.map(word => ({
+        ...word,
+        matches: Boolean(options.matchesSlot?.(range.slot, word.lexeme)),
+      })),
+    }
+  }).sort((a, b) => a.candidates.length - b.candidates.length)
+  const minMatches = options.minMatches ?? 0
+  const remainingMatches = ranges.map((_, index) =>
+    ranges.slice(index).filter(range => range.candidates.some(word => word.matches)).length)
+  const cells: (CharacterData | null)[] = []
+  const phrases: FormulaGuide['phrases'] = []
+
+  function search(index: number, count: number) {
+    if (phrases.length >= options.limit || count + (remainingMatches[index] ?? 0) < minMatches)
+      return
+
+    const range = ranges[index]
+
+    if (!range) {
+      const parse = evaluateStencil(cells, formula)
+
+      if (parse.valid && !phrases.some(phrase => phrase.text === parse.text))
+        phrases.push({ text: parse.text, pinyin: parse.pinyin, translation: parse.translation })
+
+      return
+    }
+
+    for (const word of range.candidates) {
+      writeSlot(
+        cells,
+        range.start,
+        range.width,
+        word.characters,
+      )
+
+      const { fills } = evaluateStencil(cells, formula)
+
+      if (fills.every(fill => !fill.character || fill.valid))
+        search(index + 1, count + Number(word.matches))
+
+      if (phrases.length >= options.limit)
+        break
+    }
+
+    writeSlot(
+      cells,
+      range.start,
+      range.width,
+      [],
+    )
+  }
+
+  // Разреженные массивы недопустимы для разбора многоклеточного гнезда.
+  for (const { start, width } of ranges) {
+    writeSlot(
+      cells,
+      start,
+      width,
+      [],
+    )
+  }
+
+  search(0, 0)
+
+  return phrases
+}
+
 export interface FormulaGuideOptions {
   knownCharacterIds?: readonly string[]
   phraseLimit?: number
 }
 
-/**
- * Книга фраз: роли конструкции, требования к гнёздам и примеры, которые
- * действительно проходят проверку на текущем словаре.
- */
 export function buildFormulaGuide(formula: SpellFormulaDefinition, options: FormulaGuideOptions = {}): FormulaGuide {
-  const known = knownSet(options.knownCharacterIds)
-  const draft: (string | null)[] = formula.slots.map((slot) => {
-    if (!slot.fixedForm)
-      return null
-
-    return byGlyph.get(slot.fixedForm)?.id ?? null
+  const known = options.knownCharacterIds ? new Set(options.knownCharacterIds) : null
+  const draft: (string | null)[] = []
+  const phrases = findFormulaPhrases(formula, {
+    knownCharacterIds: options.knownCharacterIds,
+    limit: options.phraseLimit ?? 3,
   })
+  const example = [...formula.exampleChinese].every(glyph => getCharacterByGlyph(glyph, known))
+    ? { text: formula.exampleChinese, pinyin: formula.examplePinyin, translation: formula.exampleTranslation }
+    : phrases.shift() ?? null
 
-  const slots = formula.slots.map((_, index) =>
-    slotGuide(
-      formula,
-      index,
-      draft,
-      options.knownCharacterIds,
-    ))
+  for (const { slot, start, width } of slotRanges(formula)) {
+    draft[start] = slot.fixedForm ? getCharacterByGlyph(slot.fixedForm)?.id ?? null : null
+
+    for (let offset = 1; offset < width; offset++)
+      draft[start + offset] = null
+  }
 
   return {
     formulaId: formula.id,
     title: formula.title,
     chineseTitle: formula.chineseTitle,
-    example: {
-      text: formula.exampleChinese,
-      pinyin: formula.examplePinyin,
-      translation: formula.exampleTranslation,
-    },
-    slots,
-    phrases: buildPhrases(formula, known, options.phraseLimit ?? 3),
+    example,
+    slots: formula.slots.map(slot => slotGuide(
+      formula,
+      slot.index,
+      draft,
+      options.knownCharacterIds,
+    )),
+    phrases: phrases.filter(phrase => phrase.text !== example?.text),
   }
-}
-
-function buildPhrases(formula: SpellFormulaDefinition, known: Set<string> | null, limit: number): FormulaGuide['phrases'] {
-  const cells: (string | null)[] = formula.slots.map((slot) => {
-    if (!slot.fixedForm)
-      return null
-
-    return byGlyph.get(slot.fixedForm)?.id ?? null
-  })
-  const phrases: FormulaGuide['phrases'] = []
-  const firstVariableIndex = formula.slots.findIndex(slot => !slot.fixedForm)
-
-  if (firstVariableIndex < 0)
-    return phrases
-
-  const firstOptions = suggestSlotLexemes(
-    formula,
-    firstVariableIndex,
-    cells,
-    known ? [...known] : undefined,
-    limit,
-  )
-
-  for (const option of firstOptions) {
-    const character = byGlyph.get(option.form)
-
-    if (!character)
-      continue
-
-    cells[firstVariableIndex] = character.id
-
-    // Дальше идём жадно: первый подходящий вариант на каждое гнездо.
-    for (let index = 0; index < formula.slots.length; index++) {
-      if (formula.slots[index]!.fixedForm || index === firstVariableIndex)
-        continue
-
-      const [next] = suggestSlotLexemes(
-        formula,
-        index,
-        cells,
-        known ? [...known] : undefined,
-        1,
-      )
-
-      if (!next)
-        break
-
-      const nextCharacter = byGlyph.get(next.form)
-
-      if (!nextCharacter)
-        break
-
-      cells[index] = nextCharacter.id
-    }
-
-    const parse = evaluateFormula(cells.map(id => id ? byId.get(id) ?? null : null), formula)
-
-    if (parse.valid && !phrases.some(item => item.text === parse.text)) {
-      phrases.push({
-        text: parse.text,
-        pinyin: parse.pinyin,
-        translation: parse.translation,
-      })
-    }
-
-    // Возвращаем гнёзда, кроме первого, чтобы следующий вариант начал с чистого листа.
-    for (let index = 0; index < formula.slots.length; index++) {
-      if (index !== firstVariableIndex && !formula.slots[index]!.fixedForm)
-        cells[index] = null
-    }
-
-    if (phrases.length >= limit)
-      break
-  }
-
-  cells[firstVariableIndex] = null
-
-  return phrases
 }

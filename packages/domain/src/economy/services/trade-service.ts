@@ -11,6 +11,7 @@ import { allCharacters, customers as defaultCustomers, merchantOffers as default
 import { canCustomerSpawn } from '../../book/services/chapter-pacing'
 import { getSpellFormulaById } from '../../grammar/services/grammar-service'
 import { evaluateFormula } from '../../grammar/services/parser'
+import { matchesPhraseRequest } from '../../grammar/services/phrase-request'
 import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 
@@ -267,11 +268,7 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
   }
 }
 
-function matchesPhraseRequest(
-  customer: CustomerData,
-  amulet: CraftedAmulet,
-  charById: ReadonlyMap<string, CharacterData>,
-): boolean {
+function matchesAmuletRequest(customer: CustomerData, amulet: CraftedAmulet, charById: ReadonlyMap<string, CharacterData>): boolean {
   const request = customer.phraseRequest
 
   if (!request)
@@ -282,19 +279,9 @@ function matchesPhraseRequest(
   if (!formula)
     return false
 
-  const parse = evaluateFormula(
-    amulet.characterIds.map(id => charById.get(id) ?? null),
-    formula,
-  )
-  const roles = request.roles ? new Set(request.roles) : null
-  const matched = parse.fills.filter((fill) => {
-    if (!fill.lexeme || (roles && !roles.has(fill.slot.role)))
-      return false
+  const cells = amulet.characterIds.map(id => charById.get(id))
 
-    return !request.sem || request.sem.some(sem => fill.lexeme!.sem.includes(sem))
-  })
-
-  return matched.length >= (request.minWords ?? 1)
+  return cells.every(cell => cell !== undefined) && matchesPhraseRequest(request, evaluateFormula(cells, formula))
 }
 
 export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: CraftedAmulet, characterList: readonly CharacterData[] = allCharacters): OfferEvaluation {
@@ -317,7 +304,7 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
     const charMatches = customer.phraseRequest
       ? true
       : requiredChars.length === 0 || requiredChars.some(id => amulet.characterIds.includes(id))
-    const phraseMatches = matchesPhraseRequest(customer, amulet, charById)
+    const phraseMatches = matchesAmuletRequest(customer, amulet, charById)
 
     if (formulaMatches && charMatches && phraseMatches) {
       const copperReward = Math.round(customer.reward.copper * AMULET_MARGIN_MULTIPLIER * masteryMultiplier)

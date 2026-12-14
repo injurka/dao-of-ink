@@ -10,13 +10,13 @@ import type {
 import { allCharacters, customers } from '@dao-of-ink/data'
 import { AMULET_MARGIN_MULTIPLIER } from '../value-objects/amulet-values'
 import { SPELL_FORMULAS } from '../value-objects/formulas'
-import { evaluateFormula, parseFormulaSet } from './parser'
+import { evaluateFormula, evaluateStencil, parseFormulaSet, slotMaxWidth } from './parser'
 import { roughGloss } from './realizer'
 
 export { SPELL_FORMULAS }
 
 export const MAX_AMULET_SLOTS = Math.max(...SPELL_FORMULAS.map(formula =>
-  formula.slots.reduce((sum, slot) => sum + Math.max(1, slot.width ?? 1), 0)))
+  formula.slots.reduce((sum, slot) => sum + slotMaxWidth(slot), 0)))
 
 const defaultCharactersById = new Map(allCharacters.map(character => [character.id, character]))
 const studyReadings = new Map(customers.flatMap(({ studyLine, requestKind }) =>
@@ -79,6 +79,7 @@ function validateAmuletLayoutInternal(
   selectedFormulaId: SpellFormulaId | null,
   catalog: readonly CharacterData[] = allCharacters,
   knownFormulaIds?: readonly string[],
+  options?: AmuletValidationOptions,
 ): AmuletValidationResult {
   const catalogById = catalog === allCharacters
     ? defaultCharactersById
@@ -159,7 +160,7 @@ function validateAmuletLayoutInternal(
       }
     }
 
-    const parse = evaluateFormula(positions, formula)
+    const parse = options?.layout === 'stencil' ? evaluateStencil(positions, formula) : evaluateFormula(positions, formula)
     const tierBonus = resolved.reduce((sum, character) => sum + character.tier * 4, 0)
     const translation = parse.valid
       ? (reading?.translation ?? parse.translation)
@@ -235,10 +236,7 @@ function validateAmuletLayoutInternal(
   }
 }
 
-function applyMode(
-  result: AmuletValidationResult,
-  offLesson: boolean,
-): AmuletValidationResult {
+function applyMode(result: AmuletValidationResult, offLesson: boolean): AmuletValidationResult {
   if (!offLesson)
     return { ...result, offLesson: false }
 
@@ -259,15 +257,13 @@ export function validateAmuletLayout(
   knownFormulaIds?: readonly string[],
   options?: AmuletValidationOptions,
 ): AmuletValidationResult {
-  return applyMode(
-    validateAmuletLayoutInternal(
-      characterIds,
-      selectedFormulaId,
-      catalog,
-      knownFormulaIds,
-    ),
-    options?.mode === 'free',
-  )
+  return applyMode(validateAmuletLayoutInternal(
+    characterIds,
+    selectedFormulaId,
+    catalog,
+    knownFormulaIds,
+    options,
+  ), options?.mode === 'free')
 }
 
 export function createCraftedAmulet(

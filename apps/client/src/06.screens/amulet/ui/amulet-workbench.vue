@@ -210,16 +210,19 @@ async function seal() {
   status.value = ''
 
   if (amulet.selectedFormulaId === null) {
-    const preview = amulet.checkFreePhrase()
+    try {
+      const preview = await amulet.checkFreePhrase()
 
-    if (!preview)
-      return
+      if (!preview)
+        return
 
-    selected.value = null
-    status.value = preview.valid
-      ? 'Фраза верна — вне урока. Награда не начисляется.'
-      : preview.sageFeedback
-    playUiSound(preview.valid ? 'seal' : 'remove')
+      selected.value = null
+      status.value = preview.valid ? 'Фраза записана в журнал.' : preview.sageFeedback
+      playUiSound(preview.valid ? 'seal' : 'remove')
+    }
+    catch {
+      status.value = 'Не удалось сохранить фразу. Попробуйте ещё раз.'
+    }
 
     return
   }

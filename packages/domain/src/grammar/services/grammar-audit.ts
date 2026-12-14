@@ -21,7 +21,7 @@ export interface GrammarAuditReport {
   lessons: LessonAuditRow[]
   /** Лексемы, которые встречаются в уроках или примерах формул. */
   lessonLexemes: string[]
-  /** Остальной фразовый словарь: справочник и свободная практика. */
+  /** Лексемы, которые не встретились в проверенных уроках и примерах. */
   practiceLexemes: string[]
   errors: string[]
 }

@@ -24,6 +24,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (event: 'openNature'): void
+  (event: 'openArchive'): void
   (event: 'inspectCharacter', characterId: string): void
   (event: 'goToScrolls', characterId?: string): void
 }>()
@@ -55,7 +56,8 @@ const activeBranch = computed(() => {
   if (!branch)
     return null
 
-  const slots = branch.slots.filter(slot => scopeIds.value.has(slot.character.id))
+  const slots = branch.slots.filter(slot => scopeIds.value.has(slot.character.id)
+    && (inventory.isCampaignComplete || slot.isUnlocked))
   const summary = summarizeTreatiseSlots(slots)
 
   return { ...branch, slots, ...summary, isRestored: slots.length > 0 && summary.unlockedCount === slots.length }
@@ -66,6 +68,7 @@ const activeGraph = computed(() => props.active && showTree.value && activeBranc
       props.overview,
       allCharacters,
       scopeIds.value,
+      inventory.isCampaignComplete,
     )
   : null)
 const activeBranchNav = computed<TreatiseBranchNav | null>(() => {
@@ -186,6 +189,7 @@ useEventListener(window, 'keydown', onKeydown)
       :full-branch="fullBranch"
       :nav="activeBranchNav"
       :selected-id="selectedNodeId"
+      :reveal-all="inventory.isCampaignComplete"
       :branch-name-by-id="branchNameById"
       @back="closeBranch"
       @switch-branch="openBranch"
@@ -197,12 +201,11 @@ useEventListener(window, 'keydown', onKeydown)
     >
       <template #scope>
         <button
-          v-if="inventory.isCampaignComplete"
           type="button"
           class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20"
           @click="showCatalog"
         >
-          Все знаки
+          Знаки ветви
         </button>
 
         <KitSelect
@@ -212,7 +215,7 @@ useEventListener(window, 'keydown', onKeydown)
           class="max-w-56"
         />
         <span class="text-[11px] text-stone-400">
-          В разделе {{ activeBranch.slots.length }}
+          В разделе {{ inventory.isCampaignComplete ? activeBranch.totalCount : activeBranch.unlockedCount }}
         </span>
       </template>
     </TreatiseBranchGraph>
@@ -222,6 +225,7 @@ useEventListener(window, 'keydown', onKeydown)
       :overview="overview"
       :path-items="pathItems"
       @select-branch="openBranch"
+      @open-archive="emit('openArchive')"
       @go-to-review="goToReview"
       @go-to-scrolls="goToScrolls"
     />

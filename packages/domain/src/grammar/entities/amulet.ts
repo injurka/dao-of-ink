@@ -70,6 +70,8 @@ export interface SpellFormulaDefinition {
   slots: SpellFormulaSlot[]
 }
 
+export type PhraseJournalSource = 'lesson' | 'free'
+
 export interface PhraseJournalEntry {
   text: string
   pinyin: string
@@ -78,11 +80,14 @@ export interface PhraseJournalEntry {
   formulaTitle: string
   characterIds: string[]
   /** Урок/заказ или свободная песочница. */
-  source: 'lesson' | 'free'
+  source: PhraseJournalSource
+  sourceCounts?: Partial<Record<PhraseJournalSource, number>>
   times: number
   firstDay: number
   lastDay: number
 }
+
+export type PhraseJournalRecord = Omit<PhraseJournalEntry, 'times' | 'firstDay' | 'lastDay' | 'sourceCounts'>
 
 export interface CraftedAmulet {
   id: string
@@ -109,6 +114,7 @@ export type AmuletMode = 'lesson' | 'free'
 
 export interface AmuletValidationOptions {
   mode?: AmuletMode
+  layout?: 'stencil'
 }
 
 export interface AmuletValidationResult {

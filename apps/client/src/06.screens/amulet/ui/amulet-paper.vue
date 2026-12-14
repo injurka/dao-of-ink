@@ -54,15 +54,19 @@ const rows = computed(() => {
   const count = amulet.selectedFormula ? amulet.maxSlots : Math.max(4, Math.max(amulet.slots.findLastIndex(Boolean), props.burning.findLastIndex(Boolean)) + 2)
 
   return amulet.slots.slice(0, count).map((character, index) => {
-    const hint = amulet.selectedFormula?.slots[index]
-    const label = hint?.label.split(' · ')[0] ?? `Гнездо ${index + 1}`
+    const cell = amulet.stencilCells[index]
+    const hint = cell?.slot
+    const label = cell?.offset
+      ? 'Второй знак времени'
+      : hint?.label.split(' · ')[0] ?? `Гнездо ${index + 1}`
 
     return {
       character,
       ash: props.burning[index],
       hint,
       label,
-      guide: amulet.slotGuides[index],
+      guide: cell?.offset === 0 && hint ? amulet.slotGuides[hint.index] : undefined,
+      optional: Boolean(hint?.optional || cell?.offset),
     }
   })
 })
@@ -150,7 +154,7 @@ const rows = computed(() => {
           </div>
 
           <ol v-else class="relative m-0 grid list-none gap-0 p-0">
-            <li v-for="({ character, ash, hint, label, guide }, index) in rows" :key="index" class="row">
+            <li v-for="({ character, ash, hint, label, guide, optional }, index) in rows" :key="index" class="row">
               <button
                 type="button"
                 :data-amulet-slot="index"
@@ -179,7 +183,7 @@ const rows = computed(() => {
                   <span class="label block truncate text-xs font-semibold sm:text-sm">{{ label }}</span>
                   <span v-if="character" class="sub block truncate font-mono text-[11px]">{{ formatPinyin(character.pinyin) }} · {{ character.translation }}</span>
                   <template v-else>
-                    <span v-if="hint?.optional" class="sub block truncate text-[11px]">По желанию</span>
+                    <span v-if="optional" class="sub block truncate text-[11px]">По желанию</span>
                     <span v-if="guide?.requirement" class="sub block text-[11px] leading-snug text-[#7a5a43]">{{ guide.requirement }}</span>
                     <span v-if="guide?.suggestions.length" class="mt-1 flex flex-wrap gap-1">
                       <span

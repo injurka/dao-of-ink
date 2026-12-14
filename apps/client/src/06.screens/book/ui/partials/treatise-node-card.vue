@@ -13,6 +13,7 @@ import { getBranchIconClass } from '../../lib/branch-icons'
 interface Props {
   node: TreatiseGraphNode | null
   graph: TreatiseBranchGraph
+  revealAll: boolean
   /** Ветвь, чьё древо показано: без выбранного знака карточка рассказывает о ней. */
   branch: TreatiseBranchProgress
   /** Названия ветвей по id — чтобы объяснить, откуда пришёл гость. */
@@ -39,6 +40,7 @@ const researchStore = useResearchStore()
 const uiStore = useUiStore()
 
 const isUnlocked = computed(() => props.node?.slot.isUnlocked ?? false)
+const isVisible = computed(() => props.revealAll || isUnlocked.value)
 const canOpenInDictionary = computed(() => props.node?.character.tier === 0)
 const canStudyScroll = computed(() => uiStore.isScreenAvailable('scroll') && researchStore.canStudyCharacterScroll(props.node?.character))
 const hasScroll = computed(() => uiStore.isScreenAvailable('scroll') && mysteryScrolls.some(scroll => scroll.targetCharacterId === props.node?.character.id))
@@ -105,7 +107,7 @@ const memoryClass = computed(() => {
 <template>
   <aside
     class="relative rounded-xl border border-white/10 bg-black/30 p-3.5 md:sticky md:top-0"
-    :aria-label="node ? `Сведения о знаке ${node.character.char}` : `Сведения о ветви «${branch.group.name}»`"
+    :aria-label="node ? (isVisible ? `Сведения о знаке ${node.character.char}` : 'Сведения о закрытом знаке') : `Сведения о ветви «${branch.group.name}»`"
   >
     <button
       v-if="closable && node"
@@ -122,7 +124,7 @@ const memoryClass = computed(() => {
     </button>
 
     <!-- Открытая страница -->
-    <template v-if="node && isUnlocked">
+    <template v-if="node && isVisible">
       <div
         class="flex items-start gap-3"
         :class="closable ? 'pr-7' : ''"
@@ -177,7 +179,7 @@ const memoryClass = computed(() => {
           class="m-0"
           :class="memoryClass"
         >
-          {{ memoryText }}
+          {{ isUnlocked ? memoryText : 'Знак ещё не открыт' }}
         </dd>
 
         <template v-if="isGuest && homeBranchName">
@@ -239,7 +241,7 @@ const memoryClass = computed(() => {
               <span
                 class="text-base leading-none"
                 lang="zh-Hans"
-              >{{ part.node.slot.isUnlocked ? part.node.character.char : '？' }}</span>
+              >{{ revealAll || part.node.slot.isUnlocked ? part.node.character.char : '？' }}</span>
               <span
                 v-if="part.usage > 1"
                 class="font-mono text-[11px] text-stone-400"
@@ -288,6 +290,14 @@ const memoryClass = computed(() => {
             aria-hidden="true"
           />
           В словарь
+        </button>
+        <button
+          v-if="!isUnlocked && hasScroll"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-medium text-stone-200 hover:border-amber-200/40"
+          @click="emit('goToScrolls', node.character.id)"
+        >
+          К свитку
         </button>
         <button
           v-if="node.slot.isDueForReview"

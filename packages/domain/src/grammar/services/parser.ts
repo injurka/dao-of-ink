@@ -11,11 +11,11 @@ import {
   queryFailure,
 } from './unification'
 
-function slotMaxWidth(slot: SpellFormulaDefinition['slots'][number]): number {
+export function slotMaxWidth(slot: SpellFormulaDefinition['slots'][number]): number {
   return Math.max(1, Math.floor(slot.width ?? 1))
 }
 
-function slotMinWidth(slot: SpellFormulaDefinition['slots'][number]): number {
+export function slotMinWidth(slot: SpellFormulaDefinition['slots'][number]): number {
   return Math.min(slotMaxWidth(slot), Math.max(1, Math.floor(slot.minWidth ?? 1)))
 }
 
@@ -95,7 +95,7 @@ function resolveFill(formula: SpellFormulaDefinition, slotIndex: number, chunk: 
     }
   }
 
-  if (filled.length !== chunk.length) {
+  if (filled.length !== chunk.length || filled.length < slotMinWidth(slot)) {
     return {
       slot,
       character,
@@ -166,10 +166,7 @@ function applyDistinctness(fills: SlotFill[], slotIndex: number): void {
     const other = fills.find(item => item.slot.role === role)
 
     if (other?.lexeme?.id === fill.lexeme.id) {
-      invalidate(
-        fill,
-        `В слоте ${slotIndex + 1} должно быть другое слово, чем в «${other.slot.label}».`,
-      )
+      invalidate(fill, `В слоте ${slotIndex + 1} должно быть другое слово, чем в «${other.slot.label}».`)
 
       return
     }
@@ -204,20 +201,7 @@ function applyBindings(fills: SlotFill[], slotIndex: number): void {
   }
 }
 
-function evaluateWithWidths(cells: readonly (CharacterData | null)[], formula: SpellFormulaDefinition, widths: readonly number[]): SentenceParse {
-  const totalWidth = widths.reduce((sum, width) => sum + width, 0)
-  const overflow = cells.length > totalWidth
-  const fills: SlotFill[] = []
-  let cursor = 0
-
-  for (let index = 0; index < formula.slots.length; index++) {
-    const width = widths[index] ?? 1
-    const chunk = cells.slice(cursor, cursor + width)
-
-    fills.push(resolveFill(formula, index, chunk))
-    cursor += width
-  }
-
+function evaluateFills(fills: SlotFill[], formula: SpellFormulaDefinition, overflowError: string | null): SentenceParse {
   for (let index = 0; index < fills.length; index++) {
     applyBindings(fills, index)
     applyDistinctness(fills, index)
@@ -233,18 +217,16 @@ function evaluateWithWidths(cells: readonly (CharacterData | null)[], formula: S
     ))
 
   const firstInvalid = fills.findIndex(fill => !fill.valid)
-  const firstError = overflow
-    ? `Для формулы «${formula.title}» нужно не больше ${totalWidth} знаков (сейчас ${cells.length}).`
-    : firstInvalid >= 0
-      ? (fills[firstInvalid]!.message ?? 'Порядок иероглифов противоречит формуле.')
-      : null
+  const firstError = overflowError ?? (firstInvalid >= 0
+    ? (fills[firstInvalid]!.message ?? 'Порядок иероглифов противоречит формуле.')
+    : null)
 
   const realized = realizeSentence(fills)
   const gloss = glossSentence(formula, fills)
   const validFilled = fills.filter(fill => fill.character && fill.valid).length
   const invalidFilled = fills.filter(fill => fill.character && !fill.valid).length
   const emptyRequired = fills.filter(fill => !fill.character && !fill.slot.optional).length
-  const valid = !overflow && fills.every(fill => fill.valid)
+  const valid = !overflowError && fills.every(fill => fill.valid)
 
   return {
     formula,
@@ -256,10 +238,44 @@ function evaluateWithWidths(cells: readonly (CharacterData | null)[], formula: S
     valid,
     diagnostics,
     firstError,
-    score: (valid ? 1000 : 0) + validFilled * 4 - invalidFilled * 3 - emptyRequired - (overflow ? 10 : 0),
+    score: (valid ? 1000 : 0) + validFilled * 4 - invalidFilled * 3 - emptyRequired - (overflowError ? 10 : 0),
     degradedGloss: gloss.degraded,
-    overflow,
+    overflow: Boolean(overflowError),
   }
+}
+
+function evaluateWithWidths(
+  cells: readonly (CharacterData | null)[],
+  formula: SpellFormulaDefinition,
+  widths: readonly number[],
+  stencil = false,
+): SentenceParse {
+  let cursor = 0
+  const fills = widths.map((width, index) => {
+    let chunk = cells.slice(cursor, cursor + width)
+
+    cursor += width
+
+    if (stencil)
+      chunk = chunk.slice(0, chunk.findLastIndex(Boolean) + 1)
+
+    return resolveFill(formula, index, chunk)
+  })
+  const overflow = cells.length > cursor
+    ? `Для формулы «${formula.title}» нужно не больше ${cursor} знаков (сейчас ${cells.length}).`
+    : null
+
+  return evaluateFills(fills, formula, overflow)
+}
+
+/** У трафарета клетки закреплены за гнёздами, включая пустую вторую клетку слова. */
+export function evaluateStencil(cells: readonly (CharacterData | null)[], formula: SpellFormulaDefinition): SentenceParse {
+  return evaluateWithWidths(
+    cells,
+    formula,
+    formula.slots.map(slotMaxWidth),
+    true,
+  )
 }
 
 /**

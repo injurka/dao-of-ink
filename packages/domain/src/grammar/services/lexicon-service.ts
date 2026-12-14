@@ -2,9 +2,18 @@ import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import { allCharacters, lexicon } from '@dao-of-ink/data'
 
 const charactersById = new Map(allCharacters.map(character => [character.id, character]))
-const charactersByGlyph = new Map(allCharacters.map(character => [character.char, character]))
+const charactersByGlyph = new Map<string, CharacterData[]>()
 const lexemeById = new Map(lexicon.map(lexeme => [lexeme.id, lexeme]))
 const lexemeByForm = new Map(lexicon.map(lexeme => [lexeme.form, lexeme]))
+
+for (const character of allCharacters) {
+  const variants = charactersByGlyph.get(character.char)
+
+  if (variants)
+    variants.push(character)
+  else
+    charactersByGlyph.set(character.char, [character])
+}
 
 export function getLexemeById(id: string): LexemeData | undefined {
   return lexemeById.get(id)
@@ -18,8 +27,21 @@ export function getCharacterById(id: string): CharacterData | undefined {
   return charactersById.get(id)
 }
 
-export function getCharacterByGlyph(glyph: string): CharacterData | undefined {
-  return charactersByGlyph.get(glyph)
+export function getCharacterByGlyph(glyph: string, known?: ReadonlySet<string> | null): CharacterData | undefined {
+  const variants = charactersByGlyph.get(glyph)
+
+  return known ? variants?.findLast(character => known.has(character.id)) : variants?.at(-1)
+}
+
+export function getLexemeCharacters(lexeme: LexemeData, known?: ReadonlySet<string> | null): CharacterData[] | null {
+  const characters = lexeme.characters && lexeme.characters.length > 1
+    ? lexeme.characters.map(id => charactersById.get(id))
+    : [...lexeme.form].map(glyph => getCharacterByGlyph(glyph, known))
+
+  if (!characters.every(character => character !== undefined))
+    return null
+
+  return known && !characters.every(character => known.has(character.id)) ? null : characters
 }
 
 /**

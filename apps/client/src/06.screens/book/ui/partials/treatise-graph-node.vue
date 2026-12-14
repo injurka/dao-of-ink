@@ -4,6 +4,7 @@ import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 
 interface Props {
   node: TreatiseGraphNode
+  revealAll: boolean
   selected?: boolean
   /** null — подсветка не активна; true — знак в родословной, false — вне её. */
   lit?: boolean | null
@@ -24,15 +25,16 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const isUnlocked = computed(() => props.node.slot.isUnlocked)
+const isVisible = computed(() => props.revealAll || isUnlocked.value)
 const isMastered = computed(() => props.node.slot.isMastered)
 const isDue = computed(() => props.node.slot.isDueForReview)
 
-const glyph = computed(() => isUnlocked.value ? props.node.character.char : '？')
+const glyph = computed(() => isVisible.value ? props.node.character.char : '？')
 
 const description = computed(() => {
   const { character, slot, isOwn } = props.node
 
-  if (!slot.isUnlocked)
+  if (!isVisible.value)
     return `Пустая страница: ${isOwn ? 'знак' : 'гость из другой ветви'} ступени ${character.tier}, состав не раскрыт. Выберите, чтобы узнать, как восстановить`
 
   const parts = [`${character.char} ${formatPinyin(character.pinyin)} — ${character.translation}`]
@@ -40,7 +42,7 @@ const description = computed(() => {
   if (!isOwn)
     parts.push('гость из другой ветви')
 
-  parts.push(slot.isWritable ? `память: ${slot.masteryLabel}` : 'тушью не прописывается')
+  parts.push(!slot.isUnlocked ? 'не открыт' : slot.isWritable ? `память: ${slot.masteryLabel}` : 'тушью не прописывается')
 
   if (slot.isDueForReview)
     parts.push('ждёт повторения')
@@ -56,8 +58,15 @@ const enterStyle = computed(() => props.entering ? { animationDelay: `${props.en
 const stateClass = computed(() => {
   const frame = props.layout === 'tile' ? 'h-full w-full' : 'h-12 min-w-12 px-2'
 
-  if (!isUnlocked.value)
-    return [frame, 'border-dashed border-white/15 bg-black/35 text-stone-500/90 enabled:hover:border-white/35']
+  if (!isUnlocked.value) {
+    return [
+      frame,
+      'border-dashed border-white/25 bg-black/35 enabled:hover:border-white/50',
+      isVisible.value ? 'text-stone-200' : 'text-stone-500/90',
+      props.selected ? 'treatise-node--selected' : '',
+      props.lit === false ? 'opacity-30' : '',
+    ]
+  }
 
   const tone = isMastered.value
     ? 'border-emerald-400/50 bg-[#18231c] text-emerald-50 hover:border-emerald-300/80'
@@ -97,7 +106,7 @@ const stateClass = computed(() => {
     </span>
 
     <span
-      v-if="isUnlocked"
+      v-if="isVisible"
       class="mt-1 max-w-full truncate px-1 font-mono text-[11px] leading-none"
       :class="isMastered ? 'text-emerald-200/85' : 'text-amber-200/85'"
       lang="zh-Latn-pinyin"

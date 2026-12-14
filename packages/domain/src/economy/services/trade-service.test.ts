@@ -9,6 +9,7 @@ import {
   evaluateCustomerOffer,
   generateDailyVisitors,
   getShopRank,
+  getWalkInCustomerBlockers,
   isCharacterMerchantDay,
   listMerchantOffers,
   listShopOrders,
@@ -383,6 +384,50 @@ describe('Shop TradeService', () => {
     expect(evaluateCustomerAmuletOffer(home, bookPhrase).accepted).toBe(false)
     expect(evaluateCustomerAmuletOffer(road, roadPhrase).accepted).toBe(true)
     expect(evaluateCustomerAmuletOffer(road, bookDegree).accepted).toBe(false)
+  })
+
+  it('shows a semantic order for alternative valid words and rejects an invalid saved amulet', () => {
+    const home = customers.find(c => c.id === 'NPC-phrase-home')!
+    const tea = customers.find(c => c.phraseRequest?.label === 'о чае')!
+    const ownedFormulaIds = ['F-svo']
+    const place = ['R-wo', 'R-ai', 'R-shan']
+    const invalidTea = ['R-shui', 'R-he', 'R-cha']
+    const invalid = {
+      ...createCraftedAmulet(
+        validateAmuletSentence(place, 'F-svo'),
+        place,
+        2,
+        'AMU-home',
+      )!,
+      text: '水喝茶',
+      characterIds: invalidTea,
+    }
+
+    expect(getWalkInCustomerBlockers(home, 100, { ownedFormulaIds, unlockedCharacterIds: place }).request).toBe(false)
+    expect(getWalkInCustomerBlockers(home, 100, { ownedFormulaIds, unlockedCharacterIds: ['R-jia'] }).request).toBe(true)
+    expect(getWalkInCustomerBlockers(tea, 100, { ownedFormulaIds, unlockedCharacterIds: invalidTea }).request).toBe(true)
+    expect(evaluateCustomerAmuletOffer(tea, invalid).accepted).toBe(false)
+  })
+
+  it('pays more for a tea amulet than selling its three tablets to regular customers', () => {
+    const ids = ['R-wo', 'R-ai', 'R-cha']
+    const amulet = createCraftedAmulet(
+      validateAmuletSentence(ids, 'F-svo'),
+      ids,
+      2,
+      'AMU-tea',
+    )!
+    const tea = customers.find(customer => customer.phraseRequest?.label === 'о чае')!
+    const poet = customers.find(customer => customer.id === 'NPC-poet-01')!
+    const forester = customers.find(customer => customer.id === 'NPC-forester-01')!
+    const rawRewards = ids.map((id, index) => {
+      const character = allCharacters.find(character => character.id === id)!
+
+      return evaluateCustomerOffer(index < 2 ? poet : forester, character).copperReward
+    })
+
+    expect(rawRewards).toEqual([14, 14, 21])
+    expect(evaluateCustomerAmuletOffer(tea, amulet).copperReward).toBe(65)
   })
 
   it('never spawns amulet requests before a matching formula is unlocked', () => {

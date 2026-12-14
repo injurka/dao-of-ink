@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { SpellFormulaId } from '@dao-of-ink/domain'
-import { buildFormulaGuide } from '@dao-of-ink/domain'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
+import PhraseBook from '~/05.widgets/phrase-library/ui/phrase-book.vue'
+import PhraseJournal from '~/05.widgets/phrase-library/ui/phrase-journal.vue'
 
 const emit = defineEmits<{
   close: []
@@ -17,14 +18,6 @@ const inventory = useInventoryStore()
 const amulet = useAmuletStore()
 
 const activeTab = ref<'amulets' | 'formulas' | 'phrases' | 'journal'>('formulas')
-const showAllPhrases = ref(false)
-
-const phraseGuides = computed(() =>
-  amulet.ownedFormulas.map(formula => buildFormulaGuide(formula, {
-    knownCharacterIds: showAllPhrases.value && inventory.isCampaignComplete ? undefined : inventory.unlockedCharacters,
-    phraseLimit: 2,
-  })))
-
 const panelTitle = computed(() => {
   if (activeTab.value === 'phrases')
     return 'Книга фраз'
@@ -33,11 +26,6 @@ const panelTitle = computed(() => {
     return 'Журнал фраз'
 
   return activeTab.value === 'amulets' ? 'Готовые' : 'Формулы'
-})
-
-watch(() => inventory.isCampaignComplete, (complete) => {
-  if (!complete)
-    showAllPhrases.value = false
 })
 
 watch(() => inventory.craftedAmulets.length, (count) => {
@@ -204,107 +192,9 @@ watch(() => inventory.craftedAmulets.length, (count) => {
       </div>
     </KitScrollbar>
 
-    <KitScrollbar v-else-if="activeTab === 'phrases'" variant="ink" class="min-h-0 flex-1">
-      <div class="flex flex-col gap-3 p-3">
-        <div class="flex items-center justify-between gap-2">
-          <p class="m-0 text-[10px] leading-snug text-stone-400">
-            {{ inventory.isCampaignComplete
-              ? (showAllPhrases ? 'Справочник: все слова, даже те, чьи знаки ещё не открыты.' : 'Только слова из открытых знаков.')
-              : 'Полный справочник откроется после Девятой главы.' }}
-          </p>
-          <button
-            v-if="inventory.isCampaignComplete"
-            type="button"
-            class="shrink-0 rounded-lg border border-amber-200/25 bg-black/20 px-2 py-1 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-200/10"
-            @click="showAllPhrases = !showAllPhrases"
-          >
-            {{ showAllPhrases ? 'Только доступные' : 'Все слова' }}
-          </button>
-        </div>
+    <PhraseBook v-else-if="activeTab === 'phrases'" />
 
-        <p v-if="!phraseGuides.length" class="text-xs leading-relaxed text-stone-400">
-          Купите первую формулу — и здесь появится пространство фраз: какие слова подходят к каждому гнезду.
-        </p>
-
-        <article
-          v-for="guide in phraseGuides"
-          :key="guide.formulaId"
-          class="rounded-xl border border-amber-200/18 bg-white/[0.03] p-2.5"
-        >
-          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span class="text-xs font-semibold text-amber-100">{{ guide.title }}</span>
-            <span class="text-[10px] text-amber-300" lang="zh-Hans">{{ guide.chineseTitle }}</span>
-          </div>
-
-          <div class="mt-1 text-[11px] leading-snug text-stone-300">
-            <span class="font-bold text-amber-100" lang="zh-Hans">{{ guide.example.text }}</span>
-            · {{ guide.example.translation }}
-          </div>
-
-          <ul class="mt-2 grid list-none gap-1.5 p-0">
-            <li v-for="slot in guide.slots" :key="slot.slotIndex" class="text-[10px] leading-snug">
-              <span class="font-semibold text-stone-200">{{ slot.label }}</span>
-              <span class="text-stone-400"> — {{ slot.requirement }}</span>
-              <span v-if="slot.suggestions.length" class="mt-0.5 flex flex-wrap gap-1">
-                <span
-                  v-for="suggestion in slot.suggestions"
-                  :key="suggestion.lexemeId"
-                  class="inline-flex items-center gap-1 rounded border border-amber-200/15 bg-black/20 px-1 py-0.5 text-[9px] text-stone-300"
-                >
-                  <b class="font-mono text-amber-100" lang="zh-Hans">{{ suggestion.form }}</b>
-                  {{ suggestion.translation }}
-                </span>
-              </span>
-            </li>
-          </ul>
-
-          <div v-if="guide.phrases.length" class="mt-2 grid gap-1 border-t border-white/8 pt-1.5">
-            <div v-for="phrase in guide.phrases" :key="phrase.text" class="text-[10px] leading-snug text-stone-300">
-              <span class="font-mono text-amber-100" lang="zh-Hans">{{ phrase.text }}</span>
-              · {{ phrase.translation }}
-            </div>
-          </div>
-        </article>
-      </div>
-    </KitScrollbar>
-
-    <KitScrollbar v-else variant="ink" class="min-h-0 flex-1">
-      <div class="flex flex-col gap-2 p-3">
-        <p v-if="!inventory.phraseJournal.length" class="text-xs leading-relaxed text-stone-400">
-          Здесь появятся фразы, которые вы собрали в уроках и песочнице. Продажа амулета их не удаляет.
-        </p>
-
-        <article
-          v-for="entry in inventory.phraseJournal"
-          :key="entry.text"
-          class="rounded-xl border border-amber-200/18 bg-white/[0.03] p-2.5"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-1">
-            <span class="text-lg font-bold tracking-wider text-amber-100" lang="zh-Hans">{{ entry.text }}</span>
-            <span
-              class="rounded px-1.5 py-0.5 text-[9px] font-semibold"
-              :class="entry.source === 'lesson' ? 'bg-amber-300/20 text-amber-100' : 'bg-stone-400/20 text-stone-300'"
-            >
-              {{ entry.source === 'lesson' ? 'урок' : 'вне урока' }}
-            </span>
-          </div>
-          <div class="font-mono text-[10px] text-amber-300/90">
-            {{ formatPinyin(entry.pinyin) }}
-          </div>
-          <div class="mt-0.5 text-[11px] leading-snug text-stone-300">
-            {{ entry.translation }}
-          </div>
-          <div class="mt-1 flex items-center justify-between gap-2 border-t border-white/8 pt-1 text-[10px] text-stone-400">
-            <span class="truncate">{{ entry.formulaTitle }}</span>
-            <span class="shrink-0">
-              {{ entry.times }}× ·
-              <template v-if="entry.lastDay !== entry.firstDay">день {{ entry.firstDay }}–{{ entry.lastDay }}</template>
-              <template v-else>день {{ entry.firstDay }}</template>
-            </span>
-          </div>
-        </article>
-      </div>
-    </KitScrollbar>
+    <PhraseJournal v-else />
   </aside>
 </template>
 
