@@ -34,3 +34,9 @@ xml = xml.replace(activityRe, (full, openTag, closeBracket) => {
 writeFileSync(manifestPath, xml, 'utf8')
 console.log('Set android:screenOrientation="sensorLandscape" in AndroidManifest.xml')
 JS
+
+ICON_BG_PATH="$ANDROID_DIR/app/src/main/res/values/ic_launcher_background.xml"
+if [ -f "$ICON_BG_PATH" ]; then
+  sed -i 's/#[0-9A-Fa-f]\{6\}/#E6DBC6/g' "$ICON_BG_PATH"
+  echo "Set ic_launcher_background to #E6DBC6"
+fi

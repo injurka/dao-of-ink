@@ -161,7 +161,7 @@ jobs:
       - name: Generate Android Icons
         run: |
           cd apps/native
-          bunx tauri icon ../client/public/logo.png
+          bunx tauri icon src-tauri/app-icon-android.png
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
