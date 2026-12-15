@@ -58,8 +58,8 @@
         "typescript": "catalog:",
       },
     },
-    "apps/pseudo-sandbox": {
-      "name": "@dao-of-ink/pseudo-sandbox",
+    "apps/progression-viewer": {
+      "name": "@dao-of-ink/progression-viewer",
       "version": "1.0.0",
       "dependencies": {
         "@dao-of-ink/data": "workspace:*",
@@ -158,7 +158,7 @@
 
     "@dao-of-ink/postcss-hover": ["@dao-of-ink/postcss-hover@workspace:tools/css"],
 
-    "@dao-of-ink/pseudo-sandbox": ["@dao-of-ink/pseudo-sandbox@workspace:apps/pseudo-sandbox"],
+    "@dao-of-ink/progression-viewer": ["@dao-of-ink/progression-viewer@workspace:apps/progression-viewer"],
 
     "@dprint/formatter": ["@dprint/formatter@0.5.1", "", {}, "sha512-cdZUrm0iv/FnnY3CKE2dEcVhNEzrC551aE2h2mTFwQCRBrqyARLDnb7D+3PlXTUVp3s34ftlnGOVCmhLT9DeKA=="],
 

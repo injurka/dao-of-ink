@@ -25,8 +25,8 @@
 			"path": "apps/client"
 		},
 		{
-			"name": "🧪 pseudo-sandbox",
-			"path": "apps/pseudo-sandbox"
+			"name": "🧪 progression-viewer",
+			"path": "apps/progression-viewer"
 		}
 	],
 	"settings": {

@@ -1,6 +1,6 @@
 ---
 name: dao-of-ink-vite
-description: Выбирай конфиг и проверку при изменении сборки Vite (`apps/client`, `apps/pseudo-sandbox`) или упаковки Electron (`apps/desktop`) в Dao of Ink.
+description: Выбирай конфиг и проверку при изменении сборки Vite (`apps/client`, `apps/progression-viewer`) или упаковки Electron (`apps/desktop`) в Dao of Ink.
 metadata:
   source: https://github.com/antfu/skills/tree/0ecc25a/skills/vite
 ---
@@ -13,14 +13,14 @@ metadata:
 | Production-сборка клиента | `apps/client/vite.config.ts` | `bun run build:client` |
 | Dev-режим Electron | `apps/desktop/package.json` (`esbuild` + `electron`) | `bun run dev:desktop` |
 | Production-сборка Electron | `apps/desktop/package.json` (`electron-builder`) | `bun run build:desktop` |
-| Dev-сервер псевдо-сендбокса | `apps/pseudo-sandbox/vite.config.ts` | `bun run dev:sandbox` (порт 5180) |
-| Production-сборка псевдо-сендбокса | `apps/pseudo-sandbox/vite.config.ts` | `bun run build:sandbox` |
+| Dev-сервер просмотрщика прогрессии | `apps/progression-viewer/vite.config.ts` | `bun run dev:progression-viewer` (порт 5180) |
+| Production-сборка просмотрщика прогрессии | `apps/progression-viewer/vite.config.ts` | `bun run build:progression-viewer` |
 
-## Особенности сборки `apps/pseudo-sandbox`
+## Особенности сборки `apps/progression-viewer`
 
 - Отдельный Vite-конфиг с `base: './'` и плагином `vue()`, без UnoCSS, AutoImport и Components: компоненты и стили подключаются явно (`main.ts` → `./style.css`).
 - `public/fonts` — символическая ссылка на `apps/client/public/fonts`: шрифты не дублируются в репозитории. При сборке вне монорепозитория ссылку нужно заменить копией `split/`.
-- Сценарии симуляции и учебного маршрута проверяются тестом `apps/pseudo-sandbox/src/scenario.test.ts` (`bun run --cwd apps/pseudo-sandbox test`).
+- Сценарии симуляции и учебного маршрута проверяются тестом `apps/progression-viewer/src/scenario.test.ts` (`bun run --cwd apps/progression-viewer test`).
 
 ## Особенности сборки `apps/client`
 

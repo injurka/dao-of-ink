@@ -186,7 +186,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncRoute))
     <aside class="sidebar">
       <a class="brand" href="#ch0-step01">
         <span class="brand-seal" aria-hidden="true" lang="zh">印</span>
-        <span><strong>Dao of Ink</strong><small>Псевдо-сендбокс</small></span>
+        <span><strong>Dao of Ink</strong><small>Просмотрщик прогрессии</small></span>
       </a>
       <nav class="chapter-nav" aria-label="Главы кампании">
         <h2>Главы кампании</h2>

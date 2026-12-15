@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  dao-of-ink-client:
+    image: '${REGISTRY:-ghcr.io}/injurka/dao-of-ink-client:${V_CLIENT:-latest}'
+    networks:
+      - prod-net
+    deploy:
+      restart_policy:
+        condition: any
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=prod-net
+        - 'traefik.http.routers.dao-of-ink-client.rule=Host(`${APP_HOST:-dao-of-ink.limited-dissolve.ru}`)'
+        - traefik.http.routers.dao-of-ink-client.entrypoints=websecure
+        - traefik.http.routers.dao-of-ink-client.tls=true
+        - traefik.http.services.dao-of-ink-client.loadbalancer.server.port=80
+
+networks:
+  prod-net:
+    external: true
+    name: prod-net

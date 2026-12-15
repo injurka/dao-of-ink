@@ -1,6 +1,6 @@
-# Псевдо-сендбокс Dao of Ink
+# Просмотрщик прогрессии Dao of Ink
 
-Из корня проекта запусти `bun run dev:sandbox` и открой [127.0.0.1:5180](http://127.0.0.1:5180). Для production-сборки есть `bun run build:sandbox`.
+Из корня проекта запусти `bun run dev:progression-viewer` и открой [127.0.0.1:5180](http://127.0.0.1:5180). Для production-сборки есть `bun run build:progression-viewer`.
 
 ## Экраны
 

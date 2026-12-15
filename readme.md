@@ -3,7 +3,7 @@
 
 Учебный каталог, формулы, сюжет и свитки описаны в [документации учебного прогресса](./docs/hsk-progression.md).
 
-Граф глав и симуляция очереди лавки доступны в [псевдо-сендбоксе](./apps/pseudo-sandbox/readme.md). Запуск из корня проекта — `bun run dev:sandbox`.
+Граф глав и симуляция очереди лавки доступны в [просмотрщике прогрессии](./apps/progression-viewer/readme.md). Запуск из корня проекта — `bun run dev:progression-viewer`.
 
 #### ⚡ База и Инструментарий (Bun Ecosystem)
 *   **Runtime & Пакетный менеджер:** `Bun` (вместо Node.js и pnpm/npm).
@@ -72,7 +72,7 @@ dao-of-ink/
         │   ├── 06.screens/   # экраны-рабочие столы
         │   └── app.vue
     ├── desktop/        # Electron-обёртка клиента (esbuild + electron-builder)
-    └── pseudo-sandbox/ # Визуализатор прогрессии и очереди лавки (Vue + Vite)
+    └── progression-viewer/ # Визуализатор прогрессии и очереди лавки (Vue + Vite)
 ```
 
 ---

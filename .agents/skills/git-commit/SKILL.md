@@ -42,7 +42,7 @@ description: Применяется, когда пользователь про�
    - `infra` — Dexie, репозитории, `birpc`-воркеры (`packages/infrastructure`).
    - `data` — игровые данные, балансные JSON и DTO (`packages/data`).
    - `desktop` — Electron-обёртка и сборка десктопа (`apps/desktop`).
-   - `sandbox` — псевдо-сендбокс: визуализатор прогрессии и лавки (`apps/pseudo-sandbox`).
+   - `progression-viewer` — просмотрщик прогрессии: визуализатор прогрессии, глав и лавки (`apps/progression-viewer`).
    - `root` — корневые конфиги, `.agents`, зависимости, Turborepo.
 
 5. **Написание описания (Description):**
