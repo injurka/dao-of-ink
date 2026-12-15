@@ -1,3 +1,5 @@
+import { allCharacters } from '@dao-of-ink/data'
+import { getPronunciationKey } from './pronunciation-key'
 import { publicAsset } from './public-asset'
 
 export interface SpeakChineseOptions {
@@ -11,6 +13,7 @@ export interface SpeakChineseOptions {
 
 // Vite собирает только имена файлов. Браузер загружает запись при воспроизведении.
 const pronunciationFiles = new Set(Object.keys(import.meta.glob('/public/audio/pronunciation/*.mp3')))
+const characterPronunciationKey = new Map(allCharacters.map(character => [character.char, getPronunciationKey(character)]))
 
 let stopAudioClip: (() => void) | undefined
 let cachedVoice: SpeechSynthesisVoice | null | undefined
@@ -40,11 +43,25 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   })
 }
 
-function pronunciationClipUrl(text: string): string | undefined {
-  const file = `audio/pronunciation/${text}.mp3`
+function clipUrlByKey(key: string): string | undefined {
+  const file = `audio/pronunciation/${key}.mp3`
 
   if (pronunciationFiles.has(`/public/${file}`))
-    return publicAsset(`audio/pronunciation/${encodeURIComponent(text)}.mp3`)
+    return publicAsset(`audio/pronunciation/${encodeURIComponent(key)}.mp3`)
+}
+
+function pronunciationClipUrl(text: string): string | undefined {
+  const direct = clipUrlByKey(text)
+
+  if (direct)
+    return direct
+
+  const readingKey = characterPronunciationKey.get(text)
+
+  if (!readingKey || readingKey === text)
+    return undefined
+
+  return clipUrlByKey(readingKey)
 }
 
 export function isChineseSpeechSupported(text: string): boolean {
