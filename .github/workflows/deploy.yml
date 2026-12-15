@@ -183,8 +183,15 @@ jobs:
           }
 
           gradle.settingsEvaluated { settings ->
-            prependMirror(settings.pluginManagement.repositories)
-            prependMirror(settings.dependencyResolutionManagement.repositories)
+            def pluginRepos = settings.pluginManagement.repositories
+            if (pluginRepos.isEmpty()) {
+              pluginRepos.gradlePluginPortal()
+              pluginRepos.google()
+            }
+            prependMirror(pluginRepos)
+            if (!settings.dependencyResolutionManagement.repositories.isEmpty()) {
+              prependMirror(settings.dependencyResolutionManagement.repositories)
+            }
           }
 
           allprojects {
