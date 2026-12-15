@@ -1,5 +1,5 @@
 import type { CharacterData, MysteryScrollData } from '../types'
-import entries from './json/chapter-scrolls.json'
+import entries from './chapter-scrolls.json'
 
 export function buildChapterScrolls(catalog: readonly CharacterData[]): MysteryScrollData[] {
   const byGlyph = new Map(catalog.map(character => [character.char, character]))

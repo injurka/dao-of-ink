@@ -19,7 +19,7 @@ defineProps<Props>()
         <h2 id="shop-heading">
           Очередь лавки
         </h2>
-        <p>{{ preview ? 'Расчёт при открытии дня' : 'Учебный сценарий' }}<span v-if="preview?.roster"> · лимит гостей {{ preview.roster.visitorsPerDay }}</span></p>
+        <p>{{ preview ? 'Расчёт при открытии дня' : 'Учебный сценарий' }}</p>
       </div>
       <span class="panel-count">День {{ day }}</span>
     </header>

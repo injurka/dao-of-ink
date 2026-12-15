@@ -5,8 +5,6 @@ const speakingKey = ref<string | null>(null)
 let speakSeq = 0
 
 export function useChineseSpeech() {
-  const isSupported = computed(() => isChineseSpeechSupported())
-
   async function speak(text: string, options?: SpeakChineseOptions) {
     const key = options?.characterId ?? text
     const currentSeq = ++speakSeq
@@ -32,7 +30,7 @@ export function useChineseSpeech() {
   }
 
   return {
-    isSupported,
+    isSupported: isChineseSpeechSupported,
     speakingKey,
     isSpeaking,
     speak,

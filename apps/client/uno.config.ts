@@ -8,7 +8,7 @@ export default defineConfig({
         /\/(branch-icons\.ts|grammar-service\.ts|formulas\.ts|formula-slots\.ts|shop\.store\.ts|merchant-offers\.json)$/,
       ],
     },
-    filesystem: ['../../packages/data/src/merchant-offers.json'],
+    filesystem: ['../../packages/data/src/shop/merchant-offers.json'],
   },
   presets: [
     presetWind4(),

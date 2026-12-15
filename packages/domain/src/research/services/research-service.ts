@@ -1,8 +1,12 @@
+export const FIRST_SCROLL_COMPLETION_REPUTATION = 1
+
 export interface ResearchCharacter {
   id: string
   char: string
   components: readonly string[]
   themeGroupId: string
+  tier?: number
+  hskLevel?: number | null
 }
 
 export interface PuzzleNode {
@@ -31,6 +35,38 @@ export interface ResearchBoard {
 
 const directions = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]] as const
 
+/**
+ * Scales hex-board ring count organically with character tier, chapter depth, and component count:
+ * - 2 rings (19 hexes): early scrolls (HSK 1–3, tier 1) & tier-1 monk scrolls
+ * - 3 rings (37 hexes): mid chapters (HSK 4–6) or tier-2 characters
+ * - 4 rings (61 hexes): late chapters (HSK 7–9), tier-3 masterpieces, or 4+ components
+ */
+export function resolveResearchBoardRadius(target: Pick<ResearchCharacter, 'tier' | 'hskLevel'>, keysCount: number, chapter?: number): number {
+  const tier = target.tier ?? 1
+  const hskBand = chapter !== undefined
+    ? (chapter <= 9 ? chapter : 1)
+    : (target.hskLevel ?? 1)
+
+  let baseRadius = 2
+
+  if (tier >= 3 || hskBand >= 7)
+    baseRadius = 4
+  else if (tier >= 2 || hskBand >= 4)
+    baseRadius = 3
+
+  return Math.max(baseRadius, keysCount)
+}
+
+function resolveResearchHexSize(radius: number): number {
+  if (radius <= 2)
+    return 42
+
+  if (radius === 3)
+    return 37
+
+  return Math.min(32, 250 / (Math.sqrt(3) * (radius + 0.5)))
+}
+
 export function createResearchService(characters: readonly ResearchCharacter[]) {
   const bySymbol = new Map(characters.flatMap(character => [
     [character.id, character] as const,
@@ -53,7 +89,7 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       || Boolean(a.themeGroupId && a.themeGroupId === b.themeGroupId)
   }
 
-  function createBoard(characterId: string, useComponentSlots = false): ResearchBoard {
+  function createBoard(characterId: string, useComponentSlots = false, chapter?: number): ResearchBoard {
     const target = bySymbol.get(characterId)
 
     if (!target)
@@ -94,7 +130,7 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       }
     }
 
-    const radius = Math.max(3, keys.length)
+    const radius = resolveResearchBoardRadius(target, keys.length, chapter)
     const perimeter: { q: number, r: number }[] = []
     let q = 0
     let r = radius
@@ -130,7 +166,7 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       }
     }
 
-    return { nodes, radius, hexSize: Math.min(38, 280 / (Math.sqrt(3) * (radius + 0.5))) }
+    return { nodes, radius, hexSize: resolveResearchHexSize(radius) }
   }
 
   function evaluate(nodes: readonly PuzzleNode[], minDistinctTablets = 0) {

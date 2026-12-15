@@ -1,4 +1,4 @@
-import type { CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import { migrateProgressionFromLegacy } from '@dao-of-ink/domain'
 import Dexie from 'dexie'
@@ -26,6 +26,10 @@ export interface GameState {
   dailyStudyCharacterIds?: string[]
   ownedScrollIds: string[]
   completedScrollIds: string[]
+  /** Сохранённые игроком собранные полотна свитков (узлы и связи Ци) для карты мира. */
+  completedScrollSolutions?: CompletedScrollSolutionsMap
+  /** Свитки, туман над которыми уже рассеивался на карте мира. */
+  revealedScrollMapIds?: string[]
   ownedFormulaIds: string[]
   craftedAmulets: CraftedAmulet[]
   /** Личный журнал собранных фраз: переживает продажу амулета. */
@@ -157,6 +161,13 @@ export function createDaoDatabase() {
     await transaction.table('gameState').toCollection().modify((state) => {
       state.wordReviewDays ??= {}
       state.wordReviewProgress ??= {}
+    })
+  })
+
+  db.version(12).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
+    await transaction.table('gameState').toCollection().modify((state) => {
+      state.completedScrollSolutions ??= {}
+      state.revealedScrollMapIds ??= [...(state.completedScrollIds ?? [])]
     })
   })
 

@@ -1,4 +1,4 @@
-import { allCharacters, initialInventory, mysteryScrolls, shopOrders } from '@dao-of-ink/data'
+import { allCharacters, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
 import { currentProgressionStep, getShopCampaignProgress, isChapterComplete, isSrsMastered, openProgressionSections, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { describe, expect, it } from 'bun:test'
 import { gameStatePresets } from './game-state-presets'
@@ -28,7 +28,6 @@ describe('game state presets', () => {
 
     const palace = gameStatePresets.find(preset => preset.id === 'palace')!.snapshot
     expect(palace.unlockedCharacters.length).toBeGreaterThanOrEqual(1000)
-    expect(palace.completedOrderIds).not.toContain('ORD-palace-wedding')
     expect(palace.quantities['C-xi']).toBeGreaterThan(0)
   })
 
@@ -60,7 +59,6 @@ describe('game state presets', () => {
     expect(allCharacters.every(character => snapshot.quantities[character.id] === 3 && isSrsMastered(snapshot.srsProgress?.[character.id]))).toBe(true)
     expect(snapshot.completedScrollIds).toEqual(mysteryScrolls.map(scroll => scroll.id))
     expect(snapshot.ownedFormulaIds).toEqual(SPELL_FORMULAS.map(formula => formula.id))
-    expect(shopOrders.every(order => snapshot.completedOrderIds.includes(order.id))).toBe(true)
     expect(campaign.totalCount).toBeGreaterThan(0)
     expect(campaign.completedCount).toBe(campaign.totalCount)
   })

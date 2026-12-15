@@ -106,36 +106,24 @@
   },
   {
     "id": "scroll-hao",
-    "useComponentSlots": true,
     "targetCharacterId": "C-hao",
-    "title": "Свиток Добра",
     "char": "好",
+    "title": "Свиток Добра",
     "pinyin": "hao3",
     "translation": "Хорошо / Добрый",
     "tier": 1,
     "chapter": 2,
-    "anchors": [],
-    "targetPos": {
-      "q": 0,
-      "r": 0
-    },
     "hintText": "Женщина и ребёнок рядом — древний образ того, что ладно и хорошо."
   },
   {
     "id": "scroll-cong",
-    "useComponentSlots": true,
     "targetCharacterId": "C-cong",
-    "title": "Свиток Следования",
     "char": "从",
+    "title": "Свиток Следования",
     "pinyin": "cong2",
     "translation": "Следовать",
     "tier": 1,
     "chapter": 3,
-    "anchors": [],
-    "targetPos": {
-      "q": 0,
-      "r": 0
-    },
     "hintText": "Один человек идёт за другим — так рождается знак следования."
   }
 ]

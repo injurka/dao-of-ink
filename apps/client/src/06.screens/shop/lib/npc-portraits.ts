@@ -41,13 +41,31 @@ const ROLE_SPRITES: Record<string, string> = {
   'i-mdi-hammer': npcTraveler,
   'i-mdi-shield-outline': npcTraveler,
   'i-mdi-bullhorn-outline': npcCourier,
+  'i-mdi-book-open-outline': npcScrollKeeper,
+  'i-mdi-calendar-blank-outline': npcScrollKeeper,
+  'i-mdi-comment-question-outline': npcScrollKeeper,
+  'i-mdi-compass-outline': npcTraveler,
+  'i-mdi-email-outline': npcCourier,
+  'i-mdi-ferry': npcTraveler,
+  'i-mdi-flower-outline': npcGardener,
+  'i-mdi-kettle-outline': npcBazaarMerchant,
+  'i-mdi-map-outline': npcTraveler,
+  'i-mdi-moon-waning-crescent': npcTraveler,
+  'i-mdi-needle': npcElderGrandma,
+  'i-mdi-notebook-outline': npcScrollKeeper,
+  'i-mdi-package-variant-closed': npcBazaarMerchant,
+  'i-mdi-school-outline': npcScrollKeeper,
+  'i-mdi-script-text-outline': npcScrollKeeper,
+  'i-mdi-sign-direction': npcCourier,
+  'i-mdi-tea-outline': npcBazaarMerchant,
+  'i-mdi-water-outline': npcGardener,
+  'i-mdi-white-balance-sunny': npcGardener,
 }
 
 export const MERCHANT_SPRITE = npcMonk
 export const COURIER_SPRITE = npcCourier
 export const INSPECTOR_SPRITE = npcInspector
 export const BAZAAR_GUEST_SPRITE = npcBazaarMerchant
-export const AUDIO_GUEST_SPRITE = npcElderGrandma
 
 const CAMPAIGN_SPRITES = { farmer: npcTraveler, craftsman: npcTraveler, scholar: npcScrollKeeper }
 

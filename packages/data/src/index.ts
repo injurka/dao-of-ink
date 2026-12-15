@@ -7,34 +7,32 @@ import type {
   MerchantOfferData,
   MysteryScrollData,
   RadicalGroupData,
-  ShopOrderData,
 } from './types'
-import { buildChapterScrolls } from './curriculum/chapter-scrolls'
-import { examCharacters, withHskLevel } from './curriculum/hsk-exam-2025'
-import curriculumCharacters from './curriculum/json/hsk-2021-characters.json'
-import customersData from './customers.json'
-import formulasData from './formulas.json'
-import lexiconData from './lexicon.json'
-import meaningTagsData from './meaning-tags.json'
-import merchantOffersData from './merchant-offers.json'
-import mysteryScrollsData from './mystery-scrolls.json'
-import radicalGroupData from './radical-group.json'
-import shopOrdersData from './shop-orders.json'
+import radicalGroupData from './book/radical-group.json'
+import curriculumCharacters from './characters/hsk/hsk-2021-characters.json'
+import { examCharacters, withHskLevel } from './characters/hsk/hsk-exam-2025'
+import hsk1PackData from './characters/tiers/hsk1-pack.json'
+import tier0Data from './characters/tiers/tier0.json'
+import tier1Data from './characters/tiers/tier1.json'
+import tier2Data from './characters/tiers/tier2.json'
+import tier3Data from './characters/tiers/tier3.json'
+import formulasData from './grammar/formulas.json'
+import lexiconData from './grammar/lexicon.json'
+import { buildChapterScrolls } from './scrolls/chapter-scrolls'
+import mysteryScrollsData from './scrolls/mystery-scrolls.json'
+import customersData from './shop/customers.json'
+import meaningTagsData from './shop/meaning-tags.json'
+import merchantOffersData from './shop/merchant-offers.json'
 import { buildStrokeData } from './strokes/stroke-catalog'
-import hsk1PackData from './tier/hsk1-pack.json'
-import tier0Data from './tier/tier0.json'
-import tier1Data from './tier/tier1.json'
-import tier2Data from './tier/tier2.json'
-import tier3Data from './tier/tier3.json'
 
 export { type DictionaryNote, dictionaryNotes, type DictionaryStructure, type DictionaryStructureKind } from './book/dictionary-notes'
 export { constructionLessons, type GrammarLesson, partOfSpeechLessons, type StudyExample } from './book/grammar-lessons'
+export type { HskCurriculumLevel } from './characters/hsk/hsk-exam-2025'
+export { hskCurriculum, hskWriting } from './characters/hsk/hsk-exam-2025'
 export * from './curriculum/chapter-rosters'
-export type { HskCurriculumLevel } from './curriculum/hsk-exam-2025'
-export { hskCurriculum, hskWriting } from './curriculum/hsk-exam-2025'
 export * from './curriculum/progression'
-export * from './initial-inventory'
-export * from './shop-encounters'
+export * from './inventory/initial-inventory'
+export * from './shop/shop-encounters'
 export * from './types'
 
 export const hsk1Pack = (hsk1PackData as CharacterData[]).map(withHskLevel)
@@ -49,7 +47,6 @@ export const customers = customersData as CustomerData[]
 export const meaningTags = meaningTagsData as MeaningTagData[]
 export const radicalGroups = radicalGroupData as RadicalGroupData[]
 export const merchantOffers = merchantOffersData as MerchantOfferData[]
-export const shopOrders = shopOrdersData as ShopOrderData[]
 
 export const legacyCharacters: readonly CharacterData[] = [
   ...tier0,

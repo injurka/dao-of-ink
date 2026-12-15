@@ -7,6 +7,7 @@ import {
   createProgressionState,
   currentProgressionStep,
   FIRST_AMULET_CHARACTERS,
+  FIRST_SCROLL_COMPLETION_REPUTATION,
   getChapterZeroCustomerId,
   getChapterZeroSpecialOfferId,
   getChapterZeroStage,
@@ -141,7 +142,11 @@ function applyPlanAction(facts: TutorialFacts, actionId: string): TutorialFacts 
         characterById.get(symbol)?.id ?? allCharacters.find(character => character.char === symbol)?.id ?? symbol)
 
       next = addTablet(unlock(consumeTablets(next, ingredients), target.id), target.id)
-      next = { ...next, completedScrollIds: [...next.completedScrollIds, subject], reputation: next.reputation + 3 }
+      next = {
+        ...next,
+        completedScrollIds: [...next.completedScrollIds, subject],
+        reputation: next.reputation + FIRST_SCROLL_COMPLETION_REPUTATION,
+      }
     }
   }
 

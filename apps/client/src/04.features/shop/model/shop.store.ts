@@ -12,7 +12,6 @@ import type {
   MerchantOfferOverview,
   MerchantVisitorData,
   OfferVerdict,
-  ShopOrderOverview,
   ShopRankInfo,
   ToneCheckChallenge,
   UrgentCourierOrder,
@@ -43,10 +42,8 @@ import { useInventoryStore } from '~/04.features/inventory/model/inventory.store
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 
-export type ShopSection = 'counter' | 'orders'
-
 interface ShopDealFeedback {
-  kind: 'merchant' | 'order'
+  kind: 'merchant'
   copperDelta?: number
   reputationDelta?: number
   dialogue: string
@@ -75,14 +72,13 @@ export interface ShopDealLogEntry {
   char?: string
   copperDelta: number
   reputationDelta: number
-  kind: 'sale' | 'order' | 'merchant'
+  kind: 'sale' | 'merchant'
 }
 
 export interface ShopDayStats {
   servedCount: number
   perfectCount: number
   dismissedCount: number
-  ordersFulfilled: number
   copperEarned: number
   copperSpent: number
   reputationEarned: number
@@ -127,7 +123,6 @@ function createEmptyDayStats(): ShopDayStats {
     servedCount: 0,
     perfectCount: 0,
     dismissedCount: 0,
-    ordersFulfilled: 0,
     copperEarned: 0,
     copperSpent: 0,
     reputationEarned: 0,
@@ -179,7 +174,6 @@ export const useShopStore = defineStore('shop', () => {
     inventory.release(RESERVATION_OWNER)
   })
 
-  const activeSection = ref<ShopSection>('counter')
   const visitors = ref<LiveShopVisitor[]>([])
   const visitorIndex = ref(0)
   const presentedIndex = ref<number | null>(null)
@@ -203,7 +197,6 @@ export const useShopStore = defineStore('shop', () => {
     nextThreshold: 20,
     progress: 0,
   })
-  const orders = ref<ShopOrderOverview[]>([])
   const merchantOffers = ref<MerchantOfferOverview[]>([])
   const boughtToday = ref<Record<string, number>>({})
   const dayStats = ref<ShopDayStats>(createEmptyDayStats())
@@ -373,7 +366,7 @@ export const useShopStore = defineStore('shop', () => {
   })
 
   const barterOffer = computed(() => {
-    if (!isCharacterMerchant.value || activeSection.value !== 'counter')
+    if (!isCharacterMerchant.value)
       return null
 
     const lessonId = barterDraft.value?.lessonId ?? (onboarding.chapterZeroStep === 'moon-barter' ? 'R-yue' : null)
@@ -445,23 +438,9 @@ export const useShopStore = defineStore('shop', () => {
     return Math.min(inventory.reputation, Math.abs(evaluateCustomerDismissal(customer, dayStats.value.dismissedCount).reputationDelta))
   })
 
-  const claimableOrdersCount = computed(() => orders.value.filter(o => o.canFulfill).length)
   const campaign = computed(() => getShopCampaignProgress(inventory.completedOrderIds))
   const activeStoryVisitor = computed(() => (currentVisitor.value?.campaign ? currentVisitor.value : null))
   const campaignChronicle = computed(() => getCampaignChronicle(inventory.completedOrderIds, activeStoryVisitor.value))
-
-  function availableStockSnapshot(): Record<string, number> {
-    const stock: Record<string, number> = {}
-
-    for (const item of allCharacters) {
-      const free = inventory.availableQuantity(item.id)
-
-      if (free > 0)
-        stock[item.id] = free
-    }
-
-    return stock
-  }
 
   function syncCounterReservation() {
     if (!counterTabletId.value) {
@@ -483,15 +462,8 @@ export const useShopStore = defineStore('shop', () => {
       return
 
     const rev = ++refreshRev
-    const stock = availableStockSnapshot()
-    const [nextRank, nextOrders, nextMerchant] = await Promise.all([
+    const [nextRank, nextMerchant] = await Promise.all([
       rpc.getRank(inventory.reputation),
-      rpc.listOrders(
-        stock,
-        inventory.reputation,
-        [...inventory.completedOrderIds],
-        [...inventory.unlockedCharacters],
-      ),
       rpc.listMerchant(
         inventory.coins,
         inventory.reputation,
@@ -508,7 +480,6 @@ export const useShopStore = defineStore('shop', () => {
       return
 
     rank.value = nextRank
-    orders.value = nextOrders
     merchantOffers.value = nextMerchant
   }
 
@@ -645,20 +616,22 @@ export const useShopStore = defineStore('shop', () => {
     const day = inventory.day
     const step = inventory.progressionStep
     const savedShift = force ? null : loadShift(day)
-    const queue = savedShift?.visitors ?? await rpc.generateLiveVisitors({
-      day,
-      reputation: inventory.reputation,
-      isTutorial: onboarding.isChapterZero,
-      ownedScrollIds: [...inventory.ownedScrollIds],
-      completedScrollIds: [...inventory.completedScrollIds],
-      ownedFormulaIds: [...inventory.ownedFormulaIds],
-      completedOrderIds: [...inventory.completedOrderIds],
-      unlockedCharacterIds: [...inventory.unlockedCharacters],
-      lesson: { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
-      customerTarget: inventory.shopTraffic.customerTarget,
-      customerMemories: Object.fromEntries(Object.entries(inventory.customerMemories).map(([k, v]) => [k, { ...v }])),
-      passedExamToday: inventory.hasPassedExamToday,
-    })
+    const queue = savedShift
+      ? await rpc.restoreLiveVisitors(savedShift.visitors)
+      : await rpc.generateLiveVisitors({
+          day,
+          reputation: inventory.reputation,
+          isTutorial: onboarding.isChapterZero,
+          ownedScrollIds: [...inventory.ownedScrollIds],
+          completedScrollIds: [...inventory.completedScrollIds],
+          ownedFormulaIds: [...inventory.ownedFormulaIds],
+          completedOrderIds: [...inventory.completedOrderIds],
+          unlockedCharacterIds: [...inventory.unlockedCharacters],
+          lesson: { chapter: step?.chapter ?? 10, visitorId: getProgressionVisitorId(step) },
+          customerTarget: inventory.shopTraffic.customerTarget,
+          customerMemories: Object.fromEntries(Object.entries(inventory.customerMemories).map(([k, v]) => [k, { ...v }])),
+          passedExamToday: inventory.hasPassedExamToday,
+        })
 
     if (request !== dayRev || day !== inventory.day || onboarding.isChapterZero)
       return
@@ -751,13 +724,6 @@ export const useShopStore = defineStore('shop', () => {
     else
       void refreshDerived()
   }, { deep: true, immediate: true })
-
-  function setSection(section: ShopSection) {
-    if (isCounterCheckActive.value && section !== 'counter')
-      return
-
-    activeSection.value = section
-  }
 
   function openBarter(lessonId: string) {
     if (isBusy.value || !isCharacterMerchant.value
@@ -1583,53 +1549,6 @@ export const useShopStore = defineStore('shop', () => {
     }
   }
 
-  async function completeOrder(orderId: string): Promise<boolean> {
-    if (isBusy.value)
-      return false
-
-    const overview = orders.value.find(item => item.order.id === orderId)
-
-    if (!overview || !overview.canFulfill)
-      return false
-
-    isBusy.value = true
-
-    try {
-      const requiredIds = overview.order.requirements.flatMap(req => Array.from<string>({ length: req.quantity }).fill(req.characterId))
-      const ok = await inventory.fulfillOrder(
-        overview.order.id,
-        requiredIds,
-        overview.order.reward.copper,
-        overview.order.reward.reputation,
-      )
-
-      if (!ok)
-        return false
-
-      dayStats.value.ordersFulfilled += 1
-      dayStats.value.copperEarned += overview.order.reward.copper
-      dayStats.value.reputationEarned += overview.order.reward.reputation
-      pushLog({
-        label: `Заказ: ${overview.order.title}`,
-        copperDelta: overview.order.reward.copper,
-        reputationDelta: overview.order.reward.reputation,
-        kind: 'order',
-      })
-      lastFeedback.value = {
-        kind: 'order',
-        copperDelta: overview.order.reward.copper,
-        reputationDelta: overview.order.reward.reputation,
-        dialogue: `Заказ «${overview.order.title}» запечатан и передан заказчику (${overview.order.patron})!`,
-      }
-      await refreshDerived()
-
-      return true
-    }
-    finally {
-      isBusy.value = false
-    }
-  }
-
   async function startNextDay() {
     if (isBusy.value || !isDayComplete.value || onboarding.isTutorialActive)
       return
@@ -1653,7 +1572,6 @@ export const useShopStore = defineStore('shop', () => {
           )
       await inventory.advanceDay(traffic)
       await initDay(true)
-      activeSection.value = 'counter'
     }
     finally {
       isBusy.value = false
@@ -1670,7 +1588,6 @@ export const useShopStore = defineStore('shop', () => {
 
     clearCounter(true)
     shiftCompletedAtMs.value = null
-    activeSection.value = 'counter'
     lastFeedback.value = null
     visitResult.value = null
     initializedForDay.value = null
@@ -1682,7 +1599,6 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   return {
-    activeSection,
     visitors,
     visitorIndex,
     currentVisitorEntry,
@@ -1737,22 +1653,18 @@ export const useShopStore = defineStore('shop', () => {
     visitResult,
     continueVisit,
     rank,
-    orders,
-    claimableOrdersCount,
     campaign,
     activeStoryVisitor,
     campaignChronicle,
     merchantOffers,
     dayStats,
     initDay,
-    setSection,
     placeOnCounter,
     placeAmuletOnCounter,
     clearCounter,
     deliverOffer,
     dismissVisitor,
     buyMerchantOffer,
-    completeOrder,
     startNextDay,
     resetSession,
     clearFeedback,

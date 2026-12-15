@@ -8,7 +8,6 @@ import type {
   SpellFormulaId,
 } from '../entities/amulet'
 import { allCharacters, customers } from '@dao-of-ink/data'
-import { AMULET_MARGIN_MULTIPLIER } from '../value-objects/amulet-values'
 import { SPELL_FORMULAS } from '../value-objects/formulas'
 import { evaluateFormula, evaluateStencil, parseFormulaSet, slotMaxWidth } from './parser'
 import { roughGloss } from './realizer'
@@ -25,6 +24,23 @@ const formulaReadings = new Map(SPELL_FORMULAS.map(formula => [formula.exampleCh
 
 export function getSpellFormulaById(id: string): SpellFormulaDefinition | undefined {
   return SPELL_FORMULAS.find(formula => formula.id === id)
+}
+
+function estimateAmuletCopperValue(formula: SpellFormulaDefinition, characters: readonly CharacterData[], withoutStencil: boolean): number {
+  const tierBonus = characters.reduce((sum, character) => sum + character.tier * 4, 0)
+  const value = Math.round((formula.baseValueCopper + tierBonus) * 1.25)
+
+  return withoutStencil ? value * 2 : value
+}
+
+export function getCraftedAmuletCopperValue(amulet: CraftedAmulet, catalog: ReadonlyMap<string, CharacterData> = defaultCharactersById): number {
+  const formula = getSpellFormulaById(amulet.formulaId)
+  const characters = amulet.characterIds.map(id => catalog.get(id))
+
+  if (!formula || !characters.every(character => character !== undefined))
+    return amulet.baseValueCopper
+
+  return estimateAmuletCopperValue(formula, characters, amulet.withoutStencil)
 }
 
 interface Reading {
@@ -161,7 +177,6 @@ function validateAmuletLayoutInternal(
     }
 
     const parse = options?.layout === 'stencil' ? evaluateStencil(positions, formula) : evaluateFormula(positions, formula)
-    const tierBonus = resolved.reduce((sum, character) => sum + character.tier * 4, 0)
     const translation = parse.valid
       ? (reading?.translation ?? parse.translation)
       : (roughGloss(parse.fills) || fallbackTranslation)
@@ -177,7 +192,7 @@ function validateAmuletLayoutInternal(
       sageFeedback: parse.valid
         ? `Гармония достигнута! Свиток «${text}» соответствует формуле «${formula.title}» и готов к печати.`
         : parse.firstError ?? 'Порядок иероглифов противоречит формуле.',
-      estimatedCopperValue: parse.valid ? Math.round((formula.baseValueCopper + tierBonus) * AMULET_MARGIN_MULTIPLIER) : 0,
+      estimatedCopperValue: parse.valid ? estimateAmuletCopperValue(formula, resolved, false) : 0,
       text,
       pinyin: reading?.pinyin ?? parse.pinyin,
       translation,
@@ -190,16 +205,13 @@ function validateAmuletLayoutInternal(
   const best = parses.find(parse => parse.valid) ?? parses[0] ?? null
 
   if (best?.valid) {
-    const tierBonus = resolved.reduce((sum, character) => sum + character.tier * 4, 0)
-    const estimatedCopperValue = Math.round((best.formula.baseValueCopper + tierBonus) * AMULET_MARGIN_MULTIPLIER) * 2
-
     return {
       valid: true,
       matchedFormula: best.formula,
       withoutStencil: true,
       slotDiagnostics: best.diagnostics,
       sageFeedback: `Мастерство без трафарета! Фраза «${text}» верно воплощает «${best.formula.title}» — стоимость удвоена (×2)!`,
-      estimatedCopperValue,
+      estimatedCopperValue: estimateAmuletCopperValue(best.formula, resolved, true),
       text,
       pinyin: reading?.pinyin ?? best.pinyin,
       translation: reading?.translation ?? best.translation,

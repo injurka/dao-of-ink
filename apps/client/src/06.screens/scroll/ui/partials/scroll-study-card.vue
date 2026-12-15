@@ -4,88 +4,132 @@ import { allCharacters, dictionaryNotes } from '@dao-of-ink/data'
 import { formatHskLevel, resolveCharacterStructure } from '@dao-of-ink/domain'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 
 interface Props {
   character: CharacterData
   scroll: MysteryScrollData | null
   finished: boolean
+  closable?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  closable: false,
+})
+
+const emit = defineEmits<{
+  close: []
+}>()
+
 const catalogById = new Map(allCharacters.map(c => [c.id, c] as const))
 
 const structure = computed(() => resolveCharacterStructure(props.character, catalogById, dictionaryNotes))
 </script>
 
 <template>
-  <div class="my-auto max-h-full w-full max-w-[19rem] min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-[#bca36f]/35 bg-linear-to-br from-[#28362e] via-[#202923] to-[#191e1a] p-[clamp(1rem,2vw,1.5rem)] shadow-xl shadow-black/30">
-    <article :aria-label="scroll ? 'Изучаемый свиток' : 'Составной знак'" class="rounded-xl border border-[#bca36f]/15 px-4 py-5">
-      <header class="text-center">
-        <p class="m-0 text-[10px] tracking-[0.18em] text-[#cbb785] uppercase">
+  <section
+    class="game-panel-surface flex max-h-full w-full max-w-[18.75rem] min-w-0 flex-col bg-[#18130e]/84 text-stone-200"
+    :aria-label="scroll ? 'Изучаемый свиток' : 'Составной знак'"
+  >
+    <!-- Unified lacquer header bar -->
+    <header class="game-panel-header flex items-center justify-between gap-2 px-4 py-2.5">
+      <div class="flex min-w-0 items-center gap-2">
+        <span
+          class="size-1.5 shrink-0 rounded-full"
+          :class="finished ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]' : 'bg-amber-300/80'"
+          aria-hidden="true"
+        />
+        <span class="truncate text-[10px] font-medium tracking-[0.16em] text-amber-200/75 uppercase">
           {{ scroll ? (finished ? 'Свиток постигнут' : 'Изучаемый свиток') : (finished ? 'Знак собран' : 'Составной знак') }}
-        </p>
-        <div class="relative mx-auto my-4 grid size-24 place-items-center rounded-lg border border-[#b2915e] bg-linear-to-br from-[#f3dfb2] via-[#dfc293] to-[#bb9764] text-[#38281d] shadow-lg shadow-black/25">
-          <span lang="zh" class="text-6xl leading-none">{{ character.char }}</span>
-          <span class="absolute right-2 bottom-2 size-2.5 rounded-[2px] border border-[#913c32] bg-[#913c32]/30" aria-hidden="true" />
-        </div>
-        <h2 class="m-0 text-lg leading-tight text-[#f6e5bb] font-semibold">
-          {{ scroll?.title ?? character.translation }}
-        </h2>
-        <p class="mt-1 mb-0 flex items-center justify-center gap-1.5 text-sm text-[#d9c596]">
-          <span>{{ formatPinyin(character.pinyin) }}</span>
-          <KitSpeakBtn :text="character.char" size="xs" />
-          <template v-if="scroll">
-            <span aria-hidden="true"> · </span>{{ character.translation }}
-          </template>
-        </p>
-      </header>
+        </span>
+      </div>
 
-      <p v-if="scroll?.hintText" class="mt-5 mb-0 border-t border-[#bca36f]/25 pt-4 text-sm leading-relaxed text-[#e2d6bc]">
-        {{ scroll.hintText }}
+      <button
+        v-if="closable"
+        type="button"
+        class="grid size-6 shrink-0 place-items-center rounded-md text-stone-400 transition-colors hover:bg-amber-200/12 hover:text-amber-100"
+        aria-label="Закрыть карточку свитка"
+        @click="emit('close')"
+      >
+        <span class="i-mdi-close text-sm" aria-hidden="true" />
+      </button>
+    </header>
+
+    <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain p-4">
+      <!-- Compact hero row: calligraphy seal + title & pronunciation -->
+      <div class="flex items-center gap-3.5">
+        <div class="relative grid size-18 shrink-0 place-items-center rounded-xl border border-[#b2915e] bg-linear-to-br from-[#f3dfb2] via-[#dfc293] to-[#bb9764] text-[#38281d] shadow-md shadow-black/30">
+          <span lang="zh" class="text-5xl leading-none">{{ character.char }}</span>
+          <span class="absolute right-1.5 bottom-1.5 size-2 rounded-[2px] border border-[#913c32] bg-[#913c32]/30" aria-hidden="true" />
+        </div>
+
+        <div class="min-w-0">
+          <h2 class="m-0 text-base leading-tight font-semibold text-[#f6e5bb]">
+            {{ scroll?.title ?? character.translation }}
+          </h2>
+          <p class="mt-1 mb-0 flex items-center gap-1.5 text-xs text-amber-200/85">
+            <span class="font-mono" lang="zh-Latn-pinyin">{{ formatPinyin(character.pinyin) }}</span>
+            <KitSpeakBtn :text="character.char" size="xs" />
+          </p>
+          <p v-if="scroll" class="mt-0.5 mb-0 truncate text-xs text-stone-400">
+            {{ character.translation }}
+          </p>
+        </div>
+      </div>
+
+      <p v-if="scroll?.hintText" class="m-0 border-l-2 border-amber-200/30 pl-3 text-xs italic leading-relaxed text-stone-300/90">
+        «{{ scroll.hintText }}»
       </p>
 
-      <div v-if="structure" class="mt-4 border-t border-[#bca36f]/25 pt-3.5 text-xs leading-relaxed text-[#e2d6bc]">
+      <div v-if="structure" class="border-t border-amber-200/10 pt-3 text-xs leading-relaxed text-stone-300">
         <div v-if="structure.semantic || structure.phonetic" class="mb-2 grid gap-1.5">
-          <div v-if="structure.semantic" class="flex items-center justify-between gap-2 rounded-md border border-emerald-300/20 bg-emerald-500/8 px-2 py-1">
+          <div v-if="structure.semantic" class="flex items-center justify-between gap-2 rounded-lg border border-emerald-300/20 bg-emerald-500/8 px-2.5 py-1">
             <span class="text-emerald-200">Смысл: <strong lang="zh-Hans">{{ structure.semantic.glyph }}</strong></span>
-            <span class="text-stone-300">{{ structure.semantic.meaning }}</span>
+            <span class="truncate text-stone-300">{{ structure.semantic.meaning }}</span>
           </div>
-          <div v-if="structure.phonetic" class="flex items-center justify-between gap-2 rounded-md border border-purple-300/20 bg-purple-500/8 px-2 py-1">
+          <div v-if="structure.phonetic" class="flex items-center justify-between gap-2 rounded-lg border border-purple-300/20 bg-purple-500/8 px-2.5 py-1">
             <span class="text-purple-200">Звук: <strong lang="zh-Hans">{{ structure.phonetic.glyph }}</strong></span>
             <span class="font-mono text-stone-300" lang="zh-Latn-pinyin">{{ formatPinyin(structure.phonetic.pinyin) }}</span>
           </div>
         </div>
-        <p class="m-0 text-[11px] text-[#d9c596]">
+        <p class="m-0 text-[11px] leading-relaxed text-stone-400">
           {{ structure.note }}
         </p>
       </div>
 
-      <dl class="mt-5 mb-0 flex flex-wrap justify-around gap-x-3 gap-y-2 border-t border-[#bca36f]/25 pt-4 text-center">
+      <dl class="m-0 grid grid-cols-3 gap-2 rounded-xl border border-white/8 bg-black/25 px-2.5 py-2 text-center">
         <div>
-          <dt class="text-[11px] text-[#cbb785]">
+          <dt class="text-[10px] text-stone-400">
             Черты
           </dt>
-          <dd class="m-0 text-sm text-[#f6e5bb]">
+          <dd class="m-0 mt-0.5 text-xs font-semibold text-amber-100">
             {{ character.strokeCount }}
           </dd>
         </div>
         <div v-if="character.hskLevel">
-          <dt class="text-[11px] text-[#cbb785]">
-            Программа
+          <dt class="text-[10px] text-stone-400">
+            Глава
           </dt>
-          <dd class="m-0 text-sm text-[#f6e5bb]">
+          <dd class="m-0 mt-0.5 text-xs font-semibold text-amber-100">
             {{ formatHskLevel(character.hskLevel) }}
           </dd>
         </div>
         <div>
-          <dt class="text-[11px] text-[#cbb785]">
+          <dt class="text-[10px] text-stone-400">
             Уровень
           </dt>
-          <dd class="m-0 text-sm text-[#f6e5bb]">
+          <dd class="m-0 mt-0.5 text-xs font-semibold text-amber-100">
             {{ character.tier }}
           </dd>
         </div>
       </dl>
-    </article>
-  </div>
+
+      <div v-if="finished" class="flex justify-center">
+        <DictionaryLink
+          :character-id="character.id"
+          class="w-full justify-center border-amber-200/25 bg-amber-300/10 py-1.5 text-amber-100 hover:border-amber-200/45 hover:bg-amber-300/18"
+        />
+      </div>
+    </div>
+  </section>
 </template>

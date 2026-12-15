@@ -118,7 +118,7 @@ declare global {
   export type { MysteryScrollStatus } from './src/04.features/research/model/research.store'
   import('./src/04.features/research/model/research.store')
   // @ts-ignore
-  export type { ShopSection, ShopVisitResult, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
+  export type { ShopVisitResult, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
   import('./src/04.features/shop/model/shop.store')
   // @ts-ignore
   export type { WritingOutcomeStatus, WritingOutcome, WritingDebugEntry, ExamChallengeResult } from './src/04.features/writing/model/writing.store'

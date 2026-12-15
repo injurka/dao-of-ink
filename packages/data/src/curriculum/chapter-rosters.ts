@@ -1,5 +1,5 @@
 import type { CharacterData } from '../types'
-import rostersData from './json/chapter-rosters.json'
+import rostersData from './chapter-rosters.json'
 
 export interface ChapterLessonData {
   /** Игровой день, в который знак входит в оборот. */

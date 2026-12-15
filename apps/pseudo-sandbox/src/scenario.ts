@@ -56,7 +56,6 @@ export const sectionNames: Record<ProgressionSection, string> = {
   'known-shelf': 'Книга Дао',
   'scrolls': 'Свитки',
   'amulets': 'Амулеты',
-  'orders-board': 'Доска заказов',
   'free-synthesis': 'Свободный синтез',
 }
 
@@ -270,6 +269,8 @@ export function previewShop(input: DayScenario) {
     orderIds,
     characterIds,
     { chapter: step.chapter, visitorId: getProgressionVisitorId(step) },
+    undefined,
+    true,
   ).map((visit): ShopVisitView => visit.type === 'customer'
     ? customerVisit(visit.customer)
     : {
@@ -293,7 +294,15 @@ export function previewShop(input: DayScenario) {
 
   const candidates = customers
     .filter(customer => !customer.campaign && customer.kind !== 'story')
-    .map(customer => ({ customer, blockers: getWalkInCustomerBlockers(customer, reputation, availability) }))
+    .map(customer => ({
+      customer,
+      blockers: getWalkInCustomerBlockers(
+        customer,
+        reputation,
+        availability,
+        step.chapter,
+      ),
+    }))
   const roster = getShopRoster(day, step.chapter)
 
   return {

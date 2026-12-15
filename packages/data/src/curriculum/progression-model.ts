@@ -50,7 +50,6 @@ export type ProgressionSection
     | 'known-shelf'
     | 'scrolls'
     | 'amulets'
-    | 'orders-board'
     | 'free-synthesis'
 
 export interface ProgressionStepData {

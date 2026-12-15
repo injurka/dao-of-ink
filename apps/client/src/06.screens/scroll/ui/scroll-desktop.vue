@@ -1,28 +1,28 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
-import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import type { PuzzleNode } from '~/04.features/research/types'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
-import KitWorkbenchLayout from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
 import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
-import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
-import ResearchBoard from '~/05.widgets/research-board/ui/research-board.vue'
+import ScrollWorldCanvas from '~/05.widgets/scroll-world-map/ui/scroll-world-canvas.vue'
 import { preloadGameAssets } from '../lib/game-assets'
 import GameLoadingScreen from './partials/game-loading-screen.vue'
+import ScrollGlimpseCard from './partials/scroll-glimpse-card.vue'
 import ScrollSidebar from './partials/scroll-sidebar.vue'
 import ScrollStudyCard from './partials/scroll-study-card.vue'
 import ScrollBackground from './scroll-background.vue'
 
+type CompactDrawer = 'left' | 'right' | null
+
 const store = useResearchStore()
 const ui = useUiStore()
 const vfx = useVfx()
-const { isCompact, isShortLandscape, isNarrow } = useViewportLayout()
+const { isCompact, isShortLandscape } = useViewportLayout()
 const drag = useCardDrag<CharacterData, PuzzleNode>({
   vfxTone: 'jade',
   baseScale: 0.9,
@@ -40,44 +40,76 @@ const loadingSettled = ref(false)
 const isRevealed = ref(false)
 const activeTab = ref<'symbols' | 'scrolls'>('symbols')
 const scrollScope = ref<'mystery' | 'treatise'>('mystery')
-const activeDrawer = ref<WorkbenchDrawerSide>(null)
+const activeDrawer = ref<CompactDrawer>(null)
+const isSidebarCollapsed = ref(false)
 const pendingNodeId = ref<string | null>(null)
 let loadingDelay: ReturnType<typeof setTimeout> | undefined
 let loadingTimeout: ReturnType<typeof setTimeout> | undefined
+let revealVfxTimer: ReturnType<typeof setTimeout> | undefined
 
 const isSceneReady = computed(() => loadingSettled.value || (assetsReady.value && !store.isLoading && isFogSettled.value))
-const isSplitDrawer = computed(() => isCompact.value && !isNarrow.value && !isShortLandscape.value)
-const mainContainerClass = computed(() => {
-  if (isShortLandscape.value)
-    return 'max-w-[38rem]'
 
-  if (isCompact.value)
-    return 'max-w-[32rem]'
+const inspectedStudyTarget = computed(() => {
+  const selected = store.selectedNodeView
 
-  return 'max-w-[40rem]'
+  if (selected && (selected.status === 'ready' || selected.status === 'completed')) {
+    return {
+      character: selected.target,
+      scroll: selected.scroll,
+      finished: selected.status === 'completed' || (selected.isActive && store.isFinished),
+    }
+  }
+
+  if (store.isSanctuaryActive && store.activeTargetChar) {
+    return {
+      character: store.activeTargetChar,
+      scroll: null,
+      finished: store.isFinished,
+    }
+  }
+
+  return null
 })
+
+const inspectedGlimpseNode = computed(() => {
+  const selected = store.selectedNodeView
+
+  if (!selected)
+    return null
+
+  if (selected.fogState === 'glimpse' || selected.status === 'missing-components')
+    return selected
+
+  return null
+})
+
+const hasLeftCard = computed(() => Boolean(inspectedStudyTarget.value || inspectedGlimpseNode.value))
 
 watch(isSceneReady, (ready) => {
   if (ready)
     isRevealed.value = true
 }, { immediate: true })
+
 watch(activeDrawer, (drawer) => {
   if (!drawer)
     pendingNodeId.value = null
 })
+
 watch(() => store.activeGrid, () => {
   pendingNodeId.value = null
   drag.cancel()
 })
+
 watch(drag.isDragging, (dragging) => {
-  if (dragging && isCompact.value && !isShortLandscape.value && !isSplitDrawer.value)
+  if (dragging && isCompact.value)
     activeDrawer.value = null
 })
+
 watch(() => store.isFinished, (finished) => {
   if (!finished || ui.currentScreen !== 'scroll' || !store.activeTargetChar)
     return
 
-  const center = getElementCenter('.research-board-circle') ?? getElementCenter('.scroll-workspace')
+  const center = getElementCenter('.research-board-circle')
 
   if (center) {
     vfx.scrollMastery({
@@ -104,6 +136,7 @@ watch(() => store.isFinished, (finished) => {
     }
   }
 })
+
 watch(() => ui.scrollTargetId, async (targetId) => {
   if (!targetId)
     return
@@ -114,12 +147,40 @@ watch(() => ui.scrollTargetId, async (targetId) => {
     await store.openCharacterById(id)
 }, { immediate: true })
 
+watch(() => ui.currentScreen, (screen) => {
+  if (screen !== 'scroll')
+    return
+
+  store.hydrateVisibleMapBoards()
+  const freshIds = store.acknowledgeNewlyRevealed()
+
+  if (freshIds.length > 0) {
+    const firstFresh = freshIds.find(id => store.worldNodeById.get(id)?.status === 'ready') ?? freshIds[0]!
+    void store.selectMapNode(firstFresh, { focus: true })
+
+    clearTimeout(revealVfxTimer)
+    revealVfxTimer = setTimeout(() => {
+      const center = getElementCenter(`[data-scroll-id="${firstFresh}"] .island-disc`)
+
+      if (center) {
+        vfx.qiRipple({
+          x: center.x,
+          y: center.y,
+          tone: 'gold',
+          scale: 1.25,
+        })
+      }
+    }, 520)
+  }
+})
+
 function findScrollNode(x: number, y: number): PuzzleNode | undefined {
   const element = document.elementFromPoint(x, y)?.closest('[data-node-id]')
   const node = store.activeGrid.find(item => item.id === element?.getAttribute('data-node-id'))
 
   return node?.type === 'empty' && !store.isFinished ? node : undefined
 }
+
 function triggerNodePlaceVfx(nodeId: string) {
   const center = getElementCenter(`[data-node-id="${nodeId}"]`)
 
@@ -132,6 +193,7 @@ function triggerNodePlaceVfx(nodeId: string) {
     })
   }
 }
+
 function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
   const action = store.handleNodeDrop(item.char, node)
 
@@ -142,16 +204,34 @@ function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
 
   return action === 'place'
 }
-function togglePanel() {
+
+function toggleRightDrawer() {
   activeDrawer.value = activeDrawer.value === 'right' ? null : 'right'
 }
+
+function toggleDesktopSidebar() {
+  playUiSound('select')
+  isSidebarCollapsed.value = !isSidebarCollapsed.value
+}
+
+function closeLeftCard() {
+  playUiSound('select')
+  void store.selectMapNode(null, { focus: false })
+
+  if (activeDrawer.value === 'left')
+    activeDrawer.value = null
+}
+
 function requestSymbol(node: PuzzleNode) {
   pendingNodeId.value = node.id
   activeTab.value = 'symbols'
 
-  if (isCompact.value && !isShortLandscape.value)
+  if (isCompact.value)
     activeDrawer.value = 'right'
+  else if (isSidebarCollapsed.value)
+    isSidebarCollapsed.value = false
 }
+
 function placeSelectedSymbol(item: CharacterData) {
   const node = store.activeGrid.find(node => node.id === pendingNodeId.value)
 
@@ -171,17 +251,36 @@ function placeSelectedSymbol(item: CharacterData) {
   if (isCompact.value && node)
     activeDrawer.value = null
 }
+
 function handleScrollSelected() {
   if (isCompact.value)
     activeDrawer.value = null
 }
+
 function chooseComposite() {
   playUiSound('select')
   scrollScope.value = 'treatise'
   activeTab.value = 'scrolls'
 
-  if (isCompact.value && !isShortLandscape.value)
+  if (isCompact.value)
     activeDrawer.value = 'right'
+  else
+    isSidebarCollapsed.value = false
+}
+
+function goToShop() {
+  playUiSound('select')
+  ui.setScreen('shop')
+}
+
+function goToBook() {
+  playUiSound('select')
+  ui.setScreen('book')
+}
+
+function openDictionary(characterId: string) {
+  playUiSound('select')
+  ui.openDictionary(characterId)
 }
 
 onMounted(() => {
@@ -196,175 +295,213 @@ onMounted(() => {
   else if (!store.activeWord && !store.isLoading)
     void store.initGrid()
 })
+
 onBeforeUnmount(() => {
   clearTimeout(loadingDelay)
   clearTimeout(loadingTimeout)
+  clearTimeout(revealVfxTimer)
 })
 </script>
 
 <template>
-  <KitWorkbenchLayout
-    v-model:active-drawer="activeDrawer"
-    :compact="isCompact"
-    :docked-right="isShortLandscape"
-    :split-drawer="isSplitDrawer"
-    :main-class="mainContainerClass"
-    wide-sides
-    :drawer-backdrop-label="activeDrawer === 'left' ? 'Закрыть изучаемый свиток' : 'Закрыть знаки и свитки'"
-    class="scroll-desktop-view bg-slate-950 text-stone-200 select-none"
+  <div
+    class="scroll-desktop-view h-full w-full overflow-hidden bg-slate-950 text-stone-200 select-none"
     :class="{ 'is-gated': !isRevealed }"
   >
-    <template #backdrop>
-      <div class="pointer-events-none absolute inset-0">
-        <ScrollBackground @settled="isFogSettled = true" />
-      </div>
-    </template>
+    <!-- Layer 0: Atmospheric Sage Ink & Qi Fog Backdrop -->
+    <div class="pointer-events-none absolute inset-0 z-0">
+      <ScrollBackground @settled="isFogSettled = true" />
+    </div>
 
-    <template #header>
-      <div class="flex flex-col items-center">
+    <!-- Layer 1: Full-Bleed Infinite Scroll World Map Canvas -->
+    <div class="scroll-workspace absolute inset-0 z-10">
+      <ScrollWorldCanvas
+        :select-on-click="isCompact"
+        :is-compact="isCompact"
+        :is-sidebar-collapsed="isSidebarCollapsed"
+        :has-left-card="hasLeftCard"
+        @request-symbol="requestSymbol"
+        @request-composite="chooseComposite"
+        @toggle-sidebar="toggleDesktopSidebar"
+      />
+    </div>
+
+    <!-- Layer 2: Floating Top Header & Compact Action Pills -->
+    <header
+      class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center pt-[env(safe-area-inset-top,0px)]"
+    >
+      <div class="pointer-events-auto">
         <KitSectionHeader
           seal="悟"
           title="Постижение"
           placement="flow"
         />
-        <p
-          v-if="store.activeTargetChar && !store.isFinished"
-          class="scroll-header-subtitle scroll-header-status m-0 mt-0.5 min-h-7 max-w-240 text-center text-xs font-medium leading-relaxed text-[#ffebc2]/90 drop-shadow-[0_1px_4px_rgba(20,8,2,0.9)]"
-        >
-          {{ store.activeGrid.some(node => node.requiredCharacter)
-            ? 'Соедините центральный знак с его частями потоками Ци'
-            : 'Соедините все доступные ключи потоками Ци' }}
-        </p>
       </div>
-    </template>
 
-    <template #actions>
-      <button
-        v-if="isCompact && !isShortLandscape && store.activeTargetChar"
-        type="button"
-        class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 bg-[#211b14]/90 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur transition-colors hover:border-amber-200/45 aria-expanded:border-amber-300/65"
-        :aria-expanded="activeDrawer === 'left'"
-        @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
+      <!-- Compact / Mobile drawer action pills -->
+      <div
+        v-if="isCompact"
+        class="pointer-events-auto mt-1.5 flex flex-wrap items-center justify-center gap-2 px-3"
       >
-        <span lang="zh" class="text-amber-300">{{ store.activeTargetChar.char }}</span>
-        <span>О свитке</span>
-      </button>
+        <button
+          v-if="hasLeftCard"
+          type="button"
+          class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-[#1c251f]/92 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur-md transition-colors hover:border-amber-200/50"
+          :aria-expanded="activeDrawer === 'left'"
+          @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
+        >
+          <span v-if="inspectedStudyTarget" lang="zh" class="text-amber-300">{{ inspectedStudyTarget.character.char }}</span>
+          <span v-else class="i-mdi-compass-outline text-sm text-amber-300" aria-hidden="true" />
+          <span>О свитке</span>
+        </button>
+
+        <button
+          type="button"
+          data-coach="scroll-panel-toggle"
+          class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur-md transition-colors"
+          :class="activeDrawer === 'right'
+            ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
+            : 'border-amber-200/25 bg-[#1c251f]/92 text-amber-100 hover:border-amber-200/50'"
+          :aria-expanded="activeDrawer === 'right'"
+          aria-controls="scroll-study-palette"
+          @click="toggleRightDrawer"
+        >
+          <span class="i-mdi-script-text-outline text-sm text-amber-300" aria-hidden="true" />
+          <span>Знаки и свитки</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Layer 3: Desktop Floating Left Inspection Card (contextual, closable) -->
+    <Transition name="panel-slide-left">
+      <div
+        v-if="!isCompact && hasLeftCard"
+        class="pointer-events-none absolute left-5 top-[calc(var(--hud-safe-top)+1rem)] bottom-[calc(var(--nav-safe-bottom)+5.8rem)] z-20 flex w-[18.5rem] items-start"
+      >
+        <div class="pointer-events-auto max-h-full w-full">
+          <ScrollStudyCard
+            v-if="inspectedStudyTarget"
+            :character="inspectedStudyTarget.character"
+            :scroll="inspectedStudyTarget.scroll"
+            :finished="inspectedStudyTarget.finished"
+            closable
+            @close="closeLeftCard"
+          />
+          <ScrollGlimpseCard
+            v-else-if="inspectedGlimpseNode"
+            :node="inspectedGlimpseNode"
+            @close="closeLeftCard"
+            @go-to-shop="goToShop"
+            @go-to-book="goToBook"
+            @open-dictionary="openDictionary"
+          />
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Layer 3: Desktop Floating Right Palette / Collapsed Toggle Pill -->
+    <Transition name="panel-slide-right" mode="out-in">
+      <div
+        v-if="!isCompact && !isSidebarCollapsed"
+        key="expanded-sidebar"
+        class="pointer-events-auto absolute right-5 top-[calc(var(--hud-safe-top)+0.75rem)] bottom-[calc(var(--nav-safe-bottom)+0.75rem)] z-20 my-auto flex max-h-[42rem] w-[min(22rem,30vw)] flex-col"
+      >
+        <ScrollSidebar
+          id="scroll-study-palette"
+          v-model:active-tab="activeTab"
+          v-model:scope="scrollScope"
+          @symbol-selected="placeSelectedSymbol"
+          @scroll-selected="handleScrollSelected"
+          @pointerdown-symbol="drag.onPointerDown"
+        />
+      </div>
+
       <button
-        v-if="isCompact && !isShortLandscape"
+        v-else-if="!isCompact && isSidebarCollapsed"
+        key="collapsed-sidebar-pill"
         type="button"
-        data-coach="scroll-panel-toggle"
-        class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition-colors"
-        :class="activeDrawer === 'right'
-          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
-          : 'border-amber-200/20 bg-[#211b14]/90 text-amber-100 hover:border-amber-200/45'"
-        :aria-expanded="activeDrawer === 'right'"
-        aria-controls="scroll-study-palette"
-        @click="togglePanel"
+        class="pointer-events-auto absolute right-5 top-[calc(var(--hud-safe-top)+1rem)] z-20 inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-[#18130e]/84 px-3.5 py-2 text-xs font-medium text-amber-100 shadow-xl backdrop-blur-[7px] transition-colors hover:border-amber-200/50"
+        @click="toggleDesktopSidebar"
       >
         <span class="i-mdi-script-text-outline text-sm text-amber-300" aria-hidden="true" />
         <span>Знаки и свитки</span>
+        <span
+          v-if="store.uncompletedOwnedScrolls.length > 0"
+          class="rounded-full bg-amber-300/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200"
+        >
+          {{ store.uncompletedOwnedScrolls.length }}
+        </span>
       </button>
-    </template>
+    </Transition>
 
-    <template #left>
-      <ScrollStudyCard
-        v-if="store.activeTargetChar"
-        :character="store.activeTargetChar"
-        :scroll="store.activeScroll"
-        :finished="store.isFinished"
-      />
-    </template>
-
-    <div class="scroll-workspace relative z-10 flex h-full w-full min-h-0 flex-col items-center justify-center">
-      <p v-if="store.isLoading" role="status" class="text-amber-200">
-        Разворачиваем свиток…
-      </p>
-      <p v-if="store.error" role="alert" class="px-4 text-red-300">
-        {{ store.error }}
-      </p>
-      <p
-        v-if="!store.isFinished && store.activeScroll?.studyUnlock"
-        class="m-0 shrink-0 rounded-lg bg-[#241b12]/90 px-2.5 py-1 text-center text-xs text-amber-100 transition-opacity duration-200"
-        role="status"
+    <!-- Compact / Mobile Slide-over Drawer -->
+    <Transition name="fade-fast">
+      <div
+        v-if="isCompact && activeDrawer !== null"
+        class="absolute inset-0 z-40 flex pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)] pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))]"
+        :class="activeDrawer === 'left' ? 'justify-start' : 'justify-end'"
       >
-        {{ store.activeScroll.title }} · Разных знаков в общей цепочке {{ store.connectedDistinctCount }}/{{ store.activeScroll.studyUnlock.minDistinctTablets }}
-      </p>
-      <p
-        v-else-if="!store.isFinished && store.activeTargetChar && (isCompact || !store.activeScroll?.hintText)"
-        class="m-0 shrink-0 rounded-lg bg-[#241b12]/85 px-2.5 py-1 text-center text-[11px] text-amber-100/85 transition-opacity duration-200"
-      >
-        {{ store.activeScroll?.hintText ?? `Соедините ключи с центром «${store.activeTargetChar.char}» знаками той же ветви или с общим элементом` }}
-      </p>
-      <ResearchBoard :select-on-click="isCompact" @request-symbol="requestSymbol" @request-composite="chooseComposite">
-        <template #above-board>
-          <Transition name="mastery-badge">
-            <div
-              v-if="store.isFinished && store.activeTargetChar"
-              role="status"
-              aria-live="polite"
-              class="flex shrink-0 flex-wrap items-center justify-center gap-2"
-            >
-              <div class="mastery-pill inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-[#18261e]/92 px-3 py-0.5 text-xs shadow-[0_0_20px_rgba(92,184,132,0.24)] backdrop-blur-sm">
-                <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
-                <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">
-                  {{ store.activeScroll ? 'Свиток постигнут' : 'Знак собран' }}
-                </span>
-                <span
-                  v-if="store.lastCompletionWasFirstTime"
-                  class="rounded-full bg-amber-300/18 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
-                >
-                  +3 Дао
-                </span>
-                <span class="text-stone-400" aria-hidden="true">·</span>
-                <span lang="zh" class="text-sm font-bold leading-none text-amber-100">
-                  {{ store.activeTargetChar.char }}
-                </span>
-                <span lang="zh-Latn-pinyin" class="text-[11px] text-amber-200/85">
-                  {{ formatPinyin(store.activeTargetChar.pinyin) }}
-                </span>
-              </div>
+        <button
+          type="button"
+          :aria-label="activeDrawer === 'left' ? 'Закрыть карточку свитка' : 'Закрыть знаки и свитки'"
+          class="absolute inset-0 h-full w-full bg-black/55 backdrop-blur-[2px]"
+          @click="activeDrawer = null"
+        />
 
-              <DictionaryLink
-                :character-id="store.activeTargetChar.id"
-                class="border-emerald-200/30 bg-[#18261e]/88 text-emerald-100 hover:border-amber-200/45 hover:bg-emerald-300/15 hover:text-amber-100"
-              />
-            </div>
-          </Transition>
-        </template>
-      </ResearchBoard>
-    </div>
+        <div
+          class="relative z-10 flex h-full max-h-[38rem] min-w-0 flex-col"
+          :class="isShortLandscape ? 'w-[min(46vw,21rem)]' : 'w-[min(calc(100%-0.5rem),23rem)]'"
+        >
+          <template v-if="activeDrawer === 'left'">
+            <ScrollStudyCard
+              v-if="inspectedStudyTarget"
+              :character="inspectedStudyTarget.character"
+              :scroll="inspectedStudyTarget.scroll"
+              :finished="inspectedStudyTarget.finished"
+              closable
+              @close="activeDrawer = null"
+            />
+            <ScrollGlimpseCard
+              v-else-if="inspectedGlimpseNode"
+              :node="inspectedGlimpseNode"
+              @close="activeDrawer = null"
+              @go-to-shop="goToShop"
+              @go-to-book="goToBook"
+              @open-dictionary="openDictionary"
+            />
+          </template>
+          <ScrollSidebar
+            v-else-if="activeDrawer === 'right'"
+            id="scroll-study-palette"
+            v-model:active-tab="activeTab"
+            v-model:scope="scrollScope"
+            @symbol-selected="placeSelectedSymbol"
+            @scroll-selected="handleScrollSelected"
+            @pointerdown-symbol="drag.onPointerDown"
+          />
+        </div>
+      </div>
+    </Transition>
 
-    <template #right>
-      <ScrollSidebar
-        id="scroll-study-palette"
-        v-model:active-tab="activeTab"
-        v-model:scope="scrollScope"
-        @symbol-selected="placeSelectedSymbol"
-        @scroll-selected="handleScrollSelected"
-        @pointerdown-symbol="drag.onPointerDown"
-      />
-    </template>
-
-    <template #overlays>
-      <KitCharacterDragPreview
-        v-if="ui.currentScreen === 'scroll'"
-        variant="jade"
-        :active="drag.isDragging.value"
-        :char="drag.dragItem.value?.char ?? null"
-        :pinyin="drag.dragItem.value?.pinyin"
-        :x="drag.dragPos.x"
-        :y="drag.dragPos.y"
-        :rotation="drag.dragRotation.value"
-        :tilt-x="drag.dragTiltX.value"
-        :tilt-y="drag.dragTiltY.value"
-        :scale="drag.dragScale.value"
-        :is-over-target="drag.isOverTarget.value"
-      />
-      <Transition name="gate-fade">
-        <GameLoadingScreen v-if="loadingVisible && !isRevealed" :ratio="loadRatio" />
-      </Transition>
-    </template>
-  </KitWorkbenchLayout>
+    <!-- Drag Preview & Loading Gate -->
+    <KitCharacterDragPreview
+      v-if="ui.currentScreen === 'scroll'"
+      variant="jade"
+      :active="drag.isDragging.value"
+      :char="drag.dragItem.value?.char ?? null"
+      :pinyin="drag.dragItem.value?.pinyin"
+      :x="drag.dragPos.x"
+      :y="drag.dragPos.y"
+      :rotation="drag.dragRotation.value"
+      :tilt-x="drag.dragTiltX.value"
+      :tilt-y="drag.dragTiltY.value"
+      :scale="drag.dragScale.value"
+      :is-over-target="drag.isOverTarget.value"
+    />
+    <Transition name="gate-fade">
+      <GameLoadingScreen v-if="loadingVisible && !isRevealed" :ratio="loadRatio" />
+    </Transition>
+  </div>
 </template>
 
 <style scoped>
@@ -391,28 +528,38 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-.mastery-badge-enter-active,
-.mastery-badge-leave-active {
+.fade-fast-enter-active,
+.fade-fast-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-fast-enter-from,
+.fade-fast-leave-to {
+  opacity: 0;
+}
+
+.panel-slide-left-enter-active,
+.panel-slide-left-leave-active,
+.panel-slide-right-enter-active,
+.panel-slide-right-leave-active {
   transition:
     opacity 0.24s ease,
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mastery-badge-enter-from {
+.panel-slide-left-enter-from,
+.panel-slide-left-leave-to {
   opacity: 0;
-  transform: scale(0.95);
+  transform: translateX(-16px);
 }
 
-.mastery-badge-leave-to {
+.panel-slide-right-enter-from,
+.panel-slide-right-leave-to {
   opacity: 0;
-  transform: scale(0.97);
+  transform: translateX(16px);
 }
 
 @media (max-height: 540px) {
-  .scroll-header-status {
-    display: none;
-  }
-
   .scroll-top-pill {
     padding: 0.25rem 0.65rem;
     font-size: 0.7rem;
@@ -420,8 +567,12 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mastery-badge-enter-active,
-  .mastery-badge-leave-active {
+  .fade-fast-enter-active,
+  .fade-fast-leave-active,
+  .panel-slide-left-enter-active,
+  .panel-slide-left-leave-active,
+  .panel-slide-right-enter-active,
+  .panel-slide-right-leave-active {
     transition: none;
   }
 }

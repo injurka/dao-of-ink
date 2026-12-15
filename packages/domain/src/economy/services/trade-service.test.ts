@@ -1,8 +1,10 @@
-import { allCharacters, customers, merchantOffers, shopOrders } from '@dao-of-ink/data'
+import type { CustomerData } from '@dao-of-ink/data'
+import { allCharacters, customers, getChapterSteps, merchantOffers } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { createCraftedAmulet, getSpellFormulaById, validateAmuletSentence } from '../../grammar/services/grammar-service'
 import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
+import { customerRequestKey } from './customer-rotation'
 import {
   evaluateCustomerAmuletOffer,
   evaluateCustomerDismissal,
@@ -13,7 +15,6 @@ import {
   initialShopTraffic,
   isCharacterMerchantDay,
   listMerchantOffers,
-  listShopOrders,
   updateShopTraffic,
 } from './trade-service'
 
@@ -46,6 +47,21 @@ describe('Shop TradeService', () => {
 
     expect(evaluateCustomerOffer(farmer, water).accepted).toBe(false)
     expect(evaluateCustomerOffer(farmer, sun).accepted).toBe(true)
+  })
+
+  it('funds the required tutorial purchases from the two farmer sales', () => {
+    const waterSale = customers.find(customer => customer.id === 'NPC-farmer-day1')!
+    const sunSale = customers.find(customer => customer.id === 'NPC-farmer-day2-sun')!
+    const water = allCharacters.find(character => character.id === 'R-shui')!
+    const sun = allCharacters.find(character => character.id === 'R-ri')!
+    const lessonPrice = 2
+    const scrollPrice = merchantOffers.find(offer => offer.id === 'M-scroll-ming')!.priceCopper
+    const stencilPrice = merchantOffers.find(offer => offer.id === 'M-formula-svo')!.priceCopper
+    const dayOneCopper = evaluateCustomerOffer(waterSale, water).copperReward
+    const dayTwoCopper = evaluateCustomerOffer(sunSale, sun).copperReward
+
+    expect(dayOneCopper).toBeGreaterThanOrEqual(lessonPrice)
+    expect(dayOneCopper + dayTwoCopper).toBeGreaterThanOrEqual(3 * lessonPrice + scrollPrice + stencilPrice)
   })
 
   it('charges a reputation penalty for a wrong sign on the first day', () => {
@@ -113,8 +129,9 @@ describe('Shop TradeService', () => {
     expect(day2.some(v => v.type === 'merchant')).toBe(false)
   })
 
-  it('rotates guests with requests for the four signs known after the tutorial', () => {
-    const unlocked = ['R-shui', 'R-ri', 'R-yue', 'C-ming']
+  it('rotates the first chapter across the signs from the tutorial while Li is still waiting', () => {
+    const unlocked = ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-ni', 'R-mai']
+    const knownIds = new Set(unlocked)
     const queueForDay = (day: number) => generateDailyVisitors(
       day,
       10,
@@ -122,20 +139,68 @@ describe('Shop TradeService', () => {
       merchantOffers,
       [],
       ['scroll-ming'],
-      [],
+      ['F-svo'],
       ['story:NPC-farmer-day2-sun:2'],
       unlocked,
       { chapter: 1 },
     ).flatMap(visit => visit.type === 'customer' ? [visit.customer] : [])
 
-    const day2 = queueForDay(2)
-    const day3 = queueForDay(3)
+    const shifts = Array.from({ length: 8 }, (_, i) => queueForDay(i + 3))
 
-    expect(day2.map(customer => customer.id)).toEqual(['NPC-gardener-sun', 'NPC-vendor-moon'])
-    expect(day3.map(customer => customer.id)).toEqual(['NPC-road-01-1', 'NPC-scribe-light'])
-    expect(queueForDay(3)).toEqual(day3)
-    expect([...day2, ...day3].filter(customer => customer.kind === 'regular')
-      .flatMap(customer => customer.acceptedItemIds)).toEqual(['R-ri', 'R-yue', 'C-ming'])
+    for (const [index, shift] of shifts.entries()) {
+      expect(shift).toHaveLength(5)
+      expect(shift[0]?.kind).toBe('regular')
+      expect(shift[1]?.id).toBe('NPC-road-01-1')
+      expect(new Set(shift.map(customer => customerRequestKey(customer, knownIds))).size).toBe(shift.length)
+      expect(queueForDay(index + 3)).toEqual(shift)
+    }
+
+    const regulars = shifts.flat().filter(customer => customer.kind === 'regular')
+    const requested = new Set(regulars.flatMap(customer => customer.acceptedItemIds))
+
+    expect([...knownIds].filter(id => id !== 'R-shui').every(id => requested.has(id))).toBeTrue()
+    expect(new Set(regulars.map(customer => customer.name)).size).toBeGreaterThan(10)
+  })
+
+  it('brings new tablet and amulet requests into the rotation across the campaign', () => {
+    for (let chapter = 1; chapter <= 9; chapter++) {
+      const steps = Array.from({ length: chapter + 1 }, (_, i) => getChapterSteps(i)).flat()
+      const knownIds = steps.flatMap(step => step.newCharacters)
+      const formulas = ['F-svo', ...steps.flatMap(step => step.grants?.formula ?? [])]
+      const availability = { unlockedCharacterIds: knownIds, ownedFormulaIds: formulas }
+      const sampled: CustomerData[] = []
+
+      for (let day = 12; day < 20; day++) {
+        const queue = generateDailyVisitors(
+          day,
+          0,
+          customers,
+          merchantOffers,
+          [],
+          [],
+          formulas,
+          [],
+          knownIds,
+          { chapter },
+          3,
+          true,
+        )
+
+        sampled.push(...queue.flatMap(visit => visit.type === 'customer' && !visit.customer.campaign ? [visit.customer] : []))
+      }
+
+      expect(sampled.some(customer => customer.minChapter === chapter && customer.requestKind === 'character'), `chapter ${chapter}`).toBeTrue()
+      expect(sampled.some(customer => customer.minChapter === chapter && customer.requestKind === 'amulet'), `chapter ${chapter}`).toBeTrue()
+
+      for (const customer of sampled) {
+        expect(getWalkInCustomerBlockers(
+          customer,
+          0,
+          availability,
+          chapter,
+        )).toEqual({ reputation: false, request: false })
+      }
+    }
   })
 
   it('keeps the daily queue within the chapter budget and brings the monk on the lesson day', () => {
@@ -272,8 +337,8 @@ describe('Shop TradeService', () => {
     const busy = queueAt(6)
     const fixedVisits = (queue: typeof quiet) => queue.filter(visit => visit.type === 'merchant' || visit.customer.kind !== 'regular')
 
-    expect(quiet.filter(visit => visit.type === 'customer')).toHaveLength(3)
-    expect(busy.filter(visit => visit.type === 'customer')).toHaveLength(6)
+    expect(quiet.filter(visit => visit.type === 'customer')).toHaveLength(5)
+    expect(busy.filter(visit => visit.type === 'customer')).toHaveLength(7)
     expect(fixedVisits(quiet).some(visit => visit.type === 'merchant')).toBeTrue()
     expect(fixedVisits(quiet).some(visit => visit.type === 'customer' && visit.customer.campaign)).toBeTrue()
     expect(fixedVisits(busy)).toEqual(fixedVisits(quiet))
@@ -295,21 +360,7 @@ describe('Shop TradeService', () => {
     expect(grandmaster.progress).toBe(1)
   })
 
-  it('evaluates shop order board requirements and merchant stock limits', () => {
-    const orders = listShopOrders(
-      { 'R-shui': 2, 'R-tu': 1 },
-      0,
-      [],
-      shopOrders,
-    )
-    const harvest = orders.find(o => o.order.id === 'ORD-valley-harvest')!
-    const palace = orders.find(o => o.order.id === 'ORD-palace-wedding')!
-
-    expect(harvest.isUnlocked).toBe(true)
-    expect(harvest.canFulfill).toBe(true)
-    expect(palace.isUnlocked).toBe(false)
-    expect(palace.canFulfill).toBe(false)
-
+  it('evaluates merchant stock limits', () => {
     const offers = listMerchantOffers(
       25,
       0,
@@ -523,8 +574,28 @@ describe('Shop TradeService', () => {
       return evaluateCustomerOffer(index < 2 ? poet : forester, character).copperReward
     })
 
-    expect(rawRewards).toEqual([14, 14, 21])
-    expect(evaluateCustomerAmuletOffer(tea, amulet).copperReward).toBe(65)
+    const amuletReward = evaluateCustomerAmuletOffer(tea, amulet).copperReward
+
+    expect(rawRewards).toEqual([7, 7, 11])
+    expect(amuletReward).toBe(33)
+    expect(amuletReward).toBeGreaterThan(rawRewards.reduce((sum, reward) => sum + reward, 0))
+  })
+
+  it('appraises an amulet from an older save at the current copper value', () => {
+    const ids = ['R-wo', 'R-ai', 'R-cha']
+    const amulet = createCraftedAmulet(
+      validateAmuletSentence(ids, 'F-svo'),
+      ids,
+      2,
+      'AMU-tea',
+    )!
+    const forester = customers.find(customer => customer.id === 'NPC-forester-01')!
+    const legacyAmulet = { ...amulet, baseValueCopper: 55 }
+
+    const appraisal = evaluateCustomerAmuletOffer(forester, legacyAmulet)
+
+    expect(appraisal.accepted).toBe(true)
+    expect(appraisal.copperReward).toBe(amulet.baseValueCopper)
   })
 
   it('never spawns amulet requests before a matching formula is unlocked', () => {

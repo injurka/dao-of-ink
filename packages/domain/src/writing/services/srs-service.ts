@@ -52,7 +52,6 @@ export interface WritingEconomyConfig {
   memoryTabletReward: number
   memoryReputationReward: number
   shiftBonusTabletReward: number
-  shiftBonusReputationReward: number
   epiphanyTabletReward: number
   freeTabletReward: number
 }
@@ -65,9 +64,8 @@ export const WRITING_ECONOMY: Readonly<WritingEconomyConfig> = {
   missInkCost: 2,
   morningInkFloor: 15,
   memoryTabletReward: 3,
-  memoryReputationReward: 2,
+  memoryReputationReward: 1,
   shiftBonusTabletReward: 2,
-  shiftBonusReputationReward: 1,
   epiphanyTabletReward: 1,
   freeTabletReward: 1,
 }
@@ -383,7 +381,7 @@ export function evaluateWritingAttempt(input: WritingAttemptInput): WritingAttem
         rewardedCharacterId: input.targetCharacterId,
         inkCost: requiredInk,
         tabletsEarned: WRITING_ECONOMY.shiftBonusTabletReward,
-        reputationEarned: WRITING_ECONOMY.shiftBonusReputationReward,
+        reputationEarned: 0,
         srsQuality: null,
       }
     }

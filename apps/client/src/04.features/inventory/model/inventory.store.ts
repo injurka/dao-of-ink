@@ -1,4 +1,4 @@
-import type { CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, PhraseJournalRecord, ProgressionState, RecordCustomerMemoryInput, ShopTraffic, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CompletedScrollSolution, CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, PhraseJournalRecord, ProgressionState, RecordCustomerMemoryInput, ShopTraffic, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
 import { allCharacters, getRosterLessonsUpToDayFrom, initialInventory, lexicon, mysteryScrolls, progressionActions, progressionPlan } from '@dao-of-ink/data'
 import {
@@ -16,7 +16,9 @@ import {
   exchangeCharacters,
   FIRST_AMULET_ALREADY_LEARNED,
   FIRST_AMULET_CHARACTERS,
+  FIRST_SCROLL_COMPLETION_REPUTATION,
   getCharacterLessonOfferIds,
+  getCraftedAmuletCopperValue,
   getDailyMeaningReviewIds,
   getDueWordReviewIds,
   getLessonBarterTerms,
@@ -112,6 +114,10 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   const completedScrollIds = ref<string[]>([])
 
+  const completedScrollSolutions = shallowRef<CompletedScrollSolutionsMap>({})
+
+  const revealedScrollMapIds = ref<string[]>([])
+
   const ownedFormulaIds = ref<string[]>([])
 
   const craftedAmulets = ref<CraftedAmulet[]>([])
@@ -199,6 +205,23 @@ export const useInventoryStore = defineStore('inventory', () => {
     srsClockMs.value,
   ))
 
+  function cloneScrollSolution(solution: CompletedScrollSolution): CompletedScrollSolution {
+    return {
+      nodes: solution.nodes.map(node => ({ ...node })),
+      connections: solution.connections.map(connection => ({ ...connection })),
+      radius: solution.radius,
+      hexSize: solution.hexSize,
+      completedAt: solution.completedAt,
+    }
+  }
+
+  function cloneScrollSolutionsMap(map?: CompletedScrollSolutionsMap): CompletedScrollSolutionsMap {
+    if (!map)
+      return {}
+
+    return Object.fromEntries(Object.entries(map).map(([scrollId, solution]) => [scrollId, cloneScrollSolution(solution)]))
+  }
+
   function restoreState(state: Omit<GameState, 'id'>) {
     inkCapacity.value = state.inkCapacity ?? Math.max(initialInventory.inkCapacity, state.ink)
     ink.value = Math.min(state.ink, inkCapacity.value)
@@ -222,9 +245,12 @@ export const useInventoryStore = defineStore('inventory', () => {
     srsProgress.value = Object.fromEntries(Object.entries(state.srsProgress ?? {}).map(([id, card]) => [id, { ...card }]))
     ownedScrollIds.value = [...(state.ownedScrollIds ?? initialInventory.ownedScrollIds)]
     completedScrollIds.value = [...(state.completedScrollIds ?? [])]
+    completedScrollSolutions.value = cloneScrollSolutionsMap(state.completedScrollSolutions)
+    revealedScrollMapIds.value = [...(state.revealedScrollMapIds ?? state.completedScrollIds ?? [])]
     ownedFormulaIds.value = [...(state.ownedFormulaIds ?? initialInventory.ownedFormulaIds)]
     craftedAmulets.value = (state.craftedAmulets ?? []).map(amulet => ({
       ...amulet,
+      baseValueCopper: getCraftedAmuletCopperValue(amulet, catalog),
       characterIds: [...amulet.characterIds],
     }))
     phraseJournal.value = restorePhraseJournal(state.phraseJournal, craftedAmulets.value)
@@ -365,6 +391,8 @@ export const useInventoryStore = defineStore('inventory', () => {
       srsProgress: Object.fromEntries(Object.entries(srsProgress.value).map(([id, card]) => [id, { ...card }])),
       ownedScrollIds: [...ownedScrollIds.value],
       completedScrollIds: [...completedScrollIds.value],
+      completedScrollSolutions: cloneScrollSolutionsMap(completedScrollSolutions.value),
+      revealedScrollMapIds: [...revealedScrollMapIds.value],
       ownedFormulaIds: [...ownedFormulaIds.value],
       craftedAmulets: craftedAmulets.value.map(amulet => ({
         ...amulet,
@@ -503,37 +531,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     await save()
 
     return appliedReputationDelta
-  }
-
-  async function fulfillOrder(
-    orderId: string,
-    requiredIds: string[],
-    copperReward: number,
-    reputationReward: number,
-  ) {
-    await load()
-
-    if (completedOrderIds.value.includes(orderId))
-      return false
-
-    const needed = countCharacters(requiredIds)
-
-    if (Object.entries(needed).some(([id, count]) => !catalog.has(id) || availableQuantity(id) < count))
-      return false
-
-    const next = consumeCharacters(quantities.value, requiredIds)
-
-    if (!next)
-      return false
-
-    quantities.value = next
-    completedOrderIds.value = [...completedOrderIds.value, orderId]
-    coins.value = Math.max(0, coins.value + Math.max(0, Math.round(copperReward)))
-    reputation.value = Math.max(0, reputation.value + Math.max(0, Math.round(reputationReward)))
-
-    await save()
-
-    return true
   }
 
   function canBuyMerchantStock(items: readonly { characterId: string }[]) {
@@ -779,20 +776,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     return { inkEarned, saved: save() }
   }
 
-  function grantToneQuizInkBonus(): number {
-    if (!isLoaded.value)
-      return 0
-
-    const added = Math.max(0, Math.min(1, inkCapacity.value - ink.value))
-
-    if (added > 0) {
-      ink.value += added
-      void save()
-    }
-
-    return added
-  }
-
   async function recordWritingOutcome(record: WritingOutcomeRecordInput) {
     await load()
 
@@ -863,7 +846,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     ingredients: string[],
     resultCharacterId: string,
     owner?: string,
-    reputationReward = 3,
+    solution?: CompletedScrollSolution,
   ) {
     await load()
 
@@ -895,16 +878,37 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     if (isFirstCompletion) {
       completedScrollIds.value = [...completedScrollIds.value, scrollId]
-
-      if (reputationReward > 0)
-        reputation.value += Math.round(reputationReward)
+      reputation.value += FIRST_SCROLL_COMPLETION_REPUTATION
     }
+
+    if (solution) {
+      completedScrollSolutions.value = {
+        ...completedScrollSolutions.value,
+        [scrollId]: cloneScrollSolution(solution),
+      }
+    }
+
+    if (!revealedScrollMapIds.value.includes(scrollId))
+      revealedScrollMapIds.value = [...revealedScrollMapIds.value, scrollId]
 
     recordProgressionEvent(progressionActions.scroll(scrollId).id)
     await syncProgression()
     await save()
 
     return true
+  }
+
+  async function markScrollsRevealedOnMap(scrollIds: readonly string[]) {
+    await load()
+
+    const current = new Set(revealedScrollMapIds.value)
+    const additions = scrollIds.filter(id => !current.has(id))
+
+    if (additions.length === 0)
+      return
+
+    revealedScrollMapIds.value = [...revealedScrollMapIds.value, ...additions]
+    await save()
   }
 
   async function adjustReputation(delta: number) {
@@ -1287,6 +1291,8 @@ export const useInventoryStore = defineStore('inventory', () => {
       srsProgress: {},
       ownedScrollIds: [...initialInventory.ownedScrollIds],
       completedScrollIds: [...initialInventory.completedScrollIds],
+      completedScrollSolutions: {},
+      revealedScrollMapIds: [],
       ownedFormulaIds: [...initialInventory.ownedFormulaIds],
       craftedAmulets: [],
       phraseJournal: [],
@@ -1318,6 +1324,9 @@ export const useInventoryStore = defineStore('inventory', () => {
     enrollHskStudyBatch,
     ownedScrollIds,
     completedScrollIds,
+    completedScrollSolutions,
+    revealedScrollMapIds,
+    markScrollsRevealedOnMap,
     ownedFormulaIds,
     craftedAmulets,
     phraseJournal,
@@ -1356,7 +1365,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     exchange,
     canSynthesizeCharacter,
     sellCharacter,
-    fulfillOrder,
     purchaseMerchantOffer,
     consumeAvailableCharacters,
     craftAmulet,
@@ -1372,7 +1380,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     answerMeaningReview,
     answerExtraMeaningReview,
     answerWordReview,
-    grantToneQuizInkBonus,
     recordWritingOutcome,
     recordProgression,
     completeScroll,

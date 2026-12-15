@@ -1,7 +1,6 @@
 import { allCharacters } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { AMULET_MARGIN_MULTIPLIER } from '../value-objects/amulet-values'
-import { createCraftedAmulet, SPELL_FORMULAS, validateAmuletLayout, validateAmuletSentence } from './grammar-service'
+import { createCraftedAmulet, validateAmuletLayout, validateAmuletSentence } from './grammar-service'
 
 describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
   it('validates SVO, Negation, and Time formulas accurately with stencils', () => {
@@ -9,7 +8,7 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(svo.valid).toBe(true)
     expect(svo.text).toBe('我爱茶')
     expect(svo.withoutStencil).toBe(false)
-    expect(svo.estimatedCopperValue).toBe(Math.round(SPELL_FORMULAS[0].baseValueCopper * AMULET_MARGIN_MULTIPLIER))
+    expect(svo.estimatedCopperValue).toBe(28)
 
     const negShort = validateAmuletSentence(['R-wo', 'R-bu', 'R-he'], 'F-negation', allCharacters)
     expect(negShort.valid).toBe(true)

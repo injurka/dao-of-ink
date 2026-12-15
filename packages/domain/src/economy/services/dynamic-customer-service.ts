@@ -1,4 +1,4 @@
-import type { CharacterData, CustomerData, LexemeData, ShopOrderData } from '@dao-of-ink/data'
+import type { CharacterData, CustomerData, CustomerRewardData } from '@dao-of-ink/data'
 
 const GUEST_PROFILES = [
   { name: 'Горожанин Линь', role: 'Житель уезда', icon: 'i-mdi-account-outline' },
@@ -7,12 +7,24 @@ const GUEST_PROFILES = [
   { name: 'Школяр Вэнь', role: 'Книгочей', icon: 'i-mdi-book-open-page-variant-outline' },
   { name: 'Столяр Хэ', role: 'Мастер лавки', icon: 'i-mdi-hammer-wrench' },
   { name: 'Путница Мэй', role: 'Странница с тракта', icon: 'i-mdi-compass-outline' },
+  { name: 'Писарь Жу', role: 'Переписывает объявления', icon: 'i-mdi-text-box-outline' },
+  { name: 'Посыльный Ляо', role: 'Разносит поручения у переправы', icon: 'i-mdi-email-outline' },
+  { name: 'Хозяйка Жун', role: 'Держит постоялый двор', icon: 'i-mdi-home-outline' },
+  { name: 'Чтец Пан', role: 'Ведёт занятия для путников', icon: 'i-mdi-book-open-outline' },
+  { name: 'Возница Ду', role: 'Возит вещи на рынок', icon: 'i-mdi-package-variant-closed' },
+  { name: 'Смотрительница Ню', role: 'Сверяет метки на развилках', icon: 'i-mdi-sign-direction' },
+  { name: 'Собирательница Лин', role: 'Собирает знаки для собственного словаря', icon: 'i-mdi-notebook-outline' },
+  { name: 'Ученик Бянь', role: 'Отрабатывает письмо после уроков', icon: 'i-mdi-school-outline' },
 ] as const
 
 const REQUEST_TEMPLATES = [
   (char: CharacterData) => `Для записки на рынок нужна табличка «${char.translation}» (${char.char}).`,
   (char: CharacterData) => `Учу новые знаки и ищу «${char.char}» — выпишете табличку со значением «${char.translation}»?`,
   (char: CharacterData) => `Нужна аккуратная табличка со знаком «${char.char}» (${char.pinyin}) для памятки.`,
+  (char: CharacterData) => `Хочу сверить свою запись с образцом. Напишешь «${char.char}» (${char.pinyin}) на отдельной табличке?`,
+  (char: CharacterData) => `На полке с учебными знаками осталось пустое место. Туда нужен «${char.char}» — «${char.translation}».`,
+  (char: CharacterData) => `Можно взять «${char.char}» с собой? У знакомого не получается вспомнить, как его писать.`,
+  (char: CharacterData) => `В моей тетради осталось только чтение «${char.pinyin}». Ищу табличку со знаком «${char.char}», чтобы восстановить запись.`,
 ] as const
 
 function hashString(value: string, seed = 0): number {
@@ -22,6 +34,13 @@ function hashString(value: string, seed = 0): number {
     h = Math.imul(h ^ value.charCodeAt(i), 16777619) >>> 0
 
   return h
+}
+
+export function getDynamicHskCustomerReward(level: number): CustomerRewardData {
+  return {
+    copper: 9 + Math.min(level, 3) * 2,
+    reputation: level >= 3 ? 3 : 2,
+  }
 }
 
 /** Собирает множество characterId, которые уже запрашиваются статическими гостями. */
@@ -49,8 +68,8 @@ export function collectStaticallyCoveredCharacterIds(staticCustomers: readonly C
 }
 
 /**
- * Генерирует обычных посетителей для открытых игроком знаков HSK 1–3,
- * которые ещё не охвачены статическим списком гостей в customers.json.
+ * Генерирует обычных посетителей для открытых знаков HSK, которые
+ * не запрашиваются доступными в этой смене гостями из каталога.
  */
 export function generateDynamicHskCustomers(
   unlockedCharacterIds: readonly string[],
@@ -73,7 +92,6 @@ export function generateDynamicHskCustomers(
     .filter((char): char is CharacterData => Boolean(char
       && char.hskLevel !== null
       && char.hskLevel >= 1
-      && char.hskLevel <= 3
       && !staticallyCovered.has(char.id)))
     .sort((a, b) => hashString(a.id, day * 37) - hashString(b.id, day * 37))
     .slice(0, safeLimit)
@@ -99,78 +117,12 @@ export function generateDynamicHskCustomers(
       requiredMeaningTags: [],
       acceptedItemIds: [char.id],
       preferredItemIds: [char.id],
-      reward: {
-        copper: 18 + level * 4,
-        reputation: 4 + level,
-      },
+      reward: getDynamicHskCustomerReward(level),
       studyLine: {
         target: char.char,
         chinese: char.char,
         pinyin: char.pinyin,
         translation: char.translation,
-      },
-    }
-  })
-}
-
-/**
- * Генерирует контракты Доски заказов для открытых двусложных слов (лексикон HSK 1–3).
- */
-export function generateDynamicWordOrders(
-  unlockedCharacterIds: readonly string[],
-  lexiconEntries: readonly LexemeData[],
-  catalog: readonly CharacterData[],
-  completedOrderIds: readonly string[],
-  maxCount = 4,
-): ShopOrderData[] {
-  const safeLimit = Math.max(0, Math.floor(maxCount))
-
-  if (safeLimit === 0)
-    return []
-
-  const unlockedSet = new Set(unlockedCharacterIds)
-  const completedSet = new Set(completedOrderIds)
-  const catalogById = new Map(catalog.map(c => [c.id, c] as const))
-
-  const eligible = lexiconEntries
-    .filter((entry) => {
-      const charIds = entry.characters ?? []
-
-      if ([...entry.form].length < 2 || charIds.length < 2)
-        return false
-
-      if (completedSet.has(`ORD-word-${entry.id}`))
-        return false
-
-      return charIds.every(id => unlockedSet.has(id) && catalogById.has(id))
-    })
-    .map((entry) => {
-      const charIds = entry.characters ?? []
-      const maxHsk = Math.max(...charIds.map(id => catalogById.get(id)?.hskLevel ?? 1))
-
-      return { entry, maxHsk, charIds }
-    })
-    .sort((a, b) => a.maxHsk - b.maxHsk || hashString(a.entry.id, 17) - hashString(b.entry.id, 17))
-    .slice(0, safeLimit)
-
-  return eligible.map(({ entry, maxHsk, charIds }) => {
-    const counts = new Map<string, number>()
-
-    for (const id of charIds)
-      counts.set(id, (counts.get(id) ?? 0) + 1)
-
-    const requirements = Array.from(counts.entries(), ([characterId, quantity]) => ({ characterId, quantity }))
-
-    return {
-      id: `ORD-word-${entry.id}`,
-      title: `${entry.form} · ${entry.gloss.lemma}`,
-      patron: 'Лексикон лавки',
-      minReputation: 0,
-      description: `Соберите парные таблички для слова «${entry.form}» (${entry.pinyin} — ${entry.gloss.lemma}).`,
-      requirements,
-      reward: {
-        copper: 28 + charIds.length * 8 + maxHsk * 2,
-        reputation: 6 + charIds.length * 2,
       },
     }
   })

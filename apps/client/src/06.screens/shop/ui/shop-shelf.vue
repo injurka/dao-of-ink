@@ -34,7 +34,7 @@ const onboarding = useOnboardingStore()
 const shop = useShopStore()
 
 const showAmulets = computed(() => !props.hideHints && onboarding.isAmuletUnlocked && section.value === 'amulets')
-const canOfferNow = computed(() => shop.activeSection === 'counter' && Boolean(shop.currentVisitor) && !shop.visitResult && !shop.isBusy)
+const canOfferNow = computed(() => Boolean(shop.currentVisitor) && !shop.visitResult && !shop.isBusy)
 const canTransferTablet = computed(() => canOfferNow.value || Boolean(shop.barterOffer))
 const canTransferAmulet = computed(() => canOfferNow.value && !onboarding.isTutorialActive)
 const offeredCharacter = computed(() => inventory.entries.find(item => item.id === shop.counterTabletId))

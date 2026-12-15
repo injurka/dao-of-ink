@@ -297,7 +297,7 @@ function choose(choice: string) {
       </div>
       <span class="rounded-full border border-sky-200/20 bg-sky-950/45 px-2.5 py-1 text-[11px] text-sky-100">
         <template v-if="question?.isFreePractice">
-          Свободная тренировка · без FSRS
+          Свободная тренировка
         </template>
         <template v-else-if="hasInkRewardLeft">
           Тушь за смену: {{ inkUsedCount }}/{{ MEANING_REVIEW_RULES.dailyCardLimit }}

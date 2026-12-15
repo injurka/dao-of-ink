@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ToneCheckChallenge, ToneCheckOption } from '@dao-of-ink/domain'
+import { TONE_CHECK_BONUS_REPUTATION } from '@dao-of-ink/domain'
 import { speakChinese } from '~/02.shared/lib/chinese-speech'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -78,10 +79,10 @@ function confirmAnswer() {
     </div>
 
     <p v-if="!isAnswered && challenge.strictOfficial" class="m-0 mt-1.5 text-[10px] font-bold text-[#9c341d]">
-      Строгий гость: ошибка отменит сделку (−1 Дао). Верный ответ даст +25% меди и +2 Дао!
+      Строгий гость: ошибка отменит сделку (−1 Дао). Верный ответ даст +25% меди и +{{ TONE_CHECK_BONUS_REPUTATION }} Дао!
     </p>
     <p v-else-if="!isAnswered" class="m-0 mt-1.5 text-[10px] font-semibold text-[#6b4219]">
-      Верный ответ: +25% меди и +2 Дао · Ошибка: −30% от платы
+      Верный ответ: +25% меди и +{{ TONE_CHECK_BONUS_REPUTATION }} Дао · Ошибка: −30% от платы
     </p>
 
     <div class="mt-2.5 grid grid-cols-2 gap-2">

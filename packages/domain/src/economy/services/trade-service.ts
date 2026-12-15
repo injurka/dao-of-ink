@@ -2,18 +2,17 @@ import type {
   CharacterData,
   CustomerData,
   MerchantOfferData,
-  ShopOrderData,
 } from '@dao-of-ink/data'
 import type { AvailabilityInput } from '../../book/services/chapter-pacing'
 import type { CraftedAmulet } from '../../grammar/entities/amulet'
-import type { CharacterStock } from '../../inventory/inventory-service'
-import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, shopOrders as defaultShopOrders, getChapterByNumber, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
+import { allCharacters, customers as defaultCustomers, merchantOffers as defaultMerchantOffers, getChapterByNumber, getChapterNumber, getChapterRoster } from '@dao-of-ink/data'
 import { canCustomerSpawn } from '../../book/services/chapter-pacing'
-import { getSpellFormulaById } from '../../grammar/services/grammar-service'
+import { getCraftedAmuletCopperValue, getSpellFormulaById } from '../../grammar/services/grammar-service'
 import { evaluateFormula } from '../../grammar/services/parser'
 import { matchesPhraseRequest } from '../../grammar/services/phrase-request'
 import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
+import { customerRequestKey, rotateRegularCustomers } from './customer-rotation'
 import { generateDynamicHskCustomers } from './dynamic-customer-service'
 
 export type OfferVerdict = 'perfect' | 'accepted' | 'creative' | 'rejected'
@@ -39,21 +38,6 @@ export interface ShopRankInfo {
   currentMin: number
   nextThreshold: number | null
   progress: number
-}
-
-export interface ShopOrderRequirementStatus {
-  characterId: string
-  required: number
-  available: number
-  satisfied: boolean
-}
-
-export interface ShopOrderOverview {
-  order: ShopOrderData
-  isUnlocked: boolean
-  isCompleted: boolean
-  canFulfill: boolean
-  requirements: ShopOrderRequirementStatus[]
 }
 
 export interface MerchantVisitorData {
@@ -199,7 +183,7 @@ export function getShopRank(reputation: number): ShopRankInfo {
 
 /**
  * Оценивает предложенный посетителю иероглиф:
- * - preferredItemIds: превосходное совпадение (+35% меди, +2 репутации)
+ * - preferredItemIds: превосходное совпадение (+35% меди, +1 репутация)
  * - acceptedItemIds: точное выполнение запроса (100% награды)
  * - совпадение по semantic meaningTags: творческое решение (75% меди, 60% репутации)
  * - иначе: потеря таблички и штраф к репутации
@@ -214,7 +198,7 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
   if (customer.preferredItemIds.includes(offeredCharacter.id)) {
     const isHigherBonus = customer.acceptedItemIds.length > 1 || offeredCharacter.tier >= 2
     const bonusCopper = isHigherBonus ? Math.round(customer.reward.copper * 1.35) : customer.reward.copper
-    const bonusRep = isHigherBonus ? customer.reward.reputation + 2 : customer.reward.reputation
+    const bonusRep = isHigherBonus ? customer.reward.reputation + 1 : customer.reward.reputation
 
     return {
       verdict: 'perfect',
@@ -244,8 +228,8 @@ export function evaluateCustomerOffer(customer: CustomerData, offeredCharacter: 
   const allowsCreative = customer.kind === 'regular' || offeredCharacter.tier >= 1
 
   if (sharedTags.length > 0 && allowsCreative) {
-    const copperReward = Math.max(8, Math.round(customer.reward.copper * 0.75))
-    const reputationReward = Math.max(2, Math.round(customer.reward.reputation * 0.6))
+    const copperReward = Math.max(4, Math.round(customer.reward.copper * 0.75))
+    const reputationReward = Math.max(1, Math.round(customer.reward.reputation * 0.6))
 
     return {
       verdict: 'creative',
@@ -297,7 +281,7 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
 
   const isAmuletOrder = customer.requestKind === 'amulet'
   const masteryMultiplier = amulet.withoutStencil ? 2 : 1
-  const masteryRepBonus = amulet.withoutStencil ? 4 : 0
+  const masteryRepBonus = amulet.withoutStencil ? 2 : 0
 
   if (isAmuletOrder) {
     const formulaMatches = !customer.requiredFormulaId || customer.requiredFormulaId === amulet.formulaId
@@ -325,9 +309,9 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
     }
 
     if (!customer.phraseRequest && (formulaMatches || charMatches)) {
-      const baseCopper = Math.max(12, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER))
+      const baseCopper = Math.max(6, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER))
       const copperReward = Math.round(baseCopper * masteryMultiplier)
-      const reputationReward = Math.max(3, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 2 : 0)
+      const reputationReward = Math.max(1, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 1 : 0)
 
       return {
         verdict: 'creative',
@@ -361,8 +345,9 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   const hasAcceptedItem = customer.acceptedItemIds.some(id => amulet.characterIds.includes(id))
 
   if (hasAcceptedItem || hasMatchingTag) {
-    const copperReward = Math.round(Math.max(customer.reward.copper, amulet.baseValueCopper) * (amulet.withoutStencil ? 1.15 : 1))
-    const reputationReward = customer.reward.reputation + (amulet.withoutStencil ? 3 : 1)
+    const amuletValue = getCraftedAmuletCopperValue(amulet, charById)
+    const copperReward = Math.round(Math.max(customer.reward.copper, amuletValue) * (amulet.withoutStencil ? 1.15 : 1))
+    const reputationReward = customer.reward.reputation + (amulet.withoutStencil ? 1 : 0)
 
     return {
       verdict: amulet.withoutStencil ? 'perfect' : 'creative',
@@ -395,7 +380,7 @@ function evaluateStudyOffer(customer: CustomerData, matches: boolean, withoutSte
     accepted: matches,
     relevanceScore: matches ? (perfect ? 100 : 92) : 0,
     copperReward: matches ? Math.round(customer.reward.copper * amuletMargin * (perfect ? 2 : 1)) : 0,
-    reputationReward: matches ? customer.reward.reputation + (perfect ? 4 : 0) : 0,
+    reputationReward: matches ? customer.reward.reputation + (perfect ? 2 : 0) : 0,
     bonusLabel: perfect ? 'Без трафарета ×2!' : null,
     dialogue: matches ? (perfect ? customer.bonusDialogue : customer.successDialogue) : customer.rejectDialogue,
   }
@@ -533,10 +518,15 @@ export function getShopRoster(day: number, lessonChapter?: number) {
     : getChapterRoster(day)
 }
 
-export function getWalkInCustomerBlockers(customer: CustomerData, reputation: number, availability: AvailabilityInput) {
+export function getWalkInCustomerBlockers(
+  customer: CustomerData,
+  reputation: number,
+  availability: AvailabilityInput,
+  chapter = Number.POSITIVE_INFINITY,
+) {
   return {
     reputation: customer.minReputation > reputation,
-    request: !canCustomerSpawn(customer, availability),
+    request: (customer.minChapter ?? 0) > chapter || !canCustomerSpawn(customer, availability),
   }
 }
 
@@ -569,7 +559,10 @@ export function generateDailyVisitors(
   const isLateLesson = lesson && lesson.chapter >= 5 && lesson.chapter <= 9
   const roster = getShopRoster(safeDay, lesson?.chapter)
   const chapter = isLateLesson ? lesson.chapter : getChapterNumber(safeDay)
-  const visitorsPerDay = customerTarget ?? roster?.visitorsPerDay ?? 4
+  const progressionChapter = lesson?.chapter ?? chapter
+  const visitorsPerDay = lesson && !isTutorialSchedule
+    ? Math.max(5, (customerTarget ?? initialShopTraffic.customerTarget) + 1)
+    : customerTarget ?? roster?.visitorsPerDay ?? 4
   const queue: ShopVisitor[] = []
   const campaign = getShopCampaignProgress(completedOrderIds, catalog)
 
@@ -577,7 +570,12 @@ export function generateDailyVisitors(
     if (customer.campaign || customer.kind === 'story')
       return false
 
-    const blockers = getWalkInCustomerBlockers(customer, reputation, availability)
+    const blockers = getWalkInCustomerBlockers(
+      customer,
+      reputation,
+      availability,
+      progressionChapter,
+    )
 
     return !blockers.reputation && !blockers.request
   })
@@ -593,45 +591,55 @@ export function generateDailyVisitors(
     }
   }
   else {
-    const specials = deterministicShuffle(eligible.filter(c => c.kind === 'special'), safeDay * 4253 + 31)
     const lessonVisitor = isLateLesson && lesson.visitorId
       ? catalog.find(customer => customer.id === lesson.visitorId && customer.campaign?.chapter === lesson.chapter)
       : undefined
     const calendarVisitor = campaign.nextCustomer
-    const calendarVisitAllowed = calendarVisitor && (!lesson || (calendarVisitor.campaign?.chapter ?? 0) < 5)
+    const calendarChapter = calendarVisitor?.campaign?.chapter ?? 0
+    const calendarVisitAllowed = calendarVisitor
+      && (!lesson || (calendarChapter < 5 && calendarChapter <= progressionChapter && canCustomerSpawn(calendarVisitor, availability)))
       && campaign.nextDay !== null && safeDay >= campaign.nextDay
       && reputation >= calendarVisitor.minReputation
     const alreadyServedStoryToday = completedOrderIds.some(id => id.startsWith('story:') && id.endsWith(`:${safeDay}`))
     const story = lessonVisitor && !alreadyServedStoryToday && !hasCompletedCampaignScene(completedOrderIds, lessonVisitor.id)
       ? lessonVisitor
       : calendarVisitAllowed && !lessonVisitor ? calendarVisitor : null
-    const hasStory = story && canCustomerSpawnWithFormulas(story, ownedFormulaIds)
-    const regularCount = Math.max(1, visitorsPerDay - Number(specials.length > 0) - Number(hasStory))
-    const storyGuestName = isFirstChapter && hasStory ? story.name : undefined
-    const regulars = eligible.filter(c => c.kind === 'regular' && c.name !== storyGuestName)
-    const rotationStart = (safeDay - 1) % Math.max(1, regulars.length)
-    const baseRegulars = isFirstChapter
-      ? [...regulars.slice(rotationStart), ...regulars.slice(0, rotationStart)]
-      : deterministicShuffle(regulars, safeDay * 7919 + 17)
-    const dynamicHsk = includeDynamicHsk && safeDay >= 3
+    const storyGuest = story && canCustomerSpawnWithFormulas(story, ownedFormulaIds) ? story : null
+    const knownIds = new Set(unlockedCharacterIds)
+    const storyRequest = storyGuest ? customerRequestKey(storyGuest, knownIds) : undefined
+    const specials = eligible.filter(customer => customer.kind === 'special'
+      && customer.name !== storyGuest?.name
+      && customerRequestKey(customer, knownIds) !== storyRequest)
+    const special = deterministicShuffle(specials, safeDay * 4253 + 31)[0]
+    const reserved = [storyGuest, special].filter(customer => customer != null)
+    const regularCount = Math.max(1, visitorsPerDay - reserved.length)
+    const regulars = eligible.filter(c => c.kind === 'regular')
+    const dynamicHsk = includeDynamicHsk
       ? generateDynamicHskCustomers(
           unlockedCharacterIds,
-          catalog,
+          regulars.filter(customer => customer.requestKind !== 'amulet' && (customer.studyLine || customer.acceptedItemIds.length === 1)),
           allCharacters,
           safeDay,
-          2,
+          regularCount * 2,
         )
       : []
-    const orderedRegulars = [...dynamicHsk, ...baseRegulars]
+    const selected = rotateRegularCustomers(
+      [...regulars, ...dynamicHsk],
+      reserved,
+      knownIds,
+      safeDay,
+      progressionChapter,
+      regularCount,
+    )
 
-    if (hasStory)
-      queue.push({ type: 'customer', customer: story })
-
-    for (const client of orderedRegulars.slice(0, regularCount))
+    for (const client of selected)
       queue.push({ type: 'customer', customer: client })
 
-    if (specials.length > 0)
-      queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: specials[0]! })
+    if (storyGuest)
+      queue.splice(isFirstChapter ? Math.min(1, queue.length) : 0, 0, { type: 'customer', customer: storyGuest })
+
+    if (special)
+      queue.splice(Math.min(2, queue.length), 0, { type: 'customer', customer: special })
   }
 
   if (safeDay === 1 && isTutorialSchedule)
@@ -683,45 +691,6 @@ export function generateDailyVisitors(
   })
 
   return queue
-}
-
-export function listShopOrders(
-  stock: CharacterStock,
-  reputation: number,
-  completedOrderIds: readonly string[],
-  orders: readonly ShopOrderData[] = defaultShopOrders,
-  unlockedCharacterIds?: readonly string[],
-): ShopOrderOverview[] {
-  const completedSet = new Set(completedOrderIds)
-  const unlocked = unlockedCharacterIds ? new Set(unlockedCharacterIds) : null
-
-  return orders.map((order) => {
-    // Контракт не показывается, пока игрок не открыл все его знаки.
-    const hasKnownSigns = !unlocked || order.requirements.every(requirement => unlocked.has(requirement.characterId))
-    const isUnlocked = hasKnownSigns
-      && reputation >= order.minReputation
-      && (!order.afterSceneId || hasCompletedCampaignScene(completedOrderIds, order.afterSceneId))
-    const isCompleted = completedSet.has(order.id)
-    const requirements: ShopOrderRequirementStatus[] = order.requirements.map((req) => {
-      const available = stock[req.characterId] ?? 0
-
-      return {
-        characterId: req.characterId,
-        required: req.quantity,
-        available,
-        satisfied: available >= req.quantity,
-      }
-    })
-    const canFulfill = isUnlocked && !isCompleted && requirements.every(r => r.satisfied)
-
-    return {
-      order,
-      isUnlocked,
-      isCompleted,
-      canFulfill,
-      requirements,
-    }
-  })
 }
 
 export function listMerchantOffers(

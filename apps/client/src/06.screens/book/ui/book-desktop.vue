@@ -108,7 +108,6 @@ function goToScrolls(characterId?: string) {
 }
 function goToShop() {
   playUiSound('select')
-  shop.setSection('counter')
   uiStore.setScreen('shop')
 }
 function returnToActivity() {

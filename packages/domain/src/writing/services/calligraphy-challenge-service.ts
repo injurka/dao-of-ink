@@ -5,6 +5,7 @@ import { extractStrokeFeatures, mediansToScreenStrokes } from './character-recog
 
 export const MASTER_SEAL_BONUS_MULTIPLIER = 1.25
 export const MASTER_SEAL_BONUS_PERCENT = 25
+export const CALLIGRAPHY_EXAM_REWARD = { rewardCopper: 12, rewardReputation: 2 } as const
 
 export interface StrictCalligraphyOptions {
   /** Минимальный общий балл (0..1) для сдачи экзамена. */
@@ -268,6 +269,12 @@ export function isUrgentCourierDay(day: number): boolean {
 /**
  * Формирует срочный заказ «Спешка vs. Качество» (гонец под дождём).
  */
+export function getUrgentCourierReward(strokeCount: number): Pick<UrgentCourierOrder, 'baseCopper' | 'copperReward' | 'reputationReward'> {
+  const baseCopper = 9 + Math.min(6, strokeCount)
+
+  return { baseCopper, copperReward: baseCopper * 2, reputationReward: 2 }
+}
+
 export function buildUrgentCourierOrder(
   day: number,
   unlockedIds: readonly string[],
@@ -289,7 +296,6 @@ export function buildUrgentCourierOrder(
   const pickIndex = Math.floor(deterministicUnit(day * 4099 + 17) * pool.length)
   const target = pool[pickIndex]!
   const timeLimitSeconds = Math.min(12, Math.max(8, 7 + Math.floor(target.strokeCount * 0.6)))
-  const baseCopper = 18 + Math.min(12, target.strokeCount * 2)
 
   return {
     id: `urgent-courier-day-${day}-${target.id}`,
@@ -301,9 +307,7 @@ export function buildUrgentCourierOrder(
     targetPinyin: target.pinyin,
     targetTranslation: target.translation,
     timeLimitSeconds,
-    baseCopper,
-    copperReward: baseCopper * 2,
-    reputationReward: 4,
+    ...getUrgentCourierReward(target.strokeCount),
   }
 }
 
@@ -383,8 +387,7 @@ export function buildCalligraphyExam(
     examinerRole: 'Инспектор гильдии каллиграфов',
     dialogue: `Я пришёл проверить чистоту твоей кисти. Выведи ${targets.length === 2 ? 'два знака' : 'знак'} в безупречном порядке и направлении черт — и получишь Красную Печать Мастера (+${MASTER_SEAL_BONUS_PERCENT}% к цене всех сделок и амулетов до конца дня).`,
     targetCharacterIds: targets,
-    rewardCopper: 24,
-    rewardReputation: 5,
+    ...CALLIGRAPHY_EXAM_REWARD,
     sealBonusPercent: MASTER_SEAL_BONUS_PERCENT,
     bonusScrollId,
   }

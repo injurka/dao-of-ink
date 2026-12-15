@@ -37,7 +37,7 @@ function handleSpeak() {
 
 <template>
   <button
-    v-if="speech.isSupported.value"
+    v-if="speech.isSupported(text)"
     type="button"
     class="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border font-medium transition-all active:scale-95"
     :class="[

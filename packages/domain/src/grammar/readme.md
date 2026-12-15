@@ -22,7 +22,7 @@
 
 ### 1. Лексикон
 
-Файл: `packages/data/src/lexicon.json`, тип `LexemeData` в
+Файл: `packages/data/src/grammar/lexicon.json`, тип `LexemeData` в
 `packages/data/src/types.ts`.
 
 ```json
@@ -217,7 +217,7 @@ gloss: '{agent:nom} {predicate:pres:agr(agent)} {patient:acc}'
 
 ## Как добавить слово
 
-1. Добавить запись в `packages/data/src/lexicon.json`:
+1. Добавить запись в `packages/data/src/grammar/lexicon.json`:
    `id`, `form`, `pinyin`, `pos`, `sem`, `frame`, `gloss.lemma`, `gloss.forms`.
 2. Для глагола описать `frame.roles` (`agent`, `patient`, `goal`…).
 3. Для прилагательного описать `frame.roles.subject`.

@@ -148,21 +148,13 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div v-if="showDayStats" class="grid grid-cols-4 gap-2 text-center">
+    <div v-if="showDayStats" class="grid grid-cols-3 gap-2 text-center">
       <div class="rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2 py-1.5">
         <div class="text-[10px] font-semibold text-[#7b4c22]">
           Обслужено
         </div>
         <div class="font-mono text-sm font-extrabold text-[#351a08]">
           {{ shop.dayStats.servedCount }}
-        </div>
-      </div>
-      <div class="rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2 py-1.5">
-        <div class="text-[10px] font-semibold text-[#7b4c22]">
-          Заказы
-        </div>
-        <div class="font-mono text-sm font-extrabold text-[#24633a]">
-          {{ shop.dayStats.ordersFulfilled }}
         </div>
       </div>
       <div class="rounded-lg border border-[#bd965e]/75 bg-[#fbf1db]/85 px-2 py-1.5">

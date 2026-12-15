@@ -1,12 +1,11 @@
 /**
  * Аудит доступности знаков: проверяет, что каждый знак, требуемый сюжетной
- * репликой или заказом доски, имеет источник получения к моменту сцены.
+ * репликой, имеет источник получения к моменту сцены.
  *
  * Запуск: bun run audit:pacing (из packages/data)
  * Это отчёт, а не тест: он не падает, а печатает список разрывов.
  */
-import { allCharacters, chapterNewCharacterIds, chapterRosters, chapterShiftCount, customers, findProgressionLevelViolations, getChapterSteps, merchantOffers, mysteryScrolls, progressionPlan, shopOrders } from '../src/index'
-import { initialInventory } from '../src/initial-inventory'
+import { allCharacters, chapterNewCharacterIds, chapterRosters, chapterShiftCount, customers, findProgressionLevelViolations, getChapterSteps, initialInventory, merchantOffers, mysteryScrolls, progressionPlan } from '../src/index'
 
 interface Source {
   label: string
@@ -82,32 +81,12 @@ for (const customer of customers) {
   }
 }
 
-for (const order of shopOrders) {
-  for (const requirement of order.requirements) {
-    const glyph = byId.get(requirement.characterId)?.char
-
-    if (!glyph)
-      continue
-
-    requiredByScene.set(glyph, [...(requiredByScene.get(glyph) ?? []), { glyph, day: null, scene: order.id }])
-  }
-}
-
 const glyphs = [...requiredByScene.keys()].sort()
 
-type GapKind = 'story' | 'board-road' | 'board-archive' | 'practice'
+type GapKind = 'story' | 'practice'
 
-function gapKind(sceneIds: string[], storyDay: number | null): GapKind {
-  if (storyDay !== null)
-    return 'story'
-
-  if (sceneIds.every(id => id.startsWith('NPC-practice')))
-    return 'practice'
-
-  if (sceneIds.every(id => id.startsWith('ORD-road')))
-    return 'board-road'
-
-  return 'board-archive'
+function gapKind(storyDay: number | null): GapKind {
+  return storyDay !== null ? 'story' : 'practice'
 }
 
 const unreachable = glyphs.flatMap((glyph) => {
@@ -122,7 +101,7 @@ const unreachable = glyphs.flatMap((glyph) => {
   if (earliest !== null && !lateStory)
     return []
 
-  return [{ glyph, uses, earliest, kind: gapKind(uses.map(use => use.scene), storyUse?.day ?? null) }]
+  return [{ glyph, uses, earliest, kind: gapKind(storyUse?.day ?? null) }]
 })
 
 const hskHistogram = new Map<string, number>()
@@ -142,7 +121,7 @@ console.log('\n=== Уровни достижимого пула ===')
 for (const [level, count] of [...hskHistogram.entries()].sort())
   console.log(`  ${level}: ${count}`)
 
-console.log(`\n=== Требуется сценами и заказами: ${glyphs.length} знаков ===`)
+console.log(`\n=== Требуется сценами: ${glyphs.length} знаков ===`)
 
 const byKind = (kind: GapKind) => unreachable.filter(gap => gap.kind === kind)
 
@@ -176,11 +155,9 @@ for (const customer of chapterScenes) {
 }
 
 const storyGaps = byKind('story')
-const roadGaps = byKind('board-road')
 
 console.log(`\nСюжет: ${brokenChapters.size === 0 ? 'все 27 сцен обеспечены' : `разрывы в главах ${[...brokenChapters].sort((a, b) => a - b).join(', ')}`} (${storyGaps.length} нарушений).`)
-console.log(`Доска «Дорога»: ${roadGaps.length === 0 ? 'контракты выполнимы' : `${roadGaps.length} контрактов ждут знаков`}.`)
-console.log(`Спящий контент: ${byKind('board-archive').length} знаков в архивных заказах Трактата, ${byKind('practice').length} знаков в ежедневных практиках — скрыты фильтром до появления источника.`)
+console.log(`Спящий контент: ${byKind('practice').length} знаков в ежедневных практиках — скрыты фильтром до появления источника.`)
 
 /**
  * План учебных шагов проверяется отдельно от календаря: он описывает целевой сценарий

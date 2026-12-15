@@ -37,9 +37,9 @@ dao-of-ink/
 │
 ├── packages/             # 📦 ПЕРЕИСПОЛЬЗУЕМЫЕ МОДУЛИ (Без UI)
 │   ├── data/             # Статические данные (Ваш JSON)
-│   │   ├── src/tier/     
-│   │   ├── src/customers.json
-│   │   └── index.ts      # Экспорт DTO и интерфейсов
+│   │   ├── src/characters/  # Каталог знаков и списки HSK
+│   │   ├── src/shop/        # Гости, заказы, товары и выплаты
+│   │   └── src/index.ts     # Публичные данные и типы
 │   │
 │   ├── domain/           # 🧠 ЯДРО ИГРЫ (Pure TypeScript, DDD)
 │   │   ├── research/     # Bounded Context: Постижение свитков

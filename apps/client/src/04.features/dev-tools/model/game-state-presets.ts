@@ -1,6 +1,6 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type { GameState } from '@dao-of-ink/infrastructure'
-import { allCharacters, customers, hskCurriculum, initialInventory, mysteryScrolls, shopOrders } from '@dao-of-ink/data'
+import { allCharacters, customers, hskCurriculum, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
 import { campaignCompletionId, completedChapterProgression, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
 import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
@@ -41,7 +41,6 @@ interface PlayedScene {
 }
 
 const originalScrolls = mysteryScrolls.filter(scroll => !scroll.studyUnlock)
-const originalOrders = shopOrders.filter(order => !order.afterSceneId)
 const characterByGlyph = new Map(allCharacters.map(character => [character.char, character]))
 const hskCharacters = hskCurriculum.flatMap(volume => volume.characters.map(glyph => characterByGlyph.get(glyph)!))
 const storyScenes: readonly StoryScene[] = customers
@@ -143,7 +142,7 @@ const stages: readonly ProgressStage[] = [
     id: 'after-tutorial',
     studied: 84,
     title: 'После обучения',
-    description: 'Глава 0 пройдена целиком: 水, 日, 月, 明 и амулет 你买水 за плечами. Свитки, формулы и заказы открыты — начинается глава 1 «Чай под дождём».',
+    description: 'Глава 0 пройдена целиком: 水, 日, 月, 明 и амулет 你买水 за плечами. Свитки и формулы открыты — начинается глава 1 «Чай под дождём».',
     changes: {
       day: TUTORIAL_SKIP.day,
       tutorialStep: 'done',
@@ -180,7 +179,6 @@ const stages: readonly ProgressStage[] = [
         'R-he': 2,
         'R-bu': 2,
       },
-      completedOrderIds: ['ORD-valley-harvest'],
       ownedScrollIds: ['scroll-lin', 'scroll-xiang', 'scroll-ji'],
       completedScrollIds: ['scroll-lin', 'scroll-xiang', 'scroll-ji'],
       ownedFormulaIds: ['F-svo', 'F-negation'],
@@ -207,7 +205,6 @@ const stages: readonly ProgressStage[] = [
         'R-jin-now': 2,
         'R-kan': 2,
       },
-      completedOrderIds: ['ORD-valley-harvest', 'ORD-temple-roof', 'ORD-good-tidings'],
       ownedScrollIds: ['scroll-lin', 'scroll-xiang', 'scroll-ji', 'scroll-sen', 'scroll-fen', 'scroll-think'],
       completedScrollIds: ['scroll-lin', 'scroll-xiang', 'scroll-ji', 'scroll-sen', 'scroll-fen'],
       ownedFormulaIds: ['F-svo', 'F-negation', 'F-time'],
@@ -232,7 +229,6 @@ const stages: readonly ProgressStage[] = [
         'C-xiu': 2,
         'R-shu': 2,
       },
-      completedOrderIds: ['ORD-valley-harvest', 'ORD-temple-roof', 'ORD-good-tidings', 'ORD-flame-purge'],
       completedScrollIds: ['scroll-lin', 'scroll-xiang', 'scroll-ji', 'scroll-sen', 'scroll-fen', 'scroll-think'],
     },
   },
@@ -258,7 +254,6 @@ const stages: readonly ProgressStage[] = [
         'R-yu-fish': 2,
         'R-chi': 2,
       },
-      completedOrderIds: originalOrders.filter(order => order.id !== 'ORD-palace-wedding').map(order => order.id),
       ownedScrollIds: originalScrolls.map(scroll => scroll.id),
       completedScrollIds: originalScrolls.filter(scroll => scroll.id !== 'scroll-xi').map(scroll => scroll.id),
     },
@@ -290,11 +285,11 @@ const stages: readonly ProgressStage[] = [
   {
     id: 'master',
     title: 'Мастер Дао',
-    description: 'Весь каталог изучен. Свитки, заказы и «Дорога через перевал» завершены. Все формулы открыты.',
+    description: 'Весь каталог изучен. Свитки и «Дорога через перевал» завершены. Все формулы открыты.',
     changes: {
       ink: 180,
       coins: 370,
-      reputation: Math.max(...customers.map(customer => customer.minReputation), ...shopOrders.map(order => order.minReputation)),
+      reputation: Math.max(...customers.map(customer => customer.minReputation)),
     },
   },
 ]
@@ -355,10 +350,7 @@ function completeSnapshot(snapshot: GameStateSnapshot): GameStateSnapshot {
     ownedScrollIds: scrollIds,
     completedScrollIds: scrollIds,
     ownedFormulaIds: SPELL_FORMULAS.map(formula => formula.id),
-    completedOrderIds: [
-      ...shopOrders.map(order => order.id),
-      ...completedScenes.map(({ customer, day }) => campaignCompletionId(customer.id, day)),
-    ],
+    completedOrderIds: completedScenes.map(({ customer, day }) => campaignCompletionId(customer.id, day)),
   }
 }
 

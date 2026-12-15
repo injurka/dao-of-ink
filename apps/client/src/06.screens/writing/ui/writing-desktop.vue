@@ -855,7 +855,6 @@ onBeforeUnmount(() => {
                 :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
                 :is-recognizing="writingStore.isRecognizing"
                 :srs-mastery-label="srsMasteryLabel"
-                :srs-repetitions="writingStore.activeSrsCard?.repetitions ?? 0"
                 :hearts="inventoryStore.writingHearts"
                 :selected-free-character="selectedFreeCharacter"
                 :waive-ink="writingStore.isGuidedFreeWriting"
@@ -866,7 +865,6 @@ onBeforeUnmount(() => {
                 @go-to-shop="goToShop"
                 @switch-to-free="handleModeChange('free')"
                 @start-bonus-srs="writingStore.startShiftBonusPractice()"
-                @tone-quiz-correct="inventoryStore.grantToneQuizInkBonus()"
                 @clear-selection="handleSelectCharacter(null)"
               />
               <button
@@ -1004,7 +1002,6 @@ onBeforeUnmount(() => {
           :has-next-srs-character="writingStore.dueCharacterIds.length > 1"
           :is-recognizing="writingStore.isRecognizing"
           :srs-mastery-label="srsMasteryLabel"
-          :srs-repetitions="writingStore.activeSrsCard?.repetitions ?? 0"
           :hearts="inventoryStore.writingHearts"
           :selected-free-character="null"
           :waive-ink="writingStore.isGuidedFreeWriting"
@@ -1015,7 +1012,6 @@ onBeforeUnmount(() => {
           @go-to-shop="goToShop"
           @switch-to-free="handleModeChange('free')"
           @start-bonus-srs="writingStore.startShiftBonusPractice()"
-          @tone-quiz-correct="inventoryStore.grantToneQuizInkBonus()"
           @clear-selection="handleSelectCharacter(null)"
         />
         <WritingActionBar

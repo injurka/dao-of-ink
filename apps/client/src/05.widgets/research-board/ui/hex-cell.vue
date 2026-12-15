@@ -8,9 +8,12 @@ interface Props {
   hexSize: number
   isFinished: boolean
   isSelectedTarget: boolean
+  activeBoard?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  activeBoard: true,
+})
 const emit = defineEmits<{
   (e: 'click', node: PuzzleNode): void
   (e: 'drop', event: DragEvent, node: PuzzleNode): void
@@ -20,7 +23,7 @@ const scrollStore = useResearchStore()
 
 const isDragOver = ref(false)
 
-const isInteractive = computed(() => props.node.type === 'empty' && !props.isFinished)
+const isInteractive = computed(() => props.activeBoard && props.node.type === 'empty' && !props.isFinished)
 const width = computed(() => props.hexSize * Math.sqrt(3))
 const height = computed(() => props.hexSize * 2)
 const xOffset = computed(() => props.hexSize * Math.sqrt(3) * (props.node.q + props.node.r / 2))
@@ -65,7 +68,8 @@ function handleDragLeave() {
 <template>
   <div
     class="hex-cell"
-    :data-node-id="node.id"
+    :data-node-id="activeBoard ? node.id : undefined"
+    :data-no-pan="isInteractive ? 'true' : undefined"
     :class="[
       `cell-${node.type}`,
       {
@@ -74,8 +78,8 @@ function handleDragLeave() {
         'finished-cell': isFinished && (node.type === 'anchor' || node.type === 'target' || !!node.character),
         'dimmed-cell': isFinished && node.type === 'empty' && !node.character,
         'interactive': isInteractive,
-        'selected-target': isSelectedTarget && node.type === 'empty' && !isFinished,
-        'drag-over-cell': (isDragOver || scrollStore.hoveredNodeId === node.id) && node.type === 'empty' && !isFinished,
+        'selected-target': isInteractive && isSelectedTarget,
+        'drag-over-cell': isInteractive && (isDragOver || scrollStore.hoveredNodeId === node.id),
       },
     ]"
     :style="{

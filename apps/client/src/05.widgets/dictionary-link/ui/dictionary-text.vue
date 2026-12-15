@@ -1,49 +1,81 @@
 <script setup lang="ts">
-import { allCharacters } from '@dao-of-ink/data'
-import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { getCharacterIdByGlyph } from '../lib/character-popover-data'
+import { useCharacterPopover } from '../model/use-character-popover'
 
 interface Props {
   text: string
+  tone?: 'parchment' | 'dark'
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  tone: 'parchment',
+})
 
 const ui = useUiStore()
-const characterIds = new Map(allCharacters.map(character => [character.char, character.id]))
-let sourceButton: HTMLButtonElement | null = null
+const popover = useCharacterPopover()
+const ownerId = useId()
 
+const buttonRefs = new Map<number, HTMLButtonElement>()
+
+const activeButton = computed(() => popover.anchorElement.value)
 const parts = computed(() => props.text.split(/([\p{Unified_Ideograph}〇])/u).map((text, index) => {
   const isGlyph = index % 2 === 1
 
-  return { text, isGlyph, characterId: isGlyph ? characterIds.get(text) : undefined }
+  return { text, isGlyph, characterId: isGlyph ? getCharacterIdByGlyph(text) : undefined }
 }))
 
-watch(() => ui.currentScreen, (screen, previous) => {
-  if (previous !== 'book')
+function setButtonRef(index: number, el: unknown) {
+  if (el instanceof HTMLButtonElement)
+    buttonRefs.set(index, el)
+  else
+    buttonRefs.delete(index)
+}
+function isPartActive(index: number): boolean {
+  const button = buttonRefs.get(index)
+
+  return Boolean(button && activeButton.value === button && popover.isOpen.value)
+}
+function glyphClass(index: number): string {
+  const active = isPartActive(index)
+
+  if (props.tone === 'dark') {
+    return active
+      ? 'bg-amber-300/20 text-amber-100 decoration-amber-200 decoration-solid'
+      : 'text-amber-300 decoration-amber-300/45 decoration-dotted hover:bg-amber-300/14 hover:text-amber-200 hover:decoration-solid focus-visible:outline-amber-300'
+  }
+
+  return active
+    ? 'bg-[#77291b]/16 text-[#a23a25] decoration-[#a23a25] decoration-solid'
+    : 'text-[#77291b] decoration-[#77291b]/45 decoration-dotted hover:bg-[#77291b]/10 hover:text-[#a23a25] hover:decoration-solid focus-visible:outline-[#77291b]'
+}
+function handleGlyphClick(characterId: string, event: MouseEvent) {
+  const button = event.currentTarget
+
+  if (!(button instanceof HTMLButtonElement))
     return
 
-  if (screen === 'shop')
-    sourceButton?.focus({ preventScroll: true })
-
-  sourceButton = null
-}, { flush: 'post' })
-
-function openCharacter(characterId: string, event: MouseEvent) {
-  sourceButton = event.currentTarget as HTMLButtonElement
-  playUiSound('select')
-  ui.openDictionary(characterId, { fromText: true })
+  popover.toggle(characterId, button, ownerId)
 }
+
+onBeforeUnmount(() => {
+  popover.closeIfOwned(ownerId)
+})
 </script>
 
 <template>
   <template v-for="(part, index) in parts" :key="index">
     <button
       v-if="part.characterId && !ui.isNavigationLocked"
+      :ref="el => setButtonRef(index, el)"
       type="button"
-      class="inline border-0 bg-transparent p-0 align-baseline font-bold text-[#77291b] cursor-pointer [font-size:inherit] [line-height:inherit] hover:text-[#a23a25] focus-visible:outline-2 focus-visible:outline-[#77291b]"
-      :aria-label="`Открыть «${part.text}» в Книге Дао`"
-      @click="openCharacter(part.characterId, $event)"
+      data-dictionary-glyph
+      aria-haspopup="dialog"
+      :aria-expanded="isPartActive(index)"
+      :aria-label="`Показать справку о знаке «${part.text}»`"
+      class="-mx-0.5 inline cursor-pointer rounded border-0 bg-transparent px-0.5 align-baseline font-bold underline underline-offset-3 transition-colors [font-size:inherit] [line-height:inherit] focus-visible:outline-2"
+      :class="glyphClass(index)"
+      @click="handleGlyphClick(part.characterId, $event)"
     >
       <span lang="zh-Hans">{{ part.text }}</span>
     </button>

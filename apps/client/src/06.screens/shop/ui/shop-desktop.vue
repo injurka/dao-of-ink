@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
 import type { CraftedAmulet } from '@dao-of-ink/domain'
-import type { ShopSection } from '~/04.features/shop/model/shop.store'
 import { useMediaQuery } from '@vueuse/core'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
@@ -13,9 +12,8 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import shopBg from '../assets/shop-bg.png'
 import shopCounterBg from '../assets/shop-counter-bg.png'
-import { AUDIO_GUEST_SPRITE, BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
+import { BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
 import ShopCounter from './shop-counter.vue'
-import ShopOrderBoard from './shop-order-board.vue'
 import ShopShelf from './shop-shelf.vue'
 
 interface ShopDragItem {
@@ -63,10 +61,6 @@ const drag = useCardDrag<ShopDragItem>({
   },
 })
 const shelfSection = ref<'signs' | 'amulets'>('signs')
-const sectionTabs: { id: ShopSection, label: string, icon: string }[] = [
-  { id: 'counter', label: 'Прилавок', icon: 'i-mdi-storefront-outline' },
-  { id: 'orders', label: 'Заказы', icon: 'i-mdi-clipboard-text-outline' },
-]
 const announcedStoryKey = ref<string | null>(null)
 
 const hasShelfItems = computed(() => inventory.entries.length > 0
@@ -75,13 +69,7 @@ const isShelfHidden = computed(() => shop.isCounterCheckActive)
 const hideShelfHints = computed(() => Boolean(shop.currentCustomerEntry?.audioChallenge))
 const showShelf = computed(() => hasShelfItems.value && !isShelfHidden.value)
 
-const visibleSectionTabs = computed(() => onboarding.isTutorialActive || shop.isCounterCheckActive
-  ? sectionTabs.filter(tab => tab.id === 'counter')
-  : sectionTabs)
 const headerSubtitle = computed(() => {
-  if (shop.activeSection === 'orders')
-    return 'Выполняйте поручения гильдий и Нефритового Дворца'
-
   if (shop.visitResult)
     return ''
 
@@ -123,7 +111,7 @@ const headerSubtitle = computed(() => {
   return 'Помогайте жителям деревни — получайте награды'
 })
 const activeCharacterSprite = computed(() => {
-  if (shop.activeSection !== 'counter' || shop.isDayComplete)
+  if (shop.isDayComplete)
     return null
 
   if (shop.currentMerchant) {
@@ -165,7 +153,7 @@ const activeCharacterSprite = computed(() => {
   if (shop.currentVisitor) {
     return {
       key: `${shop.currentVisitor.id}-${shop.visitorIndex}`,
-      src: shop.currentCustomerEntry?.audioChallenge ? AUDIO_GUEST_SPRITE : getCustomerSprite(shop.currentVisitor),
+      src: getCustomerSprite(shop.currentVisitor),
       alt: shop.currentVisitor.name,
       isLarge: shop.currentVisitor.kind === 'special' || Boolean(shop.currentVisitor.campaign),
     }
@@ -179,8 +167,8 @@ watch(showShelf, (visible) => {
     isShelfDrawerOpen.value = false
 })
 
-watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, shop.activeSection, uiStore.currentScreen] as const, async ([storyId, index, section, screen]) => {
-  if (!storyId || section !== 'counter' || screen !== 'shop')
+watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, uiStore.currentScreen] as const, async ([storyId, index, screen]) => {
+  if (!storyId || screen !== 'shop')
     return
 
   const key = `${storyId}-${index}`
@@ -214,10 +202,6 @@ watch(() => onboarding.chapterZeroStep, (step) => {
   if (step === 'water-sale')
     isShelfDrawerOpen.value = false
 })
-watch(() => onboarding.isTutorialActive, (active) => {
-  if (active && shop.activeSection !== 'counter')
-    shop.setSection('counter')
-}, { immediate: true })
 watch(() => [shop.counterTabletId, shop.counterAmuletId], ([tabletId, amuletId]) => {
   if ((!tabletId && !amuletId) || uiStore.currentScreen !== 'shop')
     return
@@ -234,7 +218,7 @@ watch(() => [shop.counterTabletId, shop.counterAmuletId], ([tabletId, amuletId])
   }
 })
 watch(() => shop.visitResult, (result) => {
-  if (!result || uiStore.currentScreen !== 'shop' || shop.activeSection !== 'counter')
+  if (!result || uiStore.currentScreen !== 'shop')
     return
 
   const origin = getElementCenter('[data-shop-scales]') ?? getElementCenter('.parchment-scroll')
@@ -281,13 +265,6 @@ function handlePointerDownAmulet(event: PointerEvent, item: CraftedAmulet) {
     drag.onPointerDown(event, { kind: 'amulet', id: item.id, char: item.text, pinyin: item.pinyin })
 }
 
-function selectSection(section: ShopSection) {
-  if (shop.activeSection === section)
-    return
-
-  playUiSound('select')
-  shop.setSection(section)
-}
 function handleKeydown(event: KeyboardEvent) {
   if (uiStore.currentScreen !== 'shop')
     return
@@ -328,18 +305,9 @@ function handleKeydown(event: KeyboardEvent) {
     return
   }
 
-  if (event.key === 'Enter' && !event.repeat && shop.activeSection === 'counter' && shop.hasCounterOffering && !shop.pendingToneCheck && !shop.activeHaggle && !(target instanceof HTMLButtonElement)) {
+  if (event.key === 'Enter' && !event.repeat && shop.hasCounterOffering && !shop.pendingToneCheck && !shop.activeHaggle && !(target instanceof HTMLButtonElement)) {
     event.preventDefault()
     void shop.deliverOffer().then(feedback => feedback && playUiSound(feedback.kind === 'sale' ? 'place' : 'remove'))
-
-    return
-  }
-
-  if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-    if (event.key === '1')
-      selectSection('counter')
-    else if (event.key === '2' && !onboarding.isTutorialActive && !shop.isCounterCheckActive)
-      selectSection('orders')
   }
 }
 
@@ -405,11 +373,8 @@ onBeforeUnmount(() => {
       >
     </div>
 
-    <!-- LAYER 5: Unified Section Header + Landscape Centered Tabs -->
-    <div
-      class="shop-topbar relative z-30 flex shrink-0 flex-col items-center"
-      :class="{ 'has-section-tabs': visibleSectionTabs.length > 1 }"
-    >
+    <!-- LAYER 5: Unified Section Header + Mobile Shelf Toggle -->
+    <div class="shop-topbar relative z-30 flex shrink-0 flex-col items-center">
       <KitSectionHeader
         class="shop-section-header"
         seal="坊"
@@ -418,44 +383,12 @@ onBeforeUnmount(() => {
         placement="flow"
       />
 
-      <!-- Carved Wood Section Switcher (Прилавок / Заказы): centered under Лавка on desktop/portrait, replaces title in short landscape -->
-      <div class="shop-hud-left mt-1.5 flex flex-col items-center gap-1.5">
-        <div class="shop-hud-tabs flex items-center gap-1 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/90 p-1 shadow-lg backdrop-blur-sm" role="tablist" aria-label="Разделы лавки">
+      <div v-if="showShelf" class="shop-hud-left mt-1.5 flex flex-col items-center gap-1.5 md:hidden">
+        <div class="shop-hud-tabs flex items-center gap-1 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/90 p-1 shadow-lg backdrop-blur-sm">
           <button
-            v-for="tab in visibleSectionTabs"
-            :key="tab.id"
-            type="button"
-            role="tab"
-            :aria-selected="shop.activeSection === tab.id"
-            :data-coach="tab.id === 'counter' ? 'shop-counter-tab' : undefined"
-            class="relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all"
-            :class="shop.activeSection === tab.id
-              ? 'bg-gradient-to-b from-[#fae29c] to-[#dfa63f] text-[#351a08] shadow-sm'
-              : 'text-[#e3c699] hover:bg-white/8 hover:text-amber-100'"
-            @click="selectSection(tab.id)"
-          >
-            <span :class="tab.icon" class="text-xs" aria-hidden="true" />
-            <span>{{ tab.label }}</span>
-            <span
-              v-if="tab.id === 'counter' && shop.activeStoryVisitor && shop.activeSection !== 'counter'"
-              class="inline-flex items-center gap-1 rounded-full bg-[#d9942a] px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-[#2c1504] shadow-sm"
-            >
-              <span class="h-1.5 w-1.5 rounded-full bg-[#8f1f14]" aria-hidden="true" />
-              Встреча
-            </span>
-            <span
-              v-if="tab.id === 'orders' && shop.claimableOrdersCount > 0"
-              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b93324] px-1 font-mono text-[9px] font-bold leading-none text-amber-50"
-            >
-              {{ shop.claimableOrdersCount }}
-            </span>
-          </button>
-
-          <button
-            v-if="showShelf"
             type="button"
             data-coach="shop-shelf-toggle"
-            class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6] md:hidden"
+            class="inline-flex items-center gap-1 rounded-lg border border-[#7b4c24] bg-[#3f2412] px-2 py-1 text-[11px] font-bold text-[#fae2a6]"
             @click="isShelfDrawerOpen = !isShelfDrawerOpen"
           >
             <span class="i-mdi-cards-outline text-xs" aria-hidden="true" />
@@ -475,13 +408,9 @@ onBeforeUnmount(() => {
         class="npc-spacer hidden shrink-0 w-[24%] lg:w-[27%]"
       />
 
-      <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) OR Notice Board -->
-      <div
-        class="shop-center-slot flex min-h-0 min-w-0 flex-1 flex-col justify-center"
-        :class="shop.activeSection === 'counter' ? 'max-h-full max-w-[520px]' : 'h-[min(64vh,510px)] max-w-[640px]'"
-      >
-        <ShopCounter v-if="shop.activeSection === 'counter'" :is-over-scales="drag.isOverTarget.value" />
-        <ShopOrderBoard v-else />
+      <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) -->
+      <div class="shop-center-slot flex max-h-full min-h-0 min-w-0 max-w-[520px] flex-1 flex-col justify-center">
+        <ShopCounter :is-over-scales="drag.isOverTarget.value" />
       </div>
 
       <div v-if="showShelf && isWideShelf" class="shop-rack-slot flex h-[min(100%,64dvh,30rem)] w-[clamp(14.5rem,30%,23rem)] shrink-0">
@@ -650,10 +579,6 @@ onBeforeUnmount(() => {
     min-height: var(--hud-safe-top);
   }
 
-  .shop-topbar.has-section-tabs .shop-section-header {
-    display: none;
-  }
-
   .shop-hud-left {
     margin-top: 0;
   }
@@ -661,12 +586,6 @@ onBeforeUnmount(() => {
 
 @media (max-height: 540px) and (min-width: 560px) and (max-width: 767px) {
   .shop-topbar .shop-section-header {
-    display: none;
-  }
-}
-
-@media (max-height: 540px) and (min-width: 768px) {
-  .shop-topbar:not(.has-section-tabs) .shop-hud-left {
     display: none;
   }
 }

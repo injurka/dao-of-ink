@@ -87,12 +87,24 @@ function getMissingComponents(character: CharacterData | undefined): CharacterDa
     .filter((comp): comp is CharacterData => Boolean(comp))
 }
 
+function canLocateOnMap(scroll: MysteryScrollData): boolean {
+  const node = scrollStore.worldNodeById.get(scroll.id)
+
+  return Boolean(node && node.fogState !== 'hidden')
+}
+
 function scrollActionLabel(scroll: MysteryScrollData, status: MysteryScrollStatus) {
   if (status === 'locked-merchant')
     return 'Перейти в Лавку'
 
+  if (status === 'completed')
+    return 'На карте'
+
+  if (status === 'missing-components')
+    return 'Показать на карте'
+
   if (scrollStore.activeScroll?.id === scroll.id)
-    return 'Текущий'
+    return 'На карте'
 
   return 'Развернуть'
 }
@@ -105,13 +117,20 @@ function selectScroll(scroll: MysteryScrollData, status: MysteryScrollStatus) {
     return
   }
 
-  if (status !== 'ready')
-    return
+  if (status === 'ready') {
+    void scrollStore.loadScroll(scroll)
+    playUiSound('select')
+    emit('scrollSelected')
+    emit('update:activeTab', 'symbols')
 
-  void scrollStore.loadScroll(scroll)
-  playUiSound('select')
-  emit('scrollSelected')
-  emit('update:activeTab', 'symbols')
+    return
+  }
+
+  if (canLocateOnMap(scroll)) {
+    void scrollStore.selectMapNode(scroll.id, { focus: true })
+    playUiSound('select')
+    emit('scrollSelected')
+  }
 }
 
 function selectSymbol(item: CharacterData) {
@@ -274,22 +293,47 @@ function selectSymbol(item: CharacterData) {
               </button>
             </div>
 
-            <div v-if="status === 'ready' || status === 'locked-merchant'" class="flex justify-end">
+            <div v-if="status === 'ready' || status === 'locked-merchant' || status === 'completed' || status === 'missing-components' || canLocateOnMap(scroll)" class="flex justify-end gap-1.5">
               <button
+                v-if="status === 'locked-merchant' && canLocateOnMap(scroll)"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100"
+                @click="scrollStore.selectMapNode(scroll.id, { focus: true }); playUiSound('select'); emit('scrollSelected')"
+              >
+                <span class="i-mdi-map-marker-outline text-xs" aria-hidden="true" />
+                <span>На карте</span>
+              </button>
+              <button
+                v-if="status === 'ready' || status === 'locked-merchant' || status === 'completed' || status === 'missing-components'"
                 type="button"
                 :data-coach="scroll.id === 'scroll-lin' && status === 'ready' ? 'unroll-forest' : undefined"
                 class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-medium transition-colors"
                 :class="status === 'locked-merchant'
                   ? 'border-white/15 bg-black/30 text-stone-300 hover:border-amber-300/40 hover:text-amber-100'
-                  : 'border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24'"
+                  : status === 'completed'
+                    ? 'border-emerald-300/30 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/20'
+                    : 'border-amber-300/40 bg-amber-400/14 text-amber-100 hover:bg-amber-400/24'"
                 @click="selectScroll(scroll, status)"
               >
                 <span
-                  :class="status === 'locked-merchant' ? 'i-mdi-storefront-outline' : 'i-mdi-play'"
+                  :class="status === 'locked-merchant'
+                    ? 'i-mdi-storefront-outline'
+                    : status === 'completed' || status === 'missing-components'
+                      ? 'i-mdi-compass-outline'
+                      : 'i-mdi-play'"
                   class="text-xs"
                   aria-hidden="true"
                 />
                 <span>{{ scrollActionLabel(scroll, status) }}</span>
+              </button>
+              <button
+                v-else-if="canLocateOnMap(scroll)"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-black/25 px-2.5 py-1 text-[11px] font-medium text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100"
+                @click="selectScroll(scroll, status)"
+              >
+                <span class="i-mdi-map-marker-outline text-xs" aria-hidden="true" />
+                <span>В тумане</span>
               </button>
             </div>
           </article>
@@ -357,7 +401,7 @@ function selectSymbol(item: CharacterData) {
 
     <!-- Footer Tip -->
     <div v-if="activeTab === 'symbols'" class="scroll-panel-footer shrink-0 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] leading-snug text-stone-400">
-      Перетащите знак на гексы стола или кликните для выбора.
+      Перетащите знак на гексы свитка на карте или кликните для выбора.
     </div>
   </aside>
 </template>

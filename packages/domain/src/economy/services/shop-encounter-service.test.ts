@@ -66,7 +66,7 @@ describe('ShopEncounterService', () => {
     expect(win.passed).toBe(true)
     expect(win.aborted).toBe(false)
     expect(win.copperReward).toBe(25)
-    expect(win.reputationReward).toBe(6)
+    expect(win.reputationReward).toBe(5)
 
     const wrongOption = sample.options.find(o => o.id !== sample.correctOptionId)!
     const loseRegular = evaluateToneCheckAnswer(
@@ -102,7 +102,7 @@ describe('ShopEncounterService', () => {
 
     expect(challenge).not.toBeNull()
     expect(challenge!.spokenChar).toBe('水')
-    expect(challenge!.guestName).toBe('Бабушка Лин')
+    expect(challenge!.guestName).toBe(regularCustomer.name)
     expect(challenge!.maxRepeats).toBe(2)
   })
 

@@ -482,7 +482,7 @@ function disableLeavingPanel(element: Element) {
         class="mt-2 flex shrink-0 items-center justify-between gap-2.5 rounded-xl border-2 border-[#c48d34] bg-[#291b0d]/92 px-3 py-1.5 text-xs text-[#fef0cc] shadow-lg backdrop-blur-md"
       >
         <p class="m-0 min-w-0 flex-1 break-words font-medium">
-          <DictionaryText :text="shop.lastFeedback.dialogue" />
+          <DictionaryText :text="shop.lastFeedback.dialogue" tone="dark" />
         </p>
         <span
           v-if="shop.lastFeedback.copperDelta"

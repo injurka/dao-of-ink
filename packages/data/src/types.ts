@@ -174,6 +174,8 @@ export interface CustomerData {
   kind: CustomerKind
   requestKind?: CustomerRequestKind
   icon: string
+  /** Глава, с которой начинается ротация обычного гостя. 10 — после кампании. */
+  minChapter?: number
   minReputation: number
   dialogue: string
   successDialogue: string
@@ -209,20 +211,4 @@ export interface MerchantOfferData {
   scrollId?: string
   formulaId?: string
   items?: { characterId: string, quantity: number }[]
-}
-
-export interface ShopOrderRequirementData {
-  characterId: string
-  quantity: number
-}
-
-export interface ShopOrderData {
-  id: string
-  title: string
-  patron: string
-  description: string
-  minReputation: number
-  afterSceneId?: string
-  requirements: ShopOrderRequirementData[]
-  reward: CustomerRewardData
 }

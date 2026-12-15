@@ -1,5 +1,7 @@
+import { publicAsset } from './public-asset'
+
 export interface SpeakChineseOptions {
-  /** Опциональный ID иероглифа для подмены на предзаписанный аудиофайл в будущем */
+  /** ID иероглифа для отображения состояния проигрывания в интерфейсе */
   characterId?: string
   /** Скорость речи (по умолчанию 0.85 для более отчётливых тонов) */
   rate?: number
@@ -7,9 +9,10 @@ export interface SpeakChineseOptions {
   pitch?: number
 }
 
-const pronunciationClips = new Map<string, string>()
+// Vite собирает только имена файлов. Браузер загружает запись при воспроизведении.
+const pronunciationFiles = new Set(Object.keys(import.meta.glob('/public/audio/pronunciation/*.mp3')))
 
-let activeAudio: HTMLAudioElement | null = null
+let stopAudioClip: (() => void) | undefined
 let cachedVoice: SpeechSynthesisVoice | null | undefined
 
 function pickChineseVoice(): SpeechSynthesisVoice | null {
@@ -37,59 +40,58 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   })
 }
 
-/**
- * Позволяет в будущем подключить предзаписанные mp3/ogg для конкретных иероглифов
- * (по ID или самому символу) без изменения UI-кода.
- */
-export function registerPronunciationClip(key: string, audioUrl: string) {
-  pronunciationClips.set(key, audioUrl)
+function pronunciationClipUrl(text: string): string | undefined {
+  const file = `audio/pronunciation/${text}.mp3`
+
+  if (pronunciationFiles.has(`/public/${file}`))
+    return publicAsset(`audio/pronunciation/${encodeURIComponent(text)}.mp3`)
 }
 
-export function isChineseSpeechSupported(): boolean {
+export function isChineseSpeechSupported(text: string): boolean {
   if (typeof window === 'undefined')
     return false
 
-  return pronunciationClips.size > 0 || 'speechSynthesis' in window
+  return (typeof Audio !== 'undefined' && pronunciationClipUrl(text.trim()) !== undefined)
+    || ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined')
 }
 
 export function stopChineseSpeech() {
-  if (activeAudio) {
-    activeAudio.pause()
-    activeAudio.currentTime = 0
-    activeAudio = null
-  }
+  stopAudioClip?.()
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window)
     window.speechSynthesis.cancel()
 }
 
-async function playAudioClip(url: string, rate: number): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined')
-    return false
-
-  stopChineseSpeech()
-
+function playAudioClip(url: string, rate: number): Promise<boolean> {
   return new Promise((resolve) => {
     const audio = new Audio(url)
+    const listeners = new AbortController()
     audio.playbackRate = rate
-    activeAudio = audio
 
     const finish = (ok: boolean) => {
-      if (activeAudio === audio)
-        activeAudio = null
+      if (listeners.signal.aborted)
+        return
 
+      listeners.abort()
+      stopAudioClip = undefined
       resolve(ok)
     }
 
-    audio.addEventListener('ended', () => finish(true), { once: true })
-    audio.addEventListener('error', () => finish(false), { once: true })
-    void audio.play().catch(() => finish(false))
+    const onError = () => finish(false)
+    stopAudioClip = () => {
+      audio.pause()
+      onError()
+    }
+
+    audio.addEventListener('ended', () => finish(true), { signal: listeners.signal })
+    audio.addEventListener('error', onError, { signal: listeners.signal })
+    void audio.play().catch(onError)
   })
 }
 
 /**
  * Озвучивает китайский иероглиф или фразу.
- * Сначала проверяет зарегистрированные аудиоклипы, затем использует Web Speech API (zh-CN).
+ * Если запись найдена, проигрывает её. Для остального текста использует Web Speech API (zh-CN).
  */
 export async function speakChinese(text: string, options: SpeakChineseOptions = {}): Promise<boolean> {
   const cleanText = text.trim()
@@ -98,20 +100,15 @@ export async function speakChinese(text: string, options: SpeakChineseOptions = 
     return false
 
   const rate = options.rate ?? 0.85
-  const clipUrl = (options.characterId && pronunciationClips.get(options.characterId))
-    ?? pronunciationClips.get(cleanText)
+  const clipUrl = pronunciationClipUrl(cleanText)
 
-  if (clipUrl) {
-    const played = await playAudioClip(clipUrl, rate)
+  stopChineseSpeech()
 
-    if (played)
-      return true
-  }
+  if (clipUrl && typeof Audio !== 'undefined')
+    return playAudioClip(clipUrl, rate)
 
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined')
     return false
-
-  stopChineseSpeech()
 
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(cleanText)

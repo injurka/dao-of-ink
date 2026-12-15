@@ -96,14 +96,15 @@ describe('scroll research rules', () => {
       expect(scrolls.map(scroll => scroll.studyUnlock?.opened).sort((a, b) => a! - b!)).toEqual([12, 36, 72, 120])
 
       for (const scroll of scrolls) {
-        const { nodes: board } = game.createBoard(scroll.targetCharacterId)
+        const { nodes: board, radius } = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
         const pool = allCharacters
           .filter(c => c.hskLevel && c.hskLevel <= level && c.id !== scroll.targetCharacterId)
           .map(c => c.char)
-        const start = board.find(node => node.q === 0 && node.r === -3)?.character
+        const start = board.find(node => node.q === 0 && node.r === -radius)?.character
         const centerTarget = board.find(node => node.q === 0 && node.r === 0)
-        const end = board.find(node => node.q === 0 && node.r === 3)?.character
+        const end = board.find(node => node.q === 0 && node.r === radius)?.character
         const minDistinct = scroll.studyUnlock!.minDistinctTablets
+        const stepsPerSide = radius - 1
 
         expect(start).toBeDefined()
         expect(centerTarget?.type).toBe('target')
@@ -142,7 +143,7 @@ describe('scroll research rules', () => {
         const upperChain = findChain(
           start!,
           scroll.char,
-          2,
+          stepsPerSide,
           new Set(),
           [],
         )
@@ -150,7 +151,7 @@ describe('scroll research rules', () => {
           ? findChain(
               scroll.char,
               end!,
-              2,
+              stepsPerSide,
               new Set(upperChain),
               [],
             )
@@ -159,12 +160,12 @@ describe('scroll research rules', () => {
         expect(upperChain).not.toBeNull()
         expect(lowerChain).not.toBeNull()
 
-        const pathByR = new Map<number, string>([
-          [-2, upperChain![0]!],
-          [-1, upperChain![1]!],
-          [1, lowerChain![0]!],
-          [2, lowerChain![1]!],
-        ])
+        const pathByR = new Map<number, string>()
+
+        for (let step = 0; step < stepsPerSide; step++) {
+          pathByR.set(-radius + 1 + step, upperChain![step]!)
+          pathByR.set(1 + step, lowerChain![step]!)
+        }
 
         const solution = board.map(node => node.q === 0 && node.type === 'empty'
           ? { ...node, character: pathByR.get(node.r) }
@@ -172,6 +173,40 @@ describe('scroll research rules', () => {
 
         expect(game.evaluate(solution, minDistinct).isFinished).toBe(true)
       }
+    }
+  })
+
+  test('hex board layers scale organically from 2 to 4 rings by chapter and tier', () => {
+    const game = createResearchService(allCharacters)
+    const byId = new Map(mysteryScrolls.map(scroll => [scroll.id, scroll]))
+
+    // Intro tutorial scroll stays 2 component slots (3 cells)
+    expect(byId.get('scroll-ming')?.useComponentSlots).toBe(true)
+    expect(game.createBoard('C-ming', true, 1).nodes).toHaveLength(3)
+
+    // Early scrolls & tier-1 monk scrolls use 2 rings (19 hexes)
+    for (const id of ['scroll-hao', 'scroll-cong', 'scroll-hsk-95ee', 'scroll-lin']) {
+      const scroll = byId.get(id)!
+      expect(scroll.useComponentSlots).toBeFalsy()
+      const board = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
+      expect(board.radius).toBe(2)
+      expect(board.nodes).toHaveLength(19)
+    }
+
+    // Mid-chapter or tier-2 scrolls use 3 rings (37 hexes)
+    for (const id of ['scroll-hsk-6674', 'scroll-hsk-6cc9', 'scroll-sen']) {
+      const scroll = byId.get(id)!
+      const board = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
+      expect(board.radius).toBe(3)
+      expect(board.nodes).toHaveLength(37)
+    }
+
+    // Late-chapter (HSK 7–9) and tier-3 masterpieces use 4 rings (61 hexes)
+    for (const id of ['scroll-hsk-666f', 'scroll-hsk-7891', 'scroll-hsk-8f74', 'scroll-xi']) {
+      const scroll = byId.get(id)!
+      const board = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
+      expect(board.radius).toBe(4)
+      expect(board.nodes).toHaveLength(61)
     }
   })
 

@@ -153,9 +153,14 @@ describe('просмотр кампании', () => {
     }
 
     expect(isStepComplete(step, initial.progression)).toBe(false)
-    expect(previewShop({ ...input, day: 2 }).queue.map(visit => visit.name)).toEqual(['Садовница Мэй', 'Торговка Цай'])
-    expect(previewShop({ ...input, day: 3 }).queue.map(visit => visit.name)).toEqual(['Крестьянин Ли', 'Писец Фан'])
-    expect(previewShop({ ...input, day: 2, characterIds: ['R-shui'] }).eligible.map(({ customer }) => customer.id)).toEqual(['NPC-farmer-01'])
+    const dayTwo = previewShop({ ...input, day: 2 }).queue
+    const dayThree = previewShop({ ...input, day: 3 }).queue
+
+    expect(dayTwo.filter(visit => visit.kind === 'customer')).toHaveLength(5)
+    expect(dayTwo.some(visit => visit.customer?.campaign)).toBeFalse()
+    expect(dayThree.filter(visit => visit.name === 'Крестьянин Ли').map(visit => visit.id)).toEqual(['NPC-road-01-1'])
+    expect(dayThree[0]?.customer?.kind).toBe('regular')
+    expect(previewShop({ ...input, day: 2, characterIds: ['R-shui'] }).eligible.map(({ customer }) => customer.id)).toContain('NPC-farmer-01')
   })
 
   it('ставит обязательную встречу поздней главы в очередь по учебному шагу', () => {

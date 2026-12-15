@@ -9,6 +9,7 @@ import { useInventoryStore } from '~/04.features/inventory/model/inventory.store
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
+import DictionaryCharacterPopover from '~/05.widgets/dictionary-link/ui/dictionary-character-popover.vue'
 import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
 import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
 import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
@@ -112,6 +113,7 @@ onMounted(() => {
     <OnboardingCoach :is-resource-legend-open="isResourceLegendOpen" :shop-illustration="shopIllustration" />
     <KitVfxStage />
     <div id="game-overlays" class="pointer-events-none fixed inset-0 z-[80]" />
+    <DictionaryCharacterPopover />
     <component :is="DevMenu" v-if="DevMenu" v-model="isDevMenuOpen" />
   </div>
 </template>

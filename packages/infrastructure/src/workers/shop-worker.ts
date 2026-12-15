@@ -11,27 +11,29 @@ import type {
   MerchantOfferOverview,
   OfferEvaluation,
   ShopLessonProgress,
-  ShopOrderOverview,
   ShopRankInfo,
   ShopVisitor,
   ToneCheckChallenge,
 } from '@dao-of-ink/domain'
-import { allCharacters, customers as defaultCustomers, shopOrders as defaultShopOrders, lexicon, mysteryScrolls } from '@dao-of-ink/data'
+import { allCharacters, customers as defaultCustomers, mysteryScrolls } from '@dao-of-ink/data'
 import {
   appraiseAmuletOfferById,
   appraiseOfferById,
+  buildAudioGuestChallenge,
   buildHaggleChallenge,
   buildToneCheckChallenge,
+  CALLIGRAPHY_EXAM_REWARD,
   enrichDailyShopQueue,
   evaluateCustomerAmuletOffer,
   evaluateCustomerDismissal,
   evaluateCustomerOffer,
   evaluateInspectionSubmission,
   generateDailyVisitors,
-  generateDynamicWordOrders,
+  getDynamicHskCustomerReward,
+  getInspectionReward,
   getShopRank,
+  getUrgentCourierReward,
   listMerchantOffers,
-  listShopOrders,
 } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 
@@ -63,6 +65,7 @@ export interface ShopWorkerAPI {
     customerTarget?: number,
   ) => ShopVisitor[]
   generateLiveVisitors: (input: GenerateLiveVisitorsInput) => LiveShopVisitor[]
+  restoreLiveVisitors: (visitors: LiveShopVisitor[]) => LiveShopVisitor[]
   appraiseOffer: (customerId: string, characterId: string) => OfferEvaluation | null
   appraiseAmuletOffer: (customerId: string, amulet: CraftedAmulet) => OfferEvaluation | null
   evaluateDismissal: (customerId: string, dismissedTodayCount: number) => DismissalEvaluation | null
@@ -70,7 +73,6 @@ export interface ShopWorkerAPI {
   buildHaggle: (characterId: string, unlockedIds: string[], seed: number) => HaggleChallenge | null
   evaluateInspection: (inspection: CounterfeitInspectionVisitor, submission: InspectionSubmission) => InspectionEvaluation
   getRank: (reputation: number) => ShopRankInfo
-  listOrders: (stock: Record<string, number>, reputation: number, completedOrderIds: string[], unlockedCharacterIds?: string[]) => ShopOrderOverview[]
   listMerchant: (
     coins: number,
     reputation: number,
@@ -159,6 +161,41 @@ const workerApi: ShopWorkerAPI = {
     })
   },
 
+  restoreLiveVisitors(visitors) {
+    const restored = visitors.map((entry): LiveShopVisitor => {
+      switch (entry.type) {
+        case 'customer': {
+          const currentCustomer = customerById.get(entry.customer.id)
+          const characterId = entry.customer.acceptedItemIds[0] ?? ''
+          const level = characterById.get(characterId)?.hskLevel ?? 1
+          const customer = currentCustomer ?? { ...entry.customer, reward: getDynamicHskCustomerReward(level) }
+
+          return {
+            ...entry,
+            customer,
+            audioChallenge: entry.audioChallenge
+              ? buildAudioGuestChallenge(customer, [entry.audioChallenge.targetCharacterId])
+              : entry.audioChallenge,
+          }
+        }
+        case 'inspection':
+          return { ...entry, inspection: { ...entry.inspection, ...getInspectionReward(entry.inspection.mode) } }
+        case 'urgent': {
+          const target = characterById.get(entry.order.targetCharacterId)
+
+          return target ? { ...entry, order: { ...entry.order, ...getUrgentCourierReward(target.strokeCount) } } : entry
+        }
+        case 'exam':
+          return { ...entry, exam: { ...entry.exam, ...CALLIGRAPHY_EXAM_REWARD } }
+        default:
+          return entry
+      }
+    })
+    cacheDynamicCustomers(restored.filter(entry => entry.type === 'customer'))
+
+    return restored
+  },
+
   appraiseOffer(customerId: string, characterId: string) {
     const dynamicCustomer = dynamicCustomerById.get(customerId)
 
@@ -221,28 +258,6 @@ const workerApi: ShopWorkerAPI = {
 
   getRank(reputation: number) {
     return getShopRank(reputation)
-  },
-
-  listOrders(
-    stock: Record<string, number>,
-    reputation: number,
-    completedOrderIds: string[],
-    unlockedCharacterIds?: string[],
-  ) {
-    const dynamicOrders = generateDynamicWordOrders(
-      unlockedCharacterIds ?? [],
-      lexicon,
-      allCharacters,
-      completedOrderIds,
-    )
-
-    return listShopOrders(
-      stock,
-      reputation,
-      completedOrderIds,
-      [...defaultShopOrders, ...dynamicOrders],
-      unlockedCharacterIds,
-    )
   },
 
   listMerchant(

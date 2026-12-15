@@ -68,6 +68,9 @@ export interface ToneCheckResolution {
   dialogue: string
 }
 
+export const AUDIO_GUEST_BONUS_REPUTATION = 1
+export const TONE_CHECK_BONUS_REPUTATION = 1
+
 const SINGLE_SYLLABLE_RE = /^([a-zü:]+)([1-4])$/i
 
 const TONE_CONTOURS = [
@@ -470,7 +473,7 @@ export function evaluateToneCheckAnswer(
       passed: true,
       aborted: false,
       copperReward: Math.round(baseCopper * 1.25),
-      reputationReward: baseReputation + 2,
+      reputationReward: baseReputation + TONE_CHECK_BONUS_REPUTATION,
       bonusLabel: 'Уверенное знание +25%',
       dialogue: 'Верно! Сразу видно настоящего знатока — держи щедрые чаевые за безупречный ответ!',
     }
@@ -514,7 +517,7 @@ export interface AudioGuestChallenge {
 }
 
 export function buildAudioGuestChallenge(customer: CustomerData, unlockedIds: readonly string[], catalog: readonly CharacterData[] = allCharacters): AudioGuestChallenge | null {
-  if (customer.campaign || customer.studyLine || customer.requestKind === 'amulet')
+  if (customer.campaign || customer.studyLine || customer.requestKind === 'amulet' || customer.acceptedItemIds.length !== 1)
     return null
 
   const unlockedSet = new Set(unlockedIds)
@@ -529,15 +532,15 @@ export function buildAudioGuestChallenge(customer: CustomerData, unlockedIds: re
     return null
 
   return {
-    guestName: 'Бабушка Лин',
-    guestRole: 'Соседка с переправы',
+    guestName: customer.name,
+    guestRole: customer.role,
     targetCharacterId: charData.id,
     spokenChar: charData.char,
     spokenPinyin: charData.pinyin,
     maxRepeats: 2,
     bonusCopperMultiplier: 1.2,
-    bonusReputation: 2,
-    dialogue: 'Ох, глазки уже не те, да и грамоте я не обучена — помню слово только на слух. Прислушайся, милок, и подай нужную табличку!',
+    bonusReputation: AUDIO_GUEST_BONUS_REPUTATION,
+    dialogue: 'Я помню нужный знак по звучанию. Послушай и подбери табличку.',
   }
 }
 
@@ -580,6 +583,10 @@ export interface ScrambledAmuletInspectionVisitor {
 }
 
 export type CounterfeitInspectionVisitor = LookalikeInspectionVisitor | ScrambledAmuletInspectionVisitor
+
+export function getInspectionReward(mode: CounterfeitInspectionVisitor['mode']) {
+  return { rewardCopper: mode === 'scrambled-amulet' ? 13 : 11, rewardReputation: 1 }
+}
 
 export type InspectionSubmission
   = | { mode: 'lookalike', chosenChar: string }
@@ -625,8 +632,7 @@ export function generateCounterfeitInspection(day: number, unlockedIds: readonly
       correctChars: [...picked.correctChars],
       swapIndices: [picked.swapIndices[0], picked.swapIndices[1]],
       explanation: picked.explanation,
-      rewardCopper: 26,
-      rewardReputation: 3,
+      ...getInspectionReward('scrambled-amulet'),
     }
   }
 
@@ -647,8 +653,7 @@ export function generateCounterfeitInspection(day: number, unlockedIds: readonly
       correctChars: [...picked.correctChars],
       swapIndices: [picked.swapIndices[0], picked.swapIndices[1]],
       explanation: picked.explanation,
-      rewardCopper: 26,
-      rewardReputation: 3,
+      ...getInspectionReward('scrambled-amulet'),
     }
   }
 
@@ -678,8 +683,7 @@ export function generateCounterfeitInspection(day: number, unlockedIds: readonly
     authenticCharacterId: authentic.id,
     correctionChoices: seededShuffle([...choiceSet], day * 997 + 11),
     explanation: pair.hint,
-    rewardCopper: 22,
-    rewardReputation: 3,
+    ...getInspectionReward('lookalike'),
   }
 }
 

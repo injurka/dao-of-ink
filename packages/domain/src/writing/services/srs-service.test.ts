@@ -432,7 +432,7 @@ describe('Writing SRS & Ink Economy Service', () => {
     })
     expect(bonusEval.accepted).toBe(true)
     expect(bonusEval.tabletsEarned).toBe(WRITING_ECONOMY.shiftBonusTabletReward)
-    expect(bonusEval.reputationEarned).toBe(WRITING_ECONOMY.shiftBonusReputationReward)
+    expect(bonusEval.reputationEarned).toBe(0)
     expect(bonusEval.srsQuality).toBeNull()
 
     const bonusIds = getShiftBonusSrsCharacterIds(

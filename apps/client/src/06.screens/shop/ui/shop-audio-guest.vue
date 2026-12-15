@@ -22,40 +22,33 @@ const hasPlayedInitial = ref(false)
 const repeatsLeft = computed(() => Math.max(0, props.challenge.maxRepeats - props.repeatsUsed))
 
 async function playVoice() {
-  if (isSpeaking.value)
-    return
-
   isSpeaking.value = true
   const ok = await speakChinese(props.challenge.spokenChar, { rate: 0.78 })
   isSpeaking.value = false
 
-  if (!ok)
-    speechUnavailable.value = true
+  return ok
 }
 
-function handleListenInitial() {
+async function handleListenInitial() {
   playUiSound('select')
-  hasPlayedInitial.value = true
-  void playVoice()
+  hasPlayedInitial.value = await playVoice()
+  speechUnavailable.value = !hasPlayedInitial.value
 }
 
-function handleRepeat() {
+async function handleRepeat() {
   if (repeatsLeft.value <= 0 || isSpeaking.value)
     return
 
   playUiSound('select')
   emit('repeat')
-  void playVoice()
+  speechUnavailable.value = !await playVoice()
 }
 
-onMounted(() => {
-  if (isChineseSpeechSupported()) {
-    hasPlayedInitial.value = true
-    void playVoice()
-  }
-  else {
-    speechUnavailable.value = true
-  }
+onMounted(async () => {
+  speechUnavailable.value = !isChineseSpeechSupported(props.challenge.spokenChar)
+
+  if (!speechUnavailable.value)
+    hasPlayedInitial.value = await playVoice()
 })
 </script>
 
@@ -95,7 +88,7 @@ onMounted(() => {
       </button>
 
       <span class="shrink-0 whitespace-nowrap rounded border border-[#8a5a1f]/55 bg-[#f7e7bf] px-1.5 py-0.5 text-[10px] font-bold text-[#5b3510]">
-        +20% · +2 Дао
+        +20% · +{{ challenge.bonusReputation }} Дао
       </span>
     </div>
 
