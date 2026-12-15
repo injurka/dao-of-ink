@@ -1,6 +1,6 @@
 {
   "name": "@dao-of-ink/domain",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "main": "src/index.ts",
   "scripts": {
     "grammar:audit": "bun run src/grammar/services/audit-cli.ts",
