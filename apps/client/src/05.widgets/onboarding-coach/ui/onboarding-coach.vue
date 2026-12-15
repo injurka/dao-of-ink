@@ -81,7 +81,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         target: '[data-coach="lesson-R-shui"]',
         title: 'Странствующий каллиграф',
         text: 'Примите бесплатный урок 水 (shuǐ) — «вода».',
-        placement: 'bottom',
+        placement: 'right',
         spotlight: false,
       }
     case 'water-writing':
@@ -195,7 +195,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         target: '[data-coach="lesson-R-ri"]',
         title: 'Каллиграф вернулся',
         text: 'На выручку от продажи купите урок 日 (rì) — «солнце».',
-        placement: 'bottom',
+        placement: 'right',
         spotlight: false,
       }
     case 'dawn':
@@ -325,6 +325,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         text: shop.canSubmitBarter
           ? 'Нажмите «Отдать таблички», чтобы получить урок 月.'
           : 'Перетащите 水 и 日 с полки на прилавок или нажмите на нужные таблички.',
+        placement: shop.canSubmitBarter ? 'right' : undefined,
         spotlight: false,
       }
     case 'moon-writing':
@@ -334,7 +335,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         target: '[data-coach="lesson-M-scroll-ming"]',
         title: 'Купите Свиток Света',
         text: 'У каллиграфа появился свиток 明. После покупки гид покажет, как его собрать.',
-        placement: 'bottom',
+        placement: 'right',
         spotlight: false,
       }
     case 'ming-scroll':
@@ -356,6 +357,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         target: `[data-coach="lesson-${offered.id}"]`,
         title: `Урок ${offered.char}`,
         text: `Каллиграф предлагает знак ${offered.char} — «${offered.translation}». Возьмите урок и напишите табличку.`,
+        placement: 'right',
         spotlight: false,
       }
     }
@@ -364,6 +366,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
         target: '[data-coach="lesson-M-formula-svo"]',
         title: 'Трафарет первой фразы',
         text: 'Все три таблички готовы. Возьмите формулу, чтобы собрать 你买水 — «Ты покупаешь воду».',
+        placement: 'right',
         spotlight: false,
       }
     case 'svo-assembly': {

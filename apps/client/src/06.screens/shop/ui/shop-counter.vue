@@ -285,108 +285,155 @@ function disableLeavingPanel(element: Element) {
         </div>
 
         <!-- Offering Slot + Reward Section (recessed parchment box) -->
-        <div class="scroll-offer-box relative z-10 mt-3 grid grid-cols-1 gap-2 rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/65 p-2.5 sm:grid-cols-[1fr_auto] sm:items-center">
-          <!-- Dropzone inside Scroll as well as Counter Mat -->
-          <div
-            data-shop-scales
-            class="relative flex min-h-[68px] items-center justify-center rounded-lg border-2 border-dashed px-3 py-1.5 transition-all"
-            :class="isOverScales
-              ? 'border-[#c97a16] bg-[#fff4d2]/90 shadow-[0_0_18px_rgba(245,180,55,0.45)]'
-              : shop.hasCounterOffering
-                ? 'border-[#8a511e] bg-[#fbf1da]/95'
-                : 'border-[#a57b45]/65 bg-[#f4e5c3]/65'"
-          >
-            <button
-              v-if="shop.counterAmulet"
-              type="button"
-              class="group flex items-center gap-2.5 text-left"
-              aria-label="Нажмите, чтобы убрать амулет"
-              @click="handleClearScales"
+        <div class="scroll-offer-box relative z-10 mt-3 rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/65 p-2.5">
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+            <!-- Dropzone inside Scroll as well as Counter Mat -->
+            <div
+              data-shop-scales
+              class="relative flex min-h-[68px] items-center justify-center rounded-lg border-2 border-dashed px-3 py-1.5 transition-all"
+              :class="isOverScales
+                ? 'border-[#c97a16] bg-[#fff4d2]/90 shadow-[0_0_18px_rgba(245,180,55,0.45)]'
+                : shop.hasCounterOffering
+                  ? 'border-[#8a511e] bg-[#fbf1da]/95'
+                  : 'border-[#a57b45]/65 bg-[#f4e5c3]/65'"
             >
-              <span class="flex min-h-12 min-w-12 items-center justify-center break-all rounded-md border-2 border-[#8c271b] bg-gradient-to-b from-[#fff5dc] to-[#ead09c] px-2 text-lg font-bold tracking-wider text-[#3a1608] shadow-sm" lang="zh-Hans">
-                {{ shop.counterAmulet.text }}
-              </span>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="truncate text-xs font-bold text-[#351a08]">
-                    {{ shop.counterAmulet.formulaTitle }}
-                  </span>
-                  <span v-if="shop.counterAmulet.withoutStencil" class="rounded bg-[#b93324] px-1 py-0.25 font-mono text-[9px] font-bold text-[#fff2d6]">
-                    ×2
-                  </span>
-                </div>
-                <div class="truncate text-[11px] font-medium text-[#774820]">
-                  {{ formatPinyin(shop.counterAmulet.pinyin) }}
-                </div>
-                <div class="text-[10px] text-[#9b3d2c] group-hover:underline">
-                  Убрать с прилавка
-                </div>
-              </div>
-            </button>
-
-            <div v-else-if="shop.counterTablet" class="flex flex-wrap items-center justify-center gap-2.5 text-[#774820]">
               <button
+                v-if="shop.counterAmulet"
                 type="button"
-                class="group flex items-center gap-2.5 text-left disabled:cursor-default"
-                :disabled="!canRemoveCounterTablet"
+                class="group flex items-center gap-2.5 text-left"
+                aria-label="Нажмите, чтобы убрать амулет"
                 @click="handleClearScales"
               >
-                <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[#7b4a22] bg-gradient-to-b from-[#fff7e2] to-[#ecd5a4] text-2xl font-bold text-[#2b1507] shadow-sm" lang="zh-Hans">
-                  {{ shop.counterTablet.char }}
+                <span class="flex min-h-12 min-w-12 items-center justify-center break-all rounded-md border-2 border-[#8c271b] bg-gradient-to-b from-[#fff5dc] to-[#ead09c] px-2 text-lg font-bold tracking-wider text-[#3a1608] shadow-sm" lang="zh-Hans">
+                  {{ shop.counterAmulet.text }}
                 </span>
-                <span class="min-w-0">
-                  <span v-if="!hideCounterPinyin" class="block text-xs font-medium" lang="zh-Latn-pinyin">{{ formatPinyin(shop.counterTablet.pinyin) }}</span>
-                  <span v-else class="block text-xs font-medium italic text-[#8c4a1d]">Чтение скрыто</span>
-                  <span v-if="canRemoveCounterTablet" class="block text-[10px] text-[#9b3d2c] group-hover:underline">Убрать с прилавка</span>
-                  <span v-else class="block text-[10px] text-[#7c5328]">Идёт проверка…</span>
-                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="truncate text-xs font-bold text-[#351a08]">
+                      {{ shop.counterAmulet.formulaTitle }}
+                    </span>
+                    <span v-if="shop.counterAmulet.withoutStencil" class="rounded bg-[#b93324] px-1 py-0.25 font-mono text-[9px] font-bold text-[#fff2d6]">
+                      ×2
+                    </span>
+                  </div>
+                  <div class="truncate text-[11px] font-medium text-[#774820]">
+                    {{ formatPinyin(shop.counterAmulet.pinyin) }}
+                  </div>
+                  <div class="text-[10px] text-[#9b3d2c] group-hover:underline">
+                    Убрать с прилавка
+                  </div>
+                </div>
               </button>
-              <DictionaryLink v-if="!hideCounterPinyin && !shop.isCounterCheckActive" :character-id="shop.counterTablet.id" />
+
+              <div v-else-if="shop.counterTablet" class="flex flex-wrap items-center justify-center gap-2.5 text-[#774820]">
+                <button
+                  type="button"
+                  class="group flex items-center gap-2.5 text-left disabled:cursor-default"
+                  :disabled="!canRemoveCounterTablet"
+                  @click="handleClearScales"
+                >
+                  <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[#7b4a22] bg-gradient-to-b from-[#fff7e2] to-[#ecd5a4] text-2xl font-bold text-[#2b1507] shadow-sm" lang="zh-Hans">
+                    {{ shop.counterTablet.char }}
+                  </span>
+                  <span class="min-w-0">
+                    <span v-if="!hideCounterPinyin" class="block text-xs font-medium" lang="zh-Latn-pinyin">{{ formatPinyin(shop.counterTablet.pinyin) }}</span>
+                    <span v-else class="block text-xs font-medium italic text-[#8c4a1d]">Чтение скрыто</span>
+                    <span v-if="canRemoveCounterTablet" class="block text-[10px] text-[#9b3d2c] group-hover:underline">Убрать с прилавка</span>
+                    <span v-else class="block text-[10px] text-[#7c5328]">Идёт проверка…</span>
+                  </span>
+                </button>
+                <DictionaryLink v-if="!hideCounterPinyin && !shop.isCounterCheckActive" :character-id="shop.counterTablet.id" />
+              </div>
+
+              <div v-else class="flex items-center gap-2 text-center text-[#784b24]">
+                <span class="i-mdi-card-plus-outline text-xl text-[#9a622a]" aria-hidden="true" />
+                <div class="text-left">
+                  <div class="text-[11px] font-bold">
+                    {{ isOverScales
+                      ? 'Отпустите предмет'
+                      : shop.currentVisitor.requestKind === 'amulet'
+                        ? 'Положите амулет'
+                        : 'Положите талисман' }}
+                  </div>
+                  <div class="text-[10px] opacity-80">
+                    Перетащите с полки или нажмите на предмет
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div v-else class="flex items-center gap-2 text-center text-[#784b24]">
-              <span class="i-mdi-card-plus-outline text-xl text-[#9a622a]" aria-hidden="true" />
-              <div class="text-left">
-                <div class="text-[11px] font-bold">
-                  {{ isOverScales
-                    ? 'Отпустите предмет'
-                    : shop.currentVisitor.requestKind === 'amulet'
-                      ? 'Положите амулет'
-                      : 'Положите талисман' }}
+            <!-- Reward Badges + VIP Stamp -->
+            <div class="relative flex items-center justify-between gap-2 sm:flex-col sm:items-end">
+              <div class="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-1">
+                <div class="inline-flex items-center gap-1 rounded-lg border border-[#b78e58]/70 bg-[#f8ebd0] px-2.5 py-1 font-mono text-xs font-bold text-[#5a310e]">
+                  <span class="i-mdi-circle-multiple text-sm text-[#c27b19]" aria-hidden="true" />
+                  <span>{{ shop.currentVisitor.reward.copper }}</span>
                 </div>
-                <div class="text-[10px] opacity-80">
-                  Перетащите с полки или нажмите на предмет
+                <div class="inline-flex items-center gap-1 rounded-lg border border-[#b78e58]/70 bg-[#f8ebd0] px-2.5 py-1 font-mono text-xs font-bold text-[#35536b]">
+                  <span class="i-mdi-yin-yang text-sm text-[#35536b]" aria-hidden="true" />
+                  <span>+{{ shop.currentVisitor.reward.reputation }} Дао</span>
                 </div>
+              </div>
+
+              <!-- Tilted Red Stamp for Special VIP or Story Guest -->
+              <div
+                v-if="shop.currentVisitor.kind === 'special'"
+                class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#b93324]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#b93324]/90 sm:block"
+              >
+                Важный<br>гость
+              </div>
+              <div
+                v-else-if="shop.currentVisitor.campaign"
+                class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#9a5414]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#7c3d0c]/90 sm:block"
+              >
+                Встреча<br>Глава {{ shop.currentVisitor.campaign.chapter }}
               </div>
             </div>
           </div>
 
-          <!-- Reward Badges + VIP Stamp -->
-          <div class="relative flex items-center justify-between gap-2 sm:flex-col sm:items-end">
-            <div class="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-1">
-              <div class="inline-flex items-center gap-1 rounded-lg border border-[#b78e58]/70 bg-[#f8ebd0] px-2.5 py-1 font-mono text-xs font-bold text-[#5a310e]">
-                <span class="i-mdi-circle-multiple text-sm text-[#c27b19]" aria-hidden="true" />
-                <span>{{ shop.currentVisitor.reward.copper }}</span>
-              </div>
-              <div class="inline-flex items-center gap-1 rounded-lg border border-[#b78e58]/70 bg-[#f8ebd0] px-2.5 py-1 font-mono text-xs font-bold text-[#35536b]">
-                <span class="i-mdi-yin-yang text-sm text-[#35536b]" aria-hidden="true" />
-                <span>+{{ shop.currentVisitor.reward.reputation }} Дао</span>
-              </div>
-            </div>
+          <!-- Integrated Knowledge Haggle Bar («Торг за знание») -->
+          <button
+            v-if="shop.canStartHaggle"
+            type="button"
+            class="scroll-haggle-trigger group mt-2 flex w-full items-center justify-between gap-2.5 rounded-lg border border-[#a87528]/75 bg-gradient-to-r from-[#f9eccb] via-[#f6e3b0] to-[#f1d58c] px-2.5 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,252,240,0.85)] transition hover:border-[#8c5418] hover:brightness-[1.03] active:scale-[0.99]"
+            @click="handleStartHaggle"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#9a621a]/50 bg-[#e6c373]/70 text-[#6e3f0b]">
+                <span class="i-mdi-scale-balance text-sm" aria-hidden="true" />
+              </span>
+              <span class="min-w-0">
+                <span class="block text-[11px] font-extrabold leading-tight text-[#432308]">
+                  Торг за знание
+                </span>
+                <span class="scroll-haggle-hint block truncate text-[10px] font-medium leading-tight text-[#78491b]">
+                  Вопрос по знаку · верный ответ +1 Дао, промах −15%
+                </span>
+              </span>
+            </span>
+            <span class="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[#8c5418]/45 bg-[#fff7dc]/90 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#6b3c0e] transition-transform group-hover:translate-x-0.5">
+              <span>+25%</span>
+              <span class="i-mdi-chevron-right text-xs" aria-hidden="true" />
+            </span>
+          </button>
 
-            <!-- Tilted Red Stamp for Special VIP or Story Guest -->
-            <div
-              v-if="shop.currentVisitor.kind === 'special'"
-              class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#b93324]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#b93324]/90 sm:block"
-            >
-              Важный<br>гость
-            </div>
-            <div
-              v-else-if="shop.currentVisitor.campaign"
-              class="pointer-events-none hidden -rotate-6 rounded border-2 border-[#9a5414]/80 px-2 py-0.5 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wider text-[#7c3d0c]/90 sm:block"
-            >
-              Встреча<br>Глава {{ shop.currentVisitor.campaign.chapter }}
-            </div>
+          <!-- Integrated Haggle Result Banner -->
+          <div
+            v-else-if="shop.haggleResult && !shop.pendingToneCheck && !shop.activeHaggle"
+            class="mt-2 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px]"
+            :class="shop.haggleResult.won
+              ? 'border-[#2f7d4f]/55 bg-[#e6f5ea]/90 text-[#194d2f]'
+              : 'border-[#a34c3c]/55 bg-[#f7dfd6]/90 text-[#7d2412]'"
+          >
+            <span
+              class="shrink-0 text-sm"
+              :class="shop.haggleResult.won ? 'i-mdi-check-circle text-[#257a49]' : 'i-mdi-close-circle text-[#b93324]'"
+              aria-hidden="true"
+            />
+            <p class="m-0 min-w-0 flex-1 leading-snug">
+              <strong class="font-extrabold">{{ shop.haggleResult.bonusLabel }}</strong>
+              <span class="opacity-90"> — «{{ shop.haggleResult.dialogue }}»</span>
+            </p>
           </div>
         </div>
 
@@ -405,29 +452,6 @@ function disableLeavingPanel(element: Element) {
           :disabled="shop.isBusy"
           @answer="handleHaggleAnswer"
         />
-
-        <!-- Haggle Result Banner -->
-        <p
-          v-else-if="shop.haggleResult"
-          class="relative z-10 m-0 mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold"
-          :class="shop.haggleResult.won
-            ? 'border-[#8a6a21]/70 bg-[#f6e4aa]/85 text-[#4e3406]'
-            : 'border-[#a34c3c]/65 bg-[#f2d3bb]/85 text-[#7d2412]'"
-        >
-          {{ shop.haggleResult.bonusLabel }} — «{{ shop.haggleResult.dialogue }}»
-        </p>
-
-        <!-- Knowledge Haggle Trigger -->
-        <div v-if="shop.canStartHaggle" class="relative z-10 mt-2 flex justify-end">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-[#9a621a]/75 bg-[#f7e5b4]/90 px-2.5 py-1 text-[11px] font-bold text-[#5b3510] shadow-sm transition hover:bg-[#fae29c] active:scale-95"
-            @click="handleStartHaggle"
-          >
-            <span class="i-mdi-scale-balance text-sm text-[#a66712]" aria-hidden="true" />
-            <span>Торг за знание (+25%)</span>
-          </button>
-        </div>
 
         <!-- Tactile Carved Buttons (Image 2 exact contrast: dark walnut Reject + bright golden Accept!) -->
         <div
@@ -466,31 +490,6 @@ function disableLeavingPanel(element: Element) {
         class="rounded-2xl border-[3px] border-[#4d2911] bg-[#f4e6c8]/95 px-6 py-4 text-xs font-semibold text-[#4d2911] shadow-xl"
       >
         Открываем ставни лавки…
-      </div>
-    </Transition>
-
-    <Transition
-      appear
-      enter-active-class="motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out"
-      enter-from-class="motion-safe:opacity-0"
-      leave-active-class="motion-safe:transition-opacity motion-safe:duration-180 motion-safe:ease-in"
-      leave-to-class="motion-safe:opacity-0"
-    >
-      <div
-        v-if="shop.lastFeedback && !shop.visitResult && !shop.isDayComplete && isGuestPanelReady"
-        role="status"
-        class="mt-2 flex shrink-0 items-center justify-between gap-2.5 rounded-xl border-2 border-[#c48d34] bg-[#291b0d]/92 px-3 py-1.5 text-xs text-[#fef0cc] shadow-lg backdrop-blur-md"
-      >
-        <p class="m-0 min-w-0 flex-1 break-words font-medium">
-          <DictionaryText :text="shop.lastFeedback.dialogue" tone="dark" />
-        </p>
-        <span
-          v-if="shop.lastFeedback.copperDelta"
-          class="shrink-0 font-mono text-[11px] font-bold"
-          :class="shop.lastFeedback.copperDelta > 0 ? 'text-[#ffd56b]' : 'text-rose-300'"
-        >
-          {{ shop.lastFeedback.copperDelta > 0 ? `+${shop.lastFeedback.copperDelta}` : shop.lastFeedback.copperDelta }}м
-        </span>
       </div>
     </Transition>
   </div>
@@ -550,6 +549,15 @@ function disableLeavingPanel(element: Element) {
   .scroll-offer-box {
     margin-top: 6px;
     padding: 5px 8px;
+  }
+
+  .scroll-haggle-trigger {
+    margin-top: 5px;
+    padding: 4px 8px;
+  }
+
+  .scroll-haggle-hint {
+    display: none;
   }
 
   .scroll-actions {

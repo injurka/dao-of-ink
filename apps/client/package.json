@@ -1,7 +1,7 @@
 {
   "name": "@dao-of-ink/client",
   "type": "module",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "scripts": {
     "--------------------------------<      DEV       >--------------------------------": "",

@@ -10,6 +10,7 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
 import shopBg from '../assets/shop-bg.png'
 import shopCounterBg from '../assets/shop-counter-bg.png'
 import { BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
@@ -191,8 +192,10 @@ watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, uiStore.cur
   }
 }, { immediate: true })
 watch(() => uiStore.currentScreen, (screen) => {
-  if (screen !== 'shop')
+  if (screen !== 'shop') {
     drag.cancel()
+    shop.clearFeedback()
+  }
 })
 watch(() => shop.barterOffer?.lessonId, (id) => {
   if (id)
@@ -450,6 +453,39 @@ onBeforeUnmount(() => {
             @picked="isShelfDrawerOpen = false"
           />
         </div>
+      </div>
+    </Transition>
+
+    <!-- Zero-layout-shift floating purchase feedback toast -->
+    <Transition
+      enter-active-class="motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out"
+      enter-from-class="motion-safe:opacity-0 motion-safe:translate-y-2"
+      leave-active-class="motion-safe:transition-all motion-safe:duration-180 motion-safe:ease-in"
+      leave-to-class="motion-safe:opacity-0 motion-safe:translate-y-2"
+    >
+      <div
+        v-if="shop.lastFeedback && !shop.visitResult && !shop.isDayComplete"
+        role="status"
+        class="pointer-events-auto absolute bottom-[calc(var(--nav-safe-bottom)+0.5rem)] left-1/2 z-30 flex w-max max-w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 items-center gap-2.5 rounded-xl border-2 border-[#c48d34] bg-[#291b0d]/95 px-3.5 py-2 text-xs text-[#fef0cc] shadow-[0_12px_28px_rgba(12,6,2,0.65)] backdrop-blur-md"
+      >
+        <p class="m-0 min-w-0 flex-1 break-words font-medium">
+          <DictionaryText :text="shop.lastFeedback.dialogue" tone="dark" />
+        </p>
+        <span
+          v-if="shop.lastFeedback.copperDelta"
+          class="shrink-0 font-mono text-[11px] font-bold"
+          :class="shop.lastFeedback.copperDelta > 0 ? 'text-[#ffd56b]' : 'text-rose-300'"
+        >
+          {{ shop.lastFeedback.copperDelta > 0 ? `+${shop.lastFeedback.copperDelta}` : shop.lastFeedback.copperDelta }}м
+        </span>
+        <button
+          type="button"
+          aria-label="Скрыть уведомление"
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[#fef0cc]/65 transition hover:bg-white/10 hover:text-[#fef0cc]"
+          @click="shop.clearFeedback()"
+        >
+          <span class="i-mdi-close text-xs" aria-hidden="true" />
+        </button>
       </div>
     </Transition>
 

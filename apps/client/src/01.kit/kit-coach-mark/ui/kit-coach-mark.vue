@@ -1,5 +1,7 @@
 <script setup lang="ts">
-export type CoachPlacement = 'top' | 'bottom' | 'left' | 'right' | 'auto'
+import type { CoachPlacement, CoachSide } from '../lib/coach-placement'
+import { chooseCoachSide } from '../lib/coach-placement'
+
 interface Props {
   selectors: readonly string[]
   title: string
@@ -22,7 +24,7 @@ const bubbleRef = useTemplateRef<HTMLElement>('bubbleRef')
 
 const targetRect = ref<DOMRect | null>(null)
 const bubbleStyle = ref<Record<string, string>>({})
-const resolvedSide = ref<'top' | 'bottom' | 'left' | 'right'>('top')
+const resolvedSide = ref<CoachSide>('top')
 let rafId = 0
 
 const highlightStyle = computed(() => {
@@ -38,7 +40,6 @@ const highlightStyle = computed(() => {
     height: `${Math.round(rect.height + 8)}px`,
   }
 })
-
 const spotlightGuards = computed(() => {
   const rect = targetRect.value
 
@@ -82,35 +83,6 @@ function findVisibleTarget(): HTMLElement | null {
 
   return null
 }
-function chooseSide(
-  rect: DOMRect,
-  bubbleWidth: number,
-  bubbleHeight: number,
-  gap: number,
-): 'top' | 'bottom' | 'left' | 'right' {
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const space = {
-    top: rect.top - gap,
-    bottom: vh - rect.bottom - gap,
-    left: rect.left - gap,
-    right: vw - rect.right - gap,
-  }
-
-  if (props.placement !== 'auto') {
-    const preferred = props.placement
-
-    if ((preferred === 'top' || preferred === 'bottom') && space[preferred] >= bubbleHeight + 12)
-      return preferred
-
-    if ((preferred === 'left' || preferred === 'right') && space[preferred] >= bubbleWidth + 12)
-      return preferred
-  }
-
-  const candidates: ('top' | 'bottom' | 'right' | 'left')[] = ['top', 'bottom', 'right', 'left']
-
-  return candidates.reduce((best, side) => (space[side] > space[best] ? side : best), 'top')
-}
 function updatePosition() {
   const element = findVisibleTarget()
 
@@ -131,11 +103,13 @@ function updatePosition() {
   const vw = window.innerWidth
   const vh = window.innerHeight
 
-  const side = chooseSide(
+  const side = chooseCoachSide(
     rect,
-    bubbleWidth,
-    bubbleHeight,
+    { width: bubbleWidth, height: bubbleHeight },
+    { width: vw, height: vh },
+    props.placement,
     gap,
+    margin,
   )
   resolvedSide.value = side
 
@@ -165,6 +139,8 @@ function tick() {
   updatePosition()
   rafId = requestAnimationFrame(tick)
 }
+
+export type { CoachPlacement }
 
 onMounted(() => {
   updatePosition()

@@ -113,6 +113,7 @@ const RESERVATION_OWNER = 'shop-counter'
 const CHARACTER_MERCHANT_ID = 'character-merchant'
 const GUEST_PANEL_LEAD_MS = 320
 const FIRST_GUEST_PAUSE_MS = 900
+const FEEDBACK_AUTO_DISMISS_MS = 3800
 
 function formatTime(date: Date): string {
   return date.toTimeString().slice(0, 8)
@@ -165,10 +166,12 @@ export const useShopStore = defineStore('shop', () => {
 
   let arrivalTimer: ReturnType<typeof setTimeout> | undefined
   let panelTimer: ReturnType<typeof setTimeout> | undefined
+  let feedbackTimer: ReturnType<typeof setTimeout> | undefined
 
   onScopeDispose(() => {
     clearTimeout(arrivalTimer)
     clearTimeout(panelTimer)
+    clearTimeout(feedbackTimer)
     rpc.$close()
     worker.terminate()
     inventory.release(RESERVATION_OWNER)
@@ -253,6 +256,26 @@ export const useShopStore = defineStore('shop', () => {
       return { type: 'customer', customer: visitor }
 
     return null
+  })
+
+  const currentVisitorKey = computed<string | null>(() => {
+    const entry = currentVisitorEntry.value
+
+    if (!entry)
+      return null
+
+    switch (entry.type) {
+      case 'customer':
+        return `customer:${visitorIndex.value}:${entry.customer.id}`
+      case 'merchant':
+        return `merchant:${visitorIndex.value}:${entry.merchant.id}`
+      case 'inspection':
+        return `inspection:${visitorIndex.value}:${entry.inspection.id}`
+      case 'urgent':
+        return `urgent:${visitorIndex.value}:${entry.order.id}`
+      case 'exam':
+        return `exam:${visitorIndex.value}:${entry.exam.id}`
+    }
   })
 
   const currentCustomerEntry = computed<EnrichedCustomerVisitor | null>(() => {
@@ -507,6 +530,10 @@ export const useShopStore = defineStore('shop', () => {
       awaitNextGuest(FIRST_GUEST_PAUSE_MS)
   })
 
+  watch(currentVisitorKey, () => {
+    clearFeedback()
+  })
+
   function clearArrivalTimer() {
     clearTimeout(arrivalTimer)
     arrivalTimer = undefined
@@ -531,6 +558,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function resetVisitorEncounterState() {
+    clearFeedback()
     audioRepeatsUsed.value = 0
     activeHaggle.value = null
     haggleResult.value = null
@@ -574,7 +602,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function showVisitResult(result: ShopVisitResult) {
-    lastFeedback.value = null
+    clearFeedback()
     visitResult.value = result
 
     if (result.followUp === 'queue') {
@@ -1531,7 +1559,7 @@ export const useShopStore = defineStore('shop', () => {
         reputationDelta: 0,
         kind: 'merchant',
       })
-      lastFeedback.value = {
+      showFeedback({
         kind: 'merchant',
         copperDelta: -copperSpent,
         dialogue: isLesson
@@ -1539,7 +1567,7 @@ export const useShopStore = defineStore('shop', () => {
           : overview.offer.priceCopper === 0
             ? `Получено в дар: «${overview.offer.title}».`
             : `Куплено: «${overview.offer.title}».`,
-      }
+      })
       await refreshDerived()
 
       return true
@@ -1561,7 +1589,7 @@ export const useShopStore = defineStore('shop', () => {
     try {
       clearCounter(true)
       shiftCompletedAtMs.value = null
-      lastFeedback.value = null
+      clearFeedback()
       const traffic = onboarding.isChapterZero
         ? inventory.shopTraffic
         : updateShopTraffic(
@@ -1588,13 +1616,21 @@ export const useShopStore = defineStore('shop', () => {
 
     clearCounter(true)
     shiftCompletedAtMs.value = null
-    lastFeedback.value = null
+    clearFeedback()
     visitResult.value = null
     initializedForDay.value = null
     void initDay(true)
   }
 
+  function showFeedback(feedback: ShopDealFeedback) {
+    clearFeedback()
+    lastFeedback.value = feedback
+    feedbackTimer = setTimeout(clearFeedback, FEEDBACK_AUTO_DISMISS_MS)
+  }
+
   function clearFeedback() {
+    clearTimeout(feedbackTimer)
+    feedbackTimer = undefined
     lastFeedback.value = null
   }
 
