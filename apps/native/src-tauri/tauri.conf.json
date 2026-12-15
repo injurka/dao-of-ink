@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Dao of Ink",
+  "version": "1.0.3",
+  "identifier": "com.daoofink.app",
+  "build": {
+    "frontendDist": "../../client/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "bun run --cwd ../.. dev:client",
+    "beforeBuildCommand": "bun run --cwd ../.. build:client"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Dao of Ink",
+        "width": 1280,
+        "height": 720,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

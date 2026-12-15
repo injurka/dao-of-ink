@@ -1,6 +1,6 @@
 {
   "name": "@dao-of-ink/data",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"

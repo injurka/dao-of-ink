@@ -10,6 +10,7 @@ COPY packages/infrastructure/package.json packages/infrastructure/
 COPY tools/css/package.json tools/css/
 COPY apps/client/package.json apps/client/
 COPY apps/desktop/package.json apps/desktop/
+COPY apps/native/package.json apps/native/
 COPY apps/progression-viewer/package.json apps/progression-viewer/
 
 RUN bun install --frozen-lockfile
