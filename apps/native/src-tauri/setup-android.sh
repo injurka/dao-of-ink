@@ -12,6 +12,14 @@ if [ ! -f "$MANIFEST_PATH" ]; then
   exit 1
 fi
 
+ACTIVITY_PATH=$(find "$ANDROID_DIR/app/src/main" -type f -name MainActivity.kt -print -quit)
+if [ -z "$ACTIVITY_PATH" ]; then
+  echo "MainActivity.kt not found in the generated Android project." >&2
+  exit 1
+fi
+
+cp "$SCRIPT_DIR/android/MainActivity.kt" "$ACTIVITY_PATH"
+
 bun - "$MANIFEST_PATH" <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs'
 
