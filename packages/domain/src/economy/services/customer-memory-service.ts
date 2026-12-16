@@ -1,5 +1,5 @@
 import type { CustomerData } from '@dao-of-ink/data'
-import { CUSTOMER_MEMORY_PERSONAS } from '@dao-of-ink/data'
+import { CUSTOMER_MEMORY_PERSONAS } from '@dao-of-ink/data/shop'
 
 export interface CustomerMemoryEntry {
   personaKey: string

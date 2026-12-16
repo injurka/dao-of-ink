@@ -1,5 +1,5 @@
 import type { CustomerData } from '@dao-of-ink/data'
-import { customers } from '@dao-of-ink/data'
+import { customers } from '@dao-of-ink/data/shop'
 
 interface ShopCampaignProgress {
   completedCount: number

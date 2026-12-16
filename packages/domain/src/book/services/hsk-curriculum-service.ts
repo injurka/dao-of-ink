@@ -1,6 +1,7 @@
 import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import type { SrsProgressMap } from '../../writing/services/srs-service'
-import { allCharacters, lexicon } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { lexicon } from '@dao-of-ink/data/grammar'
 import { isSrsDue, isSrsMastered } from '../../writing/services/srs-service'
 
 export interface HskThemeModule {

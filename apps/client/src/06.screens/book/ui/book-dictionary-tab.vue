@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CharacterData } from '@dao-of-ink/data'
-import { allCharacters, dictionaryNotes, hskWriting, radicalGroups, strokeData } from '@dao-of-ink/data'
+import { allCharacters, dictionaryNotes, hskWriting, radicalGroups } from '@dao-of-ink/data'
 import { formatHskLevel, formatTierStep, getSrsMasteryLabel, isSrsDue, isSrsMastered, resolveCharacterStructure } from '@dao-of-ink/domain'
 import { useMediaQuery } from '@vueuse/core'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
@@ -9,6 +9,7 @@ import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
+import { useStrokeProfiles } from '~/02.shared/lib/stroke-profiles'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -20,7 +21,6 @@ import BookDictionaryTone from './partials/book-dictionary-tone.vue'
 import BookDictionaryUsage from './partials/book-dictionary-usage.vue'
 
 type DictionaryFilter = 'all' | 'known' | 'mastered' | 'due' | 'tier0' | 'composite'
-
 interface Props {
   selectedCharacterId: string | null
 }
@@ -36,6 +36,7 @@ const uiStore = useUiStore()
 const compact = useMediaQuery('(max-width: 767px)')
 const entryHeading = useTemplateRef<HTMLElement>('entryHeading')
 const searchField = useTemplateRef<HTMLInputElement>('searchField')
+const { profiles: strokeProfiles, loadStrokeProfiles } = useStrokeProfiles()
 
 const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
@@ -48,9 +49,9 @@ const page = ref(0)
 const pageSize = 40
 const charById = new Map(allCharacters.map(c => [c.id, c]))
 const groupById = new Map(radicalGroups.map(g => [g.id, g]))
-const strokesById = new Map(strokeData.map(profile => [profile.id, profile]))
 const examWritingByGlyph = new Map(hskWriting.flatMap(group => group.characters.map(glyph => [glyph, group.level] as const)))
 
+const strokesById = computed(() => new Map(strokeProfiles.value.map(profile => [profile.id, profile])))
 const entries = computed(() => {
   const unlockedSet = new Set(inventory.unlockedCharacters)
 
@@ -60,7 +61,7 @@ const entries = computed(() => {
       const isVisible = isUnlocked || inventory.isCampaignComplete
       const card = inventory.srsProgress[character.id]
       // Повторение возможно только для прописываемых знаков — как и в Каллиграфии.
-      const isDue = isUnlocked && strokesById.has(character.id) && isSrsDue(card, inventory.day, inventory.srsClockMs)
+      const isDue = isUnlocked && strokesById.value.has(character.id) && isSrsDue(card, inventory.day, inventory.srsClockMs)
       const isMastered = isUnlocked && isSrsMastered(card)
 
       return {
@@ -90,7 +91,6 @@ const filterTabs = computed<{ id: DictionaryFilter, label: string }[]>(() => {
 
   return tabs
 })
-
 const filteredEntries = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const matches = matchCharacterSearch(q, { includeTranslation: true })
@@ -159,7 +159,7 @@ const resolvedStructure = computed(() =>
   selectedEntry.value?.isVisible
     ? resolveCharacterStructure(selectedEntry.value.character, charById, dictionaryNotes)
     : undefined)
-const selectedStrokes = computed(() => selectedEntry.value?.isVisible ? strokesById.get(selectedEntry.value.character.id) : undefined)
+const selectedStrokes = computed(() => selectedEntry.value?.isVisible ? strokesById.value.get(selectedEntry.value.character.id) : undefined)
 const selectedEtymology = computed(() => selectedEntry.value?.isVisible ? selectedEntry.value.character.etymology : '')
 const canStudySelectedScroll = computed(() =>
   selectedEntry.value ? researchStore.canStudyCharacterScroll(selectedEntry.value.character) : false)
@@ -251,6 +251,8 @@ function goToScroll() {
   playUiSound('select')
   uiStore.openScroll(selectedEntry.value.character.id)
 }
+
+void loadStrokeProfiles()
 </script>
 
 <template>

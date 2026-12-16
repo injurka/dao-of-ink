@@ -1,4 +1,4 @@
-import background from '../assets/background.png'
+import background from '../assets/background.webp'
 
 const urls = [background]
 const images = new Map<string, HTMLImageElement>()

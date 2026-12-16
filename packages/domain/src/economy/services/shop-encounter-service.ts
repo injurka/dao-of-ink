@@ -1,6 +1,5 @@
 import type {
   CharacterData,
-  CharacterStrokesData,
   CustomerData,
   DictionaryNote,
   LexemeData,
@@ -8,15 +7,11 @@ import type {
 import type { CalligraphyExamVisitor, UrgentCourierOrder } from '../../writing/services/calligraphy-challenge-service'
 import type { CustomerMemoryContext, CustomerMemoryMap } from './customer-memory-service'
 import type { ShopVisitor } from './trade-service'
-import {
-  allCharacters,
-  COLLOCATION_BANK,
-  dictionaryNotes as defaultDictionaryNotes,
-  lexicon as defaultLexicon,
-  strokeData as defaultStrokeData,
-  SCRAMBLED_AMULET_TEMPLATES,
-  VISUAL_LOOKALIKE_PAIRS,
-} from '@dao-of-ink/data'
+import { dictionaryNotes as defaultDictionaryNotes } from '@dao-of-ink/data/book'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { lexicon as defaultLexicon } from '@dao-of-ink/data/grammar'
+import { COLLOCATION_BANK, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data/shop'
+import { writableCharacterIds as defaultWritableCharacterIds } from '@dao-of-ink/data/strokes/ids'
 import {
   buildCalligraphyExam,
   buildUrgentCourierOrder,
@@ -1006,7 +1001,7 @@ export interface EnrichShopQueueInput {
   unownedScrollIds?: readonly string[]
   passedExamToday?: boolean
   catalog?: readonly CharacterData[]
-  strokesCatalog?: readonly CharacterStrokesData[]
+  writableCharacterIds?: readonly string[]
 }
 
 /**
@@ -1018,7 +1013,7 @@ export interface EnrichShopQueueInput {
  */
 export function enrichDailyShopQueue(baseVisitors: readonly ShopVisitor[], input: EnrichShopQueueInput): LiveShopVisitor[] {
   const catalog = input.catalog ?? allCharacters
-  const strokesCatalog = input.strokesCatalog ?? defaultStrokeData
+  const writableIds = input.writableCharacterIds ?? defaultWritableCharacterIds
   let audioAssignedToday = false
 
   const enriched: LiveShopVisitor[] = baseVisitors.map((entry, index) => {
@@ -1072,7 +1067,7 @@ export function enrichDailyShopQueue(baseVisitors: readonly ShopVisitor[], input
       input.day,
       input.unlockedCharacterIds,
       catalog,
-      strokesCatalog,
+      writableIds,
       input.unownedScrollIds,
     )
 
@@ -1084,7 +1079,7 @@ export function enrichDailyShopQueue(baseVisitors: readonly ShopVisitor[], input
       input.day,
       input.unlockedCharacterIds,
       catalog,
-      strokesCatalog,
+      writableIds,
     )
 
     if (order)

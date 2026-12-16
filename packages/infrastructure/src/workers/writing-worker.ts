@@ -5,7 +5,7 @@ import type {
   StrictCalligraphyOptions,
   WritingRecognition,
 } from '@dao-of-ink/domain'
-import { strokeData } from '@dao-of-ink/data'
+import { strokeData } from '@dao-of-ink/data/strokes'
 import { evaluateStrictCalligraphy, recognizeCharacter } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 

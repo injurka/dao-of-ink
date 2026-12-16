@@ -24,16 +24,24 @@ export const useResearchStore = defineStore('research', () => {
 
   const reservationOwner = 'research'
 
-  const worker = new ResearchWorker()
+  let worker: Worker | null = null
+  let researchRpc: ReturnType<typeof createBirpc<ResearchWorkerAPI>> | null = null
 
-  const rpc = createBirpc<ResearchWorkerAPI>({}, {
-    post: data => worker.postMessage(data),
-    on: data => worker.addEventListener('message', event => data(event.data)),
-  })
+  function ensureRpc() {
+    if (!researchRpc) {
+      worker = new ResearchWorker()
+      researchRpc = createBirpc<ResearchWorkerAPI>({}, {
+        post: data => worker?.postMessage(data),
+        on: data => worker?.addEventListener('message', event => data(event.data)),
+      })
+    }
+
+    return researchRpc
+  }
 
   onScopeDispose(() => {
-    rpc.$close()
-    worker.terminate()
+    researchRpc?.$close()
+    worker?.terminate()
     inventory.release(reservationOwner)
   })
 
@@ -220,32 +228,26 @@ export const useResearchStore = defineStore('research', () => {
     for (const node of worldNodeViews.value) {
       if (node.status === 'completed' && !node.solution && !pendingFallbackIds.has(node.scrollId)) {
         pendingFallbackIds.add(node.scrollId)
-        void rpc.createFallbackSolution(node.targetCharacterId, node.scroll.useComponentSlots ?? false, node.scroll.chapter)
-          .then((solution) => {
-            fallbackSolutions.value = {
-              ...fallbackSolutions.value,
-              [node.scrollId]: solution,
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            pendingFallbackIds.delete(node.scrollId)
-          })
+        void ensureRpc().createFallbackSolution(node.targetCharacterId, node.scroll.useComponentSlots ?? false, node.scroll.chapter).then((solution) => {
+          fallbackSolutions.value = {
+            ...fallbackSolutions.value,
+            [node.scrollId]: solution,
+          }
+        }).catch(() => {}).finally(() => {
+          pendingFallbackIds.delete(node.scrollId)
+        })
       }
 
       if (node.status === 'ready' && !node.previewBoard && !pendingPreviewIds.has(node.scrollId)) {
         pendingPreviewIds.add(node.scrollId)
-        void rpc.createBoard(node.targetCharacterId, node.scroll.useComponentSlots ?? false, node.scroll.chapter)
-          .then((board) => {
-            boardPreviews.value = {
-              ...boardPreviews.value,
-              [node.scrollId]: board,
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            pendingPreviewIds.delete(node.scrollId)
-          })
+        void ensureRpc().createBoard(node.targetCharacterId, node.scroll.useComponentSlots ?? false, node.scroll.chapter).then((board) => {
+          boardPreviews.value = {
+            ...boardPreviews.value,
+            [node.scrollId]: board,
+          }
+        }).catch(() => {}).finally(() => {
+          pendingPreviewIds.delete(node.scrollId)
+        })
       }
     }
   }
@@ -364,7 +366,7 @@ export const useResearchStore = defineStore('research', () => {
     isLoading.value = true
 
     try {
-      const board = await rpc.createBoard(character.id, scroll?.useComponentSlots ?? false, scroll?.chapter)
+      const board = await ensureRpc().createBoard(character.id, scroll?.useComponentSlots ?? false, scroll?.chapter)
 
       if (request !== revision)
         return
@@ -498,7 +500,7 @@ export const useResearchStore = defineStore('research', () => {
     isEvaluating.value = true
 
     try {
-      const result = await rpc.evaluate(nodes, activeScroll.value?.studyUnlock?.minDistinctTablets)
+      const result = await ensureRpc().evaluate(nodes, activeScroll.value?.studyUnlock?.minDistinctTablets)
 
       if (request !== revision)
         return

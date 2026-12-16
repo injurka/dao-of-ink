@@ -1,5 +1,5 @@
 import type { CustomerData } from '@dao-of-ink/data'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
 
 const glyphById = new Map(allCharacters.map(character => [character.id, character.char]))
 

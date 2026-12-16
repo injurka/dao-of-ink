@@ -4,6 +4,7 @@ import type { WritingOutcome } from '~/04.features/writing/model/writing.store'
 import { allCharacters } from '@dao-of-ink/data'
 import KitCharacterCard from '~/01.kit/kit-character-card/ui/kit-character-card.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useStrokeProfiles } from '~/02.shared/lib/stroke-profiles'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
@@ -43,6 +44,7 @@ const inventoryStore = useInventoryStore()
 const writingStore = useWritingStore()
 const onboarding = useOnboardingStore()
 const picker = useCharacterPickerStore()
+const { loadStrokeProfiles } = useStrokeProfiles()
 
 const catalogMap = new Map(allCharacters.map(c => [c.id, c]))
 
@@ -85,6 +87,8 @@ function toggleStrokeFilter() {
 function toggleSelection(id: string) {
   emit('select', props.selectedId === id && props.mode === 'free' ? null : id)
 }
+
+void loadStrokeProfiles()
 </script>
 
 <template>

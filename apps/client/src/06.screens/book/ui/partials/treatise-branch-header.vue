@@ -3,10 +3,10 @@ import type { TreatiseBranchProgress } from '@dao-of-ink/domain'
 import type { TreatiseBranchNav } from '../../model'
 import type { StudyLesson } from '~/05.widgets/study-lesson/model/study-lesson'
 import { allCharacters, dictionaryNotes } from '@dao-of-ink/data'
+import { signsLabel } from '~/02.shared/lib/signs-label'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import StudyLessonButton from '~/05.widgets/study-lesson/ui/study-lesson-button.vue'
 import { getBranchIconClass } from '../../lib/branch-icons'
-import { signsLabel } from '../../model/signs-label'
 
 interface Props {
   branch: TreatiseBranchProgress

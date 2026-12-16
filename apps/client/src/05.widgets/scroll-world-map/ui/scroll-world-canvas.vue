@@ -11,6 +11,7 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 import { SANCTUARY_NODE_ID } from '~/04.features/research/types'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
+import { distinctTabletsHint } from '../lib/distinct-tablets-hint'
 import { ScrollWorldEngine } from '../lib/scroll-world-engine'
 import { useWorldCamera } from '../lib/use-world-camera'
 import ScrollMapControls from './scroll-map-controls.vue'
@@ -99,6 +100,12 @@ const isJustCompletedScroll = computed(() => Boolean(activeScrollNode.value && s
 const isCompletedSanctuary = computed(() => Boolean(store.isSanctuaryActive && store.isFinished && store.activeTargetChar))
 const isActiveInteractiveScroll = computed(() => Boolean(activeScrollNode.value && !store.isFinished))
 const hasFloatingBadge = computed(() => isJustCompletedScroll.value || isCompletedSanctuary.value || isActiveInteractiveScroll.value)
+const studyUnlockGoal = computed(() => activeScrollNode.value?.scroll.studyUnlock ?? null)
+const distinctTabletsNotice = computed(() => {
+  const goal = studyUnlockGoal.value
+
+  return goal ? distinctTabletsHint(store.connectedDistinctCount, goal.minDistinctTablets) : null
+})
 const engineSnapshot = computed<ScrollWorldEngineSnapshot>(() => ({
   nodes: store.worldNodeViews,
   edges: store.worldMap.edges,
@@ -425,11 +432,14 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          v-else-if="hasFloatingBadge && isActiveInteractiveScroll && activeScrollNode?.scroll.studyUnlock"
+          v-else-if="hasFloatingBadge && isActiveInteractiveScroll && studyUnlockGoal && distinctTabletsNotice"
           role="status"
+          aria-live="polite"
           class="rounded-full border border-amber-200/25 bg-[#1a221c]/92 px-2.5 py-0.5 text-[11px] text-amber-100 shadow-lg"
+          aria-description="Готовые ключи уже стоят на поле и в счёт не входят — выложите свои знаки в цепочку"
         >
-          Разных знаков в цепочке: <strong class="text-emerald-300">{{ store.connectedDistinctCount }}/{{ activeScrollNode.scroll.studyUnlock.minDistinctTablets }}</strong>
+          Разных знаков в цепочке: <strong class="text-emerald-300">{{ store.connectedDistinctCount }}/{{ studyUnlockGoal.minDistinctTablets }}</strong>
+          <span class="text-amber-200/80"> · {{ distinctTabletsNotice }}</span>
         </div>
 
         <div

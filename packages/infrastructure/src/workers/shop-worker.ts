@@ -15,7 +15,9 @@ import type {
   ShopVisitor,
   ToneCheckChallenge,
 } from '@dao-of-ink/domain'
-import { allCharacters, customers as defaultCustomers, mysteryScrolls } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { mysteryScrolls } from '@dao-of-ink/data/scrolls'
+import { customers as defaultCustomers } from '@dao-of-ink/data/shop'
 import {
   appraiseAmuletOfferById,
   appraiseOfferById,

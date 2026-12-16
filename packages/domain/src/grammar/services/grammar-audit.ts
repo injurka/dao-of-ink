@@ -1,5 +1,7 @@
 import type { SpellFormulaId } from '../entities/amulet'
-import { allCharacters, customers, lexicon } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { lexicon } from '@dao-of-ink/data/grammar'
+import { customers } from '@dao-of-ink/data/shop'
 import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
 import { evaluateFormula } from './parser'
 

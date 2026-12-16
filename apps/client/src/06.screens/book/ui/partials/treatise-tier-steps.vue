@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TreatiseTierProgress } from '@dao-of-ink/domain'
 import { computed } from 'vue'
-import { signsLabel } from '../../model/signs-label'
+import { signsLabel } from '~/02.shared/lib/signs-label'
 
 interface Props {
   steps: readonly TreatiseTierProgress[]

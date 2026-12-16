@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { TreatiseBranchPathItem, TreatiseBranchState } from '../../model'
+import { signsLabel } from '~/02.shared/lib/signs-label'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { getBranchIconClass } from '../../lib/branch-icons'
-import { signsLabel } from '../../model/signs-label'
 
 interface Props {
   items: readonly TreatiseBranchPathItem[]

@@ -3,7 +3,16 @@
   "version": "1.0.15",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./book": "./src/book/index.ts",
+    "./characters": "./src/characters/index.ts",
+    "./curriculum": "./src/curriculum/index.ts",
+    "./grammar": "./src/grammar/index.ts",
+    "./inventory": "./src/inventory/index.ts",
+    "./scrolls": "./src/scrolls/index.ts",
+    "./shop": "./src/shop/index.ts",
+    "./strokes": "./src/strokes/index.ts",
+    "./strokes/ids": "./src/strokes/writable-ids.ts"
   },
   "main": "src/index.ts",
   "scripts": {

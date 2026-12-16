@@ -355,7 +355,7 @@ async function enrollNextHskBatch() {
         </div>
 
         <!-- Второстепенный пост-кампанийный архив HSK 4–9 -->
-        <div class="mt-4 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5">
+        <div v-if="archiveUnlocked" class="mt-4 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5">
           <button
             type="button"
             class="flex w-full items-center justify-between text-left text-xs text-stone-300 hover:text-amber-100"

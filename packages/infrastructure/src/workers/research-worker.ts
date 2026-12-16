@@ -1,5 +1,5 @@
 import type { PuzzleNode } from '@dao-of-ink/domain'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
 import { createFallbackScrollSolution, createResearchService } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 

@@ -7,7 +7,8 @@ import type {
   SpellFormulaDefinition,
   SpellFormulaId,
 } from '../entities/amulet'
-import { allCharacters, customers } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { customers } from '@dao-of-ink/data/shop'
 import { SPELL_FORMULAS } from '../value-objects/formulas'
 import { evaluateFormula, evaluateStencil, parseFormulaSet, slotMaxWidth } from './parser'
 import { roughGloss } from './realizer'

@@ -1,4 +1,4 @@
-import { allCharacters, strokeData } from '@dao-of-ink/data'
+import { allCharacters, strokeData, writableCharacterIds } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import {
   applyMasterSealBonus,
@@ -78,7 +78,7 @@ describe('CalligraphyChallengeService', () => {
       2,
       unlocked,
       allCharacters,
-      strokeData,
+      writableCharacterIds,
     )
 
     expect(order).not.toBeNull()
@@ -119,7 +119,7 @@ describe('CalligraphyChallengeService', () => {
       4,
       unlocked,
       allCharacters,
-      strokeData,
+      writableCharacterIds,
       ['scroll-hao'],
     )
 

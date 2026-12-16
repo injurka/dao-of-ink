@@ -14,7 +14,7 @@ import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
 import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
 import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
 import ScrollDesktop from '~/06.screens/scroll/ui/scroll-desktop.vue'
-import shopIllustration from '~/06.screens/shop/assets/shop-bg.png'
+import shopIllustration from '~/06.screens/shop/assets/shop-bg.webp'
 import ShopDesktop from '~/06.screens/shop/ui/shop-desktop.vue'
 import WritingDesktop from '~/06.screens/writing/ui/writing-desktop.vue'
 
@@ -24,6 +24,9 @@ const writingStore = useWritingStore()
 const uiStore = useUiStore()
 const screenStage = useTemplateRef('screenStage')
 
+// Экраны монтируем при первом визите: фоновые изображения и стор-инициализация
+// не должны грузиться на старте для всех разделов сразу.
+const visitedScreens = reactive(new Set<ScreenName>([uiStore.currentScreen]))
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const isDevMenuOpen = ref(false)
 const isResourceLegendOpen = ref(false)
@@ -36,6 +39,7 @@ const screenComponents = {
   book: BookDesktop,
 } satisfies Record<ScreenName, Component>
 
+const mountedScreens = computed(() => uiStore.screens.filter(screen => visitedScreens.has(screen)))
 const activeNavigationLock = computed<string | null>(() => {
   if (writingStore.hasActiveChallenge && !writingStore.lastRushResult && !writingStore.examCompletedResult)
     return 'Завершите испытание кисти, прежде чем покинуть стол'
@@ -58,7 +62,29 @@ const activeNavigationLock = computed<string | null>(() => {
 })
 
 watch(activeNavigationLock, reason => uiStore.setNavigationLock(reason), { immediate: true })
-watch(() => uiStore.currentScreen, screen => updateScreenFade(screen, !reducedMotion.matches))
+watch(() => uiStore.currentScreen, (screen) => {
+  const animate = !reducedMotion.matches
+  const isFirstVisit = !visitedScreens.has(screen)
+
+  if (isFirstVisit)
+    visitedScreens.add(screen)
+
+  updateScreenFade(screen, animate)
+
+  if (isFirstVisit) {
+    void nextTick(() => {
+      const element = screenStage.value?.querySelector<HTMLElement>(`:scope > [data-screen="${screen}"]`)
+
+      if (!element || !animate)
+        return
+
+      for (const animation of element.getAnimations())
+        animation.cancel()
+
+      element.animate([{ opacity: 0, visibility: 'visible' }, { opacity: 1, visibility: 'visible' }], { duration: 220, easing: 'ease-in-out' })
+    })
+  }
+})
 
 function updateScreenFade(screen: ScreenName, animate: boolean) {
   const screens = screenStage.value?.querySelectorAll<HTMLElement>(':scope > [data-screen]') ?? []
@@ -107,7 +133,7 @@ onMounted(() => {
 
     <div ref="screenStage" class="relative isolate h-full w-full">
       <div
-        v-for="screen in uiStore.screens"
+        v-for="screen in mountedScreens"
         :key="screen"
         class="game-screen absolute inset-0"
         :data-screen="screen"

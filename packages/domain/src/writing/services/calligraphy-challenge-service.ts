@@ -1,4 +1,4 @@
-import type { CharacterData, CharacterStrokesData } from '@dao-of-ink/data'
+import type { CharacterData } from '@dao-of-ink/data'
 import type { DrawnStroke } from '../value-objects/stroke-point'
 import type { RecognitionCandidate, StrokeFeatures } from './character-recognizer'
 import { extractStrokeFeatures, mediansToScreenStrokes } from './character-recognizer'
@@ -279,9 +279,9 @@ export function buildUrgentCourierOrder(
   day: number,
   unlockedIds: readonly string[],
   catalog: readonly CharacterData[],
-  strokesCatalog: readonly CharacterStrokesData[],
+  writableIds: readonly string[],
 ): UrgentCourierOrder | null {
-  const writableSet = new Set(strokesCatalog.map(s => s.id))
+  const writableSet = new Set(writableIds)
   const byId = new Map(catalog.map(c => [c.id, c]))
   const eligible = [...new Set(unlockedIds)]
     .filter(id => writableSet.has(id))
@@ -353,10 +353,10 @@ export function buildCalligraphyExam(
   day: number,
   unlockedIds: readonly string[],
   catalog: readonly CharacterData[],
-  strokesCatalog: readonly CharacterStrokesData[],
+  writableIds: readonly string[],
   unownedScrollIds: readonly string[] = [],
 ): CalligraphyExamVisitor | null {
-  const writableSet = new Set(strokesCatalog.map(s => s.id))
+  const writableSet = new Set(writableIds)
   const byId = new Map(catalog.map(c => [c.id, c]))
   const eligible = [...new Set(unlockedIds)]
     .filter(id => writableSet.has(id))

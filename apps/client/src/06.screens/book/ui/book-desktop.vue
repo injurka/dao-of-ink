@@ -9,7 +9,7 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import PhraseBook from '~/05.widgets/phrase-library/ui/phrase-book.vue'
 import PhraseJournal from '~/05.widgets/phrase-library/ui/phrase-journal.vue'
-import bookBg from '../assets/book-bg.png'
+import bookBg from '../assets/book-bg.webp'
 import { writableCharacterIds } from '../lib/writable-characters'
 import BookChronicleTab from './book-chronicle-tab.vue'
 import BookDictionaryTab from './book-dictionary-tab.vue'

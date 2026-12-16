@@ -1,4 +1,4 @@
-import { strokeData } from '@dao-of-ink/data'
+import { writableCharacterIds } from '@dao-of-ink/data/strokes/ids'
 
 /** Знаки с эталонными штрихами: только их можно писать в Каллиграфии, остальные не ждут повторения. */
-export const writableCharacterIds: readonly string[] = strokeData.map(item => item.id)
+export { writableCharacterIds }

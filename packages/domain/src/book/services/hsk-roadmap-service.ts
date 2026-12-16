@@ -1,6 +1,6 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { SrsProgressMap } from '../../writing/services/srs-service'
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
 import { isSrsDue, isSrsMastered } from '../../writing/services/srs-service'
 
 export interface HskLevelProgress {

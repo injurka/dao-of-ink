@@ -2,7 +2,7 @@
 import type { DrawnStroke, WritingPracticeMode } from '@dao-of-ink/domain'
 import type { WorkbenchDrawerSide } from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import type { WritingDebugBridge } from '~/04.features/dev-tools/model/dev-tools.store'
-import { allCharacters, strokeData } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data'
 import { getSrsMasteryLabel, mediansToScreenStrokes } from '@dao-of-ink/domain'
 import { storeToRefs } from 'pinia'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
@@ -10,6 +10,7 @@ import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import KitWorkbenchLayout from '~/01.kit/kit-workbench-layout/ui/kit-workbench-layout.vue'
 import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { useStrokeProfiles } from '~/02.shared/lib/stroke-profiles'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useDevToolsStore } from '~/04.features/dev-tools/model/dev-tools.store'
@@ -32,6 +33,7 @@ const inventoryStore = useInventoryStore()
 const onboarding = useOnboardingStore()
 const writingStore = useWritingStore()
 const vfx = useVfx()
+const { profiles: strokeProfiles, loadStrokeProfiles } = useStrokeProfiles()
 const { isCompact, isShortLandscape, isNarrow } = useViewportLayout()
 const {
   containerRef,
@@ -248,8 +250,8 @@ watch([() => onboarding.guidedTraceTargetId, () => uiStore.currentScreen], ([id,
     resetPracticeCanvas()
   }
 }, { immediate: true })
-watch(activeGuideCharacterId, (id) => {
-  const entry = id ? strokeData.find(item => item.id === id) : undefined
+watch([activeGuideCharacterId, strokeProfiles], ([id]) => {
+  const entry = id ? strokeProfiles.value.find(item => item.id === id) : undefined
   guideStrokes.value = entry ? mediansToScreenStrokes(entry.medians) : null
 
   if (isSrsMode.value)
@@ -598,6 +600,8 @@ function handleKeydown(event: KeyboardEvent) {
     handleClear()
   }
 }
+
+void loadStrokeProfiles()
 
 onMounted(() => {
   if (import.meta.env.DEV)

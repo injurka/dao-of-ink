@@ -1,7 +1,9 @@
 import type { CharacterData, MysteryScrollData, RadicalGroupData } from '@dao-of-ink/data'
 import type { SrsProgressMap } from '../../writing/services/srs-service'
 import type { TreatiseBranchProgress, TreatiseCharacterSlot, TreatiseOverview, TreatiseTierProgress } from '../entities/treatise'
-import { allCharacters, mysteryScrolls, radicalGroups } from '@dao-of-ink/data'
+import { radicalGroups } from '@dao-of-ink/data/book'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { mysteryScrolls } from '@dao-of-ink/data/scrolls'
 import { getSrsMasteryLabel, isSrsDue, isSrsMastered } from '../../writing/services/srs-service'
 import { getTierStep } from '../value-objects/character-levels'
 

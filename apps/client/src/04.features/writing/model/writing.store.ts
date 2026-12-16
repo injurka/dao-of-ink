@@ -12,7 +12,8 @@ import type {
   WritingRecognition,
 } from '@dao-of-ink/domain'
 import type { WritingWorkerAPI } from '@dao-of-ink/infrastructure'
-import { allCharacters, getChapterNumber, mysteryScrolls, strokeData } from '@dao-of-ink/data'
+import { allCharacters, getChapterNumber, mysteryScrolls } from '@dao-of-ink/data'
+import { writableCharacterIds } from '@dao-of-ink/data/strokes/ids'
 import {
   DEFAULT_RECOGNIZER_OPTIONS,
   evaluateUrgentOrderAttempt,
@@ -25,6 +26,7 @@ import {
 import { scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
 import WritingWorker from '@dao-of-ink/infrastructure/src/workers/writing-worker?worker'
 import { createBirpc } from 'birpc'
+import { useStrokeProfiles } from '~/02.shared/lib/stroke-profiles'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 
@@ -82,20 +84,30 @@ function formatTimestamp(date: Date): string {
 }
 
 export const useWritingStore = defineStore('writing', () => {
-  const worker = new WritingWorker()
   const inventoryStore = useInventoryStore()
   const onboarding = useOnboardingStore()
   const catalogById = new Map(allCharacters.map(character => [character.id, character]))
-  const writableIds = strokeData.map(item => item.id)
+  const writableIds = writableCharacterIds
+  const { profiles: strokeProfiles } = useStrokeProfiles()
 
-  const rpc = createBirpc<WritingWorkerAPI>({}, {
-    post: data => worker.postMessage(data),
-    on: data => worker.addEventListener('message', e => data(e.data)),
-  })
+  let worker: Worker | null = null
+  let writingRpc: ReturnType<typeof createBirpc<WritingWorkerAPI>> | null = null
+
+  function ensureRpc() {
+    if (!writingRpc) {
+      worker = new WritingWorker()
+      writingRpc = createBirpc<WritingWorkerAPI>({}, {
+        post: data => worker?.postMessage(data),
+        on: data => worker?.addEventListener('message', e => data(e.data)),
+      })
+    }
+
+    return writingRpc
+  }
 
   onScopeDispose(() => {
-    rpc.$close()
-    worker.terminate()
+    writingRpc?.$close()
+    worker?.terminate()
   })
 
   const mode = ref<WritingPracticeMode>('srs')
@@ -145,7 +157,7 @@ export const useWritingStore = defineStore('writing', () => {
   const unlockedStrokes = computed(() => {
     const unlockedIds = new Set(inventoryStore.unlockedCharacters)
 
-    return strokeData.filter(stroke => unlockedIds.has(stroke.id))
+    return strokeProfiles.value.filter(stroke => unlockedIds.has(stroke.id))
   })
 
   const isSrsExhausted = computed(() => inventoryStore.writingHearts === 0)
@@ -393,7 +405,7 @@ export const useWritingStore = defineStore('writing', () => {
   async function inspect(strokes: DrawnStroke[], options?: Partial<RecognizerOptions>, recordHistory = false): Promise<WritingRecognition> {
     const startedAt = performance.now()
     const mergedOptions: Partial<RecognizerOptions> = { ...debugOptions.value, ...options }
-    const result = await rpc.recognize(strokes, mergedOptions)
+    const result = await ensureRpc().recognize(strokes, mergedOptions)
     const durationMs = Math.round((performance.now() - startedAt) * 10) / 10
 
     lastRecognition.value = result
@@ -464,7 +476,7 @@ export const useWritingStore = defineStore('writing', () => {
       const startedAt = performance.now()
       const mergedOptions: Partial<RecognizerOptions> = { ...debugOptions.value, ...options }
       const unlockedIds = [...inventoryStore.unlockedCharacters]
-      const result = await rpc.recognize(strokes, mergedOptions, { unlockedIds, targetId: targetId ?? undefined })
+      const result = await ensureRpc().recognize(strokes, mergedOptions, { unlockedIds, targetId: targetId ?? undefined })
       const durationMs = Math.round((performance.now() - startedAt) * 10) / 10
 
       lastRecognition.value = result
@@ -667,7 +679,7 @@ export const useWritingStore = defineStore('writing', () => {
     try {
       const elapsedSeconds = rushStartedAtMs.value ? (Date.now() - rushStartedAtMs.value) / 1000 : 0
       const unlockedIds = [...inventoryStore.unlockedCharacters]
-      const recognition = await rpc.recognize(strokes, { ...debugOptions.value }, {
+      const recognition = await ensureRpc().recognize(strokes, { ...debugOptions.value }, {
         unlockedIds,
         targetId: order.targetCharacterId,
       })
@@ -716,7 +728,7 @@ export const useWritingStore = defineStore('writing', () => {
     isRecognizing.value = true
 
     try {
-      const evaluation = await rpc.evaluateStrictOrder(strokes, targetId)
+      const evaluation = await ensureRpc().evaluateStrictOrder(strokes, targetId)
 
       if (!evaluation)
         return null

@@ -1,5 +1,5 @@
 import type { ProgressionRequirement, ProgressionStepData } from '@dao-of-ink/data'
-import { getRosterLessonsUpToDayFrom, progressionActionIds, progressionPlan } from '@dao-of-ink/data'
+import { getRosterLessonsUpToDayFrom, progressionActionIds, progressionPlan } from '@dao-of-ink/data/curriculum'
 import { hasCompletedCampaignScene } from '../../economy/services/campaign-service'
 import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
 

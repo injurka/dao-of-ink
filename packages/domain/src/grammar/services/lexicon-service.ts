@@ -1,5 +1,6 @@
 import type { CharacterData, LexemeData } from '@dao-of-ink/data'
-import { allCharacters, lexicon } from '@dao-of-ink/data'
+import { allCharacters } from '@dao-of-ink/data/characters'
+import { lexicon } from '@dao-of-ink/data/grammar'
 
 const charactersById = new Map(allCharacters.map(character => [character.id, character]))
 const charactersByGlyph = new Map<string, CharacterData[]>()

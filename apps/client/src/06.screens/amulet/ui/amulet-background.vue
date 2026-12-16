@@ -2,7 +2,7 @@
 import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
 import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
 import { useUiStore } from '~/02.shared/stores/ui.store'
-import amuletBg from '../assets/amulet-bg.png'
+import amuletBg from '../assets/amulet-bg.webp'
 
 const ui = useUiStore()
 </script>
