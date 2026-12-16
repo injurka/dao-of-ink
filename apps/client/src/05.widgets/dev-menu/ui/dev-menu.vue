@@ -66,32 +66,6 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && (devToolsStore.isModalMode || isInsidePanel)) {
     event.preventDefault()
     isOpen.value = false
-
-    return
-  }
-
-  if (!devToolsStore.isModalMode || event.key !== 'Tab')
-    return
-
-  const focusable = panel?.querySelectorAll<HTMLElement>('button:enabled, input:enabled:not([type="radio"]), input[type="radio"]:checked:enabled, select:enabled, [tabindex]:not([tabindex="-1"])')
-  const first = focusable?.[0]
-  const last = focusable?.[focusable.length - 1]
-
-  if (!first || !last)
-    return
-
-  if (!isInsidePanel) {
-    event.preventDefault()
-    const target = event.shiftKey ? last : first
-    target.focus()
-  }
-  else if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  }
-  else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
   }
 }
 

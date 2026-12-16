@@ -79,6 +79,17 @@ function updateScreenFade(screen: ScreenName, animate: boolean) {
 }
 
 useOnboardingStore()
+useEventListener(
+  window,
+  'keydown',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+  },
+  { capture: true },
+)
 useEventListener(reducedMotion, 'change', () => {
   if (reducedMotion.matches)
     updateScreenFade(uiStore.currentScreen, false)

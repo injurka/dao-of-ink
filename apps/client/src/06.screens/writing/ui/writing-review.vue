@@ -268,42 +268,58 @@ function choose(choice: string) {
 
 <template>
   <div class="flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-2">
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-1">
-      <div class="inline-flex rounded-full border border-sky-200/20 bg-sky-950/50 p-0.5 text-[11px]">
+    <div class="flex shrink-0 flex-nowrap items-center justify-between gap-1.5 px-0.5 sm:gap-2 sm:px-1">
+      <div class="inline-flex min-w-0 shrink items-center rounded-full border border-sky-200/20 bg-sky-950/50 p-0.5 text-[10px] sm:text-[11px]">
         <button
           type="button"
-          class="rounded-full px-2.5 py-0.5 font-medium transition-colors"
+          class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium transition-colors sm:px-2.5"
           :class="filter === 'all' ? 'bg-sky-400/25 text-sky-50' : 'text-sky-200/70 hover:text-sky-100'"
           @click="filter = 'all'"
         >
-          Все ({{ charDueIds.length + wordDueIds.length }})
+          <span>Все</span>
+          <span class="font-mono text-[9px] opacity-75 tabular-nums sm:text-[10px]">{{ charDueIds.length + wordDueIds.length }}</span>
         </button>
         <button
           type="button"
-          class="rounded-full px-2.5 py-0.5 font-medium transition-colors"
+          class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium transition-colors sm:px-2.5"
           :class="filter === 'chars' ? 'bg-sky-400/25 text-sky-50' : 'text-sky-200/70 hover:text-sky-100'"
           @click="filter = 'chars'"
         >
-          Знаки ({{ charDueIds.length }})
+          <span>Знаки</span>
+          <span class="font-mono text-[9px] opacity-75 tabular-nums sm:text-[10px]">{{ charDueIds.length }}</span>
         </button>
         <button
           type="button"
-          class="rounded-full px-2.5 py-0.5 font-medium transition-colors"
+          class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium transition-colors sm:px-2.5"
           :class="filter === 'words' ? 'bg-sky-400/25 text-sky-50' : 'text-sky-200/70 hover:text-sky-100'"
           @click="filter = 'words'"
         >
-          Слова ({{ wordDueIds.length }})
+          <span>Слова</span>
+          <span class="font-mono text-[9px] opacity-75 tabular-nums sm:text-[10px]">{{ wordDueIds.length }}</span>
         </button>
       </div>
-      <span class="rounded-full border border-sky-200/20 bg-sky-950/45 px-2.5 py-1 text-[11px] text-sky-100">
+      <span
+        class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-sky-200/20 bg-sky-950/45 px-2 py-1 text-[10px] text-sky-100 sm:px-2.5 sm:text-[11px]"
+        :title="question?.isFreePractice
+          ? 'Свободная тренировка'
+          : hasInkRewardLeft
+            ? `Тушь за смену: ${inkUsedCount}/${MEANING_REVIEW_RULES.dailyCardLimit}`
+            : 'Память FSRS · без доп. туши'"
+      >
         <template v-if="question?.isFreePractice">
-          Свободная тренировка
+          <span class="i-mdi-infinity text-xs text-emerald-300" aria-hidden="true" />
+          <span class="sm:hidden">Тренировка</span>
+          <span class="hidden sm:inline">Свободная тренировка</span>
         </template>
         <template v-else-if="hasInkRewardLeft">
-          Тушь за смену: {{ inkUsedCount }}/{{ MEANING_REVIEW_RULES.dailyCardLimit }}
+          <span class="i-mdi-water text-xs text-cyan-300" aria-hidden="true" />
+          <span class="hidden text-sky-200/80 sm:inline">Тушь:</span>
+          <span class="font-mono tabular-nums">{{ inkUsedCount }}/{{ MEANING_REVIEW_RULES.dailyCardLimit }}</span>
         </template>
         <template v-else>
-          Память FSRS · без доп. туши
+          <span class="i-mdi-brain text-xs text-sky-300" aria-hidden="true" />
+          <span class="sm:hidden">FSRS</span>
+          <span class="hidden sm:inline">FSRS · без туши</span>
         </template>
       </span>
     </div>

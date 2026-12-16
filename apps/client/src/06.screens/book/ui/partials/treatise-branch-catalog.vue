@@ -135,7 +135,7 @@ useResizeObserver(list, syncPageSize)
       <input
         v-model="query"
         type="search"
-        :placeholder="revealAll ? 'Знак, пиньинь или перевод' : 'Поиск по открытым знакам'"
+        placeholder="Поиск"
         aria-label="Поиск по знакам ветви"
         class="min-w-[10rem] flex-1 rounded-lg border border-amber-200/20 bg-black/30 px-2.5 py-1.5 text-xs text-stone-100"
       >

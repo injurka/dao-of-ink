@@ -85,12 +85,6 @@ function choose(index: number) {
 function onKeydown(event: KeyboardEvent) {
   const isOpen = popup.value?.matches(':popover-open')
 
-  if (event.key === 'Tab') {
-    popup.value?.hidePopover()
-
-    return
-  }
-
   if (event.key === 'Escape' && isOpen) {
     event.preventDefault()
     event.stopPropagation()

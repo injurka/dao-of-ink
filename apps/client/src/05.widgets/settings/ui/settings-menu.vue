@@ -88,7 +88,7 @@ useEventListener(document, 'fullscreenchange', () => {
   <button
     type="button"
     aria-label="Настройки"
-    class="settings-trigger pointer-events-auto absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/92 px-2 py-1.5 text-xs font-semibold text-[#fce9c4] shadow-lg backdrop-blur-sm transition-colors hover:border-amber-200/40 hover:bg-[#33200f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+    class="settings-trigger pointer-events-auto absolute z-30 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#5c3417] bg-[#2a170b]/92 px-2 py-1.5 text-xs font-semibold text-[#fce9c4] shadow-lg backdrop-blur-sm transition-colors hover:border-amber-200/40 hover:bg-[#33200f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
     @click="open"
   >
     <span class="i-mdi-cog-outline text-base text-amber-300" aria-hidden="true" />
@@ -203,10 +203,15 @@ useEventListener(document, 'fullscreenchange', () => {
 </template>
 
 <style scoped>
+.settings-trigger {
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(1rem, 2vw, 1.5rem));
+}
+
 @media (max-height: 540px) {
   .settings-trigger {
-    top: 6px;
-    right: 6px;
+    top: max(6px, env(safe-area-inset-top, 0px));
+    right: calc(env(safe-area-inset-right, 0px) + max(16px, 2vw));
     padding: 3px 6px;
   }
 

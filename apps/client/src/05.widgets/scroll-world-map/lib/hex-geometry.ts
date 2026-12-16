@@ -1,4 +1,4 @@
-import type { GridConnection } from '~/04.features/research/types'
+import type { GridConnection, PuzzleNode } from '~/04.features/research/types'
 
 export interface HexPoint {
   x: number
@@ -33,4 +33,40 @@ export function getHexConnectionSegment(conn: GridConnection, hexSize: number, i
     x2: end.x - dx * inset,
     y2: end.y - dy * inset,
   }
+}
+
+export function findHexNodeAtLocalPoint(
+  nodes: readonly PuzzleNode[],
+  hexSize: number,
+  innerGridScale: number,
+  localX: number,
+  localY: number,
+  onlyEmpty = false,
+): PuzzleNode | undefined {
+  if (nodes.length === 0 || hexSize <= 0 || innerGridScale <= 0)
+    return undefined
+
+  const unscaledX = localX / innerGridScale
+  const unscaledY = localY / innerGridScale
+  const hitRadiusSq = (hexSize * 0.9) ** 2
+
+  let closest: PuzzleNode | undefined
+  let closestDistSq = hitRadiusSq
+
+  for (const node of nodes) {
+    if (onlyEmpty && node.type !== 'empty')
+      continue
+
+    const center = getHexCenter(node.q, node.r, hexSize)
+    const dx = unscaledX - center.x
+    const dy = unscaledY - center.y
+    const distSq = dx * dx + dy * dy
+
+    if (distSq <= closestDistSq) {
+      closestDistSq = distSq
+      closest = node
+    }
+  }
+
+  return closest
 }

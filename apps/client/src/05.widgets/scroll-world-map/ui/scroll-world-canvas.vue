@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import type { PuzzleNode, ScrollMapNodeView, ScrollWorldBounds } from '~/04.features/research/types'
-import { ORIGIN_SCROLL_ID } from '@dao-of-ink/domain'
+import type { FloatingBadgeAnchor, ScrollWorldEngineSnapshot } from '../lib/scroll-world-engine'
+import type { PuzzleNode, ScrollWorldBounds } from '~/04.features/research/types'
+import { FIRST_SCROLL_COMPLETION_REPUTATION, ORIGIN_SCROLL_ID } from '@dao-of-ink/domain'
 import { useEventListener } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
-import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useVfx } from '~/01.kit/kit-vfx'
+import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useResearchStore } from '~/04.features/research/model/research.store'
 import { SANCTUARY_NODE_ID } from '~/04.features/research/types'
+import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
+import { ScrollWorldEngine } from '../lib/scroll-world-engine'
 import { useWorldCamera } from '../lib/use-world-camera'
 import ScrollMapControls from './scroll-map-controls.vue'
-import ScrollMapGlimpse from './scroll-map-glimpse.vue'
-import ScrollMapIsland from './scroll-map-island.vue'
-import ScrollMapPaths from './scroll-map-paths.vue'
-import ScrollMapSanctuary from './scroll-map-sanctuary.vue'
 
 interface Props {
   selectOnClick: boolean
@@ -23,40 +23,46 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
 const emit = defineEmits<{
   requestSymbol: [node: PuzzleNode]
   requestComposite: []
   toggleSidebar: []
 }>()
+defineExpose({
+  hitTestActiveHexCell,
+  getNodeScreenCenter,
+  getIslandScreenCenter,
+})
 
 const viewportRef = useTemplateRef<HTMLDivElement>('viewport')
+const canvasHostRef = useTemplateRef<HTMLDivElement>('canvasHost')
+const badgeRef = useTemplateRef<HTMLDivElement>('badgeEl')
 const store = useResearchStore()
 const uiStore = useUiStore()
 const vfx = useVfx()
 
-const OVERVIEW_LOD_THRESHOLD = 0.5
+const isPointerInteractive = ref(false)
+let engine: ScrollWorldEngine | null = null
 let revealCleanupTimer: ReturnType<typeof setTimeout> | undefined
 let hasPerformedInitialFocus = false
 
 const safeInsets = computed(() => {
   if (props.isCompact) {
     return {
-      top: 96,
+      top: 88,
       right: 16,
-      bottom: 104,
-      left: 16,
+      bottom: 92,
+      left: 68,
     }
   }
 
   return {
     top: 84,
     right: props.isSidebarCollapsed ? 28 : 376,
-    bottom: 98,
-    left: props.hasLeftCard ? 324 : 28,
+    bottom: 96,
+    left: props.hasLeftCard ? 332 : 88,
   }
 })
-
 const mapBounds = computed<ScrollWorldBounds>(() => {
   const base = store.worldMap.bounds
 
@@ -80,48 +86,44 @@ const camera = useWorldCamera({
   minScale: 0.11,
   maxScale: 1.45,
   initialScale: 0.9,
-})
-
-const isOverviewLod = computed(() => camera.scale.value < OVERVIEW_LOD_THRESHOLD)
-
-const visibleRevealedNodes = computed<ScrollMapNodeView[]>(() => {
-  const rect = camera.visibleWorldRect.value
-
-  return store.worldNodeViews.filter((node) => {
-    if (node.fogState !== 'revealed')
-      return false
-
-    if (node.isActive || node.isSelected || node.isNewlyRevealed)
-      return true
-
-    return node.x + node.radius >= rect.minX
-      && node.x - node.radius <= rect.maxX
-      && node.y + node.radius >= rect.minY
-      && node.y - node.radius <= rect.maxY
-  })
-})
-
-const visibleGlimpseNodes = computed<ScrollMapNodeView[]>(() => {
-  const rect = camera.visibleWorldRect.value
-
-  return store.worldNodeViews.filter((node) => {
-    if (node.fogState !== 'glimpse')
-      return false
-
-    if (node.isSelected)
-      return true
-
-    return node.x + node.radius >= rect.minX
-      && node.x - node.radius <= rect.maxX
-      && node.y + node.radius >= rect.minY
-      && node.y - node.radius <= rect.maxY
-  })
+  onTap: handleCanvasTap,
+  onHover: handleCanvasHover,
+  onPointerLeave: handleCanvasLeave,
 })
 
 const completedCount = computed(() => store.worldNodeViews.filter(node => node.status === 'completed').length)
 const totalCount = computed(() => store.worldNodeViews.length)
 const hasActiveTarget = computed(() => Boolean(store.activeScroll || store.isSanctuaryActive || store.readyScrolls.length > 0))
+const activeScrollNode = computed(() => store.worldNodeViews.find(node => node.isActive) ?? null)
+const isJustCompletedScroll = computed(() => Boolean(activeScrollNode.value && store.isFinished && store.lastCompletedNodeId === activeScrollNode.value.scrollId))
+const isCompletedSanctuary = computed(() => Boolean(store.isSanctuaryActive && store.isFinished && store.activeTargetChar))
+const isActiveInteractiveScroll = computed(() => Boolean(activeScrollNode.value && !store.isFinished))
+const hasFloatingBadge = computed(() => isJustCompletedScroll.value || isCompletedSanctuary.value || isActiveInteractiveScroll.value)
+const engineSnapshot = computed<ScrollWorldEngineSnapshot>(() => ({
+  nodes: store.worldNodeViews,
+  edges: store.worldMap.edges,
+  regions: store.worldMap.regions,
+  sanctuaryPosition: store.worldMap.sanctuaryPosition,
+  showSanctuary: store.isFreeSynthesisUnlocked,
+  isSanctuarySelected: store.selectedMapNodeId === SANCTUARY_NODE_ID,
+  isSanctuaryActive: store.isSanctuaryActive,
+  sanctuaryTargetChar: store.isSanctuaryActive ? (store.activeTargetChar?.char ?? null) : null,
+  compositeCount: store.compositeStudyEntries.length,
+  activeGrid: store.activeGrid,
+  activeConnections: store.gridConnections,
+  activeHexSize: store.hexSize,
+  activeBoardRadius: store.boardRadius,
+  isFinished: store.isFinished,
+  hasSelectedTablet: Boolean(store.selectedTablet),
+  dragHoveredNodeId: store.hoveredNodeId,
+}))
 
+watch(engineSnapshot, (snapshot) => {
+  engine?.syncState(snapshot)
+}, { deep: true })
+watch(() => uiStore.currentScreen === 'scroll', (active) => {
+  engine?.setActive(active)
+})
 watch([() => store.focusRequestSeq, () => store.focusTargetId], ([seq, targetId]) => {
   if (seq === 0 || !targetId)
     return
@@ -129,7 +131,6 @@ watch([() => store.focusRequestSeq, () => store.focusTargetId], ([seq, targetId]
   focusNodeById(targetId, !hasPerformedInitialFocus)
   hasPerformedInitialFocus = true
 })
-
 watch(() => store.worldNodeViews.filter(node => node.isNewlyRevealed).map(node => node.scrollId).join(','), (csv) => {
   if (!csv)
     return
@@ -140,6 +141,18 @@ watch(() => store.worldNodeViews.filter(node => node.isNewlyRevealed).map(node =
   }, 1600)
 })
 
+function updateBadgeAnchor(anchor: FloatingBadgeAnchor) {
+  const el = badgeRef.value
+
+  if (!el)
+    return
+
+  el.style.visibility = anchor.visible ? 'visible' : 'hidden'
+  el.style.opacity = anchor.visible ? anchor.opacity.toFixed(2) : '0'
+
+  if (anchor.visible)
+    el.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0) translate(-50%, -100%)`
+}
 function focusNodeById(nodeId: string, instant = false) {
   if (nodeId === SANCTUARY_NODE_ID) {
     const s = store.worldMap.sanctuaryPosition
@@ -168,36 +181,60 @@ function focusNodeById(nodeId: string, instant = false) {
     instant ? 0 : 480,
   )
 }
-
-function handleSelectIsland(nodeId: string) {
-  playUiSound('select')
-  void store.selectMapNode(nodeId, { focus: true })
+function handleCanvasHover(localX: number, localY: number) {
+  isPointerInteractive.value = engine?.updatePointerHover(localX, localY) ?? false
 }
-
-function handleSelectSanctuary() {
-  playUiSound('select')
-  void store.selectMapNode(SANCTUARY_NODE_ID, { focus: true })
+function handleCanvasLeave() {
+  isPointerInteractive.value = false
+  engine?.clearPointerHover()
 }
+function handleCanvasTap(localX: number, localY: number) {
+  const hit = engine?.hitTestPoint(localX, localY)
 
-function handleBackdropClick(event: MouseEvent) {
-  if (event.target !== viewportRef.value)
+  if (!hit)
     return
 
-  if (store.selectedMapNodeId)
-    void store.selectMapNode(null, { focus: false })
-}
+  switch (hit.type) {
+    case 'active-cell':
+      handleNodeClick(hit.node)
+      break
+    case 'missing-chip':
+      handleOpenDictionary(hit.characterId)
+      break
+    case 'sanctuary-composite':
+      emit('requestComposite')
+      break
+    case 'sanctuary':
+      playUiSound('select')
+      void store.selectMapNode(SANCTUARY_NODE_ID, { focus: true })
+      break
+    case 'island':
+    case 'glimpse':
+      playUiSound('select')
+      void store.selectMapNode(hit.nodeId, { focus: true })
+      break
+    case 'backdrop':
+      if (store.selectedMapNodeId)
+        void store.selectMapNode(null, { focus: false })
 
-function handleNodeDrop(event: DragEvent, node: PuzzleNode) {
+      break
+  }
+}
+function handleCanvasDrop(event: DragEvent) {
+  const cell = engine?.hitTestActiveHexCell(event.clientX, event.clientY)
+
+  if (!cell)
+    return
+
   const symbol = event.dataTransfer?.getData('text/plain') || store.selectedTablet
 
   if (symbol) {
-    const action = store.handleNodeDrop(symbol, node)
+    const action = store.handleNodeDrop(symbol, cell)
 
     if (action)
       playUiSound(action)
   }
 }
-
 function handleNodeClick(node: PuzzleNode) {
   if ((props.selectOnClick || node.requiredCharacter) && !node.character && !store.isFinished) {
     emit('requestSymbol', node)
@@ -211,7 +248,7 @@ function handleNodeClick(node: PuzzleNode) {
     playUiSound(action)
 
     if (action === 'place') {
-      const center = getElementCenter(`[data-node-id="${node.id}"]`)
+      const center = engine?.getNodeScreenCenter(node.id)
 
       if (center) {
         vfx.qiRipple({
@@ -224,7 +261,6 @@ function handleNodeClick(node: PuzzleNode) {
     }
   }
 }
-
 function handleFocusActive() {
   playUiSound('select')
 
@@ -250,15 +286,22 @@ function handleFocusActive() {
 
   void store.selectMapNode(ORIGIN_SCROLL_ID, { focus: true })
 }
-
 function handleFitWorld() {
   playUiSound('select')
   camera.fitBounds(mapBounds.value, props.isCompact ? 38 : 68, 0.9)
 }
-
 function handleOpenDictionary(characterId: string) {
   playUiSound('select')
   uiStore.openDictionary(characterId)
+}
+function hitTestActiveHexCell(clientX: number, clientY: number): PuzzleNode | undefined {
+  return engine?.hitTestActiveHexCell(clientX, clientY)
+}
+function getNodeScreenCenter(nodeId: string): { x: number, y: number } | null {
+  return engine?.getNodeScreenCenter(nodeId) ?? null
+}
+function getIslandScreenCenter(islandId?: string): { x: number, y: number } | null {
+  return engine?.getIslandScreenCenter(islandId) ?? null
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
@@ -285,6 +328,15 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 })
 
 onMounted(() => {
+  const host = canvasHostRef.value
+
+  if (host) {
+    engine = new ScrollWorldEngine(camera, updateBadgeAnchor)
+    engine.setActive(uiStore.currentScreen === 'scroll')
+    engine.syncState(engineSnapshot.value)
+    void engine.mount(host)
+  }
+
   if (store.focusTargetId) {
     focusNodeById(store.focusTargetId, true)
     hasPerformedInitialFocus = true
@@ -293,9 +345,10 @@ onMounted(() => {
     focusNodeById(ORIGIN_SCROLL_ID, true)
   }
 })
-
 onBeforeUnmount(() => {
   clearTimeout(revealCleanupTimer)
+  engine?.destroy()
+  engine = null
 })
 </script>
 
@@ -303,87 +356,92 @@ onBeforeUnmount(() => {
   <div
     ref="viewport"
     class="scroll-world-viewport absolute inset-0 h-full w-full touch-none overflow-hidden select-none"
-    :class="camera.isPanning.value ? 'cursor-grabbing' : 'cursor-grab'"
+    :class="camera.isPanning.value ? 'cursor-grabbing' : isPointerInteractive ? 'cursor-pointer' : 'cursor-grab'"
     role="region"
     aria-label="Бесконечная карта мира свитков"
     @pointerdown="camera.onPointerDown"
     @pointermove="camera.onPointerMove"
     @pointerup="camera.onPointerUp"
-    @pointercancel="camera.onPointerUp"
+    @pointercancel="camera.onPointerCancel"
+    @lostpointercapture="camera.onLostPointerCapture"
+    @pointerleave="camera.onPointerLeave"
     @wheel.prevent="camera.onWheel"
-    @click="handleBackdropClick"
+    @dragover.prevent
+    @drop.prevent="handleCanvasDrop"
   >
-    <!-- Infinite World Plane -->
-    <div
-      class="world-plane pointer-events-none absolute left-0 top-0 origin-top-left"
-      :style="camera.worldTransformStyle.value"
-    >
-      <!-- Constellation paths, cartography rings, and region banners -->
-      <ScrollMapPaths
-        :nodes="store.worldNodeViews"
-        :edges="store.worldMap.edges"
-        :regions="store.worldMap.regions"
-        :sanctuary-position="store.worldMap.sanctuaryPosition"
-        :show-sanctuary="store.isFreeSynthesisUnlocked"
-        :is-overview-lod="isOverviewLod"
-        :camera-scale="camera.scale.value"
-      />
-
-      <!-- Interactive Layer (Islands, Glimpses, Sanctuary) -->
-      <div class="pointer-events-auto">
-        <!-- Shrouded glimpse scrolls in the mist -->
-        <ScrollMapGlimpse
-          v-for="node in visibleGlimpseNodes"
-          :key="node.id"
-          :node="node"
-          @select="handleSelectIsland"
-        />
-
-        <!-- Revealed scroll islands (Completed masterpieces, Active puzzle, Ready previews) -->
-        <ScrollMapIsland
-          v-for="node in visibleRevealedNodes"
-          :key="node.id"
-          :node="node"
-          :is-overview-lod="isOverviewLod"
-          :active-grid="store.activeGrid"
-          :active-connections="store.gridConnections"
-          :active-hex-size="store.hexSize"
-          :active-board-radius="store.boardRadius"
-          :is-finished="store.isFinished"
-          :is-just-completed="store.isFinished && store.lastCompletedNodeId === node.scrollId"
-          :last-completion-was-first-time="store.lastCompletionWasFirstTime"
-          :connected-distinct-count="store.connectedDistinctCount"
-          :has-selected-tablet="Boolean(store.selectedTablet)"
-          @select="handleSelectIsland"
-          @node-click="handleNodeClick"
-          @node-drop="handleNodeDrop"
-          @open-dictionary="handleOpenDictionary"
-        />
-
-        <!-- Free Synthesis Sanctuary Altar (unlocked after campaign) -->
-        <ScrollMapSanctuary
-          v-if="store.isFreeSynthesisUnlocked"
-          :position="store.worldMap.sanctuaryPosition"
-          :is-selected="store.selectedMapNodeId === SANCTUARY_NODE_ID"
-          :is-active="store.isSanctuaryActive"
-          :target-character="store.isSanctuaryActive ? store.activeTargetChar : null"
-          :active-grid="store.activeGrid"
-          :active-connections="store.gridConnections"
-          :active-hex-size="store.hexSize"
-          :active-board-radius="store.boardRadius"
-          :is-finished="store.isFinished"
-          :has-selected-tablet="Boolean(store.selectedTablet)"
-          :composite-count="store.compositeStudyEntries.length"
-          @select="handleSelectSanctuary"
-          @request-composite="emit('requestComposite')"
-          @node-click="handleNodeClick"
-          @node-drop="handleNodeDrop"
-        />
-      </div>
-    </div>
+    <!-- Pure PixiJS WebGL World Map Canvas -->
+    <div ref="canvasHost" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
 
     <!-- Subtle edge mist vignette framing the infinite map -->
     <div class="map-edge-vignette pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
+
+    <!-- Single screen-space floating status / completion badge above active island -->
+    <div
+      ref="badgeEl"
+      class="pointer-events-none absolute left-0 top-0 z-20 whitespace-nowrap"
+      style="visibility: hidden;"
+    >
+      <Transition name="island-badge">
+        <div
+          v-if="hasFloatingBadge && isJustCompletedScroll && activeScrollNode"
+          role="status"
+          aria-live="polite"
+          class="pointer-events-auto flex items-center gap-2"
+          @pointerdown.stop
+        >
+          <div class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-[#18261e]/95 px-3 py-1 text-xs shadow-[0_0_24px_rgba(92,184,132,0.28)]">
+            <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
+            <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">Свиток постигнут</span>
+            <span
+              v-if="store.lastCompletionWasFirstTime"
+              class="rounded-full bg-amber-300/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+            >
+              +{{ FIRST_SCROLL_COMPLETION_REPUTATION }} Дао
+            </span>
+          </div>
+          <DictionaryLink
+            :character-id="activeScrollNode.target.id"
+            class="border-emerald-200/30 bg-[#18261e]/92 text-emerald-100 hover:border-amber-200/50 hover:bg-emerald-300/18 hover:text-amber-100"
+          />
+        </div>
+
+        <div
+          v-else-if="hasFloatingBadge && isCompletedSanctuary && store.activeTargetChar"
+          role="status"
+          aria-live="polite"
+          class="pointer-events-auto flex items-center gap-2"
+          @pointerdown.stop
+        >
+          <div class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-[#18261e]/95 px-3 py-1 text-xs shadow-lg">
+            <span class="i-mdi-check-decagram text-sm text-emerald-300" aria-hidden="true" />
+            <span class="font-semibold tracking-[0.06em] text-emerald-100 uppercase">Знак собран</span>
+            <span lang="zh" class="text-sm font-bold text-amber-100">{{ store.activeTargetChar.char }}</span>
+            <span class="text-amber-200/85">{{ formatPinyin(store.activeTargetChar.pinyin) }}</span>
+          </div>
+          <DictionaryLink
+            :character-id="store.activeTargetChar.id"
+            class="border-emerald-200/30 bg-[#18261e]/92 text-emerald-100 hover:border-amber-200/50"
+          />
+        </div>
+
+        <div
+          v-else-if="hasFloatingBadge && isActiveInteractiveScroll && activeScrollNode?.scroll.studyUnlock"
+          role="status"
+          class="rounded-full border border-amber-200/25 bg-[#1a221c]/92 px-2.5 py-0.5 text-[11px] text-amber-100 shadow-lg"
+        >
+          Разных знаков в цепочке: <strong class="text-emerald-300">{{ store.connectedDistinctCount }}/{{ activeScrollNode.scroll.studyUnlock.minDistinctTablets }}</strong>
+        </div>
+
+        <div
+          v-else-if="hasFloatingBadge && isActiveInteractiveScroll"
+          class="rounded-full border border-amber-200/20 bg-[#1a221c]/90 px-2.5 py-0.5 text-[10px] text-amber-100/90 shadow-md"
+        >
+          {{ store.activeGrid.some(item => item.requiredCharacter)
+            ? 'Положите ключи слева и справа от знака'
+            : 'Соедините ключи с центром потоками Ци' }}
+        </div>
+      </Transition>
+    </div>
 
     <!-- Inline status feedback (loading / error) -->
     <div
@@ -393,26 +451,29 @@ onBeforeUnmount(() => {
       <p
         v-if="store.isLoading"
         role="status"
-        class="m-0 rounded-full border border-amber-200/25 bg-[#16201a]/90 px-4 py-1.5 text-xs text-amber-200 shadow-lg backdrop-blur-sm"
+        class="m-0 rounded-full border border-amber-200/25 bg-[#16201a]/92 px-4 py-1.5 text-xs text-amber-200 shadow-lg"
       >
         Разворачиваем свиток…
       </p>
       <p
         v-else-if="store.error"
         role="alert"
-        class="m-0 rounded-full border border-red-300/30 bg-[#2a1414]/92 px-4 py-1.5 text-xs text-red-200 shadow-lg backdrop-blur-sm"
+        class="m-0 rounded-full border border-red-300/30 bg-[#2a1414]/92 px-4 py-1.5 text-xs text-red-200 shadow-lg"
       >
         {{ store.error }}
       </p>
     </div>
 
-    <!-- Floating Map Controls (bottom-left above global nav) -->
+    <!-- Floating Vertical Map Controls (bottom-left above global nav) -->
     <div
-      class="pointer-events-none absolute z-20 flex items-center gap-2"
-      :class="isCompact ? 'bottom-[calc(var(--nav-safe-bottom)+0.5rem)] left-3' : 'bottom-[calc(var(--nav-safe-bottom)+0.75rem)] left-5'"
+      class="pointer-events-none absolute z-20 flex flex-col items-start gap-2"
+      :class="isCompact
+        ? 'bottom-[calc(var(--nav-safe-bottom)+0.5rem)] left-[max(0.75rem,env(safe-area-inset-left,0px))]'
+        : 'bottom-[calc(var(--nav-safe-bottom)+0.75rem)] left-5'"
+      @pointerdown.stop
     >
       <ScrollMapControls
-        :scale="camera.scale.value"
+        :scale="camera.displayScale.value"
         :completed-count="completedCount"
         :total-count="totalCount"
         :has-active-target="hasActiveTarget"
@@ -431,5 +492,25 @@ onBeforeUnmount(() => {
 <style scoped>
 .map-edge-vignette {
   background: radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(9, 15, 11, 0.42) 100%);
+}
+
+.island-badge-enter-active,
+.island-badge-leave-active {
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.island-badge-enter-from,
+.island-badge-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-badge-enter-active,
+  .island-badge-leave-active {
+    transition: none;
+  }
 }
 </style>

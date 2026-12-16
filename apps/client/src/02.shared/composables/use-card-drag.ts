@@ -69,7 +69,7 @@ export function useCardDrag<TItem extends { char: string }, TTarget = Element>(o
     if (event.button !== 0 && event.pointerType === 'mouse')
       return
 
-    if (event.pointerType === 'touch' && !options.allowTouch)
+    if (event.pointerType === 'touch' && options.allowTouch === false)
       return
 
     cancelDrag?.()

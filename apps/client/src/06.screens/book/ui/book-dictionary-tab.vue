@@ -264,7 +264,7 @@ function goToScroll() {
             ref="searchField"
             v-model="searchQuery"
             type="text"
-            :placeholder="inventory.isCampaignComplete ? 'Знак, пиньинь или перевод' : 'Поиск по открытым знакам…'"
+            placeholder="Поиск"
             aria-label="Поиск в словаре"
             class="w-full rounded-xl border border-amber-200/18 bg-black/35 py-1.5 pl-8 pr-7 text-xs text-amber-50 placeholder:text-stone-500 focus:border-amber-300/50 focus:outline-none"
           >

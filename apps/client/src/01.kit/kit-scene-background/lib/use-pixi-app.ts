@@ -40,6 +40,10 @@ export function usePixiApp(containerRef: Ref<HTMLElement | null>, options: UsePi
         autoDensity: true,
         resolution: Math.min(window.devicePixelRatio || 1, 2),
         ...appOptions,
+        accessibilityOptions: {
+          activateOnTab: false,
+          ...appOptions.accessibilityOptions,
+        },
       })
 
       if (disposed) {

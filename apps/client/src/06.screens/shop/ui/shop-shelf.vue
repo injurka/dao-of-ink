@@ -96,15 +96,18 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           type="button"
           :disabled="!canTransferAmulet"
           class="flex items-center justify-between gap-2 rounded-xl border p-2 text-left transition-colors disabled:opacity-55 enabled:cursor-grab"
-          :class="shop.counterAmuletId === amulet.id
-            ? 'border-rose-400/70 bg-rose-500/16'
-            : 'border-white/10 bg-white/[0.03] enabled:hover:border-amber-300/45 enabled:hover:bg-amber-300/8'"
+          :class="[
+            canTransferAmulet && 'touch-none',
+            shop.counterAmuletId === amulet.id
+              ? 'border-rose-400/70 bg-rose-500/16'
+              : 'border-white/10 bg-white/[0.03] enabled:hover:border-amber-300/45 enabled:hover:bg-amber-300/8',
+          ]"
           @click="handleClickAmulet(amulet)"
           @pointerdown="canTransferAmulet && emit('pointerdownAmulet', $event, amulet)"
         >
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="amulet-glyph touch-none text-base font-bold tracking-wider text-amber-100" lang="zh-Hans">{{ amulet.text }}</span>
+              <span class="amulet-glyph text-base font-bold tracking-wider text-amber-100" lang="zh-Hans">{{ amulet.text }}</span>
               <span v-if="amulet.withoutStencil" class="rounded bg-rose-500/30 px-1 py-0.25 font-mono text-[9px] font-bold text-rose-100">
                 ×2
               </span>
@@ -146,7 +149,7 @@ function handleClickAmulet(amulet: CraftedAmulet) {
           :pinyin="hideHints ? '···' : formatPinyin(item.pinyin)"
           :quantity="item.available"
           :disabled="item.available <= 0 || !canTransferTablet || (shop.barterOffer !== null && shop.findBarterSlot(item.id) < 0)"
-          :class="shop.barterOffer ? 'barter-source enabled:cursor-grab' : undefined"
+          :class="item.available > 0 && canTransferTablet && (shop.barterOffer === null || shop.findBarterSlot(item.id) >= 0) ? 'touch-none enabled:cursor-grab' : undefined"
           :selected="shop.counterTabletId === item.id"
           :data-coach="item.id === 'R-shui' ? 'shop-tablet-shui' : item.id === 'R-ri' ? 'shop-tablet-sun' : undefined"
           @click="handleClickTablet(item)"
@@ -161,10 +164,6 @@ function handleClickAmulet(amulet: CraftedAmulet) {
 </template>
 
 <style scoped>
-.barter-source :deep(.character-card-glyph) {
-  touch-action: none;
-}
-
 .shop-shelf-header + .shop-shelf-picker :deep(.picker-header) {
   padding-top: 0.4rem;
   background: none;

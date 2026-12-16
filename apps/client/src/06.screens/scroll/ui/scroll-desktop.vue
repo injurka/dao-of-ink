@@ -2,7 +2,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { PuzzleNode } from '~/04.features/research/types'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
-import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
+import { useVfx } from '~/01.kit/kit-vfx'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
 import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
@@ -22,6 +22,7 @@ type CompactDrawer = 'left' | 'right' | null
 const store = useResearchStore()
 const ui = useUiStore()
 const vfx = useVfx()
+const worldCanvasRef = useTemplateRef('worldCanvas')
 const { isCompact, isShortLandscape } = useViewportLayout()
 const drag = useCardDrag<CharacterData, PuzzleNode>({
   vfxTone: 'jade',
@@ -100,16 +101,11 @@ watch(() => store.activeGrid, () => {
   drag.cancel()
 })
 
-watch(drag.isDragging, (dragging) => {
-  if (dragging && isCompact.value)
-    activeDrawer.value = null
-})
-
 watch(() => store.isFinished, (finished) => {
   if (!finished || ui.currentScreen !== 'scroll' || !store.activeTargetChar)
     return
 
-  const center = getElementCenter('.research-board-circle')
+  const center = worldCanvasRef.value?.getIslandScreenCenter()
 
   if (center) {
     vfx.scrollMastery({
@@ -124,7 +120,7 @@ watch(() => store.isFinished, (finished) => {
     if (node.type !== 'target' && !node.character)
       continue
 
-    const nodeCenter = getElementCenter(`[data-node-id="${node.id}"]`)
+    const nodeCenter = worldCanvasRef.value?.getNodeScreenCenter(node.id)
 
     if (nodeCenter) {
       vfx.qiRipple({
@@ -160,7 +156,7 @@ watch(() => ui.currentScreen, (screen) => {
 
     clearTimeout(revealVfxTimer)
     revealVfxTimer = setTimeout(() => {
-      const center = getElementCenter(`[data-scroll-id="${firstFresh}"] .island-disc`)
+      const center = worldCanvasRef.value?.getIslandScreenCenter(firstFresh)
 
       if (center) {
         vfx.qiRipple({
@@ -175,14 +171,11 @@ watch(() => ui.currentScreen, (screen) => {
 })
 
 function findScrollNode(x: number, y: number): PuzzleNode | undefined {
-  const element = document.elementFromPoint(x, y)?.closest('[data-node-id]')
-  const node = store.activeGrid.find(item => item.id === element?.getAttribute('data-node-id'))
-
-  return node?.type === 'empty' && !store.isFinished ? node : undefined
+  return worldCanvasRef.value?.hitTestActiveHexCell(x, y)
 }
 
 function triggerNodePlaceVfx(nodeId: string) {
-  const center = getElementCenter(`[data-node-id="${nodeId}"]`)
+  const center = worldCanvasRef.value?.getNodeScreenCenter(nodeId)
 
   if (center) {
     vfx.qiRipple({
@@ -200,6 +193,9 @@ function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
   if (action === 'place') {
     triggerNodePlaceVfx(node.id)
     pendingNodeId.value = null
+
+    if (isCompact.value)
+      activeDrawer.value = null
   }
 
   return action === 'place'
@@ -316,6 +312,7 @@ onBeforeUnmount(() => {
     <!-- Layer 1: Full-Bleed Infinite Scroll World Map Canvas -->
     <div class="scroll-workspace absolute inset-0 z-10">
       <ScrollWorldCanvas
+        ref="worldCanvas"
         :select-on-click="isCompact"
         :is-compact="isCompact"
         :is-sidebar-collapsed="isSidebarCollapsed"
@@ -326,10 +323,8 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- Layer 2: Floating Top Header & Compact Action Pills -->
-    <header
-      class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center pt-[env(safe-area-inset-top,0px)]"
-    >
+    <!-- Layer 2: Floating Top Header (aligned with Amulet / Shop / Book) -->
+    <header class="scroll-heading pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center">
       <div class="pointer-events-auto">
         <KitSectionHeader
           seal="悟"
@@ -337,46 +332,55 @@ onBeforeUnmount(() => {
           placement="flow"
         />
       </div>
-
-      <!-- Compact / Mobile drawer action pills -->
-      <div
-        v-if="isCompact"
-        class="pointer-events-auto mt-1.5 flex flex-wrap items-center justify-center gap-2 px-3"
-      >
-        <button
-          v-if="hasLeftCard"
-          type="button"
-          class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-[#1c251f]/92 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur-md transition-colors hover:border-amber-200/50"
-          :aria-expanded="activeDrawer === 'left'"
-          @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
-        >
-          <span v-if="inspectedStudyTarget" lang="zh" class="text-amber-300">{{ inspectedStudyTarget.character.char }}</span>
-          <span v-else class="i-mdi-compass-outline text-sm text-amber-300" aria-hidden="true" />
-          <span>О свитке</span>
-        </button>
-
-        <button
-          type="button"
-          data-coach="scroll-panel-toggle"
-          class="scroll-top-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur-md transition-colors"
-          :class="activeDrawer === 'right'
-            ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
-            : 'border-amber-200/25 bg-[#1c251f]/92 text-amber-100 hover:border-amber-200/50'"
-          :aria-expanded="activeDrawer === 'right'"
-          aria-controls="scroll-study-palette"
-          @click="toggleRightDrawer"
-        >
-          <span class="i-mdi-script-text-outline text-sm text-amber-300" aria-hidden="true" />
-          <span>Знаки и свитки</span>
-        </button>
-      </div>
     </header>
 
-    <!-- Layer 3: Desktop Floating Left Inspection Card (contextual, closable) -->
+    <!-- Compact / Mobile side drawer action pills (left: scroll info, right: symbols & scrolls) -->
+    <div
+      v-if="isCompact"
+      class="scroll-compact-actions pointer-events-none absolute inset-x-0 z-20 flex items-center justify-between gap-2"
+    >
+      <button
+        v-if="hasLeftCard"
+        type="button"
+        class="scroll-top-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-[#1c251f]/92 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur-md transition-colors hover:border-amber-200/50"
+        :class="activeDrawer === 'left'
+          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
+          : ''"
+        :aria-expanded="activeDrawer === 'left'"
+        @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
+      >
+        <span v-if="inspectedStudyTarget" lang="zh" class="text-amber-300">{{ inspectedStudyTarget.character.char }}</span>
+        <span v-else class="i-mdi-compass-outline text-sm text-amber-300" aria-hidden="true" />
+        <span>О свитке</span>
+      </button>
+
+      <button
+        type="button"
+        data-coach="scroll-panel-toggle"
+        class="scroll-top-pill pointer-events-auto ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur-md transition-colors"
+        :class="activeDrawer === 'right'
+          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
+          : 'border-amber-200/25 bg-[#1c251f]/92 text-amber-100 hover:border-amber-200/50'"
+        :aria-expanded="activeDrawer === 'right'"
+        aria-controls="scroll-study-palette"
+        @click="toggleRightDrawer"
+      >
+        <span class="i-mdi-script-text-outline text-sm text-amber-300" aria-hidden="true" />
+        <span>Знаки и свитки</span>
+        <span
+          v-if="store.uncompletedOwnedScrolls.length > 0"
+          class="rounded-full bg-amber-300/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200"
+        >
+          {{ store.uncompletedOwnedScrolls.length }}
+        </span>
+      </button>
+    </div>
+
+    <!-- Layer 3: Desktop Floating Left Inspection Card (contextual, closable, clears vertical left rail below) -->
     <Transition name="panel-slide-left">
       <div
         v-if="!isCompact && hasLeftCard"
-        class="pointer-events-none absolute left-5 top-[calc(var(--hud-safe-top)+1rem)] bottom-[calc(var(--nav-safe-bottom)+5.8rem)] z-20 flex w-[18.5rem] items-start"
+        class="pointer-events-none absolute left-5 top-[calc(var(--hud-safe-top)+1rem)] bottom-[calc(var(--nav-safe-bottom)+18.75rem)] z-20 flex w-[18.5rem] items-start"
       >
         <div class="pointer-events-auto max-h-full w-full">
           <ScrollStudyCard
@@ -434,17 +438,17 @@ onBeforeUnmount(() => {
       </button>
     </Transition>
 
-    <!-- Compact / Mobile Slide-over Drawer -->
+    <!-- Compact / Mobile Slide-over Drawer (no blur veil over the map) -->
     <Transition name="fade-fast">
       <div
         v-if="isCompact && activeDrawer !== null"
         class="absolute inset-0 z-40 flex pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)] pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))]"
-        :class="activeDrawer === 'left' ? 'justify-start' : 'justify-end'"
+        :class="[activeDrawer === 'left' ? 'justify-start' : 'justify-end', { 'pointer-events-none opacity-0': drag.isDragging.value }]"
       >
         <button
           type="button"
           :aria-label="activeDrawer === 'left' ? 'Закрыть карточку свитка' : 'Закрыть знаки и свитки'"
-          class="absolute inset-0 h-full w-full bg-black/55 backdrop-blur-[2px]"
+          class="absolute inset-0 h-full w-full bg-transparent"
           @click="activeDrawer = null"
         />
 
@@ -459,11 +463,13 @@ onBeforeUnmount(() => {
               :scroll="inspectedStudyTarget.scroll"
               :finished="inspectedStudyTarget.finished"
               closable
+              class="bg-[#18130e]/94! backdrop-blur-none!"
               @close="activeDrawer = null"
             />
             <ScrollGlimpseCard
               v-else-if="inspectedGlimpseNode"
               :node="inspectedGlimpseNode"
+              class="bg-[#18130e]/94! backdrop-blur-none!"
               @close="activeDrawer = null"
               @go-to-shop="goToShop"
               @go-to-book="goToBook"
@@ -475,6 +481,7 @@ onBeforeUnmount(() => {
             id="scroll-study-palette"
             v-model:active-tab="activeTab"
             v-model:scope="scrollScope"
+            class="bg-[#18130e]/94! backdrop-blur-none!"
             @symbol-selected="placeSelectedSymbol"
             @scroll-selected="handleScrollSelected"
             @pointerdown-symbol="drag.onPointerDown"
@@ -559,10 +566,44 @@ onBeforeUnmount(() => {
   transform: translateX(16px);
 }
 
+.scroll-heading {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.scroll-compact-actions {
+  top: calc(var(--hud-safe-top) + 0.5rem);
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
 @media (max-height: 540px) {
+  .scroll-compact-actions {
+    top: calc(var(--hud-safe-top) + 0.35rem);
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
   .scroll-top-pill {
     padding: 0.25rem 0.65rem;
     font-size: 0.7rem;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 540px) {
+  .scroll-heading {
+    display: grid;
+    place-items: center;
+    min-height: var(--hud-safe-top);
+  }
+}
+
+@media (max-width: 640px) and (min-height: 541px), (max-width: 559px) {
+  .scroll-heading {
+    padding-top: 0;
+  }
+
+  .scroll-compact-actions {
+    top: calc(var(--hud-safe-top) + 2.5rem);
   }
 }
 

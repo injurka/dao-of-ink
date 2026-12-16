@@ -35,17 +35,17 @@ watch(() => props.ink, (ink, previous) => {
       +{{ gain }}
     </span>
     <div
-      class="ink-gauge relative h-24 w-9 overflow-hidden rounded-md border border-sky-300/45 bg-[#081b30]/82 shadow-lg sm:h-30 sm:w-12"
+      class="ink-gauge relative h-28 w-10 overflow-hidden rounded-lg border border-sky-300/45 bg-[#081b30]/82 shadow-lg sm:h-36 sm:w-14"
       aria-hidden="true"
     >
       <div class="ink-liquid" :style="{ height: level }">
         <div v-if="ink || unlimited" class="ink-current" />
         <div v-if="gain" :key="pulse" class="ink-flash" />
       </div>
-      <span class="ink-ticks absolute inset-y-2 right-1.5 w-2" />
-      <span class="ink-major-ticks absolute inset-y-2 right-1.5 w-3.5" />
+      <span class="ink-ticks absolute inset-y-2.5 right-1.5 w-2 sm:w-2.5" />
+      <span class="ink-major-ticks absolute inset-y-2.5 right-1.5 w-3.5 sm:w-4" />
     </div>
-    <span class="whitespace-nowrap font-mono text-[10px] text-sky-100 sm:text-xs">{{ unlimited ? '∞' : `${ink}/${capacity}` }}</span>
+    <span class="whitespace-nowrap font-mono text-[11px] text-sky-100 sm:text-sm">{{ unlimited ? '∞' : `${ink}/${capacity}` }}</span>
   </div>
 </template>
 

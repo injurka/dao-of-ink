@@ -240,6 +240,9 @@ export class VfxEngine implements VfxController {
         click: false,
         wheel: false,
       },
+      accessibilityOptions: {
+        activateOnTab: false,
+      },
     })
 
     if (this.isDestroyed) {

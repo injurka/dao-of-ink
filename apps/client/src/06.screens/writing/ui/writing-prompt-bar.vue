@@ -56,19 +56,19 @@ const emit = defineEmits<{
   >
     <!-- SRS Active Prompt -->
     <template v-if="isSrsMode && srsCharacter">
-      <div class="flex min-w-0 flex-1 items-center gap-2.5">
+      <div class="srs-prompt-layout w-full">
         <div
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#251b13] text-lg font-bold leading-none text-amber-300/90"
+          class="srs-prompt-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-[#251b13] text-lg font-bold leading-none text-amber-300/90"
           lang="zh"
         >
           {{ isSrsRetry ? srsCharacter.char : '?' }}
         </div>
 
-        <div class="min-w-0">
-          <div class="flex min-h-6 items-center gap-1.5">
-            <strong class="truncate text-sm font-semibold text-amber-100">
-              {{ srsCharacter.translation }}
-            </strong>
+        <div class="srs-prompt-header min-w-0">
+          <strong class="srs-prompt-translation truncate text-sm font-semibold text-amber-100">
+            {{ srsCharacter.translation }}
+          </strong>
+          <span class="srs-prompt-phonetics inline-flex shrink-0 items-center gap-1.5">
             <span
               class="shrink-0 font-mono text-xs text-amber-300/90"
               lang="zh-Latn-pinyin"
@@ -76,47 +76,50 @@ const emit = defineEmits<{
               {{ formatPinyin(srsCharacter.pinyin) }}
             </span>
             <KitSpeakBtn :text="srsCharacter.char" size="xs" />
-            <span class="hidden shrink-0 items-center rounded border border-white/12 sm:inline-flex bg-white/6 px-1.5 py-0.5 text-[9px] font-medium leading-none text-stone-300/90">
-              {{ srsMasteryLabel }}
-            </span>
-          </div>
-          <div class="mt-0.5 truncate text-[11px] leading-4 text-emerald-300/90">
-            <template v-if="isGuidedRetry">
-              Запомните образец
-            </template>
-            <template v-else-if="isSrsRetry">
-              По образцу · +{{ WRITING_ECONOMY.epiphanyTabletReward }} табл.
-            </template>
-            <template v-else-if="isShiftBonus">
-              Доп. смена · +{{ WRITING_ECONOMY.shiftBonusTabletReward }} табл.
-            </template>
-            <template v-else>
-              +{{ WRITING_ECONOMY.memoryTabletReward }} табл. · +{{ WRITING_ECONOMY.memoryReputationReward }} Дао
-            </template>
-          </div>
+          </span>
+          <span class="srs-prompt-mastery inline-flex shrink-0 items-center rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium leading-none text-stone-300/85">
+            {{ srsMasteryLabel }}
+          </span>
         </div>
-      </div>
 
-      <button
-        v-if="!isSrsRetry"
-        :disabled="isRecognizing"
-        type="button"
-        class="min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
-        title="Открыть образец за одно сердечко"
-        @click="emit('dontKnow')"
-      >
-        Не знаю
-      </button>
-      <button
-        v-else-if="!isGuidedRetry"
-        :disabled="isRecognizing"
-        type="button"
-        class="min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
-        title="Пропустить знак без траты туши"
-        @click="emit('skip')"
-      >
-        {{ hasNextSrsCharacter ? 'Следующее слово' : 'Пропустить' }}
-      </button>
+        <span class="srs-prompt-divider" aria-hidden="true" />
+
+        <div class="srs-prompt-reward mt-0.5 truncate text-[11px] leading-4 text-emerald-300/90">
+          <template v-if="isGuidedRetry">
+            Запомните образец
+          </template>
+          <template v-else-if="isSrsRetry">
+            По образцу · +{{ WRITING_ECONOMY.epiphanyTabletReward }} табл.
+          </template>
+          <template v-else-if="isShiftBonus">
+            Доп. смена · +{{ WRITING_ECONOMY.shiftBonusTabletReward }} табл.
+          </template>
+          <template v-else>
+            +{{ WRITING_ECONOMY.memoryTabletReward }} табл. · +{{ WRITING_ECONOMY.memoryReputationReward }} Дао
+          </template>
+        </div>
+
+        <button
+          v-if="!isSrsRetry"
+          :disabled="isRecognizing"
+          type="button"
+          class="srs-prompt-action min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2.5 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
+          title="Открыть образец за одно сердечко"
+          @click="emit('dontKnow')"
+        >
+          Не знаю
+        </button>
+        <button
+          v-else-if="!isGuidedRetry"
+          :disabled="isRecognizing"
+          type="button"
+          class="srs-prompt-action min-h-8 shrink-0 rounded-xl border border-white/12 bg-black/30 px-2.5 text-xs text-stone-300 transition-colors hover:border-amber-200/35 hover:text-amber-100 disabled:opacity-50"
+          title="Пропустить знак без траты туши"
+          @click="emit('skip')"
+        >
+          {{ hasNextSrsCharacter ? 'Следующее слово' : 'Пропустить' }}
+        </button>
+      </div>
     </template>
 
     <!-- SRS Complete -->
@@ -233,10 +236,113 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
+.writing-prompt-bar {
+  container-type: inline-size;
+}
+
+.srs-prompt-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.625rem;
+}
+
+.srs-prompt-badge {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.srs-prompt-header {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.srs-prompt-divider {
+  display: none;
+}
+
+.srs-prompt-reward {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.srs-prompt-action {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+@container (max-width: 24rem) {
+  .srs-prompt-layout {
+    row-gap: 0.375rem;
+  }
+
+  .srs-prompt-badge {
+    grid-column: 1;
+    grid-row: 1;
+    height: 2.5rem;
+    width: 2.5rem;
+    align-self: center;
+  }
+
+  .srs-prompt-header {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+  }
+
+  .srs-prompt-translation {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .srs-prompt-mastery {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .srs-prompt-phonetics {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .srs-prompt-divider {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 1px;
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .srs-prompt-reward {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    margin-top: 0;
+  }
+
+  .srs-prompt-action {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: end;
+    min-height: 1.75rem;
+    border-radius: 0.5rem;
+    padding-inline: 0.625rem;
+    font-size: 0.6875rem;
+  }
+}
+
 @media (max-height: 540px) {
   .writing-prompt-bar {
     min-height: 2.75rem;
-    padding: 0.4rem 0.65rem;
+    padding: 0.5rem 0.75rem;
     gap: 0.5rem;
     border-radius: 0.875rem;
   }

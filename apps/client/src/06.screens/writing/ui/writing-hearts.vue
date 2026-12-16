@@ -42,16 +42,30 @@ watch([() => props.hearts, () => props.visible], ([hearts, visible], [previousHe
   <div
     ref="row"
     role="status"
-    class="mx-auto flex h-8 w-fit shrink-0 items-center justify-center gap-2 rounded-full border border-amber-200/22 bg-[#18130e]/95 px-3 shadow-[0_3px_10px_rgba(3,8,20,0.28)]"
+    class="writing-hearts mx-auto flex h-8 w-fit shrink-0 items-center justify-center gap-2 rounded-full border border-amber-200/22 bg-[#18130e]/95 px-3 shadow-[0_3px_10px_rgba(3,8,20,0.28)]"
   >
     <span class="sr-only">Сердечки: {{ hearts }} из {{ MAX_WRITING_HEARTS }}</span>
     <span
       v-for="heart in MAX_WRITING_HEARTS"
       :key="heart"
       :data-writing-heart="heart"
-      class="text-base"
+      class="writing-heart-icon text-base"
       :class="heart <= hearts ? 'i-mdi-heart text-rose-400' : 'i-mdi-heart-outline text-amber-100/55'"
       aria-hidden="true"
     />
   </div>
 </template>
+
+<style scoped>
+@media (max-height: 540px) {
+  .writing-hearts {
+    height: 1.75rem;
+    gap: 0.375rem;
+    padding-inline: 0.625rem;
+  }
+
+  .writing-heart-icon {
+    font-size: 0.875rem;
+  }
+}
+</style>

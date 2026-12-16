@@ -10,7 +10,12 @@ export interface UseQiFogOptions {
 
 /** Рисует анимированный шейдерный туман Ци на собственной Pixi-канве хоста. */
 export function useQiFog(host: Ref<HTMLElement | null>, options: UseQiFogOptions) {
-  const { app, isReady, error } = usePixiApp(host, { isActive: options.isActive })
+  const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+  const { app, isReady, error } = usePixiApp(host, {
+    isActive: options.isActive,
+    antialias: false,
+    resolution: isCoarsePointer ? 0.55 : 0.85,
+  })
   let fog: ReturnType<typeof createQiFogMesh> | null = null
   let stopTicker: (() => void) | undefined
 
@@ -18,6 +23,7 @@ export function useQiFog(host: Ref<HTMLElement | null>, options: UseQiFogOptions
     if (!ready || !pixi || fog)
       return
 
+    pixi.ticker.maxFPS = isCoarsePointer ? 30 : 45
     const instance = createQiFogMesh(options.palette)
     const startTime = performance.now()
 

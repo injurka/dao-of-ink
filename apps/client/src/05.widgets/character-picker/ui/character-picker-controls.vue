@@ -62,8 +62,8 @@ onClickOutside(controls, () => {
           type="text"
           autocomplete="off"
           class="block h-8 w-full rounded-xl border border-white/10 bg-black/30 pl-8 pr-7 text-xs text-stone-100 outline-none placeholder:text-stone-400 focus:border-amber-300/55"
-          placeholder="Иероглиф или пиньинь"
-          aria-label="Иероглиф или пиньинь"
+          placeholder="Поиск"
+          aria-label="Поиск"
         >
         <button
           v-if="query"

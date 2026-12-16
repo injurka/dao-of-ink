@@ -133,7 +133,7 @@ function returnToActivity() {
       />
     </div>
 
-    <div class="book-shell relative z-10 mx-auto flex min-h-0 w-full max-w-[74rem] flex-1 flex-col gap-3 px-3 sm:px-5">
+    <div class="book-shell relative z-10 mx-auto flex min-h-0 w-full max-w-[74rem] flex-1 flex-col gap-3">
       <div class="book-heading shrink-0">
         <KitSectionHeader
           seal="道"
@@ -151,14 +151,14 @@ function returnToActivity() {
       >
         <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
         <header data-coach="book-toolbar" class="book-toolbar game-panel-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
-          <div class="flex w-full flex-wrap rounded-xl border border-amber-200/15 bg-black/35 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Разделы Книги Дао">
+          <div class="flex w-full flex-wrap rounded-xl border border-amber-200/15 bg-black/35 p-1 lg:inline-flex lg:w-auto" role="tablist" aria-label="Разделы Книги Дао">
             <button
               type="button"
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'treatise'"
               :aria-label="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0 ? `Небесный Трактат, знаков к повторению: ${overview.dueCount}` : 'Небесный Трактат'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'treatise'
                 ? 'bg-amber-400/22 text-amber-100 shadow-sm'
                 : 'text-stone-400 hover:text-stone-200'"
@@ -180,7 +180,7 @@ function returnToActivity() {
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'dictionary'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'dictionary'
                 ? 'bg-amber-400/22 text-amber-100 shadow-sm'
                 : 'text-stone-400 hover:text-stone-200'"
@@ -199,7 +199,7 @@ function returnToActivity() {
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'formulas'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'formulas'
                 ? 'bg-amber-400/22 text-amber-100 shadow-sm'
                 : 'text-stone-400 hover:text-stone-200'"
@@ -215,7 +215,7 @@ function returnToActivity() {
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'phrases'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'phrases' ? 'bg-amber-400/22 text-amber-100 shadow-sm' : 'text-stone-400 hover:text-stone-200'"
               @click="setTab('phrases')"
             >
@@ -229,7 +229,7 @@ function returnToActivity() {
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'chronicle'"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:flex-initial sm:px-3"
+              class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'chronicle'
                 ? 'bg-amber-400/22 text-amber-100 shadow-sm'
                 : 'text-stone-400 hover:text-stone-200'"
@@ -255,20 +255,20 @@ function returnToActivity() {
           <button
             v-if="uiStore.dictionaryLookup"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 px-2.5 py-1 text-xs text-amber-100 hover:bg-amber-200/12"
+            class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 px-2.5 py-1 text-xs text-amber-100 hover:bg-amber-200/12 lg:ml-0"
             @click="returnToActivity"
           >
             <span class="i-mdi-arrow-left text-sm" aria-hidden="true" />
             К занятию
           </button>
-          <div v-else class="flex w-full items-center justify-between gap-3 text-xs sm:w-auto sm:justify-end">
+          <div v-else class="flex w-full items-center justify-between gap-3 text-xs lg:w-auto lg:justify-end">
             <div class="hidden items-center gap-1.5 text-stone-300 md:flex">
               <span class="i-mdi-yin-yang text-sm text-sky-300" aria-hidden="true" />
               <span>{{ shop.rank.title }}</span>
             </div>
-            <div class="flex flex-1 items-center gap-2 rounded-xl border border-amber-200/15 bg-black/30 px-3 py-1 sm:flex-initial">
+            <div class="flex flex-1 items-center gap-2 rounded-xl border border-amber-200/15 bg-black/30 px-3 py-1 md:flex-initial">
               <span class="text-[11px] text-stone-400">{{ headerProgress.label }}:</span>
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10 sm:w-20 sm:flex-initial">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10 md:w-20 md:flex-initial">
                 <div
                   class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300"
                   :style="{ width: `${headerProgress.percent}%` }"
@@ -337,7 +337,16 @@ function returnToActivity() {
 
 <style scoped>
 .book-shell {
+  --book-edge-x: 0.75rem;
+  padding-left: max(var(--book-edge-x), calc(env(safe-area-inset-left, 0px) + 0.5rem));
+  padding-right: max(var(--book-edge-x), calc(env(safe-area-inset-right, 0px) + 0.5rem));
   padding-bottom: calc(var(--nav-safe-bottom, 4.75rem) + 0.5rem);
+}
+
+@media (min-width: 640px) {
+  .book-shell {
+    --book-edge-x: 1.25rem;
+  }
 }
 
 .book-heading {
@@ -360,7 +369,11 @@ function returnToActivity() {
 
 @media (max-height: 540px) {
   .book-shell {
+    --book-safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --book-edge-x: max(clamp(2.25rem, 5.5vw, 4rem), calc(var(--book-safe-x) + 0.5rem));
     gap: 0.35rem;
+    padding-left: var(--book-edge-x);
+    padding-right: var(--book-edge-x);
   }
 
   .book-toolbar {

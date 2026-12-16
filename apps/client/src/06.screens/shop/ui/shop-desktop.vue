@@ -255,17 +255,11 @@ function getBarterSlot(element: Element | null): number | undefined {
   return slot === undefined ? undefined : Number(slot)
 }
 function handlePointerDownTablet(event: PointerEvent, item: CharacterData) {
-  const glyph = event.target instanceof Element && event.target.closest('.character-card-glyph')
-
-  if (event.pointerType !== 'touch' || (shop.barterOffer && glyph))
-    drag.onPointerDown(event, { kind: 'tablet', id: item.id, char: item.char, pinyin: item.pinyin })
+  drag.onPointerDown(event, { kind: 'tablet', id: item.id, char: item.char, pinyin: item.pinyin })
 }
 
 function handlePointerDownAmulet(event: PointerEvent, item: CraftedAmulet) {
-  const glyph = event.target instanceof Element && event.target.closest('.amulet-glyph')
-
-  if (event.pointerType !== 'touch' || glyph)
-    drag.onPointerDown(event, { kind: 'amulet', id: item.id, char: item.text, pinyin: item.pinyin })
+  drag.onPointerDown(event, { kind: 'amulet', id: item.id, char: item.text, pinyin: item.pinyin })
 }
 
 function handleKeydown(event: KeyboardEvent) {

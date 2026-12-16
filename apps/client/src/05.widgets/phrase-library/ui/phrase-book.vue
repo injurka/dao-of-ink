@@ -44,7 +44,7 @@ const matchingWords = computed(() => {
         v-model="query"
         type="search"
         aria-label="Поиск по фразовому словарю"
-        placeholder="Знак, пиньинь или перевод"
+        placeholder="Поиск"
         class="min-w-0 flex-1 basis-36 rounded-lg border border-amber-200/20 bg-black/25 px-2.5 py-1 text-xs text-amber-100"
       >
     </div>

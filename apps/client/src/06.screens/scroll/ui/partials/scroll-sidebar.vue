@@ -195,7 +195,7 @@ function selectSymbol(item: CharacterData) {
           :quantity="item.available > 1 ? item.available : undefined"
           :selected="scrollStore.selectedTablet === item.char"
           :data-coach="item.id === 'R-bn' ? 'scroll-tablet-bn' : (item.id === 'R-mu' ? 'scroll-tablet-mu' : undefined)"
-          class="cursor-grab active:cursor-grabbing"
+          class="touch-none cursor-grab active:cursor-grabbing"
           @click="selectSymbol(item)"
           @pointerdown="emit('pointerdownSymbol', $event, item)"
         />
@@ -347,7 +347,7 @@ function selectSymbol(item: CharacterData) {
             v-model="compositeQuery"
             type="search"
             aria-label="Поиск составных знаков"
-            placeholder="Иероглиф, пиньинь или перевод…"
+            placeholder="Поиск"
             class="w-full rounded-lg border border-white/12 bg-black/35 px-2.5 py-1.5 text-xs text-amber-100 placeholder-stone-500 outline-none focus:border-amber-300/50"
           >
           <article

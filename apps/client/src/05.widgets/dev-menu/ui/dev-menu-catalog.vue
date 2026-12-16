@@ -41,7 +41,7 @@ function updateQuery(event: Event) {
         :value="tools.state.query"
         type="search"
         autocomplete="off"
-        placeholder="Иероглиф, ID, перевод или пиньинь"
+        placeholder="Поиск"
         aria-label="Поиск по каталогу"
         class="w-full rounded-xl border border-white/10 bg-black/25 py-3 pl-10 pr-10 text-sm text-stone-100 outline-none transition placeholder:text-stone-600 focus:border-amber-200/45 focus:ring-2 focus:ring-amber-200/10"
         @input="updateQuery"
