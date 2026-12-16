@@ -19,6 +19,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 728,
     center: true,
+    fullscreen: true,
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#0a0a0c',
@@ -28,6 +29,16 @@ function createWindow() {
       contextIsolation: true,
       webSecurity: true,
     },
+  })
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.key !== 'F11')
+      return
+
+    event.preventDefault()
+
+    if (mainWindow && !input.isAutoRepeat)
+      mainWindow.setFullScreen(!mainWindow.isFullScreen())
   })
 
   // Open external links in default system browser

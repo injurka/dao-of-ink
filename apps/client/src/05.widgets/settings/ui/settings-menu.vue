@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
 import KitCursor from '~/01.kit/kit-cursor/ui/kit-cursor.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -6,8 +7,11 @@ import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.st
 
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
-
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+
+const canToggleFullscreen = !('electronAPI' in window) && document.fullscreenEnabled
+const isFullscreen = ref(document.fullscreenElement === document.documentElement)
+const fullscreenError = ref(false)
 const isConfirming = ref(false)
 const isBusy = ref(false)
 const error = ref<string | null>(null)
@@ -18,6 +22,7 @@ const canSkip = computed(() => inventory.isLoaded && inventory.progressionStep?.
 function open() {
   isConfirming.value = false
   error.value = null
+  fullscreenError.value = false
   playUiSound('select')
   dialog.value?.showModal()
 }
@@ -27,6 +32,27 @@ function close() {
     return
 
   dialog.value?.close()
+}
+
+async function toggleFullscreen() {
+  fullscreenError.value = false
+
+  try {
+    if (isFullscreen.value) {
+      await document.exitFullscreen()
+
+      return
+    }
+
+    close()
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+  }
+  catch {
+    fullscreenError.value = true
+
+    if (dialog.value && !dialog.value.open)
+      dialog.value.showModal()
+  }
 }
 
 async function skipTutorial() {
@@ -52,6 +78,10 @@ async function skipTutorial() {
     isBusy.value = false
   }
 }
+
+useEventListener(document, 'fullscreenchange', () => {
+  isFullscreen.value = document.fullscreenElement === document.documentElement
+})
 </script>
 
 <template>
@@ -86,6 +116,21 @@ async function skipTutorial() {
         >
           <span class="i-mdi-close text-lg" aria-hidden="true" />
         </button>
+      </div>
+
+      <div v-if="canToggleFullscreen" class="mt-4">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200/25 bg-amber-200/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:border-amber-200/40 hover:bg-amber-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+          :disabled="isBusy"
+          @click="toggleFullscreen"
+        >
+          <span :class="isFullscreen ? 'i-mdi-fullscreen-exit' : 'i-mdi-fullscreen'" class="text-base" aria-hidden="true" />
+          {{ isFullscreen ? 'Выйти из полноэкранного режима' : 'Во весь экран' }}
+        </button>
+        <p v-if="fullscreenError" class="mt-2 text-xs text-rose-200" role="alert">
+          Не удалось переключить полноэкранный режим
+        </p>
       </div>
 
       <section class="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
