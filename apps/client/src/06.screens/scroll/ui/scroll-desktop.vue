@@ -92,7 +92,7 @@ watch(isSceneReady, (ready) => {
 }, { immediate: true })
 
 watch(activeDrawer, (drawer) => {
-  if (!drawer)
+  if (drawer !== 'right')
     pendingNodeId.value = null
 })
 
@@ -193,9 +193,6 @@ function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
   if (action === 'place') {
     triggerNodePlaceVfx(node.id)
     pendingNodeId.value = null
-
-    if (isCompact.value)
-      activeDrawer.value = null
   }
 
   return action === 'place'
@@ -243,9 +240,6 @@ function placeSelectedSymbol(item: CharacterData) {
   }
 
   pendingNodeId.value = null
-
-  if (isCompact.value && node)
-    activeDrawer.value = null
 }
 
 function handleScrollSelected() {
@@ -337,15 +331,15 @@ onBeforeUnmount(() => {
     <!-- Compact / Mobile side drawer action pills (left: scroll info, right: symbols & scrolls) -->
     <div
       v-if="isCompact"
-      class="scroll-compact-actions pointer-events-none absolute inset-x-0 z-20 flex items-center justify-between gap-2"
+      class="scroll-compact-actions pointer-events-none absolute inset-x-0 z-50 flex items-center justify-between gap-2"
     >
       <button
         v-if="hasLeftCard"
         type="button"
-        class="scroll-top-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-[#1c251f]/92 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur-md transition-colors hover:border-amber-200/50"
+        class="scroll-top-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs shadow-lg backdrop-blur-md transition-colors"
         :class="activeDrawer === 'left'
-          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
-          : ''"
+          ? 'border-amber-300/75 bg-[#554321]/95 text-amber-50'
+          : 'border-amber-200/25 bg-[#1c251f]/92 text-amber-100 hover:border-amber-200/50'"
         :aria-expanded="activeDrawer === 'left'"
         @click="activeDrawer = activeDrawer === 'left' ? null : 'left'"
       >
@@ -359,7 +353,7 @@ onBeforeUnmount(() => {
         data-coach="scroll-panel-toggle"
         class="scroll-top-pill pointer-events-auto ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur-md transition-colors"
         :class="activeDrawer === 'right'
-          ? 'border-amber-300/65 bg-amber-400/22 text-amber-50'
+          ? 'border-amber-300/75 bg-[#554321]/95 text-amber-50'
           : 'border-amber-200/25 bg-[#1c251f]/92 text-amber-100 hover:border-amber-200/50'"
         :aria-expanded="activeDrawer === 'right'"
         aria-controls="scroll-study-palette"
@@ -442,7 +436,7 @@ onBeforeUnmount(() => {
     <Transition name="fade-fast">
       <div
         v-if="isCompact && activeDrawer !== null"
-        class="absolute inset-0 z-40 flex pt-[var(--hud-safe-top)] pb-[var(--nav-safe-bottom)] pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))]"
+        class="absolute inset-0 z-40 flex pt-[calc(var(--hud-safe-top)+var(--scroll-actions-offset)+var(--scroll-actions-space))] pb-[var(--nav-safe-bottom)] pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))]"
         :class="[activeDrawer === 'left' ? 'justify-start' : 'justify-end', { 'pointer-events-none opacity-0': drag.isDragging.value }]"
       >
         <button
@@ -481,7 +475,9 @@ onBeforeUnmount(() => {
             id="scroll-study-palette"
             v-model:active-tab="activeTab"
             v-model:scope="scrollScope"
+            closable
             class="bg-[#18130e]/94! backdrop-blur-none!"
+            @close="activeDrawer = null"
             @symbol-selected="placeSelectedSymbol"
             @scroll-selected="handleScrollSelected"
             @pointerdown-symbol="drag.onPointerDown"
@@ -514,6 +510,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .scroll-desktop-view {
   --font-pixel: 'Maple Mono CN', monospace;
+  --scroll-actions-offset: 0.5rem;
+  --scroll-actions-space: 2.75rem;
   font-family: var(--font-pixel);
 }
 
@@ -571,14 +569,18 @@ onBeforeUnmount(() => {
 }
 
 .scroll-compact-actions {
-  top: calc(var(--hud-safe-top) + 0.5rem);
+  top: calc(var(--hud-safe-top) + var(--scroll-actions-offset));
   padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
   padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
 }
 
 @media (max-height: 540px) {
+  .scroll-desktop-view {
+    --scroll-actions-offset: 0.35rem;
+    --scroll-actions-space: 2.25rem;
+  }
+
   .scroll-compact-actions {
-    top: calc(var(--hud-safe-top) + 0.35rem);
     padding-left: max(8px, env(safe-area-inset-left, 0px));
     padding-right: max(8px, env(safe-area-inset-right, 0px));
   }
@@ -602,8 +604,8 @@ onBeforeUnmount(() => {
     padding-top: 0;
   }
 
-  .scroll-compact-actions {
-    top: calc(var(--hud-safe-top) + 2.5rem);
+  .scroll-desktop-view {
+    --scroll-actions-offset: 2.5rem;
   }
 }
 

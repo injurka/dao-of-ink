@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UseQiFogOptions } from '../lib/use-qi-fog'
 import type { QiFogPalette } from '../model/qi-fog-palettes'
 import { useQiFog } from '../lib/use-qi-fog'
 
@@ -6,6 +7,7 @@ const props = defineProps<{
   image: string
   active: boolean
   palette: QiFogPalette
+  fogQuality?: UseQiFogOptions['quality']
 }>()
 
 const emit = defineEmits<{
@@ -14,7 +16,11 @@ const emit = defineEmits<{
 
 const fogHost = useTemplateRef<HTMLElement>('fogHost')
 
-const { isReady, error } = useQiFog(fogHost, { isActive: () => props.active, palette: props.palette })
+const { isReady, error } = useQiFog(fogHost, {
+  isActive: () => props.active,
+  palette: props.palette,
+  quality: props.fogQuality,
+})
 
 watch([isReady, error], ([ready, failure]) => {
   if (ready || failure)

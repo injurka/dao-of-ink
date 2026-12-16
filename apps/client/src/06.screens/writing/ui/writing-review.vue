@@ -8,7 +8,9 @@ import {
   getUnlockedCompoundLexemes,
   MEANING_REVIEW_RULES,
 } from '@dao-of-ink/domain'
+import { useResizeObserver } from '@vueuse/core'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
+import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 
@@ -27,10 +29,18 @@ interface ActiveQuestion {
   quiz: ReviewQuizQuestion
 }
 
-defineProps<{ continueLabel: string }>()
+interface Props {
+  continueLabel: string
+}
+
+defineProps<Props>()
 const emit = defineEmits<{ continue: [] }>()
 
 const inventory = useInventoryStore()
+const { isShort } = useViewportLayout()
+const promptRow = useTemplateRef<HTMLElement>('promptRow')
+const heading = useTemplateRef<HTMLElement>('heading')
+const continueButton = useTemplateRef<HTMLButtonElement>('continueButton')
 
 const catalog = new Map(allCharacters.map(character => [character.id, character]))
 const fallbackCatalog = allCharacters.map(characterToQuizItem)
@@ -43,8 +53,6 @@ const answer = ref<string>()
 const earned = ref(0)
 const saving = ref(false)
 const saveFailed = ref(false)
-const heading = ref<HTMLElement>()
-const continueButton = ref<HTMLButtonElement>()
 const modeHint: Record<ReviewQuizMode, string> = {
   'char-to-meaning': 'Выберите перевод',
   'meaning-to-char': 'Выберите китайский знак',
@@ -110,6 +118,29 @@ watch(filter, () => {
   freePracticeQueue.value = []
   nextQuestion()
 })
+watch([question, answer], fitPrompt, { flush: 'post' })
+
+function fitPrompt() {
+  const prompt = heading.value
+  const availableHeight = promptRow.value?.getBoundingClientRect().height
+
+  if (!prompt || !availableHeight)
+    return
+
+  prompt.style.removeProperty('font-size')
+
+  if (prompt.getBoundingClientRect().height <= availableHeight)
+    return
+
+  const fontSize = Number.parseFloat(getComputedStyle(prompt).fontSize)
+
+  for (let size = Math.ceil(fontSize) - 1; size > 0; size--) {
+    prompt.style.fontSize = `${size}px`
+
+    if (prompt.getBoundingClientRect().height <= availableHeight)
+      break
+  }
+}
 
 function hashId(day: number, id: string): number {
   let seed = day
@@ -264,10 +295,12 @@ function choose(choice: string) {
   earned.value = result.inkEarned
   void trackSave(result.saved)
 }
+
+useResizeObserver(promptRow, fitPrompt)
 </script>
 
 <template>
-  <div class="flex max-h-full min-h-0 min-w-0 flex-1 flex-col gap-2">
+  <div class="mx-auto flex max-h-full min-h-0 min-w-0 w-full max-w-[34rem] flex-1 flex-col gap-2">
     <div class="flex shrink-0 flex-nowrap items-center justify-between gap-1.5 px-0.5 sm:gap-2 sm:px-1">
       <div class="inline-flex min-w-0 shrink items-center rounded-full border border-sky-200/20 bg-sky-950/50 p-0.5 text-[10px] sm:text-[11px]">
         <button
@@ -323,226 +356,191 @@ function choose(choice: string) {
         </template>
       </span>
     </div>
-    <section class="review-panel pointer-events-auto min-h-0 min-w-0 overflow-y-auto rounded-2xl border border-sky-200/30 p-3 text-sky-50 shadow-xl backdrop-blur-md sm:p-5" aria-label="Повторение">
-      <div v-if="question" :key="`${question.quiz.item.id}-${question.quiz.mode}`" class="review-card">
-        <p class="mb-1 text-center text-xs text-sky-200/85">
-          {{ modeHint[question.quiz.mode] }}
-          <span v-if="question.quiz.item.isWord" class="ml-1 rounded bg-sky-400/18 px-1.5 py-0.5 text-[10px] text-sky-100">
-            Слово
-          </span>
-        </p>
-        <div class="mb-3 flex items-center justify-center gap-2">
-          <h2
-            ref="heading"
-            tabindex="-1"
-            class="m-0 text-center font-semibold"
-            :class="question.quiz.promptLang === 'zh' ? 'text-3xl' : question.quiz.promptLang === 'zh-Latn-pinyin' ? 'font-mono text-2xl text-amber-200' : 'text-lg'"
-            :lang="question.quiz.promptLang"
-          >
-            {{ formatQuestionText(question.quiz.prompt, question.quiz.promptLang) }}
-          </h2>
-          <KitSpeakBtn
-            :class="{ invisible: question.quiz.promptLang !== 'zh-Latn-pinyin' && answer === undefined }"
-            :text="question.quiz.item.char"
-            size="xs"
-          />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            v-for="(choice, index) in question.quiz.choices"
-            :key="choice"
-            type="button"
-            :lang="question.quiz.choiceLang"
-            :aria-disabled="answer !== undefined"
-            class="review-choice min-h-10 break-words rounded-lg border px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-sky-200"
-            :style="{ '--choice-delay': `${index * 35}ms` }"
-            :class="[
-              question.quiz.choiceLang === 'zh' ? 'text-xl' : question.quiz.choiceLang === 'zh-Latn-pinyin' ? 'font-mono text-sm' : 'text-sm',
-              answer !== undefined && choice === question.quiz.correctChoice
-                ? 'review-hit border-cyan-300/80 bg-cyan-400/25 text-cyan-50'
-                : answer === choice
-                  ? 'review-miss border-rose-400/70 bg-rose-950/75'
-                  : 'border-sky-200/20 bg-sky-950/35 hover:border-sky-300/65 hover:bg-sky-400/12',
-            ]"
-            @click="choose(choice)"
-          >
-            {{ formatQuestionText(choice, question.quiz.choiceLang) }}
-          </button>
-        </div>
-
+    <section
+      aria-label="Повторение"
+      class="pointer-events-auto min-h-0 min-w-0 overflow-y-auto overscroll-contain [font-family:system-ui,sans-serif]"
+    >
+      <div v-if="question">
         <div
-          class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200/15 bg-black/25 px-3 py-2 text-xs text-sky-100"
-          :class="{ invisible: answer === undefined }"
+          class="review-question rounded-2xl border border-[#8ccbeb]/30 px-3 text-[#eef8ff] sm:px-5"
+          :class="isShort ? 'py-2' : 'py-3.5 sm:py-4'"
         >
-          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span lang="zh-Hans" class="text-base font-semibold text-amber-100">{{ question.quiz.item.char }}</span>
-            <span lang="zh-Latn-pinyin" class="font-mono text-amber-300/90">{{ formatPinyin(question.quiz.item.pinyin) }}</span>
-            <span class="text-stone-300">— {{ question.quiz.item.translation }}</span>
+          <div class="text-center" :class="isShort ? 'mb-2' : 'mb-3 sm:mb-4'">
+            <p class="m-0 text-sm font-medium leading-snug text-[#b3d2e3]">
+              {{ modeHint[question.quiz.mode] }}
+            </p>
+            <div ref="promptRow" class="mt-1.5 flex h-[3.75rem] items-center justify-center gap-1.5 sm:h-[4.6875rem]">
+              <h2
+                ref="heading"
+                tabindex="-1"
+                class="m-0 min-w-0 max-w-full text-balance font-semibold [overflow-wrap:anywhere]"
+                :class="question.quiz.promptLang === 'zh'
+                  ? 'text-5xl font-mono leading-none sm:text-6xl'
+                  : question.quiz.promptLang === 'zh-Latn-pinyin' ? 'text-3xl font-mono leading-tight' : 'text-2xl leading-tight'"
+                :lang="question.quiz.promptLang"
+              >
+                {{ formatQuestionText(question.quiz.prompt, question.quiz.promptLang) }}
+              </h2>
+              <KitSpeakBtn
+                v-if="question.quiz.promptLang === 'zh-Latn-pinyin' && answer === undefined"
+                :text="question.quiz.item.char"
+                class="!border-sky-200/30 !bg-sky-950/60 !text-sky-100 !shadow-none"
+                size="md"
+              />
+            </div>
           </div>
-          <KitSpeakBtn :text="question.quiz.item.char" size="xs" />
+
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.25rem),1fr))] gap-1.5 sm:grid-cols-2 sm:gap-2">
+            <button
+              v-for="choice in question.quiz.choices"
+              :key="choice"
+              type="button"
+              :lang="question.quiz.choiceLang"
+              :aria-disabled="answer !== undefined"
+              :tabindex="answer === undefined ? undefined : -1"
+              class="grid min-h-11 grid-cols-[1fr_auto] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200 motion-reduce:transition-none sm:px-3"
+              :class="[
+                question.quiz.choiceLang === 'zh' ? 'text-xl font-mono' : question.quiz.choiceLang === 'zh-Latn-pinyin' ? 'font-mono text-base' : 'text-base',
+                answer !== undefined && choice === question.quiz.correctChoice
+                  ? 'border-[#71c6d6]/65 bg-[#164452] text-[#d3f5f8]'
+                  : answer === choice
+                    ? 'border-[#ca8a9e]/55 bg-[#392b40] text-[#f4d0dc]'
+                    : answer !== undefined
+                      ? 'border-sky-200/12 bg-[#102536] text-[#9bb7c8]'
+                      : 'border-sky-200/20 bg-[#112a3c] hover:border-sky-200/60 hover:bg-[#19394e]',
+              ]"
+              @click="choose(choice)"
+            >
+              <span class="min-w-0 [overflow-wrap:anywhere]">{{ formatQuestionText(choice, question.quiz.choiceLang) }}</span>
+              <span
+                aria-hidden="true"
+                class="w-4 text-base"
+                :class="answer !== undefined && choice === question.quiz.correctChoice ? 'i-mdi-check' : answer === choice ? 'i-mdi-close' : ''"
+              />
+            </button>
+          </div>
         </div>
 
-        <div
-          class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t pt-2"
-          :class="answer === undefined ? 'border-transparent' : 'border-sky-200/12'"
-        >
-          <p role="status" class="flex h-9 min-w-0 items-center text-xs sm:text-sm">
-            <span v-if="answer !== undefined" class="review-feedback">
-              <template v-if="saveFailed">
-                Ошибка сохранения
-              </template>
-              <template v-else-if="answer !== question.quiz.correctChoice">
-                Неверно<span class="sr-only">. Верный ответ — {{ formatQuestionText(question.quiz.correctChoice, question.quiz.choiceLang) }}</span>
-              </template>
-              <template v-else-if="earned">
-                <span class="inline-flex flex-wrap items-center gap-x-2">
-                  Верно
-                  <strong class="review-reward inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-cyan-400/16 px-2 py-0.5 text-cyan-100">
-                    <span class="i-mdi-water text-cyan-300" aria-hidden="true" />
-                    +{{ earned }} туши
+        <div class="mt-2">
+          <div
+            class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-1.5 rounded-xl border p-2.5 text-[#e7f2fa] sm:items-center sm:px-3"
+            :class="answer === undefined ? 'border-transparent' : 'border-sky-200/23 bg-[#102536]'"
+          >
+            <div class="min-w-0">
+              <p role="status" class="m-0 flex min-h-5 flex-wrap items-baseline gap-x-2 text-sm leading-snug">
+                <template v-if="answer !== undefined">
+                  <strong :class="answer === question.quiz.correctChoice ? 'text-[#a5e5ea]' : 'text-[#efb8ca]'">
+                    {{ answer === question.quiz.correctChoice ? 'Верно' : 'Неверно' }}
                   </strong>
-                </span>
-              </template>
-              <template v-else-if="question?.isFreePractice">
-                Верно · свободная практика
-              </template>
-              <template v-else-if="!hasInkRewardLeft">
-                Верно · память FSRS закреплена
-              </template>
-              <template v-else>
-                Верно · резервуар полон
-              </template>
-            </span>
-            <span v-else-if="inventory.ink >= inventory.inkCapacity" class="text-sky-200">
-              Флакон полон
-            </span>
-          </p>
-          <button
-            type="button"
-            class="h-9 w-24 rounded-lg px-2 border border-sky-300/50 bg-sky-400/18 text-xs transition-colors enabled:hover:bg-sky-400/30 disabled:opacity-40 sm:text-sm"
-            :class="{ invisible: answer === undefined }"
-            :aria-label="saveFailed ? 'Сохранить тушь снова' : undefined"
-            :disabled="answer === undefined || saving"
-            @click="saveFailed ? trackSave(inventory.save()) : nextQuestion()"
-          >
-            {{ saveFailed ? 'Повторить' : remaining > 0 ? 'Далее' : 'Завершить' }}
-          </button>
+                  <span v-if="answer !== question.quiz.correctChoice" class="sr-only">
+                    Верный ответ — {{ formatQuestionText(question.quiz.correctChoice, question.quiz.choiceLang) }}.
+                  </span>
+                  <span v-if="saveFailed" class="text-xs text-[#efb8ca]">Ошибка сохранения</span>
+                  <span v-else-if="earned" class="text-xs text-[#aee4ef]">+{{ earned }} туши</span>
+                  <span v-else-if="answer === question.quiz.correctChoice && !question.isFreePractice && inventory.ink >= inventory.inkCapacity" class="text-xs text-[#c6dce9]">Флакон полон</span>
+                </template>
+                <span v-else-if="inventory.ink >= inventory.inkCapacity" class="rounded-md bg-sky-950/90 px-2 py-0.5 text-xs text-sky-100">Флакон полон</span>
+              </p>
+              <div class="mt-1 flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug" :class="{ invisible: answer === undefined }">
+                <span v-if="question.quiz.promptLang !== 'zh'" lang="zh-Hans" class="font-mono text-base">{{ question.quiz.item.char }}</span>
+                <span lang="zh-Latn-pinyin" class="font-mono text-sm text-[#aee4ef]">{{ formatPinyin(question.quiz.item.pinyin) }}</span>
+                <span class="text-sm text-[#c6dce9] [overflow-wrap:anywhere]">{{ question.quiz.item.translation }}</span>
+                <KitSpeakBtn
+                  :text="question.quiz.item.char"
+                  class="!border-sky-200/30 !bg-sky-950/60 !text-sky-100 !shadow-none !transition-colors"
+                  size="xs"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-[#a8d7e9] px-2.5 py-1.5 text-sm font-semibold text-[#102536] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200 enabled:hover:bg-[#cbecf8] disabled:opacity-55 motion-reduce:transition-none sm:px-3"
+              :class="{ invisible: answer === undefined }"
+              :aria-label="saveFailed ? 'Сохранить тушь снова' : undefined"
+              :disabled="answer === undefined || saving"
+              @click="saveFailed ? trackSave(inventory.save()) : nextQuestion()"
+            >
+              {{ saveFailed ? 'Повторить' : remaining > 0 ? 'Далее' : 'Завершить' }}
+              <span v-if="!saveFailed" class="i-mdi-arrow-right hidden text-sm sm:inline-block" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
-      <div v-else-if="hasFreePracticeCandidates" class="py-4 text-center">
-        <h2 ref="heading" tabindex="-1" class="m-0 text-lg font-semibold">
-          {{ filter === 'words' && wordDueIds.length === 0 ? 'Созревшие слова пройдены' : 'Очередь повторения пройдена' }}
-        </h2>
-        <p class="mb-0 mt-2 text-sm text-sky-200">
-          Новые карточки FSRS появятся по реальному времени, но можно продолжить свободную тренировку.
+      <div v-else class="review-question rounded-2xl border border-[#8ccbeb]/30 p-4 text-center text-[#eef8ff] sm:p-5">
+        <template v-if="hasFreePracticeCandidates">
+          <h2 ref="heading" tabindex="-1" class="m-0 text-lg font-semibold">
+            {{ filter === 'words' ? 'Все доступные слова повторены' : 'Очередь повторения пройдена' }}
+          </h2>
+          <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              class="min-h-11 rounded-lg bg-[#a8d7e9] px-3 py-1.5 text-sm font-semibold text-[#102536] hover:bg-[#cbecf8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200"
+              @click="startFreePractice"
+            >
+              Свободная тренировка
+            </button>
+            <button
+              ref="continueButton"
+              type="button"
+              data-coach="writing-review-continue"
+              class="min-h-11 rounded-lg border border-sky-200/25 bg-[#112a3c] px-3 py-1.5 text-sm font-medium hover:border-sky-200/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200"
+              @click="emit('continue')"
+            >
+              {{ continueLabel }}
+            </button>
+          </div>
+        </template>
+        <p v-else class="m-0 text-sm">
+          {{ filter === 'words'
+            ? 'Изучите первые составные слова, чтобы начать повторение.'
+            : 'Изучите первый знак, чтобы начать повторение.' }}
         </p>
-        <div class="mt-4 flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            class="rounded-lg border border-emerald-300/50 bg-emerald-400/18 px-4 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-400/28 focus-visible:outline-2 focus-visible:outline-emerald-200"
-            @click="startFreePractice"
-          >
-            Свободная тренировка карточек
-          </button>
-          <button
-            ref="continueButton"
-            type="button"
-            data-coach="writing-review-continue"
-            class="rounded-lg border border-sky-300/60 bg-sky-400/20 px-4 py-2 text-sm font-semibold text-sky-50 hover:bg-sky-400/30 focus-visible:outline-2 focus-visible:outline-sky-200"
-            @click="emit('continue')"
-          >
-            {{ continueLabel }}
-          </button>
-        </div>
       </div>
-      <p v-else class="text-sm">
-        Изучите первый знак, чтобы начать повторение.
-      </p>
     </section>
   </div>
 </template>
 
 <style scoped>
-.review-panel {
+.review-question {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   background:
-    radial-gradient(ellipse at 50% 0%, #22648982, transparent 70%),
-    linear-gradient(155deg, #10243aef, #101a2be5 70%, #143750f2);
-  animation: review-enter 260ms ease-out both;
+    radial-gradient(ellipse at 50% 0%, #1b4660, transparent 70%), linear-gradient(155deg, #10293bed, #111e30f7 76%);
+  box-shadow:
+    inset 0 1px 0 #c6edff16,
+    0 8px 22px #080f1c26;
 }
 
-.review-card,
-.review-feedback {
-  animation: review-enter 240ms ease-out both;
+.review-question::before {
+  position: absolute;
+  z-index: -1;
+  inset: -43% -30% auto;
+  height: 120%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 48% 58%, #5dbbe05e, transparent 52%),
+    linear-gradient(114deg, transparent 37%, #abedff31 49%, transparent 61%);
+  mask-image: radial-gradient(ellipse at 50% 48%, black 25%, transparent 70%);
+  content: '';
+  animation: review-shimmer 9s ease-in-out infinite alternate;
 }
 
-.review-choice {
-  animation: review-enter 240ms var(--choice-delay) ease-out both;
-}
-
-.review-choice.review-hit {
-  animation: review-hit 520ms ease-out;
-}
-
-.review-choice.review-miss {
-  animation: review-miss 280ms ease-out;
-}
-
-.review-reward {
-  animation: review-hit 650ms ease-out;
-}
-
-@keyframes review-enter {
+@keyframes review-shimmer {
   from {
-    transform: translateY(6px);
-    opacity: 0;
+    transform: translateX(-18%) rotate(-7deg);
+    opacity: 0.6;
   }
+
   to {
-    transform: translateY(0);
+    transform: translateX(18%) rotate(5deg);
     opacity: 1;
   }
 }
 
-@keyframes review-hit {
-  0% {
-    box-shadow: inset 0 0 0 0 #72ebff00;
-  }
-  30% {
-    box-shadow:
-      inset 0 0 18px #72ebff60,
-      0 0 12px #42c8ff55;
-  }
-  100% {
-    box-shadow: inset 0 0 0 0 #72ebff00;
-  }
-}
-
-@keyframes review-miss {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25%,
-  75% {
-    transform: translateX(-3px);
-  }
-  50% {
-    transform: translateX(3px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .review-panel,
-  .review-card,
-  .review-choice,
-  .review-choice.review-hit,
-  .review-choice.review-miss,
-  .review-feedback,
-  .review-reward {
+  .review-question::before {
     animation: none;
-  }
-
-  .review-choice {
-    transition: none;
   }
 }
 </style>

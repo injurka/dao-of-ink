@@ -222,10 +222,10 @@ export class ScrollWorldEngine {
     await app.init({
       resizeTo: host,
       backgroundAlpha: 0,
-      antialias: true,
+      antialias: false,
       autoDensity: true,
       preference: 'webgl',
-      resolution: this.uiDpr,
+      resolution: Math.min(this.uiDpr, 1.5),
       eventFeatures: {
         move: false,
         globalMove: false,

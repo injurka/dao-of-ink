@@ -14,11 +14,13 @@ import ScrollPaperMark from './scroll-paper-mark.vue'
 
 interface Props {
   activeTab: 'symbols' | 'scrolls'
+  closable?: boolean
 }
 
 defineProps<Props>()
 
 const emit = defineEmits<{
+  (e: 'close'): void
   (e: 'update:activeTab', value: 'symbols' | 'scrolls'): void
   (e: 'symbolSelected', item: CharacterData): void
   (e: 'scrollSelected'): void
@@ -146,8 +148,17 @@ function selectSymbol(item: CharacterData) {
     class="game-side-panel"
   >
     <!-- Tabs Header -->
-    <div class="scroll-panel-header game-side-panel-header">
-      <div class="grid grid-cols-2 gap-1 rounded-xl border border-white/8 bg-black/25 p-1" role="tablist" aria-label="Раздел панели постижения">
+    <div class="scroll-panel-header game-side-panel-header flex items-center gap-1.5">
+      <button
+        v-if="closable"
+        type="button"
+        aria-label="Закрыть панель «Знаки и свитки»"
+        class="grid size-8 shrink-0 place-items-center rounded-lg border border-white/8 bg-black/25 text-amber-100 transition-colors hover:border-amber-200/50"
+        @click="emit('close')"
+      >
+        <span class="i-mdi-close text-sm" aria-hidden="true" />
+      </button>
+      <div class="grid flex-1 grid-cols-2 gap-1 rounded-xl border border-white/8 bg-black/25 p-1" role="tablist" aria-label="Раздел панели постижения">
         <button
           type="button"
           role="tab"

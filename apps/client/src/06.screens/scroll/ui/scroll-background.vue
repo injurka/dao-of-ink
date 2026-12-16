@@ -17,6 +17,7 @@ const ui = useUiStore()
     :image="scrollBg"
     :active="ui.currentScreen === 'scroll'"
     :palette="QI_FOG_PALETTES.sage"
+    :fog-quality="{ resolution: 0.35, maxFps: 30 }"
     @settled="emit('settled')"
   />
 </template>

@@ -1,6 +1,6 @@
 {
   "name": "@dao-of-ink/infrastructure",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "main": "src/index.ts",
   "scripts": {
     "lint": "eslint . --fix",
