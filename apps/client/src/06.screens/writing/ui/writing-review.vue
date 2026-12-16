@@ -369,14 +369,14 @@ useResizeObserver(promptRow, fitPrompt)
             <p class="m-0 text-sm font-medium leading-snug text-[#b3d2e3]">
               {{ modeHint[question.quiz.mode] }}
             </p>
-            <div ref="promptRow" class="mt-1.5 flex h-[3.75rem] items-center justify-center gap-1.5 sm:h-[4.6875rem]">
+            <div ref="promptRow" class="mt-1.5 flex h-[4.6875rem] items-center justify-center gap-1.5">
               <h2
                 ref="heading"
                 tabindex="-1"
                 class="m-0 min-w-0 max-w-full text-balance font-semibold [overflow-wrap:anywhere]"
                 :class="question.quiz.promptLang === 'zh'
                   ? 'text-5xl font-mono leading-none sm:text-6xl'
-                  : question.quiz.promptLang === 'zh-Latn-pinyin' ? 'text-3xl font-mono leading-tight' : 'text-2xl leading-tight'"
+                  : question.quiz.promptLang === 'zh-Latn-pinyin' ? 'text-3xl font-mono leading-tight' : 'text-2xl leading-[1.15]'"
                 :lang="question.quiz.promptLang"
               >
                 {{ formatQuestionText(question.quiz.prompt, question.quiz.promptLang) }}
