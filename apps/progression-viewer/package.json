@@ -1,7 +1,7 @@
 {
   "name": "@dao-of-ink/progression-viewer",
   "type": "module",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
