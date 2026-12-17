@@ -397,7 +397,7 @@ onBeforeUnmount(() => {
 
     <!-- LAYER 6: Interactive Pavilion UI Stage -->
     <div
-      class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center gap-4 px-4 pb-[var(--nav-safe-bottom)] pt-4 sm:px-6 lg:gap-5"
+      class="shop-stage relative z-20 mx-auto flex min-h-0 w-full max-w-[1260px] flex-1 items-center gap-4 px-4 pb-[calc(var(--nav-safe-bottom)+0.5rem)] pt-4 sm:px-6 lg:gap-5"
       :class="showShelf ? 'justify-end' : 'justify-center'"
     >
       <div
@@ -406,7 +406,7 @@ onBeforeUnmount(() => {
       />
 
       <!-- Center Scroll (Buyer, Wandering Monk, or Evening Summary) -->
-      <div class="shop-center-slot flex max-h-full min-h-0 min-w-0 max-w-[520px] flex-1 flex-col justify-center">
+      <div class="shop-center-slot flex h-full max-h-full min-h-0 min-w-0 max-w-[520px] flex-1 flex-col justify-center">
         <ShopCounter :is-over-scales="drag.isOverTarget.value" />
       </div>
 
@@ -631,7 +631,7 @@ onBeforeUnmount(() => {
   }
 
   .shop-stage {
-    padding: 0.5rem 0.625rem var(--nav-safe-bottom);
+    padding: 0.5rem 0.625rem calc(var(--nav-safe-bottom) + 0.5rem);
     gap: 0.625rem;
   }
 

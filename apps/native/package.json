@@ -1,7 +1,7 @@
 {
   "name": "@dao-of-ink/native",
   "type": "module",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "private": true,
   "description": "Dao of Ink Native Shell (Tauri v2 Android)",
   "scripts": {

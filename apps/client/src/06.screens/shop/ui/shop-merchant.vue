@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { allCharacters } from '@dao-of-ink/data'
-import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
+import KitPanelScroll from '~/01.kit/kit-panel-scroll/ui/kit-panel-scroll.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
@@ -82,13 +82,13 @@ function handleFarewell() {
       </div>
     </header>
 
-    <p class="merchant-quote relative z-10 m-0 mt-2 shrink-0 text-xs font-medium leading-relaxed text-[#3a1f0c]">
-      <DictionaryText :text="`«${shop.currentMerchant.dialogue}»`" />
-    </p>
+    <KitPanelScroll label="Диалог и предложения торговца">
+      <p class="merchant-quote relative z-10 m-0 mt-2 shrink-0 text-xs font-medium leading-relaxed text-[#3a1f0c]">
+        <DictionaryText :text="`«${shop.currentMerchant.dialogue}»`" />
+      </p>
 
-    <!-- Curated Travel Goods List -->
-    <div class="merchant-offers-box relative z-10 mt-2.5 flex min-h-0 flex-initial flex-col overflow-hidden rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/55 p-1.5">
-      <KitScrollbar variant="ink" class="merchant-scrollbar min-h-0 flex-initial">
+      <!-- Curated Travel Goods List -->
+      <div class="merchant-offers-box relative z-10 mt-2.5 rounded-xl border border-[#bd965e]/75 bg-[#ead6ad]/55 p-1.5">
         <div class="merchant-grid grid gap-1.5">
           <div
             v-for="item in shop.activeMerchantOffers"
@@ -104,7 +104,7 @@ function handleFarewell() {
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-1">
-                  <h4 class="m-0 truncate text-[11px] font-bold text-[#351a08]">
+                  <h4 class="m-0 min-w-0 text-[11px] font-bold text-[#351a08]">
                     {{ item.offer.title }}
                   </h4>
                   <span v-if="item.offer.kind !== 'character-lesson'" class="shrink-0 font-mono text-[9px] font-bold text-[#754822]">
@@ -190,8 +190,8 @@ function handleFarewell() {
             </button>
           </div>
         </div>
-      </KitScrollbar>
-    </div>
+      </div>
+    </KitPanelScroll>
 
     <!-- Farewell Button to welcome next visitor -->
     <div v-if="!onboarding.isChapterZero" class="merchant-footer relative z-10 mt-3 flex shrink-0 items-center justify-between gap-2">
@@ -216,18 +216,6 @@ function handleFarewell() {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-.merchant-scrollbar {
-  display: flex;
-  flex-direction: column;
-}
-
-.merchant-scrollbar :deep(.simplebar-wrapper) {
-  flex: 0 1 auto;
-  min-height: 0;
-  width: 100%;
-  height: auto;
-}
-
 @media (max-height: 540px) {
   .merchant-scroll {
     padding: 15px 10px 8px;
@@ -246,10 +234,6 @@ function handleFarewell() {
     width: 16px;
     height: 16px;
     left: -10px;
-  }
-
-  .merchant-quote {
-    display: none;
   }
 
   .merchant-offers-box {

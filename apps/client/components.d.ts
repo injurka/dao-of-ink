@@ -52,6 +52,7 @@ declare module 'vue' {
     KitGameNavigationItem: typeof import('./src/01.kit/kit-game-navigation/ui/kit-game-navigation-item.vue')['default']
     KitGamePanelFrame: typeof import('./src/01.kit/kit-game-panel-frame/ui/kit-game-panel-frame.vue')['default']
     KitIconBtn: typeof import('./src/01.kit/kit-icon-btn/ui/kit-icon-btn.vue')['default']
+    KitPanelScroll: typeof import('./src/01.kit/kit-panel-scroll/ui/kit-panel-scroll.vue')['default']
     KitParchmentCircle: typeof import('./src/01.kit/kit-parchment-circle/ui/kit-parchment-circle.vue')['default']
     KitSceneBackground: typeof import('./src/01.kit/kit-scene-background/ui/kit-scene-background.vue')['default']
     KitScrollbar: typeof import('./src/01.kit/kit-scrollbar/ui/kit-scrollbar.vue')['default']
