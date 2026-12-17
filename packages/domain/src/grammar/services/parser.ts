@@ -141,6 +141,17 @@ function resolveFill(formula: SpellFormulaDefinition, slotIndex: number, chunk: 
     }
   }
 
+  if (lexeme.bound) {
+    return {
+      slot,
+      character,
+      characters: filled,
+      lexeme,
+      valid: false,
+      message: `Слот ${slotIndex + 1}: знак «${lexeme.form}» употребляется только в составе слова.`,
+    }
+  }
+
   const failure = queryFailure(lexeme, slot.query)
 
   return {

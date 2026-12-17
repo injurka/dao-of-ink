@@ -111,7 +111,7 @@ function amuletCustomers() {
 const HAN_CHARACTERS = /\p{Script=Han}/gu
 const PINYIN_PUNCTUATION = /[，。！？、,.!?;:；：…—\-\s'’·]/g
 const REQUIRED_GLOSS_FORMS: Record<string, readonly string[]> = {
-  adjective: ['predM', 'predF', 'predN', 'comp'],
+  adjective: ['predM', 'predF', 'predN', 'predPl', 'comp'],
   adverb: ['adv'],
   measure: ['nom'],
   modal_verb: ['pres1', 'pres2', 'pres3'],

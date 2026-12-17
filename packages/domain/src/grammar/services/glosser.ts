@@ -66,20 +66,37 @@ function senseFor(lexeme: LexemeData, fills: readonly SlotFill[]): LexemeSenseDa
   return lexeme.senses?.find(sense => matchesQuery(patient, sense.when))
 }
 
+function predicateFill(fills: readonly SlotFill[]): SlotFill | undefined {
+  return fillForRole('predicate', fills)
+}
+
+function predicateSenseFor(fills: readonly SlotFill[]): LexemeSenseData | undefined {
+  const patient = fillForRole('patient', fills)?.lexeme
+  const predicate = predicateFill(fills)?.lexeme
+
+  if (!patient || !predicate?.senses)
+    return undefined
+
+  return predicate.senses.find(sense => matchesQuery(patient, sense.when))
+}
+
+function pluralRole(role: string | undefined, fills: readonly SlotFill[]): boolean {
+  if (!role)
+    return false
+
+  return Boolean(fillForRole(role, fills)?.lexeme?.gloss.pluralOnly)
+}
+
 function patientPrefixFor(fills: readonly SlotFill[]): string {
   const patient = fillForRole('patient', fills)?.lexeme
 
   if (!patient)
     return ''
 
-  for (const fill of fills) {
-    const sense = fill.lexeme?.senses?.find(item => matchesQuery(patient, item.when))
+  const sense = predicateSenseFor(fills)
+  const prefix = sense?.patientPrefix ?? predicateFill(fills)?.lexeme?.gloss.patientPrefix
 
-    if (sense?.patientPrefix)
-      return sense.patientPrefix
-  }
-
-  return ''
+  return prefix ?? ''
 }
 
 function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
@@ -104,7 +121,15 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
 
   const sense = senseFor(lexeme, fills)
   const forms = sense?.forms ? { ...lexeme.gloss.forms, ...sense.forms } : lexeme.gloss.forms
-  const { tag } = placeholder
+  let tag = placeholder.tag
+
+  if ((tag === 'acc' || tag === 'gen') && placeholder.role === 'patient') {
+    const predicate = predicateFill(fills)?.lexeme
+    const patientCase = predicateSenseFor(fills)?.patientCase ?? predicate?.gloss.patientCase
+
+    if (patientCase)
+      tag = patientCase
+  }
 
   if (tag === 'lemma')
     return lexeme.gloss.lemma
@@ -130,7 +155,12 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
     const hasPredicate = Boolean(forms.predM || forms.predF || forms.predN)
 
     if (hasPredicate) {
-      const gender = genderOf(placeholder.agreementRole ?? placeholder.role, fills)
+      const agreementRole = placeholder.agreementRole ?? placeholder.role
+
+      if (pluralRole(agreementRole, fills) && forms.predPl)
+        return forms.predPl
+
+      const gender = genderOf(agreementRole, fills)
       const key = gender === 'f' ? 'predF' : gender === 'n' ? 'predN' : 'predM'
 
       return forms[key] ?? forms.predM ?? lexeme.gloss.lemma
@@ -185,25 +215,35 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
   }
 
   if (tag === 'pred') {
-    const gender = genderOf(placeholder.agreementRole ?? placeholder.role, fills)
+    const agreementRole = placeholder.agreementRole ?? placeholder.role
+
+    if (pluralRole(agreementRole, fills) && forms.predPl)
+      return forms.predPl
+
+    const gender = genderOf(agreementRole, fills)
     const key = gender === 'f' ? 'predF' : gender === 'n' ? 'predN' : 'predM'
 
     return forms[key] ?? forms.predM ?? lexeme.gloss.lemma
   }
 
   if (tag === 'poss') {
-    const gender = genderOf(placeholder.agreementRole ?? placeholder.role, fills)
+    const agreementRole = placeholder.agreementRole ?? placeholder.role
+
+    if (pluralRole(agreementRole, fills) && forms.possPl)
+      return forms.possPl
+
+    const gender = genderOf(agreementRole, fills)
     const key = gender === 'f' ? 'possF' : gender === 'n' ? 'possN' : 'possM'
 
     return forms[key] ?? forms.possM ?? lexeme.gloss.lemma
   }
 
-  if ((tag === 'acc' || tag === 'gen') && placeholder.role === 'patient') {
+  if ((tag === 'acc' || tag === 'gen' || tag === 'dat') && placeholder.role === 'patient') {
     const agent = fillForRole('agent', fills)?.lexeme
     const reflexive = forms[`${tag}Refl`]
 
-    if (agent && fill.lexeme && agent.id === fill.lexeme.id && reflexive)
-      return reflexive
+    if (agent && fill.lexeme && agent.id === fill.lexeme.id)
+      return reflexive ?? (tag === 'dat' ? 'себе' : 'себя')
   }
 
   return forms[tag] ?? forms.lemma ?? lexeme.gloss.lemma

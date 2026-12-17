@@ -43,6 +43,8 @@ export interface VerbFrameData {
  * Русские формы лексемы. Глосса конструкции выбирает форму по тегу и
  * согласует её с другой ролью: {predicate:pres:agr(agent)}.
  */
+export type GlossCase = 'nom' | 'gen' | 'dat' | 'acc'
+
 export interface LexemeGlossData {
   lemma: string
   gender?: 'm' | 'f' | 'n'
@@ -52,6 +54,12 @@ export interface LexemeGlossData {
   verbForm?: 'inf' | 'infModal'
   /** Лексемы-объекты, которые не переводятся отдельно (吃饭 → «ест»). */
   omitObjectFor?: string[]
+  /** Слово употребляется только во множественном числе (часы, деньги, брюки). */
+  pluralOnly?: boolean
+  /** Падеж русского дополнения по умолчанию (помогать кому → dat). */
+  patientCase?: GlossCase
+  /** Предлог перед русским дополнением по умолчанию (входить в → «в »). */
+  patientPrefix?: string
 }
 
 /** Смысловой вариант слова, выбираемый по объекту (看鱼 → смотреть на). */
@@ -59,6 +67,8 @@ export interface LexemeSenseData {
   when: FeatureQueryData
   forms?: Record<string, string>
   patientPrefix?: string
+  /** Падеж дополнения для этого смысла (回答 кому — dat, на что — acc). */
+  patientCase?: GlossCase
 }
 
 /** Слово, а не иероглиф: может состоять из нескольких знаков. */
@@ -73,6 +83,8 @@ export interface LexemeData {
   frame?: VerbFrameData
   gloss: LexemeGlossData
   senses?: LexemeSenseData[]
+  /** Связанная морфема: самостоятельное употребление во фразе запрещено. */
+  bound?: boolean
   note?: string
 }
 

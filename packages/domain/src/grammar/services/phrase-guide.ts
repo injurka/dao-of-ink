@@ -17,7 +17,7 @@ function queryLexemes(query: SpellFormulaSlot['query']): LexemeData[] {
   if (cached)
     return cached
 
-  const matched = lexicon.filter(lexeme => matchesQuery(lexeme, query))
+  const matched = lexicon.filter(lexeme => !lexeme.bound && matchesQuery(lexeme, query))
   queryLexemesCache.set(key, matched)
 
   return matched

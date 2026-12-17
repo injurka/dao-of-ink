@@ -172,4 +172,50 @@ describe('Lexicon frames, semantic classes and slot widths', () => {
     expect(matchesQuery(getLexemeByForm('喝')!, QUERY.predicateState)).toBe(true)
     expect(valid('我不去', 'F-negation')).toBe(true)
   })
+
+  it('excludes bound morphemes from formula slots while keeping compound words', () => {
+    const cases = [
+      pair('我喝啤', 'F-svo', false),
+      pair('我买裤', 'F-svo', false),
+      pair('我喝啤酒', 'F-svo-long-object', true),
+      pair('我买裤子', 'F-svo-long-object', true),
+      pair('我喝咖', 'F-svo', false),
+      pair('我喝咖啡', 'F-svo-long-object', true),
+    ]
+
+    expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
+  })
+
+  it('separates 穿 from 戴/脱 for hats, gloves and other clothing', () => {
+    const cases = [
+      pair('我穿裤子', 'F-svo-long-object', true),
+      pair('我穿手套', 'F-svo-long-object', false),
+      pair('我穿帽子', 'F-svo-long-object', false),
+      pair('我戴手套', 'F-svo-long-object', true),
+      pair('我戴帽子', 'F-svo-long-object', true),
+      pair('我戴帽', 'F-svo', true),
+      pair('我脱帽', 'F-svo', true),
+      pair('我脱手套', 'F-svo-long-object', true),
+      pair('我戴电脑', 'F-svo-long-object', false),
+    ]
+
+    expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
+  })
+
+  it('covers natural objects of 学习 and 练习 without accepting a bare book', () => {
+    const cases = [
+      pair('我学习中文', 'F-svo-long-verb', true),
+      pair('我学习音乐', 'F-svo-long-verb', true),
+      pair('我学习书法', 'F-svo-long-verb', true),
+      pair('我学习书', 'F-svo-long-verb', false),
+      pair('我练习汉字', 'F-svo-long-verb', true),
+      pair('我练习书法', 'F-svo-long-verb', true),
+      pair('我练习音乐', 'F-svo-long-verb', true),
+      pair('我练习书', 'F-svo-long-verb', false),
+      pair('我交流文化', 'F-svo-long-verb', true),
+      pair('我交流中文', 'F-svo-long-verb', false),
+    ]
+
+    expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
+  })
 })

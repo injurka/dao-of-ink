@@ -1,11 +1,11 @@
-import { lexicon } from '@dao-of-ink/data'
+import { dictionaryNotes, lexicon } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 
 const REQUIRED: Record<string, readonly string[]> = {
   noun: ['nom', 'gen', 'dat', 'acc'],
   verb: ['inf', 'infModal', 'pres1', 'pres2', 'pres3', 'pastM', 'pastF'],
   modal_verb: ['pres1', 'pres2', 'pres3'],
-  adjective: ['predM', 'predF', 'predN', 'comp'],
+  adjective: ['predM', 'predF', 'predN', 'predPl', 'comp'],
   pronoun: ['nom', 'acc'],
   adverb: ['adv'],
   time_word: ['adv'],
@@ -211,6 +211,49 @@ describe('lexicon gloss forms', () => {
     expect(lexeme('L-w-571f-5730').pinyin).toBe('tu3 di4')
     expect(lexeme('L-w-5c0f-9c7c').pinyin).toBe('xiao3 yu2')
     expect(lexeme('L-w-706b-5c71').pinyin).toBe('huo3 shan1')
+  })
+
+  it('separates pinyin syllables and keeps L-FIX1 plural and bound markers', () => {
+    const expectedPinyin: Record<string, string> = {
+      'L-jintian': 'jin1 tian1',
+      'L-w-5973-4eba': 'nv3 ren2',
+      'L-w-5927-4eba': 'da4 ren2',
+      'L-w-5c0f-6cb3': 'xiao3 he2',
+      'L-w-6811-6728': 'shu4 mu4',
+      'L-w-6811-6797': 'shu4 lin2',
+      'L-w-96ea-4eba': 'xue3 ren2',
+      'L-w-4eba-53e3': 'ren2 kou3',
+      'L-w-7ed3-679c': 'jie2 guo3',
+      'L-w-5c0f-82b1': 'xiao3 hua1',
+    }
+
+    for (const [id, pinyin] of Object.entries(expectedPinyin))
+      expect(lexeme(id).pinyin, id).toBe(pinyin)
+
+    const glued = lexicon
+      .filter(entry => [...entry.form].length > 1)
+      .filter(entry => entry.pinyin.split(/\s+/).filter(Boolean).length !== [...entry.form].length)
+      .map(entry => entry.id)
+
+    expect(glued).toEqual([])
+
+    expect(lexeme('L-u-949f').gloss).toMatchObject({ pluralOnly: true, forms: { nom: 'часы', acc: 'часы' } })
+    expect(lexeme('L-u-949f').pos).toContain('noun')
+    expect(lexeme('L-da').gloss.forms.predPl).toBe('большие')
+    expect(lexeme('L-rongyi').gloss.forms.predPl).toBe('легки')
+    expect(lexeme('L-kaixin').gloss.forms.predPl).toBe('рады')
+    expect(lexeme('L-wo').gloss.forms.possPl).toBe('мои')
+
+    expect(lexeme('L-c-5564')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-88e4')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-5e3d').bound).toBeUndefined()
+    expect(lexeme('L-u-63a5').bound).toBeUndefined()
+    expect(lexicon.filter(entry => entry.bound).every(entry => [...entry.form].length === 1)).toBe(true)
+    expect(lexicon.filter(entry => entry.bound).length).toBeGreaterThan(150)
+
+    const springNote = (dictionaryNotes as Record<string, { structure?: { note?: string } }>)['泉']?.structure?.note ?? ''
+    expect(springNote).toContain('изображение источника')
+    expect(springNote).not.toContain('изображение水源')
   })
 
   it('describes every Russian form the glosser can ask for', () => {
