@@ -5031,7 +5031,7 @@
       "target": "如果下雪你就不来",
       "chinese": "如果下雪你就不来",
       "pinyin": "ru2 guo3 xia4 xue3 ni3 jiu4 bu4 lai2",
-      "translation": "Если пойдёт снег, ты не придёшь"
+      "translation": "Если пойдёт снег, ты не придёшь."
     },
     "reward": {
       "copper": 16,
@@ -5064,7 +5064,7 @@
       "target": "书很新",
       "chinese": "书很新",
       "pinyin": "shu1 hen3 xin1",
-      "translation": "Книга новая"
+      "translation": "Книга новая."
     },
     "reward": {
       "copper": 13,
@@ -5101,7 +5101,7 @@
       "target": "虽然冷但她还去",
       "chinese": "虽然冷但她还去",
       "pinyin": "sui1 ran2 leng3 dan4 ta1 hai2 qu4",
-      "translation": "Хотя холодно, она всё равно пойдёт"
+      "translation": "Хотя холодно, она всё равно пойдёт."
     },
     "reward": {
       "copper": 15,
@@ -5140,7 +5140,7 @@
       "target": "因为下雪所以她不走",
       "chinese": "因为下雪所以她不走",
       "pinyin": "yin1 wei4 xia4 xue3 suo3 yi3 ta1 bu4 zou3",
-      "translation": "Из-за снегопада она не уйдёт"
+      "translation": "Из-за снегопада она не уйдёт."
     },
     "reward": {
       "copper": 16,
@@ -5174,7 +5174,7 @@
       "target": "你比他高",
       "chinese": "你比他高",
       "pinyin": "ni3 bi3 ta1 gao1",
-      "translation": "Ты выше него"
+      "translation": "Ты выше него."
     },
     "reward": {
       "copper": 14,
@@ -5207,7 +5207,7 @@
       "target": "你有书",
       "chinese": "你有书",
       "pinyin": "ni3 you3 shu1",
-      "translation": "У тебя есть книга"
+      "translation": "У тебя есть книга."
     },
     "reward": {
       "copper": 13,
@@ -5241,7 +5241,7 @@
       "target": "你在看书",
       "chinese": "你在看书",
       "pinyin": "ni3 zai4 kan4 shu1",
-      "translation": "Ты сейчас читаешь книгу"
+      "translation": "Ты сейчас читаешь книгу."
     },
     "reward": {
       "copper": 14,
@@ -5309,7 +5309,7 @@
       "target": "你喝了水",
       "chinese": "你喝了水",
       "pinyin": "ni3 he1 le5 shui3",
-      "translation": "Ты выпил воду"
+      "translation": "Ты выпил воду."
     },
     "reward": {
       "copper": 14,
@@ -5343,7 +5343,7 @@
       "target": "你是学生",
       "chinese": "你是学生",
       "pinyin": "ni3 shi4 xue2 sheng5",
-      "translation": "Ты ученик"
+      "translation": "Ты ученик."
     },
     "reward": {
       "copper": 14,
@@ -5376,7 +5376,7 @@
       "target": "你的茶",
       "chinese": "你的茶",
       "pinyin": "ni3 de5 cha2",
-      "translation": "Твой чай"
+      "translation": "Твой чай."
     },
     "reward": {
       "copper": 13,
@@ -5410,7 +5410,7 @@
       "target": "你再买书",
       "chinese": "你再买书",
       "pinyin": "ni3 zai4 mai3 shu1",
-      "translation": "Ты снова покупаешь книгу"
+      "translation": "Ты снова покупаешь книгу."
     },
     "reward": {
       "copper": 14,
@@ -5445,7 +5445,7 @@
       "target": "我又买书了",
       "chinese": "我又买书了",
       "pinyin": "wo3 you4 mai3 shu1 le5",
-      "translation": "Я снова купил книгу"
+      "translation": "Я снова купил книгу."
     },
     "reward": {
       "copper": 14,
@@ -5481,7 +5481,7 @@
       "target": "他已经回家了",
       "chinese": "他已经回家了",
       "pinyin": "ta1 yi3 jing1 hui2 jia1 le5",
-      "translation": "Он уже вернулся домой"
+      "translation": "Он уже вернулся домой."
     },
     "reward": {
       "copper": 15,
@@ -5516,7 +5516,7 @@
       "target": "我把书看了",
       "chinese": "我把书看了",
       "pinyin": "wo3 ba3 shu1 kan4 le5",
-      "translation": "Я прочитал книгу"
+      "translation": "Я прочитал книгу."
     },
     "reward": {
       "copper": 14,
@@ -5551,7 +5551,7 @@
       "target": "茶被我喝了",
       "chinese": "茶被我喝了",
       "pinyin": "cha2 bei4 wo3 he1 le5",
-      "translation": "Чай выпил я"
+      "translation": "Чай выпил я."
     },
     "reward": {
       "copper": 14,
@@ -5590,7 +5590,7 @@
       "target": "我不但买书而且看书",
       "chinese": "我不但买书而且看书",
       "pinyin": "wo3 bu2 dan4 mai3 shu1 er2 qie3 kan4 shu1",
-      "translation": "Я не только покупаю книгу, но и читаю её"
+      "translation": "Я не только покупаю книгу, но и читаю её."
     },
     "reward": {
       "copper": 16,
@@ -5629,7 +5629,7 @@
       "target": "除了水以外我还喝茶",
       "chinese": "除了水以外我还喝茶",
       "pinyin": "chu2 le5 shui3 yi3 wai4 wo3 hai2 he1 cha2",
-      "translation": "Помимо воды, я ещё пью чай"
+      "translation": "Помимо воды, я ещё пью чай."
     },
     "reward": {
       "copper": 16,
@@ -5663,7 +5663,7 @@
       "target": "我去学校",
       "chinese": "我去学校",
       "pinyin": "wo3 qu4 xue2 xiao4",
-      "translation": "Я иду в школу"
+      "translation": "Я иду в школу."
     },
     "reward": {
       "copper": 14,
@@ -5697,7 +5697,7 @@
       "target": "书店有书",
       "chinese": "书店有书",
       "pinyin": "shu1 dian4 you3 shu1",
-      "translation": "В книжной лавке есть книги"
+      "translation": "В книжной лавке есть книги."
     },
     "reward": {
       "copper": 14,
@@ -5732,7 +5732,7 @@
       "target": "我喝过红茶",
       "chinese": "我喝过红茶",
       "pinyin": "wo3 he1 guo5 hong2 cha2",
-      "translation": "Я пробовал чёрный чай"
+      "translation": "Я пробовал чёрный чай."
     },
     "reward": {
       "copper": 14,
@@ -5767,7 +5767,7 @@
       "target": "我常常看书",
       "chinese": "我常常看书",
       "pinyin": "wo3 chang2 chang2 kan4 shu1",
-      "translation": "Я часто читаю книги"
+      "translation": "Я часто читаю книги."
     },
     "reward": {
       "copper": 14,
@@ -5803,7 +5803,7 @@
       "target": "从书店到市场",
       "chinese": "从书店到市场",
       "pinyin": "cong2 shu1 dian4 dao4 shi4 chang3",
-      "translation": "От книжного магазина до рынка"
+      "translation": "От книжного магазина до рынка."
     },
     "reward": {
       "copper": 15,
@@ -5840,7 +5840,7 @@
       "target": "你对音乐感兴趣",
       "chinese": "你对音乐感兴趣",
       "pinyin": "ni3 dui4 yin1 yue4 gan3 xing4 qu4",
-      "translation": "Тебя интересует музыка"
+      "translation": "Тебя интересует музыка."
     },
     "reward": {
       "copper": 15,
@@ -5873,7 +5873,7 @@
       "target": "我学习",
       "chinese": "我学习",
       "pinyin": "wo3 xue2 xi2",
-      "translation": "Я учусь"
+      "translation": "Я учусь."
     },
     "reward": {
       "copper": 13,
@@ -5907,7 +5907,7 @@
       "target": "我在学校",
       "chinese": "我在学校",
       "pinyin": "wo3 zai4 xue2 xiao4",
-      "translation": "Я в школе"
+      "translation": "Я в школе."
     },
     "reward": {
       "copper": 14,
@@ -5941,7 +5941,7 @@
       "target": "房子很大",
       "chinese": "房子很大",
       "pinyin": "fang2 zi5 hen3 da4",
-      "translation": "Дом большой"
+      "translation": "Дом большой."
     },
     "reward": {
       "copper": 14,
@@ -5975,7 +5975,7 @@
       "target": "你的毛笔",
       "chinese": "你的毛笔",
       "pinyin": "ni3 de5 mao2 bi3",
-      "translation": "Твоя кисть для письма"
+      "translation": "Твоя кисть для письма."
     },
     "reward": {
       "copper": 14,
@@ -6045,7 +6045,7 @@
       "target": "她说得很好",
       "chinese": "她说得很好",
       "pinyin": "ta1 shuo1 de5 hen3 hao3",
-      "translation": "Она говорит очень хорошо"
+      "translation": "Она говорит очень хорошо."
     },
     "reward": {
       "copper": 14,
@@ -6078,7 +6078,7 @@
       "target": "一杯茶",
       "chinese": "一杯茶",
       "pinyin": "yi4 bei1 cha2",
-      "translation": "Чашка чая"
+      "translation": "Чашка чая."
     },
     "reward": {
       "copper": 13,
@@ -6112,7 +6112,7 @@
       "target": "我想喝茶",
       "chinese": "我想喝茶",
       "pinyin": "wo3 xiang3 he1 cha2",
-      "translation": "Я хочу выпить чаю"
+      "translation": "Я хочу выпить чаю."
     },
     "reward": {
       "copper": 14,
@@ -6146,7 +6146,7 @@
       "target": "我想睡觉",
       "chinese": "我想睡觉",
       "pinyin": "wo3 xiang3 shui4 jiao4",
-      "translation": "Я хочу спать"
+      "translation": "Я хочу спать."
     },
     "reward": {
       "copper": 14,
@@ -6180,7 +6180,7 @@
       "target": "我不喝茶",
       "chinese": "我不喝茶",
       "pinyin": "wo3 bu4 he1 cha2",
-      "translation": "Я не пью чай"
+      "translation": "Я не пью чай."
     },
     "reward": {
       "copper": 14,
@@ -6216,7 +6216,7 @@
       "target": "我没喝过红茶",
       "chinese": "我没喝过红茶",
       "pinyin": "wo3 mei2 he1 guo5 hong2 cha2",
-      "translation": "Я никогда не пробовал чёрный чай"
+      "translation": "Я никогда не пробовал чёрный чай."
     },
     "reward": {
       "copper": 15,
@@ -6250,7 +6250,7 @@
       "target": "你没有书",
       "chinese": "你没有书",
       "pinyin": "ni3 mei2 you3 shu1",
-      "translation": "У тебя нет книги"
+      "translation": "У тебя нет книги."
     },
     "reward": {
       "copper": 14,
@@ -6284,7 +6284,7 @@
       "target": "我喝完茶",
       "chinese": "我喝完茶",
       "pinyin": "wo3 he1 wan2 cha2",
-      "translation": "Я выпил чай"
+      "translation": "Я выпил чай."
     },
     "reward": {
       "copper": 14,
@@ -6318,7 +6318,7 @@
       "target": "妈妈喝茶",
       "chinese": "妈妈喝茶",
       "pinyin": "ma1 ma5 he1 cha2",
-      "translation": "Мама пьёт чай"
+      "translation": "Мама пьёт чай."
     },
     "reward": {
       "copper": 14,
@@ -6352,7 +6352,7 @@
       "target": "我喝绿茶",
       "chinese": "我喝绿茶",
       "pinyin": "wo3 he1 lv4 cha2",
-      "translation": "Я пью зелёный чай"
+      "translation": "Я пью зелёный чай."
     },
     "reward": {
       "copper": 14,
@@ -6386,7 +6386,7 @@
       "target": "我喜欢茶",
       "chinese": "我喜欢茶",
       "pinyin": "wo3 xi3 huan5 cha2",
-      "translation": "Я люблю чай"
+      "translation": "Я люблю чай."
     },
     "reward": {
       "copper": 14,
@@ -6421,7 +6421,7 @@
       "target": "今天我看书",
       "chinese": "今天我看书",
       "pinyin": "jin1 tian1 wo3 kan4 shu1",
-      "translation": "Сегодня я читаю книгу"
+      "translation": "Сегодня я читаю книгу."
     },
     "reward": {
       "copper": 14,
@@ -6492,7 +6492,7 @@
       "target": "你先买书再读书",
       "chinese": "你先买书再读书",
       "pinyin": "ni3 xian1 mai3 shu1 zai4 du2 shu1",
-      "translation": "Ты сначала покупаешь книгу, затем читаешь её"
+      "translation": "Ты сначала покупаешь книгу, затем читаешь её."
     },
     "reward": {
       "copper": 15,
@@ -6531,7 +6531,7 @@
       "target": "他一边看书一边喝茶",
       "chinese": "他一边看书一边喝茶",
       "pinyin": "ta1 yi4 bian1 kan4 shu1 yi4 bian1 he1 cha2",
-      "translation": "Он читает книгу и одновременно пьёт чай"
+      "translation": "Он читает книгу и одновременно пьёт чай."
     },
     "reward": {
       "copper": 16,
@@ -6567,7 +6567,7 @@
       "target": "天气越来越热",
       "chinese": "天气越来越热",
       "pinyin": "tian1 qi4 yue4 lai2 yue4 re4",
-      "translation": "Погода становится всё жарче"
+      "translation": "Погода становится всё жарче."
     },
     "reward": {
       "copper": 15,
@@ -6600,7 +6600,7 @@
       "target": "我买茶",
       "chinese": "我买茶",
       "pinyin": "wo3 mai3 cha2",
-      "translation": "Я покупаю чай"
+      "translation": "Я покупаю чай."
     },
     "reward": {
       "copper": 13,
@@ -6637,7 +6637,7 @@
       "target": "如果冷他就不走",
       "chinese": "如果冷他就不走",
       "pinyin": "ru2 guo3 leng3 ta1 jiu4 bu4 zou3",
-      "translation": "Если будет холодно, он не уйдёт"
+      "translation": "Если будет холодно, он не уйдёт."
     },
     "reward": {
       "copper": 15,
@@ -6670,7 +6670,7 @@
       "target": "糖很甜",
       "chinese": "糖很甜",
       "pinyin": "tang2 hen3 tian2",
-      "translation": "Сахар сладкий"
+      "translation": "Сахар сладкий."
     },
     "reward": {
       "copper": 13,
@@ -6708,7 +6708,7 @@
       "target": "虽然下雨但你还走",
       "chinese": "虽然下雨但你还走",
       "pinyin": "sui1 ran2 xia4 yu3 dan4 ni3 hai2 zou3",
-      "translation": "Хотя идёт дождь, ты всё равно уйдёшь"
+      "translation": "Хотя идёт дождь, ты всё равно уйдёшь."
     },
     "reward": {
       "copper": 16,
@@ -6747,7 +6747,7 @@
       "target": "因为下雨所以你不去",
       "chinese": "因为下雨所以你不去",
       "pinyin": "yin1 wei4 xia4 yu3 suo3 yi3 ni3 bu2 qu4",
-      "translation": "Из-за дождя ты не пойдёшь"
+      "translation": "Из-за дождя ты не пойдёшь."
     },
     "reward": {
       "copper": 16,
@@ -6781,7 +6781,7 @@
       "target": "他比我忙",
       "chinese": "他比我忙",
       "pinyin": "ta1 bi3 wo3 mang2",
-      "translation": "Он занят больше, чем я"
+      "translation": "Он занят больше, чем я."
     },
     "reward": {
       "copper": 14,
@@ -6814,7 +6814,7 @@
       "target": "他有钱",
       "chinese": "他有钱",
       "pinyin": "ta1 you3 qian2",
-      "translation": "У него есть деньги"
+      "translation": "У него есть деньги."
     },
     "reward": {
       "copper": 13,
@@ -6848,7 +6848,7 @@
       "target": "她在喝水",
       "chinese": "她在喝水",
       "pinyin": "ta1 zai4 he1 shui3",
-      "translation": "Она сейчас пьёт воду"
+      "translation": "Она сейчас пьёт воду."
     },
     "reward": {
       "copper": 14,
@@ -6916,7 +6916,7 @@
       "target": "他吃了饭",
       "chinese": "他吃了饭",
       "pinyin": "ta1 chi1 le5 fan4",
-      "translation": "Он поел"
+      "translation": "Он поел."
     },
     "reward": {
       "copper": 14,
@@ -6950,7 +6950,7 @@
       "target": "她是医生",
       "chinese": "她是医生",
       "pinyin": "ta1 shi4 yi1 sheng1",
-      "translation": "Она врач"
+      "translation": "Она врач."
     },
     "reward": {
       "copper": 14,
@@ -6983,7 +6983,7 @@
       "target": "他的水",
       "chinese": "他的水",
       "pinyin": "ta1 de5 shui3",
-      "translation": "Его вода"
+      "translation": "Его вода."
     },
     "reward": {
       "copper": 13,
@@ -7017,7 +7017,7 @@
       "target": "他再看书",
       "chinese": "他再看书",
       "pinyin": "ta1 zai4 kan4 shu1",
-      "translation": "Он снова читает книгу"
+      "translation": "Он снова читает книгу."
     },
     "reward": {
       "copper": 14,
@@ -7052,7 +7052,7 @@
       "target": "她又喝水了",
       "chinese": "她又喝水了",
       "pinyin": "ta1 you4 he1 shui3 le5",
-      "translation": "Она снова выпила воду"
+      "translation": "Она снова выпила воду."
     },
     "reward": {
       "copper": 14,
@@ -7088,7 +7088,7 @@
       "target": "她已经睡觉了",
       "chinese": "她已经睡觉了",
       "pinyin": "ta1 yi3 jing1 shui4 jiao4 le5",
-      "translation": "Она уже легла спать"
+      "translation": "Она уже легла спать."
     },
     "reward": {
       "copper": 15,
@@ -7123,7 +7123,7 @@
       "target": "他把水喝了",
       "chinese": "他把水喝了",
       "pinyin": "ta1 ba3 shui3 he1 le5",
-      "translation": "Он выпил воду"
+      "translation": "Он выпил воду."
     },
     "reward": {
       "copper": 14,
@@ -7158,7 +7158,7 @@
       "target": "水被她喝了",
       "chinese": "水被她喝了",
       "pinyin": "shui3 bei4 ta1 he1 le5",
-      "translation": "Воду выпила она"
+      "translation": "Воду выпила она."
     },
     "reward": {
       "copper": 14,
@@ -7197,7 +7197,7 @@
       "target": "她不但喝水而且喝茶",
       "chinese": "她不但喝水而且喝茶",
       "pinyin": "ta1 bu2 dan4 he1 shui3 er2 qie3 he1 cha2",
-      "translation": "Она не только пьёт воду, но и пьёт чай"
+      "translation": "Она не только пьёт воду, но и пьёт чай."
     },
     "reward": {
       "copper": 16,
@@ -7236,7 +7236,7 @@
       "target": "除了书以外我还买米",
       "chinese": "除了书以外我还买米",
       "pinyin": "chu2 le5 shu1 yi3 wai4 wo3 hai2 mai3 mi3",
-      "translation": "Помимо книги, я ещё покупаю рис"
+      "translation": "Помимо книги, я ещё покупаю рис."
     },
     "reward": {
       "copper": 16,
@@ -7270,7 +7270,7 @@
       "target": "他去市场",
       "chinese": "他去市场",
       "pinyin": "ta1 qu4 shi4 chang3",
-      "translation": "Он идёт на рынок"
+      "translation": "Он идёт на рынок."
     },
     "reward": {
       "copper": 14,
@@ -7304,7 +7304,7 @@
       "target": "厨房有碗",
       "chinese": "厨房有碗",
       "pinyin": "chu2 fang2 you3 wan3",
-      "translation": "На кухне есть миски"
+      "translation": "На кухне есть миски."
     },
     "reward": {
       "copper": 14,
@@ -7339,7 +7339,7 @@
       "target": "他吃过面条",
       "chinese": "他吃过面条",
       "pinyin": "ta1 chi1 guo5 mian4 tiao2",
-      "translation": "Он пробовал лапшу"
+      "translation": "Он пробовал лапшу."
     },
     "reward": {
       "copper": 14,
@@ -7374,7 +7374,7 @@
       "target": "他经常喝茶",
       "chinese": "他经常喝茶",
       "pinyin": "ta1 jing1 chang2 he1 cha2",
-      "translation": "Он часто пьёт чай"
+      "translation": "Он часто пьёт чай."
     },
     "reward": {
       "copper": 14,
@@ -7410,7 +7410,7 @@
       "target": "从公园到学校",
       "chinese": "从公园到学校",
       "pinyin": "cong2 gong1 yuan2 dao4 xue2 xiao4",
-      "translation": "От парка до школы"
+      "translation": "От парка до школы."
     },
     "reward": {
       "copper": 15,
@@ -7447,7 +7447,7 @@
       "target": "他对中文感兴趣",
       "chinese": "他对中文感兴趣",
       "pinyin": "ta1 dui4 zhong1 wen2 gan3 xing4 qu4",
-      "translation": "Его интересует китайский язык"
+      "translation": "Его интересует китайский язык."
     },
     "reward": {
       "copper": 15,
@@ -7480,7 +7480,7 @@
       "target": "他工作",
       "chinese": "他工作",
       "pinyin": "ta1 gong1 zuo4",
-      "translation": "Он работает"
+      "translation": "Он работает."
     },
     "reward": {
       "copper": 13,
@@ -7513,7 +7513,7 @@
       "target": "他在家",
       "chinese": "他在家",
       "pinyin": "ta1 zai4 jia1",
-      "translation": "Он дома"
+      "translation": "Он дома."
     },
     "reward": {
       "copper": 13,
@@ -7547,7 +7547,7 @@
       "target": "天气很冷",
       "chinese": "天气很冷",
       "pinyin": "tian1 qi4 hen3 leng3",
-      "translation": "Погода холодная"
+      "translation": "Погода холодная."
     },
     "reward": {
       "copper": 14,
@@ -7581,7 +7581,7 @@
       "target": "他的茶杯",
       "chinese": "他的茶杯",
       "pinyin": "ta1 de5 cha2 bei1",
-      "translation": "Его чашка"
+      "translation": "Его чашка."
     },
     "reward": {
       "copper": 14,
@@ -7651,7 +7651,7 @@
       "target": "他跑得很快",
       "chinese": "他跑得很快",
       "pinyin": "ta1 pao3 de5 hen3 kuai4",
-      "translation": "Он бегает очень быстро"
+      "translation": "Он бегает очень быстро."
     },
     "reward": {
       "copper": 14,
@@ -7684,7 +7684,7 @@
       "target": "两杯水",
       "chinese": "两杯水",
       "pinyin": "liang3 bei1 shui3",
-      "translation": "Два стакана воды"
+      "translation": "Два стакана воды."
     },
     "reward": {
       "copper": 13,
@@ -7718,7 +7718,7 @@
       "target": "你要买书",
       "chinese": "你要买书",
       "pinyin": "ni3 yao4 mai3 shu1",
-      "translation": "Ты собираешься купить книгу"
+      "translation": "Ты собираешься купить книгу."
     },
     "reward": {
       "copper": 14,
@@ -7752,7 +7752,7 @@
       "target": "他要回家",
       "chinese": "他要回家",
       "pinyin": "ta1 yao4 hui2 jia1",
-      "translation": "Он собирается домой"
+      "translation": "Он собирается домой."
     },
     "reward": {
       "copper": 14,
@@ -7786,7 +7786,7 @@
       "target": "你不买书",
       "chinese": "你不买书",
       "pinyin": "ni3 bu4 mai3 shu1",
-      "translation": "Ты не покупаешь книгу"
+      "translation": "Ты не покупаешь книгу."
     },
     "reward": {
       "copper": 14,
@@ -7822,7 +7822,7 @@
       "target": "他没吃过月饼",
       "chinese": "他没吃过月饼",
       "pinyin": "ta1 mei2 chi1 guo5 yue4 bing3",
-      "translation": "Он никогда не пробовал лунные пряники"
+      "translation": "Он никогда не пробовал лунные пряники."
     },
     "reward": {
       "copper": 15,
@@ -7856,7 +7856,7 @@
       "target": "他没有茶",
       "chinese": "他没有茶",
       "pinyin": "ta1 mei2 you3 cha2",
-      "translation": "У него нет чая"
+      "translation": "У него нет чая."
     },
     "reward": {
       "copper": 14,
@@ -7890,7 +7890,7 @@
       "target": "他吃完鱼",
       "chinese": "他吃完鱼",
       "pinyin": "ta1 chi1 wan2 yu2",
-      "translation": "Он съел рыбу"
+      "translation": "Он съел рыбу."
     },
     "reward": {
       "copper": 14,
@@ -7924,7 +7924,7 @@
       "target": "爸爸看书",
       "chinese": "爸爸看书",
       "pinyin": "ba4 ba5 kan4 shu1",
-      "translation": "Папа читает книгу"
+      "translation": "Папа читает книгу."
     },
     "reward": {
       "copper": 14,
@@ -7958,7 +7958,7 @@
       "target": "你买苹果",
       "chinese": "你买苹果",
       "pinyin": "ni3 mai3 ping2 guo3",
-      "translation": "Ты покупаешь яблоки"
+      "translation": "Ты покупаешь яблоки."
     },
     "reward": {
       "copper": 14,
@@ -7993,7 +7993,7 @@
       "target": "他喜欢音乐",
       "chinese": "他喜欢音乐",
       "pinyin": "ta1 xi3 huan5 yin1 yue4",
-      "translation": "Он любит музыку"
+      "translation": "Он любит музыку."
     },
     "reward": {
       "copper": 14,
@@ -8028,7 +8028,7 @@
       "target": "明天你买茶",
       "chinese": "明天你买茶",
       "pinyin": "ming2 tian1 ni3 mai3 cha2",
-      "translation": "Завтра ты купишь чай"
+      "translation": "Завтра ты купишь чай."
     },
     "reward": {
       "copper": 14,
@@ -8099,7 +8099,7 @@
       "target": "他先喝水再吃鱼",
       "chinese": "他先喝水再吃鱼",
       "pinyin": "ta1 xian1 he1 shui3 zai4 chi1 yu2",
-      "translation": "Он сначала пьёт воду, затем ест рыбу"
+      "translation": "Он сначала пьёт воду, затем ест рыбу."
     },
     "reward": {
       "copper": 15,
@@ -8138,7 +8138,7 @@
       "target": "她一边吃鱼一边看书",
       "chinese": "她一边吃鱼一边看书",
       "pinyin": "ta1 yi4 bian1 chi1 yu2 yi4 bian1 kan4 shu1",
-      "translation": "Она ест рыбу и одновременно читает книгу"
+      "translation": "Она ест рыбу и одновременно читает книгу."
     },
     "reward": {
       "copper": 16,
@@ -8173,7 +8173,7 @@
       "target": "茶越来越热",
       "chinese": "茶越来越热",
       "pinyin": "cha2 yue4 lai2 yue4 re4",
-      "translation": "Чай становится всё горячее"
+      "translation": "Чай становится всё горячее."
     },
     "reward": {
       "copper": 14,
@@ -8206,7 +8206,7 @@
       "target": "我喝水",
       "chinese": "我喝水",
       "pinyin": "wo3 he1 shui3",
-      "translation": "Я пью воду"
+      "translation": "Я пью воду."
     },
     "reward": {
       "copper": 13,
@@ -8244,7 +8244,7 @@
       "target": "如果下雨她就不去",
       "chinese": "如果下雨她就不去",
       "pinyin": "ru2 guo3 xia4 yu3 ta1 jiu4 bu2 qu4",
-      "translation": "Если пойдёт дождь, она не пойдёт"
+      "translation": "Если пойдёт дождь, она не пойдёт."
     },
     "reward": {
       "copper": 16,
@@ -8277,7 +8277,7 @@
       "target": "门很小",
       "chinese": "门很小",
       "pinyin": "men2 hen3 xiao3",
-      "translation": "Дверь маленькая"
+      "translation": "Дверь маленькая."
     },
     "reward": {
       "copper": 13,
@@ -8315,7 +8315,7 @@
       "target": "虽然下雨但她还来",
       "chinese": "虽然下雨但她还来",
       "pinyin": "sui1 ran2 xia4 yu3 dan4 ta1 hai2 lai2",
-      "translation": "Хотя идёт дождь, она всё равно придёт"
+      "translation": "Хотя идёт дождь, она всё равно придёт."
     },
     "reward": {
       "copper": 16,
@@ -8354,7 +8354,7 @@
       "target": "因为下雪所以他不来",
       "chinese": "因为下雪所以他不来",
       "pinyin": "yin1 wei4 xia4 xue3 suo3 yi3 ta1 bu4 lai2",
-      "translation": "Из-за снегопада он не придёт"
+      "translation": "Из-за снегопада он не придёт."
     },
     "reward": {
       "copper": 16,
@@ -8388,7 +8388,7 @@
       "target": "我比她胖",
       "chinese": "我比她胖",
       "pinyin": "wo3 bi3 ta1 pang4",
-      "translation": "Я полнее неё"
+      "translation": "Я полнее неё."
     },
     "reward": {
       "copper": 14,
@@ -8421,7 +8421,7 @@
       "target": "她有猫",
       "chinese": "她有猫",
       "pinyin": "ta1 you3 mao1",
-      "translation": "У неё есть кошка"
+      "translation": "У неё есть кошка."
     },
     "reward": {
       "copper": 13,
@@ -8455,7 +8455,7 @@
       "target": "我在写字",
       "chinese": "我在写字",
       "pinyin": "wo3 zai4 xie3 zi4",
-      "translation": "Я сейчас пишу иероглифы"
+      "translation": "Я сейчас пишу иероглифы."
     },
     "reward": {
       "copper": 14,
@@ -8523,7 +8523,7 @@
       "target": "她买了书",
       "chinese": "她买了书",
       "pinyin": "ta1 mai3 le5 shu1",
-      "translation": "Она купила книгу"
+      "translation": "Она купила книгу."
     },
     "reward": {
       "copper": 14,
@@ -8557,7 +8557,7 @@
       "target": "我是画家",
       "chinese": "我是画家",
       "pinyin": "wo3 shi4 hua4 jia1",
-      "translation": "Я художник"
+      "translation": "Я художник."
     },
     "reward": {
       "copper": 14,
@@ -8590,7 +8590,7 @@
       "target": "她的书",
       "chinese": "她的书",
       "pinyin": "ta1 de5 shu1",
-      "translation": "Её книга"
+      "translation": "Её книга."
     },
     "reward": {
       "copper": 13,
@@ -8624,7 +8624,7 @@
       "target": "她再喝水",
       "chinese": "她再喝水",
       "pinyin": "ta1 zai4 he1 shui3",
-      "translation": "Она снова пьёт воду"
+      "translation": "Она снова пьёт воду."
     },
     "reward": {
       "copper": 14,
@@ -8659,7 +8659,7 @@
       "target": "他又看书了",
       "chinese": "他又看书了",
       "pinyin": "ta1 you4 kan4 shu1 le5",
-      "translation": "Он снова прочитал книгу"
+      "translation": "Он снова прочитал книгу."
     },
     "reward": {
       "copper": 14,
@@ -8695,7 +8695,7 @@
       "target": "我已经吃饭了",
       "chinese": "我已经吃饭了",
       "pinyin": "wo3 yi3 jing1 chi1 fan4 le5",
-      "translation": "Я уже поел"
+      "translation": "Я уже поел."
     },
     "reward": {
       "copper": 15,
@@ -8730,7 +8730,7 @@
       "target": "她把饭吃了",
       "chinese": "她把饭吃了",
       "pinyin": "ta1 ba3 fan4 chi1 le5",
-      "translation": "Она поела"
+      "translation": "Она поела."
     },
     "reward": {
       "copper": 14,
@@ -8765,7 +8765,7 @@
       "target": "饭被他吃了",
       "chinese": "饭被他吃了",
       "pinyin": "fan4 bei4 ta1 chi1 le5",
-      "translation": "Еду съел он"
+      "translation": "Еду съел он."
     },
     "reward": {
       "copper": 14,
@@ -8804,7 +8804,7 @@
       "target": "你不但吃鱼而且吃肉",
       "chinese": "你不但吃鱼而且吃肉",
       "pinyin": "ni3 bu2 dan4 chi1 yu2 er2 qie3 chi1 rou4",
-      "translation": "Ты не только ешь рыбу, но и ешь мясо"
+      "translation": "Ты не только ешь рыбу, но и ешь мясо."
     },
     "reward": {
       "copper": 16,
@@ -8843,7 +8843,7 @@
       "target": "除了鱼以外我还吃肉",
       "chinese": "除了鱼以外我还吃肉",
       "pinyin": "chu2 le5 yu2 yi3 wai4 wo3 hai2 chi1 rou4",
-      "translation": "Помимо рыбы, я ещё ем мясо"
+      "translation": "Помимо рыбы, я ещё ем мясо."
     },
     "reward": {
       "copper": 16,
@@ -8877,7 +8877,7 @@
       "target": "她去公园",
       "chinese": "她去公园",
       "pinyin": "ta1 qu4 gong1 yuan2",
-      "translation": "Она идёт в парк"
+      "translation": "Она идёт в парк."
     },
     "reward": {
       "copper": 14,
@@ -8912,7 +8912,7 @@
       "target": "市场有苹果",
       "chinese": "市场有苹果",
       "pinyin": "shi4 chang3 you3 ping2 guo3",
-      "translation": "На рынке есть яблоки"
+      "translation": "На рынке есть яблоки."
     },
     "reward": {
       "copper": 14,
@@ -8947,7 +8947,7 @@
       "target": "她看过电影",
       "chinese": "她看过电影",
       "pinyin": "ta1 kan4 guo5 dian4 ying3",
-      "translation": "Она смотрела фильм"
+      "translation": "Она смотрела фильм."
     },
     "reward": {
       "copper": 14,
@@ -8983,7 +8983,7 @@
       "target": "她经常吃苹果",
       "chinese": "她经常吃苹果",
       "pinyin": "ta1 jing1 chang2 chi1 ping2 guo3",
-      "translation": "Она часто ест яблоки"
+      "translation": "Она часто ест яблоки."
     },
     "reward": {
       "copper": 15,
@@ -9019,7 +9019,7 @@
       "target": "从学校到医院",
       "chinese": "从学校到医院",
       "pinyin": "cong2 xue2 xiao4 dao4 yi1 yuan4",
-      "translation": "От школы до больницы"
+      "translation": "От школы до больницы."
     },
     "reward": {
       "copper": 15,
@@ -9056,7 +9056,7 @@
       "target": "她对文化感兴趣",
       "chinese": "她对文化感兴趣",
       "pinyin": "ta1 dui4 wen2 hua4 gan3 xing4 qu4",
-      "translation": "Её интересует культура"
+      "translation": "Её интересует культура."
     },
     "reward": {
       "copper": 15,
@@ -9089,7 +9089,7 @@
       "target": "她唱歌",
       "chinese": "她唱歌",
       "pinyin": "ta1 chang4 ge1",
-      "translation": "Она поёт"
+      "translation": "Она поёт."
     },
     "reward": {
       "copper": 13,
@@ -9123,7 +9123,7 @@
       "target": "她在书店",
       "chinese": "她在书店",
       "pinyin": "ta1 zai4 shu1 dian4",
-      "translation": "Она в книжной лавке"
+      "translation": "Она в книжной лавке."
     },
     "reward": {
       "copper": 14,
@@ -9157,7 +9157,7 @@
       "target": "老师很忙",
       "chinese": "老师很忙",
       "pinyin": "lao3 shi1 hen3 mang2",
-      "translation": "Учитель занят"
+      "translation": "Учитель занят."
     },
     "reward": {
       "copper": 14,
@@ -9191,7 +9191,7 @@
       "target": "她的帽子",
       "chinese": "她的帽子",
       "pinyin": "ta1 de5 mao4 zi5",
-      "translation": "Её шапка"
+      "translation": "Её шапка."
     },
     "reward": {
       "copper": 14,
