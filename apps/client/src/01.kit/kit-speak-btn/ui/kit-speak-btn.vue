@@ -4,6 +4,7 @@ import { useChineseSpeech } from '~/02.shared/composables/use-chinese-speech'
 const props = withDefaults(defineProps<{
   text: string
   characterId?: string
+  pinyin?: string
   rate?: number
   label?: string
   title?: string
@@ -30,6 +31,7 @@ const sizeClass = computed(() => {
 function handleSpeak() {
   void speech.speak(props.text, {
     characterId: props.characterId,
+    pinyin: props.pinyin,
     rate: props.rate,
   })
 }
@@ -37,7 +39,7 @@ function handleSpeak() {
 
 <template>
   <button
-    v-if="speech.isSupported(text)"
+    v-if="speech.isSupported(text, pinyin)"
     type="button"
     class="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border font-medium transition-all active:scale-95"
     :class="[

@@ -27,6 +27,7 @@ defineProps<Props>()
       </div>
       <KitSpeakBtn
         :text="line.chinese"
+        :pinyin="line.pinyin"
         size="xs"
         title="Прослушать реплику на китайском"
       />

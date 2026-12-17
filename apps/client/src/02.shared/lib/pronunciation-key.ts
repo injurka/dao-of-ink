@@ -9,15 +9,41 @@ export function getPrimaryPinyin(pinyin: string): string {
   return pinyin.split('/')[0]!.trim()
 }
 
+/** ASCII-ключ записи для одного чтения; null для фраз и не-ASCII пиньиня. */
+export function getReadingPronunciationKey(pinyin: string): string | null {
+  const normalized = getPrimaryPinyin(pinyin).toLowerCase().replaceAll('ü', 'v')
+
+  return ASCII_PINYIN_RE.test(normalized) ? normalized : null
+}
+
 /**
  * Ключ файла озвучки в `public/audio/pronunciation/<key>.mp3`.
  * Для обычных чтений пиньиня возвращает нормализованный ASCII-ключ (`mu4`, `lv3`, `le`),
  * чтобы омофоны делили один MP3. Если чтение не укладывается в ASCII-пиньинь, используется сам иероглиф.
  */
 export function getPronunciationKey(character: PronunciationCharacter): string {
-  const normalized = getPrimaryPinyin(character.pinyin).toLowerCase().replaceAll('ü', 'v')
+  return getReadingPronunciationKey(character.pinyin) ?? character.char
+}
 
-  return ASCII_PINYIN_RE.test(normalized) ? normalized : character.char
+/**
+ * Ключи записей в порядке приоритета: сам текст, контекстное чтение, затем чтение карточки.
+ * Контекстное чтение нужно многозначным знакам: 干 в «сухой» — gān (gan1),
+ * хотя основной ключ карточки R-gn-5 — gan4.
+ */
+export function pronunciationKeyCandidates(text: string, pinyin?: string, characterKey?: string): string[] {
+  const keys = [text]
+
+  if (pinyin) {
+    const readingKey = getReadingPronunciationKey(pinyin)
+
+    if (readingKey)
+      keys.push(readingKey)
+  }
+
+  if (characterKey)
+    keys.push(characterKey)
+
+  return [...new Set(keys)]
 }
 
 export function isPinyinPronunciationKey(key: string): boolean {

@@ -1,10 +1,12 @@
 import { allCharacters } from '@dao-of-ink/data'
-import { getPronunciationKey } from './pronunciation-key'
+import { getPronunciationKey, pronunciationKeyCandidates } from './pronunciation-key'
 import { publicAsset } from './public-asset'
 
 export interface SpeakChineseOptions {
   /** ID иероглифа для отображения состояния проигрывания в интерфейсе */
   characterId?: string
+  /** Контекстное чтение (например, пиньинь учебной строки) для выбора записи */
+  pinyin?: string
   /** Скорость речи (по умолчанию 0.85 для более отчётливых тонов) */
   rate?: number
   /** Тон голоса (по умолчанию 1) */
@@ -50,25 +52,20 @@ function clipUrlByKey(key: string): string | undefined {
     return publicAsset(`audio/pronunciation/${encodeURIComponent(key)}.mp3`)
 }
 
-function pronunciationClipUrl(text: string): string | undefined {
-  const direct = clipUrlByKey(text)
+function pronunciationClipUrl(text: string, pinyin?: string): string | undefined {
+  for (const key of pronunciationKeyCandidates(text, pinyin, characterPronunciationKey.get(text))) {
+    const url = clipUrlByKey(key)
 
-  if (direct)
-    return direct
-
-  const readingKey = characterPronunciationKey.get(text)
-
-  if (!readingKey || readingKey === text)
-    return undefined
-
-  return clipUrlByKey(readingKey)
+    if (url)
+      return url
+  }
 }
 
-export function isChineseSpeechSupported(text: string): boolean {
+export function isChineseSpeechSupported(text: string, pinyin?: string): boolean {
   if (typeof window === 'undefined')
     return false
 
-  return (typeof Audio !== 'undefined' && pronunciationClipUrl(text.trim()) !== undefined)
+  return (typeof Audio !== 'undefined' && pronunciationClipUrl(text.trim(), pinyin) !== undefined)
     || ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined')
 }
 
@@ -117,7 +114,7 @@ export async function speakChinese(text: string, options: SpeakChineseOptions = 
     return false
 
   const rate = options.rate ?? 0.85
-  const clipUrl = pronunciationClipUrl(cleanText)
+  const clipUrl = pronunciationClipUrl(cleanText, options.pinyin)
 
   stopChineseSpeech()
 

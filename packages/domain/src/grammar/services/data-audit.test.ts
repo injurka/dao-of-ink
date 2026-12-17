@@ -2,6 +2,7 @@ import type { SpellFormulaId } from '../entities/amulet'
 import type { AuditReferenceLookup } from './grammar-audit'
 import { allCharacters, chapterRosters, COLLOCATION_BANK, constructionLessons, curatedDictionaryNotes, customers, dictionaryNotes, lexicon, meaningTags, merchantOffers, mysteryScrolls, practiceSentences, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
+import tier0Additions from '../../../../data/src/characters/tiers/scroll-study/tier0-additions.json'
 import tier3Additions from '../../../../data/src/characters/tiers/scroll-study/tier3-additions.json'
 import { getCharacterMeaningTags } from '../../economy/services/trade-service'
 import {
@@ -1043,10 +1044,14 @@ describe('Grammar data audit', () => {
 
   it('uses contextual gān reading for 干 in the paper order (A-FIX1 regression)', () => {
     const paperOrder = customers.find(customer => customer.id === 'NPC-resident-paper-5e72')
+    const card = allCharacters.find(character => character.id === 'R-gn-5')
 
     expect(paperOrder?.acceptedItemIds).toEqual(['R-gn-5'])
     expect(paperOrder?.studyLine).toEqual({ target: '干', chinese: '干', pinyin: 'gan1', translation: 'сухой' })
     expect(paperOrder?.dialogue).toContain('«干» (сухой)')
+    expect(card).toMatchObject({ char: '干', pinyin: 'gan4 / gan1' })
+    expect(tier0Additions.find(character => character.id === 'R-gn-5')).toMatchObject({ char: '干', pinyin: 'gan4 / gan1' })
+    expect(characterPinyinIssue(card!)).toBeNull()
     expect(findReadingConflicts([
       { word: '干', source: 'lexicon:L-gan-dry', pinyin: 'gan1' },
       { word: paperOrder!.studyLine!.chinese, source: `study:${paperOrder!.id}`, pinyin: paperOrder!.studyLine!.pinyin },
@@ -1055,5 +1060,32 @@ describe('Grammar data audit', () => {
       { word: '干', source: 'lexicon:L-gan-dry', pinyin: 'gan1' },
       { word: '干', source: 'fixture:regression', pinyin: 'gan4' },
     ])).toHaveLength(1)
+  })
+
+  it('keeps single-glyph studyLine readings inside their character card variants (A-FIX2 regression)', () => {
+    const byId = new Map(allCharacters.map(character => [character.id, character]))
+    const mismatches: string[] = []
+    let checked = 0
+
+    for (const customer of customers) {
+      const line = customer.studyLine
+
+      if (!line || [...line.chinese].length !== 1)
+        continue
+
+      const card = byId.get(customer.acceptedItemIds?.[0] ?? '')
+
+      if (!card || card.char !== line.chinese)
+        continue
+
+      checked += 1
+      const variants = card.pinyin.split('/').map(part => part.trim().toLowerCase())
+
+      if (!variants.includes(line.pinyin.trim().toLowerCase()))
+        mismatches.push(`${customer.id}: studyLine=${line.pinyin}, card=${card.pinyin}`)
+    }
+
+    expect(checked).toBe(180)
+    expect(mismatches).toEqual([])
   })
 })

@@ -170,6 +170,7 @@ function sceneLesson(title: string, line: CustomerStudyLineData): StudyLesson {
                 </div>
                 <KitSpeakBtn
                   :text="entry.customer.studyLine.chinese"
+                  :pinyin="entry.customer.studyLine.pinyin"
                   size="xs"
                   title="Прослушать фразу"
                 />

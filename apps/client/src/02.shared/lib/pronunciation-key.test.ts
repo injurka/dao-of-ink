@@ -1,6 +1,8 @@
-import { allCharacters } from '@dao-of-ink/data'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { allCharacters, customers } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { getPronunciationKey, isPinyinPronunciationKey, pickRepresentativeCharacter } from './pronunciation-key'
+import { getPronunciationKey, isPinyinPronunciationKey, pickRepresentativeCharacter, pronunciationKeyCandidates } from './pronunciation-key'
 
 describe('pronunciation-key', () => {
   it('нормализует пиньинь с ü в v и берёт первое чтение у многозначных знаков', () => {
@@ -32,5 +34,26 @@ describe('pronunciation-key', () => {
 
     expect(keys.size).toBeLessThan(allCharacters.length / 2)
     expect(keys.size).toBeGreaterThan(1000)
+  })
+
+  it('выбирает озвучку по контекстному чтению studyLine, а не по чтению карточки (регрессия A-FIX2: 干 gān)', () => {
+    const order = customers.find(customer => customer.id === 'NPC-resident-paper-5e72')
+    const card = allCharacters.find(character => character.id === 'R-gn-5')
+
+    expect(order?.studyLine).toEqual({ target: '干', chinese: '干', pinyin: 'gan1', translation: 'сухой' })
+    expect(card?.pinyin).toBe('gan4 / gan1')
+    expect(getPronunciationKey(card!)).toBe('gan4')
+
+    const keys = pronunciationKeyCandidates(order!.studyLine!.chinese, order!.studyLine!.pinyin, getPronunciationKey(card!))
+    const pronunciationDirectory = join(import.meta.dir, '../../../public/audio/pronunciation')
+    const resolvedKey = keys.find(key => existsSync(join(pronunciationDirectory, `${key}.mp3`)))
+
+    expect(keys).toEqual(['干', 'gan1', 'gan4'])
+    expect(resolvedKey).toBe('gan1')
+
+    // Без контекстного чтения старый путь выбрал бы gan4 — фиксируем границу регрессии.
+    expect(pronunciationKeyCandidates('干', undefined, 'gan4')).toEqual(['干', 'gan4'])
+    // Фразовое чтение не превращается в ключ отдельного слога.
+    expect(pronunciationKeyCandidates('我喝茶', 'wo3 he1 cha2', undefined)).toEqual(['我喝茶'])
   })
 })
