@@ -465,6 +465,18 @@ const swapRecipes: readonly (readonly [string, number, number, SpellFormulaId])[
   ['从茶馆到书店', 0, 1, 'F-from-to'],
   ['从医院到公园', 0, 1, 'F-from-to'],
   ['从公园到市场', 0, 1, 'F-from-to'],
+  ['他对中文感兴趣', 0, 1, 'F-interest'],
+  ['她对文化感兴趣', 0, 1, 'F-interest'],
+  ['你对电影感兴趣', 0, 1, 'F-interest'],
+  ['他对书法感兴趣', 0, 1, 'F-interest'],
+  ['她先看书再喝茶', 1, 2, 'F-xianzai'],
+  ['他先卖米再买茶', 1, 2, 'F-xianzai'],
+  ['你先买茶再喝茶', 1, 2, 'F-xianzai'],
+  ['她先吃鱼再喝水', 1, 2, 'F-xianzai'],
+  ['她一边吃鱼一边看书', 3, 4, 'F-yibian'],
+  ['我一边吃鱼一边喝茶', 3, 4, 'F-yibian'],
+  ['她一边看书一边喝水', 3, 4, 'F-yibian'],
+  ['你一边喝茶一边吃鱼', 3, 4, 'F-yibian'],
 ]
 
 const translations = new Map([

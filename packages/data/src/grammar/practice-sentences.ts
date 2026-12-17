@@ -412,6 +412,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 你对电影感兴趣|ni3 dui4 dian4 ying3 gan3 xing4 qu4|Тебя интересует кино
 他对书法感兴趣|ta1 dui4 shu1 fa3 gan3 xing4 qu4|Его интересует каллиграфия
 我对书感兴趣|wo3 dui4 shu1 gan3 xing4 qu4|Меня интересует книга
+他对音乐感兴趣|ta1 dui4 yin1 yue4 gan3 xing4 qu4|Его интересует музыка
 `,
   'F-xianzai': `
 你先买书再读书|ni3 xian1 mai3 shu1 zai4 du2 shu1|Ты сначала покупаешь книгу, затем читаешь её
@@ -420,6 +421,8 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 他先卖米再买茶|ta1 xian1 mai4 mi3 zai4 mai3 cha2|Он сначала продаёт рис, затем покупает чай
 你先买茶再喝茶|ni3 xian1 mai3 cha2 zai4 he1 cha2|Ты сначала покупаешь чай, затем пьёшь его
 她先吃鱼再喝水|ta1 xian1 chi1 yu2 zai4 he1 shui3|Она сначала ест рыбу, затем пьёт воду
+我先买书再读书|wo3 xian1 mai3 shu1 zai4 du2 shu1|Я сначала покупаю книгу, затем читаю её
+他先吃饭再喝茶|ta1 xian1 chi1 fan4 zai4 he1 cha2|Он сначала ест, затем пьёт чай
 `,
   'F-yibian': `
 他一边看书一边喝茶|ta1 yi4 bian1 kan4 shu1 yi4 bian1 he1 cha2|Он читает книгу и одновременно пьёт чай
@@ -429,6 +432,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 她一边看书一边喝水|ta1 yi4 bian1 kan4 shu1 yi4 bian1 he1 shui3|Она читает книгу и одновременно пьёт воду
 你一边喝茶一边吃鱼|ni3 yi4 bian1 he1 cha2 yi4 bian1 chi1 yu2|Ты пьёшь чай и одновременно ешь рыбу
 他一边喝水一边吃鱼|ta1 yi4 bian1 he1 shui3 yi4 bian1 chi1 yu2|Он пьёт воду и одновременно ест рыбу
+我一边看书一边喝茶|wo3 yi4 bian1 kan4 shu1 yi4 bian1 he1 cha2|Я читаю книгу и одновременно пью чай
 `,
   'F-chule': `
 除了水以外我还喝茶|chu2 le5 shui3 yi3 wai4 wo3 hai2 he1 cha2|Помимо воды, я ещё пью чай
