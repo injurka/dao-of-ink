@@ -148,6 +148,71 @@ describe('lexicon gloss forms', () => {
     expect(lexeme('L-w-5fc3-60c5')).toMatchObject({ form: '心情', pinyin: 'xin1 qing2' })
   })
 
+  it('keeps the L01-4 batch readings, translations and Russian forms consistent', () => {
+    expect(lexeme('L-c-671d')).toMatchObject({ form: '朝', pinyin: 'zhao1' })
+    expect(lexeme('L-c-53f3').gloss).toMatchObject({
+      lemma: 'правая сторона',
+      gender: 'f',
+      forms: {
+        nom: 'правая сторона',
+        gen: 'правой стороны',
+        dat: 'правой стороне',
+        acc: 'правую сторону',
+      },
+    })
+    expect(lexeme('L-c-6f9c').gloss.forms).toMatchObject({
+      gen: 'большой волны',
+      dat: 'большой волне',
+      acc: 'большую волну',
+    })
+    expect(lexeme('L-c-85af').gloss.forms.acc).toBe('съедобный клубень')
+    expect(lexeme('L-c-8c46').gloss.forms.acc).toBe('боб')
+    expect(lexeme('L-a-4f4e-7ea7').gloss).toMatchObject({
+      lemma: 'низший',
+      forms: { predM: 'низший', predF: 'низшая', predN: 'низшее', comp: 'ниже' },
+    })
+    expect(lexeme('L-a-5931-671b').gloss).toMatchObject({
+      lemma: 'разочарованный',
+      forms: {
+        predM: 'разочарованный',
+        predF: 'разочарованная',
+        predN: 'разочарованное',
+        comp: 'разочарованнее',
+      },
+    })
+    expect(lexeme('L-u-949f').gloss).toMatchObject({
+      lemma: 'часы',
+      forms: { nom: 'часы', gen: 'часов', dat: 'часам', acc: 'часы' },
+    })
+    expect(lexeme('L-v-6ce8-610f').gloss).toMatchObject({
+      lemma: 'обращать внимание',
+      forms: {
+        inf: 'обращать внимание',
+        infModal: 'обратить внимание',
+        pres1: 'обращаю внимание',
+        fut3: 'обратит внимание',
+      },
+    })
+    expect(lexeme('L-v-8ba4-4e3a').gloss).toMatchObject({
+      lemma: 'считать',
+      forms: { infModal: 'счесть', completedM: 'счёл', fut1: 'сочту' },
+    })
+    expect(lexeme('L-juede').gloss).toMatchObject({
+      lemma: 'считать',
+      forms: { inf: 'считать', infModal: 'счесть', completedM: 'счёл', fut3: 'сочтёт' },
+    })
+    expect(lexeme('L-v-966a').gloss).toMatchObject({
+      lemma: 'сопровождать',
+      forms: { infModal: 'сопроводить', completedM: 'сопроводил', fut1: 'сопровожу' },
+    })
+    expect(lexeme('L-w-4e70-5356').pinyin).toBe('mai3 mai4')
+    expect(lexeme('L-w-4eba-6c11').pinyin).toBe('ren2 min2')
+    expect(lexeme('L-w-51fa-53e3').pinyin).toBe('chu1 kou3')
+    expect(lexeme('L-w-571f-5730').pinyin).toBe('tu3 di4')
+    expect(lexeme('L-w-5c0f-9c7c').pinyin).toBe('xiao3 yu2')
+    expect(lexeme('L-w-706b-5c71').pinyin).toBe('huo3 shan1')
+  })
+
   it('describes every Russian form the glosser can ask for', () => {
     const missing: string[] = []
 
