@@ -1,7 +1,7 @@
 import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import type { SrsProgressMap } from '../../writing/services/srs-service'
 import { allCharacters } from '@dao-of-ink/data/characters'
-import { lexicon } from '@dao-of-ink/data/grammar'
+import { lexicon, practiceSentences } from '@dao-of-ink/data/grammar'
 import { isSrsDue, isSrsMastered } from '../../writing/services/srs-service'
 
 export interface HskThemeModule {
@@ -120,7 +120,7 @@ function classifyThemeModule(character: CharacterData): { id: string, title: str
   return { id: 'concepts', title: 'Дела и понятия', icon: 'i-mdi-script-text-outline' }
 }
 
-function sortCandidates(items: readonly CharacterData[], unlockedSet: ReadonlySet<string>): CharacterData[] {
+function sortCandidates(items: readonly CharacterData[], unlockedSet: ReadonlySet<string>, practiceScores: ReadonlyMap<string, number>): CharacterData[] {
   const readyScore = (character: CharacterData): number => {
     if (character.components.length === 0 || character.tier === 0)
       return 0
@@ -130,6 +130,7 @@ function sortCandidates(items: readonly CharacterData[], unlockedSet: ReadonlySe
 
   return [...items].sort((a, b) =>
     readyScore(a) - readyScore(b)
+    || (practiceScores.get(b.id) ?? 0) - (practiceScores.get(a.id) ?? 0)
     || a.tier - b.tier
     || a.strokeCount - b.strokeCount
     || a.id.localeCompare(b.id))
@@ -160,6 +161,27 @@ export function buildHskCurriculum(input: BuildHskCurriculumInput): HskCurriculu
   for (const character of catalog) {
     if (character.hskLevel && character.hskLevel >= 1 && character.hskLevel <= 9)
       byLevel.get(character.hskLevel)!.push(character)
+  }
+
+  // Дополнительные пятёрки знаков должны не только расширять коллекцию,
+  // но и открывать готовые примеры и темы заказов в лавке. Чем меньше
+  // недостающих знаков в фразе, тем выше приоритет (без обхода полосы HSK).
+  const byGlyph = new Map(catalog.map(character => [character.char, character.id]))
+  const practiceScores = new Map<string, number>()
+
+  for (const sentence of practiceSentences) {
+    const ids = [...new Set([...sentence.chinese].map(glyph => byGlyph.get(glyph)))]
+
+    if (ids.some(id => !id))
+      continue
+
+    const missing = ids.filter((id): id is string => Boolean(id && !unlockedSet.has(id)))
+
+    if (missing.length === 0 || missing.length > batchSize || missing.length === ids.length)
+      continue
+
+    for (const id of missing)
+      practiceScores.set(id, (practiceScores.get(id) ?? 0) + 1 / missing.length ** 2)
   }
 
   const volumes: HskVolumeOverview[] = []
@@ -251,12 +273,12 @@ export function buildHskCurriculum(input: BuildHskCurriculumInput): HskCurriculu
         mastered: modMastered,
         due: modDue,
         characters: bucket.chars,
-        nextBatch: sortCandidates(modLocked, unlockedSet).slice(0, batchSize),
+        nextBatch: sortCandidates(modLocked, unlockedSet, practiceScores).slice(0, batchSize),
         relatedWords: modWords.slice(0, 8),
       }
     }).sort((a, b) => b.total - a.total)
 
-    const nextBatch = sortCandidates(lockedAll, unlockedSet).slice(0, batchSize)
+    const nextBatch = sortCandidates(lockedAll, unlockedSet, practiceScores).slice(0, batchSize)
 
     if (isUnlocked && activeVolumeLevel === null && unlocked < items.length)
       activeVolumeLevel = level
@@ -323,7 +345,7 @@ export function buildHskCurriculum(input: BuildHskCurriculumInput): HskCurriculu
       mastered,
       due,
       progress: items.length > 0 ? Math.round((mastered / items.length) * 100) : 0,
-      nextBatch: sortCandidates(locked, unlockedSet).slice(0, batchSize),
+      nextBatch: sortCandidates(locked, unlockedSet, practiceScores).slice(0, batchSize),
     })
   }
 

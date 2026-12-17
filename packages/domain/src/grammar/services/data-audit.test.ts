@@ -1,5 +1,5 @@
 import type { SpellFormulaId } from '../entities/amulet'
-import { allCharacters, COLLOCATION_BANK, constructionLessons, customers, lexicon, merchantOffers, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
+import { allCharacters, COLLOCATION_BANK, constructionLessons, curatedDictionaryNotes, customers, dictionaryNotes, lexicon, merchantOffers, practiceSentences, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { auditGrammar } from './grammar-audit'
 import { getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
@@ -110,7 +110,8 @@ describe('Grammar data audit', () => {
     const knownIds = allCharacters.map(character => character.id)
     const thematicOrders = customers.filter(customer => customer.phraseRequest)
 
-    expect(thematicOrders.length).toBeGreaterThanOrEqual(60)
+    expect(thematicOrders.length).toBeGreaterThanOrEqual(200)
+    expect(new Set(thematicOrders.map(order => order.requiredFormulaId)).size).toBe(SPELL_FORMULAS.length)
 
     for (const customer of thematicOrders) {
       const formula = getSpellFormulaById(customer.requiredFormulaId!)!
@@ -137,7 +138,7 @@ describe('Grammar data audit', () => {
   })
 
   it('keeps collocations and lookalike pairs unique and addressable', () => {
-    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(700)
+    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(1500)
     expect(VISUAL_LOOKALIKE_PAIRS.length).toBeGreaterThanOrEqual(900)
     expect(new Set(COLLOCATION_BANK.map(entry => entry.word)).size).toBe(COLLOCATION_BANK.length)
     expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => `${pair.authenticChar}:${pair.fakeChar}`)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
@@ -146,6 +147,7 @@ describe('Grammar data audit', () => {
       expect([...entry.word]).toHaveLength(2)
       expect([...entry.word].every(glyph => byGlyph.has(glyph)), entry.word).toBe(true)
       expect(entry.pinyin.length).toBeGreaterThan(0)
+      expect(entry.pinyin.match(/[1-5]/g)?.length, entry.word).toBe(2)
       expect(entry.translation.length).toBeGreaterThan(0)
     }
 
@@ -156,10 +158,112 @@ describe('Grammar data audit', () => {
     }
   })
 
+  it('checks individual dictionary examples against the catalog and their pinyin', () => {
+    expect(Object.keys(curatedDictionaryNotes).length).toBeGreaterThanOrEqual(650)
+
+    const earlyGlyphs = new Set(allCharacters
+      .filter(character => character.hskLevel && character.hskLevel <= 3)
+      .map(character => character.char))
+
+    for (const glyph of earlyGlyphs)
+      expect(curatedDictionaryNotes[glyph], glyph).toBeDefined()
+
+    for (const [glyph, note] of Object.entries(dictionaryNotes)) {
+      expect(byGlyph.has(glyph), glyph).toBe(true)
+
+      for (const example of note?.examples ?? []) {
+        const characters: string[] = example.chinese.match(/\p{Script=Han}/gu) ?? []
+        expect(characters.includes(glyph), example.chinese).toBe(true)
+        expect(characters.every(character => byGlyph.has(character)), example.chinese).toBe(true)
+        expect(example.pinyin.match(/[1-5]/g)?.length, example.chinese).toBe(characters.length)
+      }
+    }
+  })
+
+  it('keeps readings consistent between dictionary notes and phrase catalogs', () => {
+    const normalize = (value: string) => value.replace(/\s+/g, '')
+    const knownReadings = new Map<string, Set<string>>()
+
+    for (const lexeme of lexicon) {
+      const readings = knownReadings.get(lexeme.form) ?? new Set<string>()
+      readings.add(normalize(lexeme.pinyin))
+      knownReadings.set(lexeme.form, readings)
+    }
+
+    for (const entry of COLLOCATION_BANK) {
+      const readings = knownReadings.get(entry.word) ?? new Set<string>()
+      readings.add(normalize(entry.pinyin))
+      knownReadings.set(entry.word, readings)
+    }
+
+    let checked = 0
+
+    for (const [glyph, note] of Object.entries(curatedDictionaryNotes)) {
+      for (const example of note?.examples ?? []) {
+        const readings = knownReadings.get(example.chinese)
+
+        if (!readings)
+          continue
+
+        checked += 1
+        expect(readings.has(normalize(example.pinyin)), `${glyph}: ${example.chinese} — ${example.pinyin}`).toBe(true)
+      }
+    }
+
+    expect(checked).toBeGreaterThan(100)
+  })
+
+  it('keeps every playable example valid and distinct within its construction', () => {
+    expect(practiceSentences.length).toBeGreaterThanOrEqual(250)
+    const keys = new Set<string>()
+
+    for (const sentence of practiceSentences) {
+      const key = `${sentence.formulaId}:${sentence.chinese}`
+      expect(keys.has(key), key).toBe(false)
+      keys.add(key)
+      expect(sentence.pinyin.match(/[1-5]/g)?.length, key).toBe([...sentence.chinese].length)
+      expect(validateAmuletSentence(ids(sentence.chinese), sentence.formulaId).valid, key).toBe(true)
+    }
+
+    for (const formula of SPELL_FORMULAS) {
+      const lesson = constructionLessons[formula.id]
+      const playable = lesson.examples.filter(example => !example.referenceOnly)
+      expect(playable.length, formula.id).toBeGreaterThanOrEqual(6)
+
+      for (const example of lesson.examples) {
+        const characters: string[] = example.chinese.match(/\p{Script=Han}/gu) ?? []
+        expect(example.pinyin.match(/[1-5]/g)?.length, `${formula.id}: ${example.chinese}`).toBe(characters.length)
+
+        const stencil = validateAmuletSentence(ids(characters.join('')), formula.id)
+        expect(stencil.valid, `${formula.id}: ${example.chinese}`).toBe(!example.referenceOnly)
+      }
+    }
+  })
+
+  it('checks the original and swapped order of every counterfeit amulet', () => {
+    expect(SCRAMBLED_AMULET_TEMPLATES.length).toBeGreaterThanOrEqual(150)
+    expect(new Set(SCRAMBLED_AMULET_TEMPLATES.map(template => template.id)).size).toBe(SCRAMBLED_AMULET_TEMPLATES.length)
+    expect(new Set(SCRAMBLED_AMULET_TEMPLATES.map(template => template.correctChars.join(''))).size).toBe(SCRAMBLED_AMULET_TEMPLATES.length)
+
+    for (const template of SCRAMBLED_AMULET_TEMPLATES) {
+      const [a, b] = template.swapIndices
+      expect(a).toBeLessThan(b)
+      expect(a).toBeGreaterThanOrEqual(0)
+      expect(b).toBeLessThan(template.correctChars.length)
+      const repaired = [...template.scrambledChars]
+      const previous = repaired[a]!
+      repaired[a] = repaired[b]!
+      repaired[b] = previous
+      expect(repaired, template.id).toEqual([...template.correctChars])
+      expect(validateAmuletSentence(ids(repaired.join('')), template.formulaId ?? null).valid, template.id).toBe(true)
+      expect(validateAmuletSentence(ids(template.scrambledChars.join('')), null).valid, template.id).toBe(false)
+    }
+  })
+
   it('keeps every construction self-consistent', () => {
     const idsSeen = new Set<string>()
 
-    expect(SPELL_FORMULAS.length).toBeGreaterThanOrEqual(30)
+    expect(SPELL_FORMULAS.length).toBeGreaterThanOrEqual(45)
     expect(SPELL_FORMULAS.filter(formula => formula.kind === 'base').length).toBeGreaterThanOrEqual(21)
     expect(SPELL_FORMULAS.filter(formula => formula.kind === 'campaign')).toHaveLength(9)
     expect(MAX_AMULET_SLOTS).toBe(9)

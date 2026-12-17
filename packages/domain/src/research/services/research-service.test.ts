@@ -84,7 +84,7 @@ describe('scroll research rules', () => {
     expect(game.evaluate(nodes)).toMatchObject({ isFinished: true, connectedDistinctCount: 2 })
   })
 
-  test('each chapter has four distinct scrolls with attainable milestones and a usable solution', () => {
+  test('each chapter has nine distinct scrolls with attainable milestones and a usable solution', () => {
     const game = createResearchService(allCharacters)
     const usedTargets = new Set(mysteryScrolls.map(scroll => scroll.targetCharacterId))
 
@@ -93,7 +93,15 @@ describe('scroll research rules', () => {
     for (let level = 1; level <= 9; level++) {
       const scrolls = mysteryScrolls.filter(scroll => scroll.studyUnlock?.level === level)
 
-      expect(scrolls.map(scroll => scroll.studyUnlock?.opened).sort((a, b) => a! - b!)).toEqual([12, 36, 72, 120])
+      const milestones = scrolls.map(scroll => scroll.studyUnlock!.opened)
+      const cumulative = allCharacters.filter(character => character.hskLevel && character.hskLevel <= level).length
+
+      expect(scrolls).toHaveLength(9)
+      expect(new Set(milestones).size).toBe(9)
+      expect([12, 36, 72, 120].every(mark => milestones.includes(mark))).toBe(true)
+      expect(milestones.every(mark => mark > 0 && mark <= cumulative)).toBe(true)
+      expect(scrolls.filter(scroll => ![12, 36, 72, 120].includes(scroll.studyUnlock!.opened))
+        .every(scroll => allCharacters.find(character => character.id === scroll.targetCharacterId)?.hskLevel === level)).toBe(true)
 
       for (const scroll of scrolls) {
         const { nodes: board, radius } = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
@@ -157,8 +165,8 @@ describe('scroll research rules', () => {
             )
           : null
 
-        expect(upperChain).not.toBeNull()
-        expect(lowerChain).not.toBeNull()
+        expect(upperChain, scroll.id).not.toBeNull()
+        expect(lowerChain, scroll.id).not.toBeNull()
 
         const pathByR = new Map<number, string>()
 

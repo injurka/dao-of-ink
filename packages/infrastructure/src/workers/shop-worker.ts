@@ -157,6 +157,7 @@ const workerApi: ShopWorkerAPI = {
       day: input.day,
       isTutorial: input.isTutorial,
       unlockedCharacterIds: unlockedIds,
+      ownedFormulaIds: input.ownedFormulaIds ?? [],
       customerMemories: input.customerMemories ?? {},
       unownedScrollIds,
       passedExamToday: input.passedExamToday,

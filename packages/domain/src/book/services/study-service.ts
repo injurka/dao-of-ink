@@ -23,7 +23,7 @@ export function getStudyChapterCounts(catalog: readonly CharacterData[], unlocke
   const counts = new Map<number, number>()
   let cumulative = 0
 
-  for (const level of [...perLevel.keys()].sort((a, b) => a - b)) {
+  for (let level = 1; level <= 9; level++) {
     cumulative += perLevel.get(level) ?? 0
     counts.set(level, cumulative)
   }
@@ -43,10 +43,7 @@ export function isStudyScrollDiscovered(scroll: MysteryScrollData, counts: Reado
   if (own !== undefined)
     return own >= goal.opened
 
-  for (const [level, count] of counts) {
-    if (level >= goal.level && count >= goal.opened)
-      return true
-  }
-
-  return false
+  // Поддержка разреженных счётчиков: старшая полоса не может
+  // служить подтверждением порога младшей полосы.
+  return [...counts].some(([level, count]) => level < goal.level && count >= goal.opened)
 }

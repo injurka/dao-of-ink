@@ -3,6 +3,27 @@ import { describe, expect, it } from 'bun:test'
 import { buildHskCurriculum } from './hsk-curriculum-service'
 
 describe('HSK 1-3 curriculum & HSK 4-9 archive separation', () => {
+  it('prioritizes signs that complete an available phrase within the same readiness tier', () => {
+    const glyphs = ['我', '买', '茶', '一']
+    const catalog = glyphs.map(glyph => ({
+      ...allCharacters.find(character => character.char === glyph)!,
+      hskLevel: 1,
+      tier: 0,
+      components: [],
+    }))
+    const overview = buildHskCurriculum({
+      catalog,
+      lexiconEntries: [],
+      unlockedIds: catalog.slice(0, 2).map(character => character.id),
+      srsProgress: {},
+      currentDay: 12,
+      currentChapter: 2,
+      batchSize: 1,
+    })
+
+    expect(overview.volumes[0]!.nextBatch.map(character => character.char)).toEqual(['茶'])
+  })
+
   it('separates HSK 1-3 thematic course (~655 chars) from HSK 4-9 archive', () => {
     const overview = buildHskCurriculum({
       catalog: allCharacters,

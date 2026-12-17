@@ -14,3 +14,5 @@ export {
   QUERY,
   type SlotSpec,
 } from './formula-slots'
+
+export { type PracticeSentence, practiceSentences } from './practice-sentences'

@@ -1,4 +1,5 @@
 import type { SpellFormulaId } from '../entities/amulet'
+import { constructionLessons } from '@dao-of-ink/data/book'
 import { allCharacters } from '@dao-of-ink/data/characters'
 import { lexicon } from '@dao-of-ink/data/grammar'
 import { customers } from '@dao-of-ink/data/shop'
@@ -21,6 +22,7 @@ export interface GrammarAuditReport {
   formulas: number
   lexemes: number
   lessons: LessonAuditRow[]
+  referenceExamples: number
   /** Лексемы, которые встречаются в уроках или примерах формул. */
   lessonLexemes: string[]
   /** Лексемы, которые не встретились в проверенных уроках и примерах. */
@@ -54,6 +56,49 @@ export function auditGrammar(): GrammarAuditReport {
   const errors: string[] = []
   const usedLexemes = new Set<string>()
   const lessons: LessonAuditRow[] = []
+  let referenceExamples = 0
+
+  for (const formula of SPELL_FORMULAS) {
+    for (const example of constructionLessons[formula.id].examples) {
+      if (example.referenceOnly) {
+        referenceExamples++
+        const text = example.chinese.replace(/[，。！？、,.!?\s]/g, '')
+
+        if (!ids(text))
+          errors.push(`${formula.id}: неизвестный знак в справочном примере «${text}»`)
+
+        continue
+      }
+
+      const text = example.chinese.replace(/[，。！？、,.!?\s]/g, '')
+      const characterIds = ids(text)
+
+      if (!characterIds) {
+        errors.push(`${formula.id}: неизвестный знак в учебном примере «${text}»`)
+        continue
+      }
+
+      const stencil = validateAmuletSentence(characterIds, formula.id)
+      const freehand = validateAmuletSentence(characterIds, null)
+
+      if (!stencil.valid || !freehand.valid)
+        errors.push(`${formula.id}: игровой пример «${text}» не проходит проверку`)
+
+      for (const fill of evaluateFormula(characterIds.map(id => byId.get(id)!), formula).fills) {
+        if (fill.lexeme)
+          usedLexemes.add(fill.lexeme.id)
+      }
+
+      lessons.push({
+        id: `book:${formula.id}:${text}`,
+        text,
+        formula: formula.id,
+        valid: stencil.valid,
+        freehand: freehand.valid,
+        freehandFormula: freehand.matchedFormula?.id ?? null,
+      })
+    }
+  }
 
   for (const formula of SPELL_FORMULAS) {
     const roles = new Set(formula.slots.map(slot => slot.role))
@@ -135,6 +180,7 @@ export function auditGrammar(): GrammarAuditReport {
     formulas: SPELL_FORMULAS.length,
     lexemes: lexicon.length,
     lessons,
+    referenceExamples,
     lessonLexemes: lexicon.filter(lexeme => usedLexemes.has(lexeme.id)).map(lexeme => lexeme.id),
     practiceLexemes: lexicon.filter(lexeme => !usedLexemes.has(lexeme.id)).map(lexeme => lexeme.id),
     errors,

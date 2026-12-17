@@ -7,12 +7,15 @@ const id = (glyph: string) => byGlyph.get(glyph)!.id
 const ids = (text: string) => [...text].map(id)
 
 describe('expanded phrase lexicon', () => {
-  it('keeps the phrase vocabulary at least 650 words', () => {
-    expect(lexicon.length).toBeGreaterThanOrEqual(650)
+  it('keeps the phrase vocabulary at least 1500 words', () => {
+    expect(lexicon.length).toBeGreaterThanOrEqual(1500)
   })
 
   const cases: [string, Parameters<typeof validateAmuletSentence>[1]][] = [
     ['我吃肉', 'F-svo'],
+    ['我的笔记本', 'F-long-possession'],
+    ['我没有明信片', 'F-no-have'],
+    ['院子有竹篮', 'F-existential'],
     ['他卖书', 'F-svo'],
     ['我做饭', 'F-svo'],
     ['我爱猫', 'F-svo'],

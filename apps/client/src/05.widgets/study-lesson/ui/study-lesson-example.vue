@@ -36,6 +36,9 @@ defineProps<Props>()
         {{ role }}
       </li>
     </ul>
+    <p v-if="example.referenceOnly" class="m-0 mt-2 text-xs leading-relaxed text-stone-400">
+      Пример живой речи · вне ограничений этого трафарета
+    </p>
     <p v-if="example.note" class="m-0 mt-2 text-xs leading-relaxed text-stone-300">
       {{ example.note }}
     </p>

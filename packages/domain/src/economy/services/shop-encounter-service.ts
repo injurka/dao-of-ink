@@ -601,14 +601,21 @@ export function isInspectionDay(day: number): boolean {
   return safeDay >= 3 && !isCalligraphyExamDay(safeDay) && !isUrgentCourierDay(safeDay)
 }
 
-export function generateCounterfeitInspection(day: number, unlockedIds: readonly string[], catalog: readonly CharacterData[] = allCharacters): CounterfeitInspectionVisitor | null {
+export function generateCounterfeitInspection(
+  day: number,
+  unlockedIds: readonly string[],
+  catalog: readonly CharacterData[] = allCharacters,
+  ownedFormulaIds?: readonly string[],
+): CounterfeitInspectionVisitor | null {
   const unlockedSet = new Set(unlockedIds)
   const unlockedChars = catalog.filter(c => unlockedSet.has(c.id))
   const unlockedGlyphSet = new Set(unlockedChars.map(c => c.char))
   const byGlyph = new Map(unlockedChars.map(c => [c.char, c]))
 
+  const ownedFormulas = ownedFormulaIds ? new Set(ownedFormulaIds) : null
   const availableAmulets = SCRAMBLED_AMULET_TEMPLATES.filter(tpl =>
-    tpl.correctChars.every(glyph => unlockedGlyphSet.has(glyph)))
+    (!ownedFormulas || !tpl.formulaId || ownedFormulas.has(tpl.formulaId))
+    && tpl.correctChars.every(glyph => unlockedGlyphSet.has(glyph)))
   const availableLookalikes = VISUAL_LOOKALIKE_PAIRS.filter(pair => unlockedGlyphSet.has(pair.authenticChar))
 
   const preferAmulet = day % 2 === 1 && availableAmulets.length > 0
@@ -997,6 +1004,7 @@ export interface EnrichShopQueueInput {
   day: number
   isTutorial: boolean
   unlockedCharacterIds: readonly string[]
+  ownedFormulaIds?: readonly string[]
   customerMemories: Readonly<CustomerMemoryMap>
   unownedScrollIds?: readonly string[]
   passedExamToday?: boolean
@@ -1086,7 +1094,12 @@ export function enrichDailyShopQueue(baseVisitors: readonly ShopVisitor[], input
       specialEvent = { type: 'urgent', order }
   }
   else if (isInspectionDay(input.day) && input.unlockedCharacterIds.length >= 3) {
-    const inspection = generateCounterfeitInspection(input.day, input.unlockedCharacterIds, catalog)
+    const inspection = generateCounterfeitInspection(
+      input.day,
+      input.unlockedCharacterIds,
+      catalog,
+      input.ownedFormulaIds,
+    )
 
     if (inspection)
       specialEvent = { type: 'inspection', inspection }

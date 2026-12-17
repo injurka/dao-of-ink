@@ -8,6 +8,20 @@ import { evaluateStencil, slotMaxWidth, slotMinWidth } from './parser'
 import { describeQuery, frameQuery, matchesQuery, parseBinds } from './unification'
 
 const byId = new Map(allCharacters.map(character => [character.id, character]))
+const queryLexemesCache = new Map<string, LexemeData[]>()
+
+function queryLexemes(query: SpellFormulaSlot['query']): LexemeData[] {
+  const key = JSON.stringify(query ?? null)
+  const cached = queryLexemesCache.get(key)
+
+  if (cached)
+    return cached
+
+  const matched = lexicon.filter(lexeme => matchesQuery(lexeme, query))
+  queryLexemesCache.set(key, matched)
+
+  return matched
+}
 
 interface SlotWord {
   lexeme?: LexemeData
@@ -35,10 +49,7 @@ function slotWords(slot: SpellFormulaSlot, known: ReadonlySet<string> | null): S
       : []
   }
 
-  return lexicon.flatMap((lexeme) => {
-    if (!matchesQuery(lexeme, slot.query))
-      return []
-
+  return queryLexemes(slot.query).flatMap((lexeme) => {
     const characters = getLexemeCharacters(lexeme, known)
 
     return characters && characters.length >= slotMinWidth(slot) && characters.length <= slotMaxWidth(slot)
@@ -177,9 +188,23 @@ export function findFormulaPhrases(formula: SpellFormulaDefinition, options: Phr
       candidates: candidates.map(word => ({
         ...word,
         matches: Boolean(options.matchesSlot?.(range.slot, word.lexeme)),
-      })),
+      })).sort((a, b) => Number(b.matches) - Number(a.matches)),
     }
-  }).sort((a, b) => a.candidates.length - b.candidates.length)
+  }).sort((a, b) => {
+    const aMatched = a.candidates.filter(word => word.matches).length
+    const bMatched = b.candidates.filter(word => word.matches).length
+
+    if (aMatched > 0 && bMatched > 0)
+      return aMatched - bMatched || a.candidates.length - b.candidates.length
+
+    if (aMatched > 0)
+      return -1
+
+    if (bMatched > 0)
+      return 1
+
+    return a.candidates.length - b.candidates.length
+  })
   const minMatches = options.minMatches ?? 0
   const remainingMatches = ranges.map((_, index) =>
     ranges.slice(index).filter(range => range.candidates.some(word => word.matches)).length)

@@ -1,4 +1,4 @@
-import { allCharacters, customers } from '@dao-of-ink/data'
+import { allCharacters, customers, SCRAMBLED_AMULET_TEMPLATES } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { recordCustomerMemory } from './customer-memory-service'
 import {
@@ -135,6 +135,25 @@ describe('ShopEncounterService', () => {
       expect(fail.passed).toBe(false)
       expect(fail.reputationDelta).toBe(-2)
     }
+  })
+
+  it('only offers scrambled amulets for learned formulas', () => {
+    const unlocked = allCharacters.map(character => character.id)
+    expect(generateCounterfeitInspection(
+      5,
+      unlocked,
+      allCharacters,
+      [],
+    )?.mode).not.toBe('scrambled-amulet')
+
+    const visitor = generateCounterfeitInspection(
+      5,
+      unlocked,
+      allCharacters,
+      ['F-question'],
+    )
+    expect(visitor?.mode).toBe('scrambled-amulet')
+    expect(SCRAMBLED_AMULET_TEMPLATES.find(template => visitor?.id.endsWith(template.id))?.formulaId).toBe('F-question')
   })
 
   it('builds diverse knowledge haggle challenges with reveal notes on every choice', () => {

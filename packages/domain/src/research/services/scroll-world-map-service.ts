@@ -336,30 +336,55 @@ export function buildScrollWorldMap(options: BuildScrollWorldMapOptions): Scroll
   for (const [fromId, toId] of CURATED_EDGES)
     connect(fromId, toId)
 
-  // Connect any dynamically added scrolls to their nearest neighbor so the graph stays connected.
-  for (const scroll of scrolls) {
-    if ((adjacency.get(scroll.id)?.size ?? 0) > 0 || scrolls.length <= 1)
-      continue
+  // Attach all remaining components to the constellation. Connecting each
+  // isolated node to an arbitrary nearest neighbor can create detached pairs.
+  // Only connect across the reachable boundary and keep all curated trails.
+  const reachable = new Set<string>()
+  function visitComponent(start: string) {
+    const queue = [start]
 
-    const pos = positionById.get(scroll.id)!
-    let nearestId: string | null = null
-    let nearestDist = Number.POSITIVE_INFINITY
+    for (let index = 0; index < queue.length; index++) {
+      const current = queue[index]!
 
-    for (const candidate of scrolls) {
-      if (candidate.id === scroll.id)
+      if (reachable.has(current))
         continue
 
-      const candidatePos = positionById.get(candidate.id)!
-      const dist = Math.hypot(candidatePos.x - pos.x, candidatePos.y - pos.y)
+      reachable.add(current)
+      queue.push(...adjacency.get(current) ?? [])
+    }
+  }
 
-      if (dist < nearestDist) {
-        nearestDist = dist
-        nearestId = candidate.id
+  const root = scrollIds.has(ORIGIN_SCROLL_ID) ? ORIGIN_SCROLL_ID : scrolls[0]?.id
+
+  if (root)
+    visitComponent(root)
+
+  while (reachable.size < scrolls.length) {
+    let next: [string, string] | undefined
+    let nearestDist = Number.POSITIVE_INFINITY
+
+    for (const from of reachable) {
+      const fromPosition = positionById.get(from)!
+
+      for (const to of scrolls) {
+        if (reachable.has(to.id))
+          continue
+
+        const toPosition = positionById.get(to.id)!
+        const distance = Math.hypot(fromPosition.x - toPosition.x, fromPosition.y - toPosition.y)
+
+        if (distance < nearestDist) {
+          nearestDist = distance
+          next = [from, to.id]
+        }
       }
     }
 
-    if (nearestId)
-      connect(nearestId, scroll.id)
+    if (!next)
+      break
+
+    connect(...next)
+    visitComponent(next[1])
   }
 
   const revealedIds = new Set<string>()

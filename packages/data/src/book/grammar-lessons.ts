@@ -1,5 +1,6 @@
 import type { SpellFormulaId } from '../grammar'
 import { constructions } from '../grammar'
+import { practiceSentences } from '../grammar/practice-sentences'
 
 export interface StudyExample {
   chinese: string
@@ -7,6 +8,8 @@ export interface StudyExample {
   translation: string
   parts?: readonly (readonly [chinese: string, role: string])[]
   note?: string
+  /** Пример живой речи за пределами ограничений игрового трафарета. */
+  referenceOnly?: boolean
 }
 
 export interface GrammarLesson {
@@ -215,14 +218,14 @@ const detailedConstructionLessons = {
     examples: [
       example(
         '你买水吗？',
-        'ni3 mai3 shui3 ma?',
+        'ni3 mai3 shui3 ma5',
         'Ты покупаешь воду?',
         ['你买水', 'утверждение'],
         ['吗', 'вопрос'],
       ),
       example(
         '他是老师吗？',
-        'ta1 shi4 lao3shi1 ma?',
+        'ta1 shi4 lao3shi1 ma5',
         'Он учитель?',
         ['他是老师', 'утверждение'],
         ['吗', 'вопрос'],
@@ -236,7 +239,7 @@ const detailedConstructionLessons = {
     examples: [
       example(
         '你的书',
-        'ni3 de shu1',
+        'ni3 de5 shu1',
         'Твоя книга',
         ['你', 'владелец'],
         ['的', 'связь'],
@@ -244,7 +247,7 @@ const detailedConstructionLessons = {
       ),
       example(
         '老师的笔',
-        'lao3shi1 de bi3',
+        'lao3shi1 de5 bi3',
         'Ручка учителя',
         ['老师', 'владелец'],
         ['的', 'связь'],
@@ -311,7 +314,7 @@ const detailedConstructionLessons = {
       ),
       example(
         '妈妈在喝茶',
-        'ma1ma zai4 he1 cha2',
+        'ma1ma5 zai4 he1 cha2',
         'Мама сейчас пьёт чай',
         ['妈妈', 'кто'],
         ['在', 'в процессе'],
@@ -372,7 +375,7 @@ const detailedConstructionLessons = {
     examples: [
       example(
         '虽然下雨，但他还是来了',
-        'sui1ran2 xia4 yu3, dan4 ta1 hai2shi4 lai2 le',
+        'sui1ran2 xia4 yu3, dan4 ta1 hai2shi4 lai2 le5',
         'Хотя шёл дождь, он всё равно пришёл',
         ['虽然下雨', 'обстоятельство'],
         ['但他还是来了', 'результат'],
@@ -400,7 +403,7 @@ const detailedConstructionLessons = {
       ),
       example(
         '如果你有空，我们就去喝茶',
-        'ru2guo3 ni3 you3 kong4, wo3men jiu4 qu4 he1 cha2',
+        'ru2guo3 ni3 you3 kong4, wo3men5 jiu4 qu4 he1 cha2',
         'Если ты свободен, пойдём пить чай',
         ['如果你有空', 'условие'],
         ['我们就去喝茶', 'план'],
@@ -416,7 +419,52 @@ const defaultConstructionLessons = Object.fromEntries(constructions.map(formula 
   examples: [example(formula.exampleChinese, formula.examplePinyin, formula.exampleTranslation)],
 }])) as unknown as Record<SpellFormulaId, GrammarLesson & { steps: readonly string[] }>
 
-export const constructionLessons = { ...defaultConstructionLessons, ...detailedConstructionLessons }
+// Эти развёрнутые примеры полезны для живой речи, но не помещаются
+// в конкретный игровой трафарет. Не выдаём их за собираемые амулеты.
+const referenceExamples = new Set([
+  '我昨天没喝茶',
+  '我今天看书',
+  '明天我去学校',
+  '他是老师吗？',
+  '老师的笔',
+  '今天很冷',
+  '这本书很好',
+  '她会说中文',
+  '妈妈在喝茶',
+  '今天比昨天冷',
+  '因为下雨，所以我没出门',
+  '因为今天很冷，所以我想喝热茶',
+  '虽然下雨，但他还是来了',
+  '虽然很冷，但是我想出去',
+  '如果你有空，我们就去喝茶',
+])
+
+const lessons = { ...defaultConstructionLessons, ...detailedConstructionLessons }
+
+function sentenceKey(text: string): string {
+  return text.replace(/[，。！？、,.!?\s]/g, '')
+}
+
+export const constructionLessons = Object.fromEntries(constructions.map((formula) => {
+  const lesson = lessons[formula.id]
+  const examples = new Map<string, StudyExample>()
+
+  for (const candidate of [
+    ...lesson.examples.map(item => referenceExamples.has(item.chinese)
+      ? { ...item, referenceOnly: true }
+      : item),
+    ...defaultConstructionLessons[formula.id].examples,
+    ...practiceSentences.filter(item => item.formulaId === formula.id)
+      .map(({ chinese, pinyin, translation }) => ({ chinese, pinyin, translation })),
+  ]) {
+    const key = sentenceKey(candidate.chinese)
+
+    if (!examples.has(key))
+      examples.set(key, candidate)
+  }
+
+  return [formula.id, { ...lesson, examples: [...examples.values()] }]
+})) as unknown as Record<SpellFormulaId, GrammarLesson & { steps: readonly string[] }>
 
 export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>>> = {
   noun: {
@@ -425,7 +473,7 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
     examples: [
       example(
         '小狗来了',
-        'xiao3gou3 lai2 le',
+        'xiao3gou3 lai2 le5',
         'Прибежал щенок',
         ['小狗', 'кто пришёл'],
       ),
@@ -468,7 +516,7 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
       ),
       example(
         '他来了',
-        'ta1 lai2 le',
+        'ta1 lai2 le5',
         'Он пришёл',
         ['来', 'действие'],
       ),

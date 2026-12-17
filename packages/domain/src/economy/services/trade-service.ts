@@ -422,8 +422,12 @@ function pickDailyMerchantOffers(
   if (inkOffers.length > 0)
     picked.push(inkOffers[0])
 
-  if (availableFormulaOffers.length > 0)
-    picked.push(availableFormulaOffers.find(offer => offer.formulaId === priorityFormulaId) ?? availableFormulaOffers[0])
+  if (availableFormulaOffers.length > 0) {
+    const rotatedFormulaOffers = [...availableFormulaOffers].sort((a, b) => a.id.localeCompare(b.id))
+    const preferred = rotatedFormulaOffers.find(offer => offer.formulaId === priorityFormulaId)
+    const rotationIndex = ((day - 1) % rotatedFormulaOffers.length + rotatedFormulaOffers.length) % rotatedFormulaOffers.length
+    picked.push(preferred ?? rotatedFormulaOffers[rotationIndex]!)
+  }
 
   if (availableScrollOffers.length > 0)
     picked.push(availableScrollOffers[0])

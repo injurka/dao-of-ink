@@ -104,6 +104,22 @@ describe('Chapter pacing', () => {
     expect(isStudyScrollDiscovered(firstQuestion!, counts)).toBeTrue()
   })
 
+  it('counts cumulative HSK milestones even when a band has no unlocked signs', () => {
+    const unlocked = new Set(allCharacters.filter(character => character.hskLevel === 2).slice(0, 20).map(character => character.id))
+    const counts = getStudyChapterCounts(allCharacters, unlocked)
+    const hsk1 = mysteryScrolls.find(scroll => scroll.studyUnlock?.level === 1 && scroll.studyUnlock.opened === 12)!
+    const hsk2 = mysteryScrolls.find(scroll => scroll.studyUnlock?.level === 2 && scroll.studyUnlock.opened === 12)!
+    const hsk3 = mysteryScrolls.find(scroll => scroll.studyUnlock?.level === 3 && scroll.studyUnlock.opened === 12)!
+
+    expect(counts.get(1)).toBe(0)
+    expect(counts.get(2)).toBe(20)
+    expect(counts.get(3)).toBe(20)
+    expect(isStudyScrollDiscovered(hsk1, counts)).toBe(false)
+    expect(isStudyScrollDiscovered(hsk2, counts)).toBe(true)
+    expect(isStudyScrollDiscovered(hsk3, counts)).toBe(true)
+    expect(isStudyScrollDiscovered(hsk1, new Map([[2, 20]]))).toBe(false)
+  })
+
   it('lists every chapter sign exactly once across the roster', () => {
     const ids = chapterRosters.flatMap(roster => roster.lessons.flatMap(lesson => lesson.characters))
     const unique = new Set(ids)

@@ -85,6 +85,19 @@ const glyphs = [...requiredByScene.keys()].sort()
 
 type GapKind = 'story' | 'practice'
 
+/**
+ * Самостоятельный курс открывается по главе, а не по календарному дню.
+ * Архив HSK 4–9 доступен после кампании. Эти каналы не гарантируют наличие знака в сюжетной сцене.
+ */
+function independentStudySource(glyph: string): string | null {
+  const level = byGlyph.get(glyph)?.hskLevel
+
+  if (level === 1 || level === 2 || level === 3)
+    return `том HSK ${level}, с главы ${[2, 4, 7][level - 1]}`
+
+  return level && level >= 4 && level <= 9 ? 'Великий Архив после кампании' : null
+}
+
 function gapKind(storyDay: number | null): GapKind {
   return storyDay !== null ? 'story' : 'practice'
 }
@@ -114,7 +127,7 @@ for (const glyph of obtainable) {
 
 console.log('=== Источники получения знаков ===')
 console.log(`Каналов: стартовый запас, ${chapterRosters.length} глав-ростеров, ${mysteryScrolls.length} свитков, ${merchantOffers.length} офферов монаха`)
-console.log(`Достижимо разными путями: ${obtainable.size} знаков`)
+console.log(`Знаков с календарными/каталожными источниками: ${obtainable.size} (без самостоятельного курса HSK)`)
 
 console.log('\n=== Уровни достижимого пула ===')
 
@@ -130,7 +143,10 @@ for (const gap of unreachable) {
   const firstDay = gap.uses.map(use => use.day).filter((day): day is number => day !== null).sort((a, b) => a - b)[0]
   const where = firstDay === undefined ? gap.uses[0]?.scene ?? '—' : `день ${firstDay}`
 
-  console.log(`  [${gap.kind}] ${gap.glyph}  HSK ${info?.hskLevel ?? '—'}  ${info?.translation ?? ''}  | ${where}  | источник: ${sources.get(gap.glyph)?.[0]?.label ?? 'нет'}`)
+  const channel = sources.get(gap.glyph)?.[0]?.label ?? independentStudySource(gap.glyph) ?? 'нет'
+  const kind = gap.kind === 'practice' && independentStudySource(gap.glyph) ? 'optional-study' : gap.kind
+
+  console.log(`  [${kind}] ${gap.glyph}  HSK ${info?.hskLevel ?? '—'}  ${info?.translation ?? ''}  | ${where}  | источник: ${channel}`)
 }
 
 console.log('\n=== Сводка по главам (сюжетные реплики) ===')
@@ -156,8 +172,10 @@ for (const customer of chapterScenes) {
 
 const storyGaps = byKind('story')
 
-console.log(`\nСюжет: ${brokenChapters.size === 0 ? 'все 27 сцен обеспечены' : `разрывы в главах ${[...brokenChapters].sort((a, b) => a - b).join(', ')}`} (${storyGaps.length} нарушений).`)
-console.log(`Спящий контент: ${byKind('practice').length} знаков в ежедневных практиках — скрыты фильтром до появления источника.`)
+console.log(`\nСюжет: ${brokenChapters.size === 0 ? `все ${chapterScenes.length} сцен обеспечены` : `разрывы в главах ${[...brokenChapters].sort((a, b) => a - b).join(', ')}`} (${storyGaps.length} нарушений).`)
+const practiceGaps = byKind('practice')
+const optionalStudy = practiceGaps.filter(gap => independentStudySource(gap.glyph))
+console.log(`Дополнительная практика: ${optionalStudy.length} знаков доступны через самостоятельный курс/архив HSK; ${practiceGaps.length - optionalStudy.length} без указанного источника. До изучения скрыты фильтром.`)
 
 /**
  * План учебных шагов проверяется отдельно от календаря: он описывает целевой сценарий
