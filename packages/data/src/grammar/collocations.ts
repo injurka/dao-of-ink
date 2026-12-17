@@ -1192,7 +1192,7 @@ const curatedCollocations: readonly CollocationEntryData[] = [
   { word: '气候', pinyin: 'qi4hou4', translation: 'климат' },
   { word: '污染', pinyin: 'wu1ran3', translation: 'загрязнение' },
   { word: '可能', pinyin: 'ke3neng2', translation: 'возможно' },
-  { word: '一定', pinyin: 'yi4ding4', translation: 'обязательно' },
+  { word: '一定', pinyin: 'yi2ding4', translation: 'обязательно' },
   { word: '当然', pinyin: 'dang1ran2', translation: 'конечно' },
   { word: '十分', pinyin: 'shi2fen1', translation: 'весьма' },
   { word: '更加', pinyin: 'geng4jia1', translation: 'ещё более' },

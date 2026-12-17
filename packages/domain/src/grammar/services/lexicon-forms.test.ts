@@ -93,6 +93,61 @@ describe('lexicon gloss forms', () => {
     expect(lexeme('L-u-4e0a-8bfe').gloss.forms.infModal).toBe('позаниматься на уроке')
   })
 
+  it('keeps the L01-3 batch readings, translations and Russian forms consistent', () => {
+    expect(lexeme('L-c-72c8').gloss.forms.acc).toBe('легендарного зверя')
+    expect(lexeme('L-c-8f9b')).toMatchObject({
+      form: '辛',
+      pinyin: 'xin1',
+      pos: ['adjective'],
+      gloss: {
+        lemma: 'горький',
+        forms: { predM: 'горький', predF: 'горькая', predN: 'горькое', comp: 'горче' },
+      },
+    })
+    expect(lexeme('L-f-7ed9').gloss).toMatchObject({ lemma: 'для', forms: { inv: 'для' } })
+    expect(lexeme('L-v-9a91-8f66').gloss).toMatchObject({
+      lemma: 'ехать на велосипеде',
+      forms: { inf: 'ехать на велосипеде', infModal: 'поехать на велосипеде', pres1: 'еду на велосипеде' },
+    })
+    expect(lexeme('L-v-63e1-624b').gloss).toMatchObject({
+      lemma: 'пожимать руку',
+      forms: { inf: 'пожимать руку', infModal: 'пожать руку', pres1: 'пожимаю руку', fut3: 'пожмёт руку' },
+    })
+    expect(lexeme('L-v-7ed3-5a5a').gloss).toMatchObject({
+      lemma: 'вступать в брак',
+      forms: { inf: 'вступать в брак', infModal: 'вступить в брак', pastF: 'вступала в брак', fut1: 'вступлю в брак' },
+    })
+    expect(lexeme('L-v-8d1f-8d23').gloss).toMatchObject({
+      lemma: 'нести ответственность',
+      forms: { inf: 'нести ответственность', pres1: 'несу ответственность', pastM: 'нёс ответственность' },
+    })
+    expect(lexeme('L-v-7533-8bf7').gloss).toMatchObject({
+      lemma: 'подавать заявление',
+      forms: { inf: 'подавать заявление', pres1: 'подаю заявление', completedM: 'подал заявление' },
+    })
+    expect(lexeme('L-shao').gloss).toMatchObject({
+      lemma: 'жечь',
+      forms: {
+        inf: 'жечь',
+        infModal: 'сжечь',
+        pres1: 'жгу',
+        pastM: 'жёг',
+        pastF: 'жгла',
+      },
+    })
+    expect(lexeme('L-c-6d41').gloss).toMatchObject({
+      lemma: 'поток',
+      gender: 'm',
+      forms: { nom: 'поток', gen: 'потока', dat: 'потоку', acc: 'поток' },
+    })
+    expect(lexeme('L-m-904d')).toMatchObject({ gloss: { lemma: 'раз', forms: { nom: 'раз' } } })
+    expect(lexeme('L-d-4e00-5b9a')).toMatchObject({ form: '一定', pinyin: 'yi2 ding4' })
+    expect(lexeme('L-u-5de5-574a')).toMatchObject({ form: '工坊', pinyin: 'gong1 fang2' })
+    expect(lexeme('L-w-4e66-672c')).toMatchObject({ form: '书本', pinyin: 'shu1 ben3' })
+    expect(lexeme('L-w-5c0f-9a6c')).toMatchObject({ form: '小马', pinyin: 'xiao3 ma3' })
+    expect(lexeme('L-w-5fc3-60c5')).toMatchObject({ form: '心情', pinyin: 'xin1 qing2' })
+  })
+
   it('describes every Russian form the glosser can ask for', () => {
     const missing: string[] = []
 
