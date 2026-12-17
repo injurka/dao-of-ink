@@ -489,6 +489,10 @@ const swapRecipes: readonly (readonly [string, number, number, SpellFormulaId])[
   ['你又买茶了', 1, 2, 'F-again-past'],
   ['我又吃鱼了', 1, 2, 'F-again-past'],
   ['她又写书了', 1, 2, 'F-again-past'],
+  ['你不但吃鱼而且吃肉', 2, 3, 'F-budan'],
+  ['他不但喝茶而且吃鱼', 2, 3, 'F-budan'],
+  ['她不但看书而且写字', 2, 3, 'F-budan'],
+  ['我不但买茶而且卖茶', 2, 3, 'F-budan'],
 ]
 
 const translations = new Map([

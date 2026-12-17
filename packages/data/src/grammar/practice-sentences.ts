@@ -472,6 +472,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 她不但看书而且写字|ta1 bu2 dan4 kan4 shu1 er2 qie3 xie3 zi4|Она не только читает книгу, но и пишет иероглифы
 我不但买茶而且卖茶|wo3 bu2 dan4 mai3 cha2 er2 qie3 mai4 cha2|Я не только покупаю чай, но и продаю чай
 你不但买书而且卖书|ni3 bu2 dan4 mai3 shu1 er2 qie3 mai4 shu1|Ты не только покупаешь книгу, но и продаёшь книгу
+他不但买书而且卖书|ta1 bu2 dan4 mai3 shu1 er2 qie3 mai4 shu1|Он не только покупает книгу, но и продаёт книгу
 `,
 }
 
