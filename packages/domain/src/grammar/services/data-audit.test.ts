@@ -197,7 +197,8 @@ describe('Grammar data audit', () => {
   })
 
   it('keeps collocations and lookalike pairs unique and addressable', () => {
-    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(1500)
+    expect(lexicon.length).toBeGreaterThanOrEqual(1850)
+    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(1800)
     expect(VISUAL_LOOKALIKE_PAIRS.length).toBeGreaterThanOrEqual(900)
     expect(new Set(COLLOCATION_BANK.map(entry => entry.word)).size).toBe(COLLOCATION_BANK.length)
     expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => `${pair.authenticChar}:${pair.fakeChar}`)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
@@ -434,7 +435,7 @@ describe('Grammar data audit', () => {
     const idsSeen = new Set<string>()
     const formsSeen = new Set<string>()
 
-    expect(lexicon.length).toBeGreaterThanOrEqual(1500)
+    expect(lexicon.length).toBeGreaterThanOrEqual(1850)
 
     for (const lexeme of lexicon) {
       expect(idsSeen.has(lexeme.id), `duplicate lexeme id ${lexeme.id}`).toBe(false)
@@ -501,6 +502,31 @@ describe('Grammar data audit', () => {
       expect(etymology, `stub etymology for ${character.char}`).not.toMatch(placeholder)
       expect(etymology, `etymology repeats translation for ${character.char}`).not.toBe(character.translation.trim())
     }
+  })
+
+  it('keeps minimum playable coverage for every construction', () => {
+    expect(customers.length).toBeGreaterThanOrEqual(700)
+    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(1800)
+    expect(lexicon.length).toBeGreaterThanOrEqual(1850)
+
+    const thematicOrders = customers.filter(customer => customer.phraseRequest)
+    expect(thematicOrders.length).toBeGreaterThanOrEqual(280)
+
+    for (const formula of SPELL_FORMULAS) {
+      const orders = thematicOrders.filter(order => order.requiredFormulaId === formula.id)
+      const scrambled = SCRAMBLED_AMULET_TEMPLATES.filter(template => template.formulaId === formula.id)
+      const practice = practiceSentences.filter(sentence => sentence.formulaId === formula.id)
+      const playable = constructionLessons[formula.id].examples.filter(example => !example.referenceOnly)
+
+      expect(orders.length, `${formula.id}: semantic orders`).toBeGreaterThanOrEqual(5)
+      expect(scrambled.length, `${formula.id}: scrambled amulets`).toBeGreaterThanOrEqual(6)
+      expect(practice.length, `${formula.id}: practice sentences`).toBeGreaterThanOrEqual(8)
+      expect(playable.length, `${formula.id}: playable lessons`).toBeGreaterThanOrEqual(8)
+    }
+
+    const report = auditGrammar()
+    expect(report.coverage).toHaveLength(SPELL_FORMULAS.length)
+    expect(report.errors).toEqual([])
   })
 
   it('keeps every playable example valid and distinct within its construction', () => {

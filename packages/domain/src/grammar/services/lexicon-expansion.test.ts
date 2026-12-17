@@ -7,8 +7,9 @@ const id = (glyph: string) => byGlyph.get(glyph)!.id
 const ids = (text: string) => [...text].map(id)
 
 describe('expanded phrase lexicon', () => {
-  it('keeps the phrase vocabulary at least 1500 words', () => {
-    expect(lexicon.length).toBeGreaterThanOrEqual(1500)
+  it('keeps the phrase vocabulary balanced at 1850–2000 words', () => {
+    expect(lexicon.length).toBeGreaterThanOrEqual(1850)
+    expect(lexicon.length).toBeLessThanOrEqual(2000)
   })
 
   const cases: [string, Parameters<typeof validateAmuletSentence>[1]][] = [

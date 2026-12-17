@@ -157,9 +157,10 @@ describe('Content accessibility across the campaign', () => {
   })
 
   it('keeps the expanded content pool well above the campaign minimums', () => {
-    expect(lexicon.length).toBeGreaterThanOrEqual(1500)
-    expect(customers.filter(customer => customer.phraseRequest).length).toBeGreaterThanOrEqual(200)
-    expect(practiceSentences.length).toBeGreaterThanOrEqual(300)
-    expect(SCRAMBLED_AMULET_TEMPLATES.length).toBeGreaterThanOrEqual(300)
+    expect(lexicon.length).toBeGreaterThanOrEqual(1850)
+    expect(customers.length).toBeGreaterThanOrEqual(700)
+    expect(customers.filter(customer => customer.phraseRequest).length).toBeGreaterThanOrEqual(280)
+    expect(practiceSentences.length).toBeGreaterThanOrEqual(360)
+    expect(SCRAMBLED_AMULET_TEMPLATES.length).toBeGreaterThanOrEqual(380)
   })
 })

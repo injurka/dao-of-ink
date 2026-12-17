@@ -1,8 +1,8 @@
 import type { SpellFormulaId } from '../entities/amulet'
 import { constructionLessons } from '@dao-of-ink/data/book'
 import { allCharacters } from '@dao-of-ink/data/characters'
-import { lexicon } from '@dao-of-ink/data/grammar'
-import { customers } from '@dao-of-ink/data/shop'
+import { lexicon, practiceSentences } from '@dao-of-ink/data/grammar'
+import { COLLOCATION_BANK, customers, SCRAMBLED_AMULET_TEMPLATES } from '@dao-of-ink/data/shop'
 import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
 import { evaluateFormula } from './parser'
 
@@ -18,6 +18,14 @@ export interface LessonAuditRow {
   freehandFormula: string | null
 }
 
+export interface FormulaCoverageRow {
+  formula: string
+  orders: number
+  scrambled: number
+  practice: number
+  playableExamples: number
+}
+
 export interface GrammarAuditReport {
   formulas: number
   lexemes: number
@@ -27,6 +35,14 @@ export interface GrammarAuditReport {
   lessonLexemes: string[]
   /** Лексемы, которые не встретились в проверенных уроках и примерах. */
   practiceLexemes: string[]
+  coverage: FormulaCoverageRow[]
+  totals: {
+    collocations: number
+    customers: number
+    thematicOrders: number
+    scrambled: number
+    practiceSentences: number
+  }
   errors: string[]
 }
 
@@ -181,6 +197,57 @@ export function auditGrammar(): GrammarAuditReport {
       errors.push(`${character.id} (${character.char}): отсутствует этимология`)
   }
 
+  const MIN_ORDERS = 5
+  const MIN_SCRAMBLED = 6
+  const MIN_PRACTICE = 8
+  const MIN_PLAYABLE = 8
+  const coverage = SPELL_FORMULAS.map((formula): FormulaCoverageRow => {
+    const orders = customers.filter(customer => customer.phraseRequest && customer.requiredFormulaId === formula.id).length
+    const scrambled = SCRAMBLED_AMULET_TEMPLATES.filter(template => template.formulaId === formula.id).length
+    const practice = practiceSentences.filter(sentence => sentence.formulaId === formula.id).length
+    const playableExamples = constructionLessons[formula.id].examples.filter(example => !example.referenceOnly).length
+
+    if (orders < MIN_ORDERS)
+      errors.push(`${formula.id}: смысловых заказов ${orders}, минимум ${MIN_ORDERS}`)
+
+    if (scrambled < MIN_SCRAMBLED)
+      errors.push(`${formula.id}: перепутанных амулетов ${scrambled}, минимум ${MIN_SCRAMBLED}`)
+
+    if (practice < MIN_PRACTICE)
+      errors.push(`${formula.id}: практических предложений ${practice}, минимум ${MIN_PRACTICE}`)
+
+    if (playableExamples < MIN_PLAYABLE)
+      errors.push(`${formula.id}: игровых примеров ${playableExamples}, минимум ${MIN_PLAYABLE}`)
+
+    return {
+      formula: formula.id,
+      orders,
+      scrambled,
+      practice,
+      playableExamples,
+    }
+  })
+  const thematicOrders = customers.filter(customer => customer.phraseRequest).length
+  const totals = {
+    collocations: COLLOCATION_BANK.length,
+    customers: customers.length,
+    thematicOrders,
+    scrambled: SCRAMBLED_AMULET_TEMPLATES.length,
+    practiceSentences: practiceSentences.length,
+  }
+
+  if (lexicon.length < 1850)
+    errors.push(`Лексикон: ${lexicon.length} записей, минимум 1850`)
+
+  if (COLLOCATION_BANK.length < 1800)
+    errors.push(`Словосочетания: ${COLLOCATION_BANK.length}, минимум 1800`)
+
+  if (customers.length < 700)
+    errors.push(`Покупатели и заказы: ${customers.length}, минимум 700`)
+
+  if (thematicOrders < 280)
+    errors.push(`Смысловые заказы: ${thematicOrders}, минимум 280`)
+
   return {
     formulas: SPELL_FORMULAS.length,
     lexemes: lexicon.length,
@@ -188,6 +255,8 @@ export function auditGrammar(): GrammarAuditReport {
     referenceExamples,
     lessonLexemes: lexicon.filter(lexeme => usedLexemes.has(lexeme.id)).map(lexeme => lexeme.id),
     practiceLexemes: lexicon.filter(lexeme => !usedLexemes.has(lexeme.id)).map(lexeme => lexeme.id),
+    coverage,
+    totals,
     errors,
   }
 }
