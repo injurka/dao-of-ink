@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CharacterData, DictionaryNote } from '@dao-of-ink/data'
-import { formulas, lexicon } from '@dao-of-ink/data'
+import { lexicon, partsOfSpeech } from '@dao-of-ink/data'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
@@ -17,7 +17,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ select: [id: string] }>()
 
 const inventory = useInventoryStore()
-const formulaById = new Map(formulas.map(formula => [formula.id, formula]))
+const partOfSpeechById = new Map(partsOfSpeech.map(role => [role.id, role]))
 const extraRoles: Record<string, { name: string, chineseName: string, description: string } | undefined> = {
   interjection: { name: 'Междометие', chineseName: '叹词', description: 'Выражает реакцию, например удивление или согласие.' },
   onomatopoeia: { name: 'Звукоподражание', chineseName: '拟声词', description: 'Передаёт звук в речи или на письме.' },
@@ -38,7 +38,7 @@ const compoundWords = computed(() => {
 })
 
 const roles = computed(() => (props.note?.grammarRoles ?? props.character.partOfSpeech).map((id) => {
-  const formula = formulaById.get(id === 'measure' ? 'measure_word' : id)
+  const formula = partOfSpeechById.get(id === 'measure' ? 'measure_word' : id)
 
   return formula
     ? { ...formula, lesson: partOfSpeechLesson(formula) }

@@ -1,3 +1,6 @@
+import type { SpellFormulaId } from '../grammar'
+import { constructions } from '../grammar'
+
 export interface StudyExample {
   chinese: string
   pinyin: string
@@ -21,7 +24,7 @@ function example(
   return { chinese, pinyin, translation, parts }
 }
 
-export const constructionLessons = {
+const detailedConstructionLessons = {
   'F-svo': {
     steps: ['Подлежащее', 'Глагол', 'Объект'],
     when: 'Когда нужно сказать, кто что делает и на что направлено действие.',
@@ -404,7 +407,16 @@ export const constructionLessons = {
       ),
     ],
   },
-} satisfies Record<string, GrammarLesson & { steps: readonly string[] }>
+} satisfies Partial<Record<SpellFormulaId, GrammarLesson & { steps: readonly string[] }>>
+
+const defaultConstructionLessons = Object.fromEntries(constructions.map(formula => [formula.id, {
+  steps: formula.slots.map(slot => slot.label),
+  when: formula.description,
+  tip: formula.note,
+  examples: [example(formula.exampleChinese, formula.examplePinyin, formula.exampleTranslation)],
+}])) as unknown as Record<SpellFormulaId, GrammarLesson & { steps: readonly string[] }>
+
+export const constructionLessons = { ...defaultConstructionLessons, ...detailedConstructionLessons }
 
 export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>>> = {
   noun: {

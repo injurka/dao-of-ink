@@ -1,3 +1,7 @@
+import { allCharacters } from '../characters'
+import { lexicon } from '../grammar'
+import { COLLOCATION_BANK } from '../grammar/collocations'
+
 interface DictionaryExample {
   chinese: string
   pinyin: string
@@ -36,7 +40,7 @@ const fruit: DictionaryExample = {
 }
 
 /** Учебные заметки по знакам. Разборы 水, 本 и 水果 из Insight Book отредактированы для учебного каталога. */
-export const dictionaryNotes: Readonly<Record<string, DictionaryNote | undefined>> = {
+const curatedDictionaryNotes: Readonly<Record<string, DictionaryNote | undefined>> = {
   水: {
     grammar: 'Количество воды можно уточнить с помощью меры или ёмкости. 一杯水 — стакан воды, 一瓶水 — бутылка воды.',
     structure: {
@@ -823,3 +827,47 @@ export const dictionaryNotes: Readonly<Record<string, DictionaryNote | undefined
     },
   },
 }
+
+// Добавляем реальные примеры употребления. Структурный разбор остаётся за
+// курируемыми заметками и resolveCharacterStructure, чтобы не подменять этимологию.
+const noteCatalog: Record<string, DictionaryNote | undefined> = { ...curatedDictionaryNotes }
+const examplesByGlyph = new Map<string, DictionaryExample[]>()
+const charactersByGlyph = new Map(allCharacters.map(character => [character.char, character]))
+const lexemesByForm = new Map(lexicon.map(word => [word.form, word]))
+
+for (const example of [
+  ...COLLOCATION_BANK.map(entry => ({ chinese: entry.word, pinyin: entry.pinyin, translation: entry.translation })),
+  ...lexicon.filter(word => [...word.form].length > 2).map(word => ({ chinese: word.form, pinyin: word.pinyin, translation: word.gloss.lemma })),
+]) {
+  for (const glyph of new Set(example.chinese)) {
+    const examples = examplesByGlyph.get(glyph) ?? []
+    examples.push(example)
+    examplesByGlyph.set(glyph, examples)
+  }
+}
+
+for (const [glyph, examples] of examplesByGlyph) {
+  const character = charactersByGlyph.get(glyph)
+
+  if (!character)
+    continue
+
+  const prior = curatedDictionaryNotes[glyph]
+  const lexeme = lexemesByForm.get(glyph)
+  const unique = new Map<string, DictionaryExample>()
+
+  for (const example of [...prior?.examples ?? [], ...examples]) {
+    if (!unique.has(example.chinese))
+      unique.set(example.chinese, example)
+  }
+
+  noteCatalog[glyph] = {
+    ...prior,
+    grammar: prior?.grammar ?? (lexeme
+      ? `Самостоятельное употребление: «${lexeme.gloss.lemma}». В сочетаниях ниже значение уточняется соседними знаками.`
+      : 'Изучай чтение и значение этого знака в составе приведённых слов; значение целого не всегда совпадает с буквальным переводом частей.'),
+    examples: [...unique.values()].slice(0, 8),
+  }
+}
+
+export const dictionaryNotes: Readonly<Record<string, DictionaryNote | undefined>> = noteCatalog

@@ -654,7 +654,8 @@ export function generateDailyVisitors(
   if (!merchantArrives)
     return queue
 
-  const dailyOffers = offersCatalog.filter(offer => offer.chapter > 0 && offer.chapter <= chapter)
+  const merchantChapter = progressionChapter >= 10 ? progressionChapter : chapter
+  const dailyOffers = offersCatalog.filter(offer => offer.chapter > 0 && offer.chapter <= merchantChapter)
   const upcomingChapter = campaign.nextCustomer?.campaign?.chapter
   const priorityFormulaId = upcomingChapter === undefined
     ? undefined

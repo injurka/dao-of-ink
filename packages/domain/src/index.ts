@@ -30,8 +30,6 @@ export * from './grammar/services/phrase-journal'
 export * from './grammar/services/realizer'
 export * from './grammar/services/unification'
 export * from './grammar/value-objects/amulet-values'
-export * from './grammar/value-objects/formula-slots'
-export * from './grammar/value-objects/formulas'
 export * from './inventory/inventory-service'
 export * from './research/entities/scroll-world-map'
 export * from './research/services/research-service'
@@ -43,3 +41,10 @@ export * from './writing/services/meaning-review-service'
 export * from './writing/services/review-quiz-service'
 export * from './writing/services/srs-service'
 export * from './writing/value-objects/stroke-point'
+export {
+  fixedSlot,
+  ICON,
+  orderedSlots,
+  QUERY,
+  type SlotSpec,
+} from '@dao-of-ink/data/grammar'

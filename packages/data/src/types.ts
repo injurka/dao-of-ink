@@ -76,7 +76,63 @@ export interface LexemeData {
   note?: string
 }
 
-export interface FormulaData {
+export interface SpellFormulaSlot {
+  index: number
+  /** Семантическая роль в конструкции: agent, predicate, patient, time… */
+  role: string
+  label: string
+  roleHint: string
+  icon: string
+  /** Фиксированный знак (不, 的, 吗, 因…). Взаимоисключающ с query. */
+  fixedForm?: string
+  /** Пиньинь фиксированного знака, если он отличается от каталожного. */
+  pinyin?: string
+  /** Запрос к признакам лексемы для переменного слота. */
+  query?: FeatureQueryData
+  /** Ограничение от другой роли: 'predicate.patient', 'adjective.subject'. */
+  bind?: string | string[]
+  /** Роль, с которой этот слот не может совпасть по слову. */
+  distinctFrom?: string | string[]
+  optional?: boolean
+  /** Максимальное число знаков в слоте. По умолчанию 1. */
+  width?: number
+  /** Минимальное число знаков в слоте. По умолчанию 1. */
+  minWidth?: number
+  /** @deprecated Старая модель: список частей речи. */
+  allowedPartsOfSpeech?: string[]
+  /** @deprecated Старая модель: строка разрешённых знаков. */
+  allowedGlyphs?: string
+  /** @deprecated Старая модель: явные ID знаков. */
+  requiredCharacterIds?: string[]
+  /** @deprecated Старая модель: попарное согласование знаков. */
+  agreesWith?: { slotIndex: number, allowedByGlyph: Readonly<Record<string, string>> }
+}
+
+export type SpellFormulaKind = 'base' | 'campaign'
+
+export interface SpellFormulaData {
+  id: string
+  /** Глава, где конструкция вводится; null — вне сюжетных глав. */
+  chapter: number | null
+  /** Старое деление: базовые главы 0–1 или кампанийные. */
+  kind: SpellFormulaKind
+  title: string
+  shortTitle: string
+  chineseTitle: string
+  description: string
+  note: string
+  minReputation: number
+  priceCopper: number
+  baseValueCopper: number
+  exampleChinese: string
+  examplePinyin: string
+  exampleTranslation: string
+  /** Русский шаблон глоссы: {agent:nom} {predicate:pres:agr(agent)}… */
+  gloss: string
+  slots: SpellFormulaSlot[]
+}
+
+export interface PartOfSpeechData {
   id: string
   name: string
   chineseName: string

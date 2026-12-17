@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formulas } from '@dao-of-ink/data'
+import { partsOfSpeech } from '@dao-of-ink/data'
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import KitSpeakBtn from '~/01.kit/kit-speak-btn/ui/kit-speak-btn.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
@@ -63,11 +63,11 @@ const amulet = useAmuletStore()
         </div>
       </section>
 
-      <!-- Parts of Speech Reference from formulas.json -->
+      <!-- Parts of Speech Reference from parts-of-speech.json -->
       <section aria-label="Справочник частей речи китайского языка">
         <div class="mb-2 flex items-center justify-between gap-2">
           <h3 class="m-0 text-xs font-semibold uppercase tracking-wider text-amber-200/85">
-            Справочник частей речи ({{ formulas.length }})
+            Справочник частей речи ({{ partsOfSpeech.length }})
           </h3>
           <span class="text-[11px] text-stone-400">
             Нажмите на пример, чтобы услышать произношение
@@ -76,7 +76,7 @@ const amulet = useAmuletStore()
 
         <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           <article
-            v-for="item in formulas"
+            v-for="item in partsOfSpeech"
             :key="item.id"
             class="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.025] p-3"
           >

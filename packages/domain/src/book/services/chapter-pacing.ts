@@ -1,8 +1,8 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import { allCharacters } from '@dao-of-ink/data/characters'
 import { chapterRosters, getChapterLesson, getChapterNumber, getChapterRoster, getLessonsUpToDay } from '@dao-of-ink/data/curriculum'
+import { constructions as SPELL_FORMULAS } from '@dao-of-ink/data/grammar'
 import { canBuildRequestedPhrase } from '../../grammar/services/phrase-request'
-import { SPELL_FORMULAS } from '../../grammar/value-objects/formulas'
 
 export interface ChapterGate {
   chapter: number

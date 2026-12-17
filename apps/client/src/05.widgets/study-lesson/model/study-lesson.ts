@@ -1,6 +1,6 @@
-import type { FormulaData, LexemeData, StudyExample } from '@dao-of-ink/data'
+import type { LexemeData, PartOfSpeechData, StudyExample } from '@dao-of-ink/data'
 import type { SpellFormulaId } from '@dao-of-ink/domain'
-import { constructionLessons, dictionaryNotes, formulas, partOfSpeechLessons } from '@dao-of-ink/data'
+import { constructionLessons, dictionaryNotes, partOfSpeechLessons, partsOfSpeech } from '@dao-of-ink/data'
 import { SPELL_FORMULAS } from '@dao-of-ink/domain'
 
 export interface StudyLesson {
@@ -16,7 +16,7 @@ export interface StudyLesson {
 }
 
 const formulaById = new Map(SPELL_FORMULAS.map(formula => [formula.id, formula]))
-const roleById = new Map(formulas.map(role => [role.id, role]))
+const roleById = new Map(partsOfSpeech.map(role => [role.id, role]))
 
 export function constructionLesson(id: SpellFormulaId, featured?: StudyExample): StudyLesson | undefined {
   const formula = formulaById.get(id)
@@ -40,7 +40,7 @@ export function constructionLesson(id: SpellFormulaId, featured?: StudyExample):
   }
 }
 
-export function partOfSpeechLesson(role: FormulaData): StudyLesson | undefined {
+export function partOfSpeechLesson(role: PartOfSpeechData): StudyLesson | undefined {
   const lesson = partOfSpeechLessons[role.id]
 
   if (!lesson)

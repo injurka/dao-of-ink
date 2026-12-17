@@ -7,7 +7,7 @@ const REQUIRED: Record<string, readonly string[]> = {
   modal_verb: ['pres1', 'pres2', 'pres3'],
   adjective: ['predM', 'predF', 'predN', 'comp'],
   pronoun: ['nom', 'acc'],
-  adverb: ['neg'],
+  adverb: ['adv'],
   time_word: ['adv'],
 }
 
@@ -17,7 +17,7 @@ describe('lexicon gloss forms', () => {
 
     for (const lexeme of lexicon) {
       for (const pos of lexeme.pos) {
-        for (const form of REQUIRED[pos] ?? []) {
+        for (const form of (pos === 'adverb' && lexeme.sem.includes('negation') ? ['neg'] : REQUIRED[pos] ?? [])) {
           if (!lexeme.gloss.forms[form])
             missing.push(`${lexeme.id} (${lexeme.form}): ${form}`)
         }

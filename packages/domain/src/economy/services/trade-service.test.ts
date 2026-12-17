@@ -4,6 +4,7 @@ import { describe, expect, it } from 'bun:test'
 import { createCraftedAmulet, getSpellFormulaById, validateAmuletSentence } from '../../grammar/services/grammar-service'
 import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
 import { consumeCharacters, creditCharacters } from '../../inventory/inventory-service'
+import { campaignCompletionId } from './campaign-service'
 import { customerRequestKey } from './customer-rotation'
 import {
   evaluateCustomerAmuletOffer,
@@ -415,6 +416,37 @@ describe('Shop TradeService', () => {
       || offer.kind === 'ink-capacity'
       || offer.kind === 'formula'
       || (offer.items ?? []).every(item => ['R-shui', 'R-cha'].includes(item.characterId)))).toBe(true)
+  })
+
+  it('offers post-campaign formulas only after the final progression chapter', () => {
+    const knownFormulas = merchantOffers.filter(offer => offer.kind === 'formula' && offer.chapter < 10).map(offer => offer.formulaId!)
+    const postCampaignOffers = merchantOffers.filter(offer => offer.kind === 'formula' && offer.chapter === 10)
+    const completions = customers.flatMap(customer => customer.campaign
+      ? [campaignCompletionId(customer.id, customer.campaign.minDay)]
+      : [])
+    const offeredInChapter = (chapter: number) => new Set(Array.from({ length: 60 }, (_, offset) =>
+      generateDailyVisitors(
+        100 + offset,
+        999,
+        customers,
+        merchantOffers,
+        [],
+        [],
+        knownFormulas,
+        completions,
+        [],
+        { chapter },
+      )).flatMap(queue => queue.flatMap(visitor => visitor.type === 'merchant' ? visitor.merchant.offerIds : [])))
+
+    expect(postCampaignOffers.length).toBeGreaterThanOrEqual(16)
+
+    const before = offeredInChapter(9)
+    const after = offeredInChapter(10)
+
+    for (const offer of postCampaignOffers) {
+      expect(before.has(offer.id), offer.id).toBe(false)
+      expect(after.has(offer.id), offer.id).toBe(true)
+    }
   })
 
   it('sells larger bottles and blocks refills when the bottle is full', () => {

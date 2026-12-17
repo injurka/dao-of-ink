@@ -30,12 +30,12 @@ describe('Lexicon: words, not only characters', () => {
 })
 
 describe('Parser over constructions', () => {
-  it('finds exactly the construction whose roles match the sentence', () => {
+  it('prefers the explicit SVO parse when a compound verb also matches', () => {
     const parses = parseFormulaSet(cells('我喝茶'), SPELL_FORMULAS)
     const valid = parses.filter(parse => parse.valid)
 
-    expect(valid).toHaveLength(1)
-    expect(valid[0]?.formula.id).toBe('F-svo')
+    expect(valid.map(parse => parse.formula.id)).toEqual(['F-svo', 'F-intransitive'])
+    expect(valid[1]?.fills[1]?.lexeme?.form).toBe('喝茶')
   })
 
   it('does not match a formula whose markers are absent', () => {

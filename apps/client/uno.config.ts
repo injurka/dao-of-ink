@@ -5,10 +5,16 @@ export default defineConfig({
     pipeline: {
       include: [
         /\.(vue|svelte|[jt]sx|vine\.ts|mdx?|astro|elm|php|phtml|marko|html)($|\?)/,
-        /\/(branch-icons\.ts|grammar-service\.ts|formulas\.ts|formula-slots\.ts|shop\.store\.ts|merchant-offers\.json)$/,
+        /\/(branch-icons\.ts|grammar-service\.ts|constructions\.ts|formula-slots\.ts|shop\.store\.ts|resident-orders\.ts|customers\.json|merchant-offers\.json)$/,
       ],
     },
-    filesystem: ['../../packages/data/src/shop/merchant-offers.json'],
+    filesystem: [
+      '../../packages/data/src/grammar/constructions.ts',
+      '../../packages/data/src/grammar/formula-slots.ts',
+      '../../packages/data/src/shop/customers.json',
+      '../../packages/data/src/shop/resident-orders.ts',
+      '../../packages/data/src/shop/merchant-offers.json',
+    ],
   },
   presets: [
     presetWind4(),

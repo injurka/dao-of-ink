@@ -1,5 +1,4 @@
-import type { FeatureQueryData } from '@dao-of-ink/data'
-import type { SpellFormulaSlot } from '../entities/amulet'
+import type { FeatureQueryData, SpellFormulaSlot } from '../types'
 
 export interface SlotSpec {
   role: string

@@ -8,8 +8,8 @@ import type {
   SpellFormulaId,
 } from '../entities/amulet'
 import { allCharacters } from '@dao-of-ink/data/characters'
+import { constructions as SPELL_FORMULAS } from '@dao-of-ink/data/grammar'
 import { customers } from '@dao-of-ink/data/shop'
-import { SPELL_FORMULAS } from '../value-objects/formulas'
 import { evaluateFormula, evaluateStencil, parseFormulaSet, slotMaxWidth } from './parser'
 import { roughGloss } from './realizer'
 

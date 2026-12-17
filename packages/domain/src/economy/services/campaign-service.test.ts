@@ -117,7 +117,8 @@ describe('Дорога через перевал', () => {
       if (customer.requestKind !== 'amulet') {
         expect(chars).toHaveLength(1)
         expect(evaluateCustomerOffer(customer, chars[0]).accepted).toBeTrue()
-        expect(evaluateCustomerOffer(customer, characterByGlyph.get('木')!).accepted).toBeFalse()
+        const wrongGlyph = studyLine.target === '木' ? '水' : '木'
+        expect(evaluateCustomerOffer(customer, characterByGlyph.get(wrongGlyph)!).accepted, customer.id).toBeFalse()
         continue
       }
 

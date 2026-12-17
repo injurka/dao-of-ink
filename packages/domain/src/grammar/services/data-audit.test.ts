@@ -1,8 +1,9 @@
 import type { SpellFormulaId } from '../entities/amulet'
-import { allCharacters, customers, lexicon } from '@dao-of-ink/data'
+import { allCharacters, COLLOCATION_BANK, constructionLessons, customers, lexicon, merchantOffers, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { auditGrammar } from './grammar-audit'
 import { getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
+import { canBuildRequestedPhrase } from './phrase-request'
 
 const byGlyph = new Map(allCharacters.map(character => [character.char, character]))
 const byId = new Map(allCharacters.map(character => [character.id, character]))
@@ -32,6 +33,26 @@ const KNOWN_SEM = new Set([
   'tea',
   'motion',
   'negation',
+  'stationery',
+  'craft',
+  'utensil',
+  'clothing',
+  'animal',
+  'plant',
+  'transport',
+  'family',
+  'education',
+  'market',
+  'home',
+  'landscape',
+  'travel',
+  'fruit',
+  'drinkware',
+  'meal',
+  'profession',
+  'weather-view',
+  'health',
+  'art',
   'person',
   'place',
   'precipitation',
@@ -83,11 +104,63 @@ describe('Grammar data audit', () => {
     }
   })
 
+  it('keeps all customer IDs unique and thematic requests solvable', () => {
+    expect(new Set(customers.map(customer => customer.id)).size).toBe(customers.length)
+
+    const knownIds = allCharacters.map(character => character.id)
+    const thematicOrders = customers.filter(customer => customer.phraseRequest)
+
+    expect(thematicOrders.length).toBeGreaterThanOrEqual(60)
+
+    for (const customer of thematicOrders) {
+      const formula = getSpellFormulaById(customer.requiredFormulaId!)!
+
+      expect(canBuildRequestedPhrase(customer.phraseRequest!, formula, knownIds), customer.id).toBe(true)
+
+      // Resident orders carry the signs of one valid example, not an exact required sentence.
+      if (customer.id.startsWith('NPC-theme-'))
+        expect(canBuildRequestedPhrase(customer.phraseRequest!, formula, customer.requiredCharacterIds!), customer.id).toBe(true)
+    }
+  })
+
+  it('links each formula to one merchant offer and a lesson', () => {
+    expect(new Set(merchantOffers.map(offer => offer.id)).size).toBe(merchantOffers.length)
+
+    for (const formula of SPELL_FORMULAS) {
+      const offers = merchantOffers.filter(offer => offer.formulaId === formula.id)
+
+      expect(offers, formula.id).toHaveLength(1)
+      expect(offers[0]?.priceCopper, formula.id).toBe(formula.priceCopper)
+      expect(offers[0]?.minReputation, formula.id).toBe(formula.minReputation)
+      expect(constructionLessons[formula.id].examples.length, formula.id).toBeGreaterThan(0)
+    }
+  })
+
+  it('keeps collocations and lookalike pairs unique and addressable', () => {
+    expect(COLLOCATION_BANK.length).toBeGreaterThanOrEqual(700)
+    expect(VISUAL_LOOKALIKE_PAIRS.length).toBeGreaterThanOrEqual(900)
+    expect(new Set(COLLOCATION_BANK.map(entry => entry.word)).size).toBe(COLLOCATION_BANK.length)
+    expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => `${pair.authenticChar}:${pair.fakeChar}`)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
+
+    for (const entry of COLLOCATION_BANK) {
+      expect([...entry.word]).toHaveLength(2)
+      expect([...entry.word].every(glyph => byGlyph.has(glyph)), entry.word).toBe(true)
+      expect(entry.pinyin.length).toBeGreaterThan(0)
+      expect(entry.translation.length).toBeGreaterThan(0)
+    }
+
+    for (const pair of VISUAL_LOOKALIKE_PAIRS) {
+      expect(pair.authenticChar).not.toBe(pair.fakeChar)
+      expect(byGlyph.has(pair.authenticChar) && byGlyph.has(pair.fakeChar), pair.hint).toBe(true)
+      expect(pair.hint.length).toBeGreaterThan(0)
+    }
+  })
+
   it('keeps every construction self-consistent', () => {
     const idsSeen = new Set<string>()
 
-    expect(SPELL_FORMULAS.length).toBe(17)
-    expect(SPELL_FORMULAS.filter(formula => formula.kind === 'base')).toHaveLength(8)
+    expect(SPELL_FORMULAS.length).toBeGreaterThanOrEqual(30)
+    expect(SPELL_FORMULAS.filter(formula => formula.kind === 'base').length).toBeGreaterThanOrEqual(21)
     expect(SPELL_FORMULAS.filter(formula => formula.kind === 'campaign')).toHaveLength(9)
     expect(MAX_AMULET_SLOTS).toBe(9)
 
