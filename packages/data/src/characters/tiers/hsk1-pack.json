@@ -9,7 +9,7 @@
     "components": [],
     "isStandaloneWord": true,
     "themeGroupId": "TG-human",
-    "etymology": "Древний знак руки с боевым алебардой-трезубцем — символ защиты себя и собственного «я».",
+    "etymology": "Пиктограмма трезубого оружия (алебарды); знак был заимствован для местоимения «я» уже в надписях на костях.",
     "partOfSpeech": ["pronoun"],
     "hskLevel": null,
     "strokeCount": 7
@@ -204,7 +204,7 @@
     "components": [],
     "isStandaloneWord": true,
     "themeGroupId": "TG-home",
-    "etymology": "Человек среди трав и деревьев — ароматный лист, дарующий ясность ума.",
+    "etymology": "От 荼 «горькая трава»: 艹 указывает на растение, 余 — исторический фонетик; листья чайного куста.",
     "partOfSpeech": ["noun"],
     "hskLevel": null,
     "strokeCount": 9
@@ -324,7 +324,7 @@
     "components": [],
     "isStandaloneWord": true,
     "themeGroupId": "TG-human",
-    "etymology": "Заботливые руки, укрывающие друга — глубокая привязанность и сердечное тепло.",
+    "etymology": "Мнемоника по упрощённой форме: 爫 «руки», 冖 «укрытие» и 友 «друг»; в традиционном 愛 внизу стояло 心 «сердце».",
     "partOfSpeech": ["verb"],
     "hskLevel": null,
     "strokeCount": 10
@@ -369,7 +369,7 @@
     "components": [],
     "isStandaloneWord": true,
     "themeGroupId": "TG-abstract",
-    "etymology": "Изначально образ колоса пшеницы, дарованного небом — затем знак прибытия и прихода.",
+    "etymology": "Изначально образ колоса пшеницы; затем знак прибытия и прихода.",
     "partOfSpeech": ["verb"],
     "hskLevel": null,
     "strokeCount": 7
@@ -384,7 +384,7 @@
     "components": [],
     "isStandaloneWord": true,
     "themeGroupId": "TG-home",
-    "etymology": "Сеть и драгоценность — приобретение желаемого товара на торгу.",
+    "etymology": "Упрощённая форма 買 (罒 «сеть» над 貝 «раковина-деньги»): покупать; в современном 买 древние части не сохраняются.",
     "partOfSpeech": ["verb"],
     "hskLevel": null,
     "strokeCount": 6

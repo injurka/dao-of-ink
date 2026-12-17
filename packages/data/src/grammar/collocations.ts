@@ -1323,7 +1323,7 @@ const curatedCollocations: readonly CollocationEntryData[] = [
   { word: '悠闲', pinyin: 'you1xian2', translation: 'неторопливый' },
   { word: '辛苦', pinyin: 'xin1ku3', translation: 'тяжёлый труд' },
   { word: '愉快', pinyin: 'yu2kuai4', translation: 'приятный' },
-  { word: '兴奋', pinyin: 'xing4fen4', translation: 'возбуждённый' },
+  { word: '兴奋', pinyin: 'xing1fen4', translation: 'возбуждённый' },
   { word: '感动', pinyin: 'gan3dong4', translation: 'растроганный' },
   { word: '感激', pinyin: 'gan3ji1', translation: 'благодарность' },
   { word: '抱歉', pinyin: 'bao4qian4', translation: 'сожаление' },
