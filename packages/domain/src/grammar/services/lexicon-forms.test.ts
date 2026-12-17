@@ -246,8 +246,14 @@ describe('lexicon gloss forms', () => {
 
     expect(lexeme('L-c-5564')).toMatchObject({ bound: true })
     expect(lexeme('L-c-88e4')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-762b')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-5e2e')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-5bb3')).toMatchObject({ bound: true })
+    expect(lexeme('L-c-4ec7')).toMatchObject({ bound: true })
     expect(lexeme('L-c-5e3d').bound).toBeUndefined()
     expect(lexeme('L-u-63a5').bound).toBeUndefined()
+    expect(lexeme('L-laoshi').gloss.forms.ins).toBe('учителем')
+    expect(lexeme('L-w-6bd4-8d5b').gloss.forms.prep).toBe('соревновании')
     expect(lexicon.filter(entry => entry.bound).every(entry => [...entry.form].length === 1)).toBe(true)
     expect(lexicon.filter(entry => entry.bound).length).toBeGreaterThan(150)
 

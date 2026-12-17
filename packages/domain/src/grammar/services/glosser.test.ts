@@ -129,7 +129,7 @@ describe('Sentence-level Russian gloss', () => {
     expect(translate('你喝茶吗', 'F-question').pinyin).toContain('ma5')
   })
 
-  it('selects Russian government and glosses for verbs with non-accusative objects (L-FIX1)', () => {
+  it('selects Russian government and glosses for verbs with non-accusative objects (L-FIX1/L-FIX2)', () => {
     expect(translate('我学习中文', 'F-svo-long-verb').translation).toBe('Я изучаю китайский язык.')
     expect(translate('我练习汉字', 'F-svo-long-verb').translation).toBe('Я отрабатываю иероглиф.')
     expect(translate('我准备书', 'F-svo-long-verb').translation).toBe('Я подготавливаю книгу.')
@@ -137,21 +137,34 @@ describe('Sentence-level Russian gloss', () => {
     expect(translate('我帮助老师', 'F-svo-long-verb').translation).toBe('Я помогаю учителю.')
     expect(translate('我回答老师', 'F-svo-long-verb').translation).toBe('Я отвечаю учителю.')
     expect(translate('我回答问题', 'F-svo-long-verb').translation).toBe('Я отвечаю на вопрос.')
-    expect(translate('我同意老师', 'F-svo-long-verb').translation).toBe('Я одобряю учителя.')
+    expect(translate('我同意老师', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с учителем.')
     expect(translate('我反对老师', 'F-svo-long-verb').translation).toBe('Я возражаю учителю.')
-    expect(translate('我参加比赛', 'F-svo-long-verb').translation).toBe('Я присоединяюсь к соревнованию.')
+    expect(translate('我参加比赛', 'F-svo-long-verb').translation).toBe('Я участвую в соревновании.')
     expect(translate('我到达中国', 'F-svo-long-verb').translation).toBe('Я прибываю в Китай.')
     expect(translate('我进入房间', 'F-svo-long-verb').translation).toBe('Я вхожу в комнату.')
     expect(translate('我返回中国', 'F-svo-long-verb').translation).toBe('Я возвращаюсь в Китай.')
     expect(translate('我变成老师', 'F-svo-long-verb').translation).toBe('Я превращаюсь в учителя.')
     expect(translate('我属于公司', 'F-svo-long-verb').translation).toBe('Я принадлежу компании.')
-    expect(translate('我交流文化', 'F-svo-long-verb').translation).toBe('Я обсуждаю культуру.')
+    expect(translate('我交流文化', 'F-svo-long-verb').translation).toBe('Я обмениваюсь культурой.')
     expect(translate('我预习书', 'F-svo-long-verb').translation).toBe('Я заранее изучаю книгу.')
-    expect(translate('我接电话', 'F-svo-long-object').translation).toBe('Я беру телефон.')
+    expect(translate('我接电话', 'F-svo-long-object').translation).toBe('Я отвечаю по телефону.')
     expect(translate('我接老师', 'F-svo-long-object').translation).toBe('Я встречаю учителя.')
     expect(translate('我打开电视', 'F-svo-long-verb').translation).toBe('Я включаю телевизор.')
     expect(translate('我打开书', 'F-svo-long-verb').translation).toBe('Я открываю книгу.')
     expect(translate('我帮助我', 'F-svo-long-verb').translation).toBe('Я помогаю себе.')
+  })
+
+  it('uses idiomatic glosses for phone, agreement, exchange, practice and joining (L-FIX2)', () => {
+    expect(translate('我接手机', 'F-svo-long-object').translation).toBe('Я отвечаю по телефону.')
+    expect(translate('我接书', 'F-svo').translation).toBe('Я беру книгу.')
+    expect(translate('我同意你', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с тобой.')
+    expect(translate('我同意我', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с собой.')
+    expect(translate('我练习音乐', 'F-svo-long-verb').translation).toBe('Я занимаюсь музыкой.')
+    expect(translate('我练习书法', 'F-svo-long-verb').translation).toBe('Я занимаюсь каллиграфией.')
+    expect(translate('我练习中文', 'F-svo-long-verb').translation).toBe('Я занимаюсь китайским языком.')
+    expect(translate('我参加会议', 'F-svo-long-verb').translation).toBe('Я участвую в совещании.')
+    expect(translate('我参加考试', 'F-svo-long-verb').translation).toBe('Я сдаю экзамен.')
+    expect(translate('我参加课', 'F-svo-long-verb').translation).toBe('Я посещаю урок.')
   })
 
   it('chooses 烧 senses by object instead of burning water and food (L-FIX1)', () => {

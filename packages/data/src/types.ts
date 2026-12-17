@@ -43,7 +43,7 @@ export interface VerbFrameData {
  * Русские формы лексемы. Глосса конструкции выбирает форму по тегу и
  * согласует её с другой ролью: {predicate:pres:agr(agent)}.
  */
-export type GlossCase = 'nom' | 'gen' | 'dat' | 'acc'
+export type GlossCase = 'nom' | 'gen' | 'dat' | 'acc' | 'ins' | 'prep'
 
 export interface LexemeGlossData {
   lemma: string
@@ -69,6 +69,8 @@ export interface LexemeSenseData {
   patientPrefix?: string
   /** Падеж дополнения для этого смысла (回答 кому — dat, на что — acc). */
   patientCase?: GlossCase
+  /** Объект уже включён в глоссу смысла (接电话 → отвечать по телефону). */
+  omitObject?: boolean
 }
 
 /** Слово, а не иероглиф: может состоять из нескольких знаков. */

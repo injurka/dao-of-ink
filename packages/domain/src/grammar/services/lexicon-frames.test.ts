@@ -181,9 +181,18 @@ describe('Lexicon frames, semantic classes and slot widths', () => {
       pair('我买裤子', 'F-svo-long-object', true),
       pair('我喝咖', 'F-svo', false),
       pair('我喝咖啡', 'F-svo-long-object', true),
+      pair('我买瘫', 'F-svo', false),
+      pair('我买帮', 'F-svo', false),
+      pair('我买害', 'F-svo', false),
+      pair('我买仇', 'F-svo', false),
+      pair('瘫很贵', 'F-long-degree', false),
     ]
 
     expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
+
+    const diagnostic = validateAmuletSentence(ids('我买瘫'), 'F-svo')
+    expect(diagnostic.valid).toBe(false)
+    expect(diagnostic.slotDiagnostics.some(item => item.message?.includes('только в составе слова'))).toBe(true)
   })
 
   it('separates 穿 from 戴/脱 for hats, gloves and other clothing', () => {
@@ -214,6 +223,11 @@ describe('Lexicon frames, semantic classes and slot widths', () => {
       pair('我练习书', 'F-svo-long-verb', false),
       pair('我交流文化', 'F-svo-long-verb', true),
       pair('我交流中文', 'F-svo-long-verb', false),
+      pair('我参加比赛', 'F-svo-long-verb', true),
+      pair('我参加考试', 'F-svo-long-verb', true),
+      pair('我参加课', 'F-svo-long-verb', true),
+      pair('我参加电视', 'F-svo-long-verb', false),
+      pair('我参加茶', 'F-svo-long-verb', false),
     ]
 
     expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))

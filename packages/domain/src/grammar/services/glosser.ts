@@ -108,8 +108,12 @@ function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
   if (!patient)
     return false
 
-  return fills.some(fill => fill.slot.role === 'predicate'
-    && fill.lexeme?.gloss.omitObjectFor?.includes(patient.id))
+  const predicate = fillForRole('predicate', fills)?.lexeme
+
+  if (predicate?.gloss.omitObjectFor?.includes(patient.id))
+    return true
+
+  return predicateSenseFor(fills)?.omitObject === true
 }
 
 function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string | null {
@@ -238,12 +242,12 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
     return forms[key] ?? forms.possM ?? lexeme.gloss.lemma
   }
 
-  if ((tag === 'acc' || tag === 'gen' || tag === 'dat') && placeholder.role === 'patient') {
+  if ((tag === 'acc' || tag === 'gen' || tag === 'dat' || tag === 'ins') && placeholder.role === 'patient') {
     const agent = fillForRole('agent', fills)?.lexeme
     const reflexive = forms[`${tag}Refl`]
 
     if (agent && fill.lexeme && agent.id === fill.lexeme.id)
-      return reflexive ?? (tag === 'dat' ? 'себе' : 'себя')
+      return reflexive ?? (tag === 'dat' ? 'себе' : tag === 'ins' ? 'собой' : 'себя')
   }
 
   return forms[tag] ?? forms.lemma ?? lexeme.gloss.lemma
