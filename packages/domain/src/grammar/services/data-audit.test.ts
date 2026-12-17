@@ -1,7 +1,29 @@
 import type { SpellFormulaId } from '../entities/amulet'
-import { allCharacters, COLLOCATION_BANK, constructionLessons, curatedDictionaryNotes, customers, dictionaryNotes, lexicon, merchantOffers, practiceSentences, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
+import type { AuditReferenceLookup } from './grammar-audit'
+import { allCharacters, chapterRosters, COLLOCATION_BANK, constructionLessons, curatedDictionaryNotes, customers, dictionaryNotes, lexicon, meaningTags, merchantOffers, mysteryScrolls, practiceSentences, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { auditGrammar } from './grammar-audit'
+import { getCharacterMeaningTags } from '../../economy/services/trade-service'
+import {
+  auditGrammar,
+  characterIdIssues,
+  characterPinyinIssue,
+  characterPosIssues,
+  customerReferenceIssues,
+  findDuplicateNormalizedValues,
+  findReadingConflicts,
+  formulaReferenceIssues,
+  lexemeIdIssues,
+  lexemePinyinIssue,
+  lexemePosIssues,
+  merchantOfferReferenceIssues,
+  pinyinTextIssue,
+  residentCustomerIdIssues,
+  rosterReferenceIssues,
+  scrambledIdIssues,
+  scrollIdIssues,
+  scrollReferenceIssues,
+  validateLessonText,
+} from './grammar-audit'
 import { getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
 import { canBuildRequestedPhrase } from './phrase-request'
 
@@ -141,6 +163,22 @@ function checkPinyinText(label: string, chinese: string, pinyin: string): void {
     syllables: expected,
     characters: expected,
   })
+}
+
+function referenceLookup(): AuditReferenceLookup {
+  return {
+    characterIds: new Set(allCharacters.map(character => character.id)),
+    characterByGlyph: new Map(allCharacters.map(character => [character.char, character])),
+    characterById: new Map(allCharacters.map(character => [character.id, character])),
+    formulaIds: new Set(SPELL_FORMULAS.map(formula => formula.id)),
+    scrollIds: new Set(mysteryScrolls.map(scroll => scroll.id)),
+    offerIds: new Set(merchantOffers.map(offer => offer.id)),
+    chapterNumbers: new Set([0, ...chapterRosters.map(roster => roster.chapter)]),
+    allowedMeaningTags: new Set([
+      ...meaningTags.map(tag => tag.id),
+      ...allCharacters.flatMap(character => getCharacterMeaningTags(character)),
+    ]),
+  }
 }
 
 describe('Grammar data audit', () => {
@@ -738,5 +776,255 @@ describe('Grammar data audit', () => {
       expect(getSpellFormulaById(formula.id)).toBe(formula)
       expect(formula.gloss).not.toContain('undefined')
     }
+  })
+
+  it('validates semantic IDs instead of only uniqueness', () => {
+    const issues = [
+      ...allCharacters.flatMap(characterIdIssues),
+      ...lexicon.flatMap(lexemeIdIssues),
+      ...SCRAMBLED_AMULET_TEMPLATES.flatMap(scrambledIdIssues),
+      ...customers.flatMap(residentCustomerIdIssues),
+      ...mysteryScrolls.flatMap(scrollIdIssues),
+    ]
+
+    expect(issues).toEqual([])
+
+    // Негативные фикстуры: старые проверки смотрели только на уникальность ID.
+    expect(characterIdIssues({ id: 'H-725b', char: '餐' })).not.toEqual([])
+    expect(lexemeIdIssues({ id: 'L-c-0000', form: '死' })).not.toEqual([])
+    expect(scrambledIdIssues({ id: 'fake-amulet-4f60', correctChars: ['你', '好'] })).not.toEqual([])
+    expect(residentCustomerIdIssues({
+      id: 'NPC-resident-paper-0000',
+      studyLine: { target: '干', chinese: '干', pinyin: 'gan4', translation: 'сухой' },
+    })).not.toEqual([])
+    expect(scrollIdIssues({ id: 'scroll-hsk-0000', char: '水' })).not.toEqual([])
+  })
+
+  it('requires non-empty known POS on lexemes and character cards', () => {
+    expect(lexicon.flatMap(lexemePosIssues)).toEqual([])
+    expect(allCharacters.flatMap(characterPosIssues)).toEqual([])
+
+    // Негативные фикстуры: пустой массив POS проходил старые циклы for (const pos of ...).
+    expect(lexemePosIssues({ id: 'L-fixture', pos: [] })).toEqual(['L-fixture: пустой список частей речи'])
+    expect(characterPosIssues({ id: 'C-fixture', partOfSpeech: [] })).toEqual(['C-fixture: пустой список частей речи знака'])
+    expect(lexemePosIssues({ id: 'L-fixture', pos: ['unknown'] })).toHaveLength(1)
+    expect(characterPosIssues({ id: 'C-fixture', partOfSpeech: ['unknown'] })).toHaveLength(1)
+  })
+
+  it('resolves every customer, offer, scroll and roster reference', () => {
+    const lookup = referenceLookup()
+
+    expect(customers.flatMap(customer => customerReferenceIssues(customer, lookup))).toEqual([])
+    expect(merchantOffers.flatMap(offer => merchantOfferReferenceIssues(offer, lookup))).toEqual([])
+    expect(mysteryScrolls.flatMap(scroll => scrollReferenceIssues(scroll, lookup))).toEqual([])
+    expect(chapterRosters.flatMap(roster => rosterReferenceIssues(roster, lookup))).toEqual([])
+
+    const formulaLookup = {
+      lexemeIds: new Set(lexicon.map(lexeme => lexeme.id)),
+      lexemeForms: new Set(lexicon.map(lexeme => lexeme.form)),
+    }
+
+    expect(SPELL_FORMULAS.flatMap(formula => formulaReferenceIssues(formula, formulaLookup))).toEqual([])
+
+    const baseFormula = SPELL_FORMULAS[0]!
+    const brokenFormula = {
+      ...baseFormula,
+      slots: baseFormula.slots.map((slot, index) => index === 0
+        ? { ...slot, distinctFrom: 'missing-role', query: { ...slot.query, lexemeIds: ['L-missing'], forms: ['нет'] } }
+        : slot),
+    }
+
+    expect(formulaReferenceIssues(brokenFormula, formulaLookup)).toEqual(expect.arrayContaining([
+      `${baseFormula.id}: слот ${baseFormula.slots[0]!.role} ссылается на отсутствующую роль missing-role в distinctFrom`,
+      `${baseFormula.id}: слот ${baseFormula.slots[0]!.role} ссылается на неизвестную лексему L-missing`,
+      `${baseFormula.id}: слот ${baseFormula.slots[0]!.role} ссылается на неизвестную форму нет`,
+    ]))
+
+    // Негативная фикстура: старые проверки не видели чужие ссылки заказчика.
+    const brokenCustomer = {
+      ...customers[0]!,
+      id: 'NPC-audit-fixture',
+      requiredFormulaId: 'F-missing',
+      acceptedItemIds: ['C-missing'],
+      requiredMeaningTags: ['missing-tag'],
+      campaign: undefined,
+      studyLine: { target: '死', chinese: '死', pinyin: 'сі4', translation: 'смерть' },
+    }
+
+    expect(customerReferenceIssues(brokenCustomer, lookup)).toEqual(expect.arrayContaining([
+      'NPC-audit-fixture: неизвестная формула F-missing',
+      'NPC-audit-fixture: acceptedItemIds содержит неизвестный знак C-missing',
+      'NPC-audit-fixture: неизвестный смысловой тег missing-tag',
+      'NPC-audit-fixture: studyLine: неразобранный пиньинь: «сі4»',
+    ]))
+
+    const scrollOffer = merchantOffers.find(offer => offer.kind === 'scroll')!
+    const brokenOffer = { ...scrollOffer, scrollId: 'scroll-missing' }
+
+    expect(merchantOfferReferenceIssues(brokenOffer, lookup)).toEqual([`${scrollOffer.id}: неизвестный свиток scroll-missing`])
+
+    const scroll = mysteryScrolls[0]!
+    const brokenScroll = { ...scroll, targetCharacterId: 'C-missing' }
+
+    expect(scrollReferenceIssues(brokenScroll, lookup)).toContain(`${scroll.id}: неизвестный targetCharacterId C-missing`)
+
+    const roster = chapterRosters[0]!
+    const brokenRoster = {
+      ...roster,
+      lessons: roster.lessons.map((lesson, index) => index === 0 ? { ...lesson, scrollId: 'scroll-missing' } : lesson),
+    }
+
+    expect(rosterReferenceIssues(brokenRoster, lookup)).toEqual([
+      `глава ${roster.chapter}: урок дня ${roster.lessons[0]!.day} содержит неизвестный свиток scroll-missing`,
+    ])
+  })
+
+  it('validates pinyin of authored phrases and rejects malformed pinyin fixtures', () => {
+    const studyIssues = customers.flatMap((customer) => {
+      if (!customer.studyLine)
+        return []
+
+      const issue = pinyinTextIssue(customer.studyLine.chinese, customer.studyLine.pinyin)
+
+      return issue ? [`${customer.id}: ${issue}`] : []
+    })
+
+    expect(studyIssues).toEqual([])
+
+    for (const formula of SPELL_FORMULAS) {
+      expect(pinyinTextIssue(formula.exampleChinese, formula.examplePinyin), formula.id).toBeNull()
+
+      for (const example of constructionLessons[formula.id].examples)
+        expect(pinyinTextIssue(example.chinese, example.pinyin), `${formula.id}: ${example.chinese}`).toBeNull()
+    }
+
+    for (const sentence of practiceSentences)
+      expect(pinyinTextIssue(sentence.chinese, sentence.pinyin), sentence.chinese).toBeNull()
+
+    // Негативные фикстуры: старые тесты не смотрели пиньинь лексем/знаков и не ловили кириллицу.
+    expect(pinyinTextIssue('喝茶', 'he1')).toContain('не совпадает')
+    expect(lexemePinyinIssue({ id: 'L-fixture', form: '死', pinyin: 'сі4' })).toContain('неразобранный пиньинь')
+    expect(lexemePinyinIssue({ id: 'L-fixture', form: '喝茶', pinyin: 'he1' })).toContain('не совпадает')
+    expect(characterPinyinIssue({ id: 'C-fixture', char: '死', pinyin: 'сі4' })).toContain('недопустимый пиньинь')
+    expect(characterPinyinIssue({ id: 'C-fixture', char: '嗯', pinyin: 'n̩' })).toBeNull()
+
+    // Открытый дефект A01 (C-s-4, L-c-6b7b) фиксируем явно, но новые ошибки не пропускаем.
+    const knownPinyinIds = ['C-s-4', 'L-c-6b7b']
+    const unexpected = [
+      ...lexicon.map(lexeme => lexemePinyinIssue(lexeme)).filter((issue): issue is string => Boolean(issue)),
+      ...allCharacters.map(character => characterPinyinIssue(character)).filter((issue): issue is string => Boolean(issue)),
+    ].filter(issue => !knownPinyinIds.some(id => issue.startsWith(`${id}:`) || issue.startsWith(`${id} (`)))
+
+    expect(unexpected).toEqual([])
+  })
+
+  it('checks selected and freehand formula identity on every playable sentence', () => {
+    for (const formula of SPELL_FORMULAS) {
+      expect(validateLessonText(formula.exampleChinese, formula.id).issues, formula.id).toEqual([])
+
+      for (const example of constructionLessons[formula.id].examples) {
+        if (example.referenceOnly)
+          continue
+
+        expect(validateLessonText(example.chinese, formula.id).issues, `${formula.id}: ${example.chinese}`).toEqual([])
+      }
+    }
+
+    for (const customer of amuletCustomers())
+      expect(validateLessonText(customer.studyLine!.target, customer.requiredFormulaId!).issues, customer.id).toEqual([])
+
+    const report = auditGrammar()
+
+    expect(report.lessons.every(row => row.valid && row.freehand && row.freehandFormula === row.formula)).toBe(true)
+
+    // Негативная фикстура: 我喝茶 проходит и по F-intransitive, но свободный разбор выбирает F-svo.
+    const mismatch = validateLessonText('我喝茶', 'F-intransitive')
+
+    expect(mismatch.stencilValid).toBe(true)
+    expect(mismatch.stencilFormula).toBe('F-intransitive')
+    expect(mismatch.freehandValid).toBe(true)
+    expect(mismatch.freehandFormula).toBe('F-svo')
+    expect(mismatch.issues).toContain('без трафарета выбрана формула F-svo')
+  })
+
+  it('rejects normalized duplicates and normalized reading conflicts', () => {
+    expect(findDuplicateNormalizedValues(lexicon.map(lexeme => ({ label: lexeme.id, value: lexeme.form })))).toEqual([])
+    expect(findDuplicateNormalizedValues(COLLOCATION_BANK.map(entry => ({ label: entry.word, value: entry.word })))).toEqual([])
+    expect(findDuplicateNormalizedValues(VISUAL_LOOKALIKE_PAIRS.map(pair => ({
+      label: `${pair.authenticChar}:${pair.fakeChar}`,
+      value: `${pair.authenticChar}:${pair.fakeChar}`,
+    })))).toEqual([])
+
+    for (const formula of SPELL_FORMULAS) {
+      expect(findDuplicateNormalizedValues(practiceSentences
+        .filter(sentence => sentence.formulaId === formula.id)
+        .map(sentence => ({ label: sentence.chinese, value: sentence.chinese }))), formula.id).toEqual([])
+      expect(findDuplicateNormalizedValues(constructionLessons[formula.id].examples
+        .map(example => ({ label: example.chinese, value: example.chinese }))), formula.id).toEqual([])
+    }
+
+    for (const [glyph, note] of Object.entries(curatedDictionaryNotes)) {
+      const entries = (note?.examples ?? []).map(example => ({ label: example.chinese, value: example.chinese }))
+
+      expect(findDuplicateNormalizedValues(entries), glyph).toEqual([])
+    }
+
+    const readingEntries = [
+      ...lexicon.map(lexeme => ({ word: lexeme.form, source: `lexicon:${lexeme.id}`, pinyin: lexeme.pinyin })),
+      ...COLLOCATION_BANK.map(entry => ({ word: entry.word, source: 'collocations', pinyin: entry.pinyin })),
+      ...Object.entries(curatedDictionaryNotes).flatMap(([glyph, note]) => (note?.examples ?? []).map(example => ({
+        word: example.chinese,
+        source: `dictionary-note:${glyph}`,
+        pinyin: example.pinyin,
+      }))),
+      ...Object.entries(dictionaryNotes).flatMap(([glyph, note]) => (note?.examples ?? []).map(example => ({
+        word: example.chinese,
+        source: `generated-note:${glyph}`,
+        pinyin: example.pinyin,
+      }))),
+      ...SPELL_FORMULAS.map(formula => ({
+        word: formula.exampleChinese,
+        source: `formula:${formula.id}`,
+        pinyin: formula.examplePinyin,
+      })),
+      ...Object.entries(constructionLessons).flatMap(([formulaId, lesson]) => lesson.examples.map(example => ({
+        word: example.chinese,
+        source: `lesson:${formulaId}`,
+        pinyin: example.pinyin,
+      }))),
+      ...practiceSentences.map(sentence => ({
+        word: sentence.chinese,
+        source: `practice:${sentence.formulaId}`,
+        pinyin: sentence.pinyin,
+      })),
+    ]
+
+    expect(findReadingConflicts(readingEntries)).toEqual([])
+
+    // Известный открытый дефект: сгенерированная строка NPC-resident-paper-5e72 берёт
+    // для «干» чтение gàn вместо gān; новые конфликты в studyLine не пропускаем.
+    const studyEntries = customers.flatMap(customer => customer.studyLine
+      ? [{ word: customer.studyLine.chinese, source: `study:${customer.id}`, pinyin: customer.studyLine.pinyin }]
+      : [])
+    const studyConflicts = findReadingConflicts([...readingEntries, ...studyEntries])
+    const unexpectedStudyConflicts = studyConflicts.filter(conflict => !conflict.startsWith('干:'))
+
+    expect(unexpectedStudyConflicts).toEqual([])
+
+    // Негативные фикстуры: пунктуация и пробелы не должны маскировать дубликат или конфликт чтений.
+    const duplicateExamples = [
+      { chinese: '喝茶', pinyin: 'he1 cha2', translation: 'пить чай' },
+      { chinese: '喝茶。', pinyin: 'he1cha2', translation: 'пить чай' },
+    ]
+
+    expect(new Set(duplicateExamples.map(example => example.chinese)).size).toBe(2)
+    expect(findDuplicateNormalizedValues(duplicateExamples.map((example, index) => ({
+      label: `example-${index}`,
+      value: example.chinese,
+    })))).toHaveLength(1)
+    expect(findReadingConflicts([
+      { word: '喝茶', source: 'fixture-a', pinyin: 'he1cha2' },
+      { word: '喝茶。', source: 'fixture-b', pinyin: 'he1cha4' },
+    ])).toHaveLength(1)
   })
 })

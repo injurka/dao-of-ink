@@ -201,4 +201,51 @@ describe('GrammarService (Amulet Sentences & Spell Formulas)', () => {
     expect(conditionalCold.matchedFormula?.id).toBe('F-conditional')
     expect(conditionalCold.translation).toBe('Если будет холодно, я не пойду.')
   })
+
+  it('keeps selected and freehand formulas separate and rejects unknown references', () => {
+    const ids = ['R-wo', 'R-he', 'R-cha']
+    const selected = validateAmuletSentence(ids, 'F-intransitive', allCharacters)
+    const freehand = validateAmuletSentence(ids, null, allCharacters)
+    const stencilSvo = validateAmuletSentence(ids, 'F-svo', allCharacters)
+
+    expect(selected.valid).toBe(true)
+    expect(selected.matchedFormula?.id).toBe('F-intransitive')
+    expect(selected.withoutStencil).toBe(false)
+    expect(freehand.valid).toBe(true)
+    expect(freehand.matchedFormula?.id).toBe('F-svo')
+    expect(freehand.withoutStencil).toBe(true)
+    expect(freehand.estimatedCopperValue).toBe(stencilSvo.estimatedCopperValue * 2)
+
+    const unknownCharacter = validateAmuletSentence(['R-missing'], 'F-svo', allCharacters)
+
+    expect(unknownCharacter.valid).toBe(false)
+    expect(unknownCharacter.sageFeedback).toContain('неизвестная табличка')
+
+    const unknownFormula = validateAmuletSentence(ids, 'F-missing' as never, allCharacters)
+
+    expect(unknownFormula.valid).toBe(false)
+    expect(unknownFormula.sageFeedback).toBe('Неизвестный чертёж формулы.')
+
+    // Негативная ветка: выбранная формула вне изученного списка не подменяется.
+    const lockedSelected = validateAmuletLayout(
+      ids,
+      'F-svo',
+      allCharacters,
+      ['F-question'],
+    )
+
+    expect(lockedSelected.valid).toBe(false)
+    expect(lockedSelected.matchedFormula).toBeNull()
+    expect(lockedSelected.sageFeedback).toBe('Неизвестный чертёж формулы.')
+
+    const lockedFreehand = validateAmuletLayout(
+      ids,
+      null,
+      allCharacters,
+      ['F-question'],
+    )
+
+    expect(lockedFreehand.valid).toBe(false)
+    expect(lockedFreehand.matchedFormula).toBeNull()
+  })
 })

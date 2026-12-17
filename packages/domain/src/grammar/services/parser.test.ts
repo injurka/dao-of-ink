@@ -153,4 +153,22 @@ describe('Parser over constructions', () => {
       expect(parse?.formula.id).toBe(formulaId)
     }
   })
+
+  it('keeps a selected formula parse distinct from the freehand winner', () => {
+    const input = cells('我喝茶')
+    const selected = evaluateFormula(input, getSpellFormulaById('F-intransitive')!)
+    const freehand = parseFormulaSet(input, SPELL_FORMULAS).find(parse => parse.valid)
+
+    expect(selected.valid).toBe(true)
+    expect(selected.formula.id).toBe('F-intransitive')
+    expect(selected.fills[1]?.lexeme?.form).toBe('喝茶')
+    expect(freehand?.formula.id).toBe('F-svo')
+
+    // Негативная ветка: выбранная формула без обязательного маркера не должна
+    // подменяться свободным разбором.
+    const wrongFormula = evaluateFormula(input, getSpellFormulaById('F-question')!)
+
+    expect(wrongFormula.valid).toBe(false)
+    expect(wrongFormula.firstError).toContain('Слот 4')
+  })
 })
