@@ -22,12 +22,17 @@ function predicate(width = 1, minWidth = 1, forms?: string[]): SlotSpec {
     minWidth,
   }
 }
-function patient(width = 1, minWidth = 1, optional = false): SlotSpec {
+function patient(
+  width = 1,
+  minWidth = 1,
+  optional = false,
+  query: NonNullable<SlotSpec['query']> = QUERY.object,
+): SlotSpec {
   return {
     role: 'patient',
     label: 'Объект',
     icon: 'i-mdi-cube-outline',
-    query: { pos: ['noun', 'pronoun'] },
+    query,
     bind: 'predicate.patient',
     width,
     minWidth,
@@ -946,7 +951,12 @@ const constructionCatalog = [
     examplePinyin: 'wo3 he1 hong2 cha2',
     exampleTranslation: 'Я пью чёрный чай',
     gloss: '{agent:nom} {predicate:pres:agr(agent)} {patient:acc}',
-    slots: orderedSlots({ ...agent(), bind: 'predicate.agent' }, predicate(), patient(3, 2)),
+    slots: orderedSlots({ ...agent(), bind: 'predicate.agent' }, predicate(), patient(
+      3,
+      2,
+      false,
+      { pos: ['noun'] },
+    )),
   },
   {
     id: 'F-svo-long-agent',
@@ -1222,7 +1232,12 @@ const constructionCatalog = [
     slots: orderedSlots(
       { ...agent(2), bind: 'predicate.agent' },
       predicate(2),
-      patient(3, 2),
+      patient(
+        3,
+        2,
+        false,
+        { pos: ['noun'] },
+      ),
       fixed(
         'question',
         '吗',

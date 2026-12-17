@@ -567,6 +567,17 @@ describe('Grammar data audit', () => {
     const report = auditGrammar()
     expect(report.coverage).toHaveLength(SPELL_FORMULAS.length)
     expect(report.errors).toEqual([])
+
+    for (const row of report.coverage) {
+      expect(row.slots, row.formula).toBeGreaterThan(0)
+      expect(row.roles, row.formula).toHaveLength(row.slots)
+      expect(row.maxWidth, row.formula).toBeLessThanOrEqual(MAX_AMULET_SLOTS)
+      expect(row.maxWidth, row.formula).toBeGreaterThanOrEqual(row.minWidth)
+      expect(row.studies, row.formula).toBeGreaterThan(0)
+      expect(row.unlock.offerId, row.formula).toBeTruthy()
+      expect(row.unlock.reachable, row.formula).toBe(true)
+      expect(row.unlock.chapter, row.formula).toBeGreaterThanOrEqual(1)
+    }
   })
 
   it('keeps every playable example valid and distinct within its construction', () => {
@@ -592,6 +603,10 @@ describe('Grammar data audit', () => {
 
         const stencil = validateAmuletSentence(ids(characters.join('')), formula.id)
         expect(stencil.valid, `${formula.id}: ${example.chinese}`).toBe(!example.referenceOnly)
+
+        if (example.referenceOnly) {
+          expect(validateAmuletSentence(ids(characters.join('')), null).valid, `${formula.id}: справочный пример «${example.chinese}» не должен быть игровым`).toBe(false)
+        }
       }
     }
   })

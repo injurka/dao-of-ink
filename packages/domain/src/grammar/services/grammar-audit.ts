@@ -2,12 +2,12 @@ import type { ChapterRosterData, CharacterData, CustomerData, LexemeData, Mercha
 import type { SpellFormulaId } from '../entities/amulet'
 import { constructionLessons, curatedDictionaryNotes, dictionaryNotes } from '@dao-of-ink/data/book'
 import { allCharacters } from '@dao-of-ink/data/characters'
-import { chapterRosters } from '@dao-of-ink/data/curriculum'
+import { chapterRosters, progressionPlan } from '@dao-of-ink/data/curriculum'
 import { lexicon, practiceSentences } from '@dao-of-ink/data/grammar'
 import { mysteryScrolls } from '@dao-of-ink/data/scrolls'
 import { COLLOCATION_BANK, customers, merchantOffers, SCRAMBLED_AMULET_TEMPLATES } from '@dao-of-ink/data/shop'
-import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
-import { evaluateFormula } from './parser'
+import { getSpellFormulaById, MAX_AMULET_SLOTS, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
+import { evaluateFormula, slotMaxWidth, slotMinWidth } from './parser'
 
 const byGlyph = new Map(allCharacters.map(character => [character.char, character]))
 const byId = new Map(allCharacters.map(character => [character.id, character]))
@@ -23,10 +23,26 @@ export interface LessonAuditRow {
 
 export interface FormulaCoverageRow {
   formula: string
+  slots: number
+  roles: string[]
+  fixedGlyphs: string[]
+  minWidth: number
+  maxWidth: number
   orders: number
+  studies: number
   scrambled: number
   practice: number
   playableExamples: number
+  referenceExamples: number
+  rosterLessons: string[]
+  progressionGrants: string[]
+  unlock: {
+    offerId: string | null
+    chapter: number | null
+    minReputation: number | null
+    priceCopper: number | null
+    reachable: boolean
+  }
 }
 
 export interface GrammarAuditReport {
@@ -672,8 +688,14 @@ export function auditGrammar(): GrammarAuditReport {
         if (!characterIds) {
           errors.push(`${formula.id}: неизвестный знак в справочном примере «${text}»`)
         }
-        else if (validateAmuletSentence(characterIds, formula.id).valid) {
-          errors.push(`${formula.id}: справочный пример «${text}» проходит как игровой`)
+        else {
+          if (validateAmuletSentence(characterIds, formula.id).valid)
+            errors.push(`${formula.id}: справочный пример «${text}» проходит как игровой`)
+
+          const freehand = validateAmuletSentence(characterIds, null)
+
+          if (freehand.valid)
+            errors.push(`${formula.id}: справочный пример «${text}» разбирается без трафарета как ${freehand.matchedFormula?.id ?? '—'}`)
         }
 
         continue
@@ -904,10 +926,70 @@ export function auditGrammar(): GrammarAuditReport {
   const MIN_PRACTICE = 8
   const MIN_PLAYABLE = 8
   const coverage = SPELL_FORMULAS.map((formula): FormulaCoverageRow => {
+    const roles = formula.slots.map(slot => slot.role)
+    const fixedGlyphs = formula.slots.flatMap(slot => slot.fixedForm ? [slot.fixedForm] : [])
+    const maxWidth = formula.slots.reduce((sum, slot) => sum + slotMaxWidth(slot), 0)
+    const minWidth = formula.slots.reduce((sum, slot) => sum + (slot.optional ? 0 : slotMinWidth(slot)), 0)
     const orders = customers.filter(customer => customer.phraseRequest && customer.requiredFormulaId === formula.id).length
+    const studies = customers.filter(customer => customer.studyLine && customer.requiredFormulaId === formula.id).length
     const scrambled = SCRAMBLED_AMULET_TEMPLATES.filter(template => template.formulaId === formula.id).length
     const practice = practiceSentences.filter(sentence => sentence.formulaId === formula.id).length
     const playableExamples = constructionLessons[formula.id].examples.filter(example => !example.referenceOnly).length
+    const referenceExamples = constructionLessons[formula.id].examples.filter(example => example.referenceOnly).length
+    const rosterLessons = chapterRosters.flatMap(roster => roster.lessons
+      .filter(lesson => lesson.formulaId === formula.id)
+      .map(lesson => `глава ${roster.chapter}, день ${lesson.day}`))
+    const progressionGrants = progressionPlan
+      .filter(step => step.grants?.formula === formula.id)
+      .map(step => step.id)
+    const offers = merchantOffers.filter(offer => offer.kind === 'formula' && offer.formulaId === formula.id)
+    const offer = offers.length === 1 ? offers[0]! : null
+    const unlockReachable = Boolean(offer)
+      && offer!.chapter >= 1
+      && lookup.chapterNumbers.has(offer!.chapter)
+      && offer!.minReputation === formula.minReputation
+      && offer!.priceCopper === formula.priceCopper
+    const unlock = {
+      offerId: offer?.id ?? null,
+      chapter: offer?.chapter ?? null,
+      minReputation: offer?.minReputation ?? null,
+      priceCopper: offer?.priceCopper ?? null,
+      reachable: unlockReachable,
+    }
+
+    if (formula.slots.length === 0)
+      errors.push(`${formula.id}: в формуле нет слотов`)
+
+    if (new Set(roles).size !== roles.length)
+      errors.push(`${formula.id}: роли слотов повторяются`)
+
+    if (maxWidth > MAX_AMULET_SLOTS)
+      errors.push(`${formula.id}: ширина формулы ${maxWidth} больше MAX_AMULET_SLOTS=${MAX_AMULET_SLOTS}`)
+
+    for (const glyph of fixedGlyphs) {
+      if (!byGlyph.has(glyph))
+        errors.push(`${formula.id}: фиксированный знак «${glyph}» отсутствует в каталоге`)
+    }
+
+    if (formula.chapter !== null && !lookup.chapterNumbers.has(formula.chapter))
+      errors.push(`${formula.id}: глава формулы ${formula.chapter} отсутствует в ростерах`)
+
+    if (offers.length === 0)
+      errors.push(`${formula.id}: нет предложения торговца для разблокировки`)
+
+    if (offers.length > 1)
+      errors.push(`${formula.id}: несколько предложений торговца (${offers.map(item => item.id).join(', ')})`)
+
+    if (offer) {
+      if (offer.chapter < 1 || !lookup.chapterNumbers.has(offer.chapter))
+        errors.push(`${formula.id}: предложение ${offer.id} ссылается на недостижимую главу ${offer.chapter}`)
+
+      if (offer.minReputation !== formula.minReputation)
+        errors.push(`${formula.id}: репутация оффера ${offer.minReputation} не совпадает с формулой ${formula.minReputation}`)
+
+      if (offer.priceCopper !== formula.priceCopper)
+        errors.push(`${formula.id}: цена оффера ${offer.priceCopper} не совпадает с формулой ${formula.priceCopper}`)
+    }
 
     if (orders < MIN_ORDERS)
       errors.push(`${formula.id}: смысловых заказов ${orders}, минимум ${MIN_ORDERS}`)
@@ -923,10 +1005,20 @@ export function auditGrammar(): GrammarAuditReport {
 
     return {
       formula: formula.id,
+      slots: formula.slots.length,
+      roles,
+      fixedGlyphs,
+      minWidth,
+      maxWidth,
       orders,
+      studies,
       scrambled,
       practice,
       playableExamples,
+      referenceExamples,
+      rosterLessons,
+      progressionGrants,
+      unlock,
     }
   })
   const thematicOrders = customers.filter(customer => customer.phraseRequest).length

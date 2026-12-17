@@ -305,11 +305,63 @@ export function evaluateFormula(cells: readonly (CharacterData | null)[], formul
   return parses[0]!
 }
 
+/** Насколько слот сужает выбор слова: точные знаки и явные списки важнее общих запросов. */
+function slotSpecificity(slot: SpellFormulaDefinition['slots'][number]): number {
+  if (slot.fixedForm)
+    return 4
+
+  let weight = 0
+
+  if (slot.query?.lexemeIds?.length)
+    weight += 3
+
+  if (slot.query?.forms?.length)
+    weight += 2
+
+  if (slot.query?.requiresGloss?.length)
+    weight += 1
+
+  if (slot.query?.excludeSem?.length)
+    weight += 1
+
+  return weight
+}
+
+function formulaSpecificity(formula: SpellFormulaDefinition): number {
+  return formula.slots.reduce((sum, slot) => sum + slotSpecificity(slot), 0)
+}
+
+function formulaWidthBudget(formula: SpellFormulaDefinition): number {
+  return formula.slots.reduce((sum, slot) => sum + slotMaxWidth(slot), 0)
+}
+
+/**
+ * При равном счёте выбирает более узкую конструкцию: сначала по числу
+ * ограниченных слотов, затем по суммарной ширине гнёзд. Порядок каталога
+ * не должен решать, какая формула победит в свободном разборе.
+ */
+function compareParses(left: SentenceParse, right: SentenceParse): number {
+  if (right.score !== left.score)
+    return right.score - left.score
+
+  const specificity = formulaSpecificity(right.formula) - formulaSpecificity(left.formula)
+
+  if (specificity !== 0)
+    return specificity
+
+  const widthBudget = formulaWidthBudget(left.formula) - formulaWidthBudget(right.formula)
+
+  if (widthBudget !== 0)
+    return widthBudget
+
+  return left.formula.id.localeCompare(right.formula.id)
+}
+
 /** Все разборы, отсортированные от самого точного. */
 export function parseFormulaSet(cells: readonly (CharacterData | null)[], formulas: readonly SpellFormulaDefinition[]): SentenceParse[] {
   return formulas
     .map(formula => evaluateFormula(cells, formula))
-    .sort((left, right) => right.score - left.score)
+    .sort(compareParses)
 }
 
 /** Лучший разбор: сначала валидный, иначе самый близкий к валидному. */
