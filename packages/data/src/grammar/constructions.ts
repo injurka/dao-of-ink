@@ -48,14 +48,14 @@ function fixed(
     pinyin,
   )
 }
-function subject(minWidth = 1): SlotSpec {
+function subject(width = 2, minWidth = 1): SlotSpec {
   return {
     role: 'subject',
     label: 'Предмет описания',
     icon: 'i-mdi-account-outline',
     query: { pos: ['noun', 'pronoun'] },
     bind: 'adjective.subject',
-    width: 2,
+    width,
     minWidth,
   }
 }
@@ -65,10 +65,90 @@ function place(tag: 'loc' | 'goal'): SlotSpec {
     label: 'Место',
     icon: 'i-mdi-map-marker-outline',
     query: { pos: ['noun'], sem: ['place'], requiresGloss: [tag] },
-    width: 2,
+    width: 3,
   }
 }
-const intransitive = ['来', '去', '走', '坐', '站', '跑', '笑', '哭', '睡觉', '起床', '休息', '学习', '工作', '说话', '回家', '吃饭', '喝茶', '跑步', '游泳', '唱歌', '散步', '跳舞', '出发', '回来', '回去', '见面', '上课', '下课', '洗手', '洗澡', '做饭', '练习']
+const intransitive = [
+  '来',
+  '去',
+  '走',
+  '坐',
+  '站',
+  '跑',
+  '笑',
+  '哭',
+  '睡觉',
+  '起床',
+  '休息',
+  '学习',
+  '工作',
+  '说话',
+  '回家',
+  '吃饭',
+  '喝茶',
+  '跑步',
+  '游泳',
+  '唱歌',
+  '散步',
+  '跳舞',
+  '出发',
+  '回来',
+  '回去',
+  '见面',
+  '上课',
+  '下课',
+  '洗手',
+  '洗澡',
+  '做饭',
+  '练习',
+  '买水',
+  '看书',
+  '写字',
+  '喝酒',
+  '听歌',
+  '上班',
+  '下班',
+  '放假',
+  '进去',
+  '出来',
+  '生病',
+  '咳嗽',
+  '关门',
+  '开门',
+  '出差',
+  '开车',
+  '骑车',
+  '爬山',
+  '飞行',
+  '起飞',
+  '降落',
+  '迷路',
+  '付款',
+  '握手',
+  '微笑',
+  '大笑',
+  '毕业',
+  '入学',
+  '道歉',
+  '锻炼',
+  '减肥',
+  '吸烟',
+  '报名',
+  '结婚',
+  '离婚',
+  '出生',
+  '长大',
+  '进步',
+  '开玩笑',
+  '打招呼',
+  '合作',
+  '竞争',
+  '旅游',
+  '运动',
+  '开始',
+  '希望',
+  '觉得',
+]
 
 /**
  * Единый каталог конструкций.
@@ -227,7 +307,7 @@ const constructionCatalog = [
       label: 'Кто / Что',
       icon: ICON.subject,
       query: QUERY.subject,
-      width: 2,
+      width: 3,
     }, fixedSlot(
       'copula',
       '是',
@@ -239,7 +319,7 @@ const constructionCatalog = [
       label: 'Кем / Чем является',
       icon: ICON.object,
       query: QUERY.copulaPredicate,
-      width: 2,
+      width: 3,
     }),
   },
   {
@@ -263,7 +343,7 @@ const constructionCatalog = [
       label: 'У кого',
       icon: ICON.agent,
       query: QUERY.agent,
-      width: 2,
+      width: 3,
     }, fixedSlot(
       'have',
       '有',
@@ -275,7 +355,7 @@ const constructionCatalog = [
       label: 'Что / Кто',
       icon: ICON.object,
       query: QUERY.noun,
-      width: 2,
+      width: 3,
     }),
   },
   {
@@ -884,7 +964,7 @@ const constructionCatalog = [
     examplePinyin: 'lao3 shi1 mai3 shu1',
     exampleTranslation: 'Учитель покупает книгу',
     gloss: '{agent:nom} {predicate:pres:agr(agent)} {patient:acc}',
-    slots: orderedSlots({ ...agent(2, 2), bind: 'predicate.agent' }, predicate(), patient(3)),
+    slots: orderedSlots({ ...agent(3, 2), bind: 'predicate.agent' }, predicate(), patient(3)),
   },
   {
     id: 'F-svo-long-verb',
@@ -920,7 +1000,7 @@ const constructionCatalog = [
     examplePinyin: 'ta1 san4 bu4',
     exampleTranslation: 'Он гуляет',
     gloss: '{agent:nom} {predicate:pres:agr(agent)}',
-    slots: orderedSlots({ ...agent(2), bind: 'predicate.agent' }, predicate(2, 1, intransitive)),
+    slots: orderedSlots({ ...agent(3), bind: 'predicate.agent' }, predicate(3, 1, intransitive)),
   },
   {
     id: 'F-location',
@@ -938,7 +1018,7 @@ const constructionCatalog = [
     examplePinyin: 'wo3 zai4 cha2 guan3',
     exampleTranslation: 'Я в чайной',
     gloss: '{agent:nom} {place:loc}',
-    slots: orderedSlots(agent(2), fixed(
+    slots: orderedSlots(agent(3), fixed(
       'at',
       '在',
       'Находиться',
@@ -961,7 +1041,7 @@ const constructionCatalog = [
     examplePinyin: 'wo3 qu4 shu1 dian4',
     exampleTranslation: 'Я иду в книжный магазин',
     gloss: '{agent:nom} {predicate:pres:agr(agent)} {place:goal}',
-    slots: orderedSlots({ ...agent(2), bind: 'predicate.agent' }, predicate(1, 1, ['去', '来']), place('goal')),
+    slots: orderedSlots({ ...agent(3), bind: 'predicate.agent' }, predicate(1, 1, ['去', '来']), place('goal')),
   },
   {
     id: 'F-existential',
@@ -1009,7 +1089,7 @@ const constructionCatalog = [
     exampleTranslation: 'У меня нет денег',
     gloss: 'У {agent:gen} нет {thing:gen}',
     slots: orderedSlots(
-      agent(2),
+      agent(3),
       fixed(
         'not',
         '没',
@@ -1191,7 +1271,7 @@ const constructionCatalog = [
     examplePinyin: 'fang2 zi5 hen3 da4',
     exampleTranslation: 'Дом большой',
     gloss: '{subject:nom} {adjective:pred:agr(subject)}',
-    slots: orderedSlots(subject(2), fixed(
+    slots: orderedSlots(subject(3, 1), fixed(
       'degree',
       '很',
       'Степень',
@@ -1471,7 +1551,7 @@ const constructionCatalog = [
         icon: ICON.subject,
         query: QUERY.subject,
         bind: 'adjective.subject',
-        width: 2,
+        width: 3,
         minWidth: 1,
       },
       fixed(
@@ -1528,7 +1608,7 @@ const constructionCatalog = [
         label: 'Начальное место',
         icon: ICON.subject,
         query: { pos: ['noun'], sem: ['place'], requiresGloss: ['gen'] },
-        width: 2,
+        width: 3,
       },
       fixed(
         'to',
@@ -1541,7 +1621,7 @@ const constructionCatalog = [
         label: 'Конечное место',
         icon: ICON.object,
         query: { pos: ['noun'], sem: ['place'], requiresGloss: ['gen'] },
-        width: 2,
+        width: 3,
       },
     ),
   },

@@ -62,7 +62,8 @@ export const QUERY = {
   measure: { pos: ['measure'] },
   verb: { pos: ['verb'] },
   verbOrModal: { pos: ['verb', 'modal_verb'] },
-  predicateState: { pos: ['verb', 'modal_verb', 'adjective'] },
+  /** Состояние/действие при явном субъекте: безличные погодные глаголы сюда не входят. */
+  predicateState: { pos: ['verb', 'modal_verb', 'adjective'], excludeSem: ['weather'] },
   modal: { pos: ['modal_verb'] },
   adjective: { pos: ['adjective'] },
   comparativeAdjective: { pos: ['adjective'], requiresGloss: ['comp'] },
