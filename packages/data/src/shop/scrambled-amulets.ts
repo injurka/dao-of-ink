@@ -477,6 +477,18 @@ const swapRecipes: readonly (readonly [string, number, number, SpellFormulaId])[
   ['我一边吃鱼一边喝茶', 3, 4, 'F-yibian'],
   ['她一边看书一边喝水', 3, 4, 'F-yibian'],
   ['你一边喝茶一边吃鱼', 3, 4, 'F-yibian'],
+  ['除了鱼以外我还吃肉', 2, 3, 'F-chule'],
+  ['除了米以外我还吃鱼', 2, 3, 'F-chule'],
+  ['除了饭以外他还喝茶', 2, 3, 'F-chule'],
+  ['除了书以外他还卖米', 2, 3, 'F-chule'],
+  ['她再喝水', 1, 2, 'F-again'],
+  ['我再吃鱼', 1, 2, 'F-again'],
+  ['你再写书', 1, 2, 'F-again'],
+  ['他再买米', 1, 2, 'F-again'],
+  ['他又看书了', 1, 2, 'F-again-past'],
+  ['你又买茶了', 1, 2, 'F-again-past'],
+  ['我又吃鱼了', 1, 2, 'F-again-past'],
+  ['她又写书了', 1, 2, 'F-again-past'],
 ]
 
 const translations = new Map([

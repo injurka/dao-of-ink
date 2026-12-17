@@ -442,6 +442,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 除了饭以外他还喝茶|chu2 le5 fan4 yi3 wai4 ta1 hai2 he1 cha2|Помимо еды, он ещё пьёт чай
 除了书以外他还卖米|chu2 le5 shu1 yi3 wai4 ta1 hai2 mai4 mi3|Помимо книги, он ещё продаёт рис
 除了水以外她还买茶|chu2 le5 shui3 yi3 wai4 ta1 hai2 mai3 cha2|Помимо воды, она ещё покупает чай
+除了茶以外我还喝水|chu2 le5 cha2 yi3 wai4 wo3 hai2 he1 shui3|Помимо чая, я ещё пью воду
 `,
   'F-again': `
 你再买书|ni3 zai4 mai3 shu1|Ты снова покупаешь книгу
@@ -451,6 +452,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 你再写书|ni3 zai4 xie3 shu1|Ты снова пишешь книгу
 他再买米|ta1 zai4 mai3 mi3|Он снова покупает рис
 她再买茶|ta1 zai4 mai3 cha2|Она снова покупает чай
+我再喝茶|wo3 zai4 he1 cha2|Я снова пью чай
 `,
   'F-again-past': `
 我又买书了|wo3 you4 mai3 shu1 le5|Я снова купил книгу
@@ -460,6 +462,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 我又吃鱼了|wo3 you4 chi1 yu2 le5|Я снова съел рыбу
 她又写书了|ta1 you4 xie3 shu1 le5|Она снова написала книгу
 他又卖米了|ta1 you4 mai4 mi3 le5|Он снова продал рис
+我又喝茶了|wo3 you4 he1 cha2 le5|Я снова выпил чай
 `,
   'F-budan': `
 我不但买书而且看书|wo3 bu2 dan4 mai3 shu1 er2 qie3 kan4 shu1|Я не только покупаю книгу, но и читаю её
