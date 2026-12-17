@@ -712,6 +712,7 @@ const practicePhraseOrders: readonly PhraseOrder[] = [
 ]
 
 const residentsByKey = new Map(residents.map(resident => [resident.key, resident]))
+const femaleResidentKeys = new Set(['herbalist', 'weaver', 'teacher', 'tea', 'inn', 'painter', 'weather', 'traveler'])
 const formulaOfferChapters = new Map(merchantOffers.flatMap(offer =>
   offer.kind === 'formula' && offer.formulaId ? [[offer.formulaId, offer.chapter] as const] : []))
 
@@ -735,7 +736,9 @@ export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practic
       : practice ? Math.min(resident.chapter, offerChapter) : resident.chapter,
     minReputation: 0,
     dialogue: `${context} Смысл важнее точной формулировки.`,
-    successDialogue: 'Именно такой смысл я хотел передать. Спасибо!',
+    successDialogue: femaleResidentKeys.has(key)
+      ? 'Именно такой смысл я хотела передать. Спасибо!'
+      : 'Именно такой смысл я хотел передать. Спасибо!',
     bonusDialogue: 'Ты составил верную фразу без трафарета — прекрасная работа!',
     rejectDialogue: `Нужна грамматически верная фраза ${label}.`,
     requiredMeaningTags: [],

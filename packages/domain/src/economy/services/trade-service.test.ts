@@ -630,6 +630,40 @@ describe('Shop TradeService', () => {
     expect(appraisal.copperReward).toBe(amulet.baseValueCopper)
   })
 
+  it('requires every legacy amulet request constraint before accepting an offer', () => {
+    const byGlyph = new Map(allCharacters.map(character => [character.char, character.id]))
+    const craft = (text: string, formulaId: string) => {
+      const ids = [...text].map(glyph => byGlyph.get(glyph)!)
+      const validation = validateAmuletSentence(ids, formulaId as never, allCharacters)
+
+      expect(validation.valid, `${text} / ${formulaId}`).toBe(true)
+
+      return createCraftedAmulet(
+        validation,
+        ids,
+        1,
+        'AMU-legacy',
+      )!
+    }
+    const negation = customers.find(c => c.id === 'NPC-amulet-neg')!
+    const time = customers.find(c => c.id === 'NPC-amulet-time')!
+    const vip = customers.find(c => c.id === 'NPC-amulet-vip')!
+    const wrongFormula = craft('我喝茶', 'F-svo')
+    const plainAmulet = craft('我喝水', 'F-svo')
+    const rightNegation = craft('我不喝茶', 'F-negation')
+    const rightTime = craft('明天我喝茶', 'F-time')
+    const bookAmulet = craft('我买书', 'F-svo')
+
+    expect(evaluateCustomerAmuletOffer(negation, wrongFormula).accepted).toBe(false)
+    expect(evaluateCustomerAmuletOffer(negation, wrongFormula).verdict).toBe('rejected')
+    expect(evaluateCustomerAmuletOffer(negation, rightNegation).accepted).toBe(true)
+    expect(evaluateCustomerAmuletOffer(time, wrongFormula).accepted).toBe(false)
+    expect(evaluateCustomerAmuletOffer(time, rightTime).accepted).toBe(true)
+    expect(evaluateCustomerAmuletOffer(vip, plainAmulet).accepted).toBe(false)
+    expect(evaluateCustomerAmuletOffer(vip, plainAmulet).verdict).toBe('rejected')
+    expect(evaluateCustomerAmuletOffer(vip, bookAmulet).accepted).toBe(true)
+  })
+
   it('never spawns amulet requests before a matching formula is unlocked', () => {
     for (let day = 1; day <= 30; day++) {
       const visitors = generateDailyVisitors(

@@ -1103,4 +1103,42 @@ describe('Grammar data audit', () => {
     expect(checked).toBe(180)
     expect(mismatches).toEqual([])
   })
+
+  it('keeps campaign portraits valid and local guest requests distinct (S01 regression)', () => {
+    const allowedPortraits = new Set(['farmer', 'craftsman', 'scholar'])
+    const campaignCustomers = customers.filter(customer => customer.campaign)
+
+    expect(campaignCustomers).toHaveLength(32)
+
+    for (const customer of campaignCustomers)
+      expect(allowedPortraits.has(customer.campaign!.portrait), customer.id).toBe(true)
+
+    const localGuests = customers.filter(customer => customer.id.startsWith('NPC-local-guest-'))
+
+    expect(localGuests.length).toBeGreaterThanOrEqual(514)
+    expect(findDuplicateNormalizedValues(localGuests.map(customer => ({
+      label: customer.id,
+      value: customer.studyLine?.target ?? '',
+    })))).toEqual([])
+    expect(localGuests.every(customer => customer.studyLine && customer.studyLine.chinese === customer.studyLine.target)).toBe(true)
+  })
+
+  it('keeps NPC-amulet-time examples playable (S01 regression)', () => {
+    const timeOrder = customers.find(customer => customer.id === 'NPC-amulet-time')!
+
+    expect(timeOrder.dialogue).toContain('«今天我看书»')
+    expect(timeOrder.dialogue).toContain('«明天你买茶»')
+    expect(validateAmuletSentence(ids('今天我看书'), 'F-time').valid).toBe(true)
+    expect(validateAmuletSentence(ids('明天你买茶'), 'F-time').valid).toBe(true)
+    expect(timeOrder.rejectDialogue).toContain('今天')
+    expect(timeOrder.rejectDialogue).toContain('明天')
+  })
+
+  it('agrees generated resident speech with the speaker gender (S01 regression)', () => {
+    const teaTheme = customers.find(customer => customer.id.startsWith('NPC-theme-tea-') && !customer.id.includes('-practice-'))!
+    const fisherTheme = customers.find(customer => customer.id.startsWith('NPC-theme-fisher-') && !customer.id.includes('-practice-'))!
+
+    expect(teaTheme.successDialogue).toBe('Именно такой смысл я хотела передать. Спасибо!')
+    expect(fisherTheme.successDialogue).toBe('Именно такой смысл я хотел передать. Спасибо!')
+  })
 })

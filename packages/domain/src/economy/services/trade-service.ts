@@ -310,7 +310,7 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
       }
     }
 
-    if (!customer.phraseRequest && (formulaMatches || charMatches)) {
+    if (!customer.phraseRequest && customer.requiredFormulaId && requiredChars.length > 0 && formulaMatches !== charMatches) {
       const baseCopper = Math.max(6, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER))
       const copperReward = Math.round(baseCopper * masteryMultiplier)
       const reputationReward = Math.max(1, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 1 : 0)
