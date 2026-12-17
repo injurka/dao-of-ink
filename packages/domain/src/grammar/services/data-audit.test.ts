@@ -2,6 +2,7 @@ import type { SpellFormulaId } from '../entities/amulet'
 import type { AuditReferenceLookup } from './grammar-audit'
 import { allCharacters, chapterRosters, COLLOCATION_BANK, constructionLessons, curatedDictionaryNotes, customers, dictionaryNotes, lexicon, meaningTags, merchantOffers, mysteryScrolls, practiceSentences, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
+import tier3Additions from '../../../../data/src/characters/tiers/scroll-study/tier3-additions.json'
 import { getCharacterMeaningTags } from '../../economy/services/trade-service'
 import {
   auditGrammar,
@@ -908,12 +909,11 @@ describe('Grammar data audit', () => {
     expect(characterPinyinIssue({ id: 'C-fixture', char: '死', pinyin: 'сі4' })).toContain('недопустимый пиньинь')
     expect(characterPinyinIssue({ id: 'C-fixture', char: '嗯', pinyin: 'n̩' })).toBeNull()
 
-    // Открытый дефект A01 (C-s-4, L-c-6b7b) фиксируем явно, но новые ошибки не пропускаем.
-    const knownPinyinIds = ['C-s-4', 'L-c-6b7b']
+    // Регрессия A-FIX1: после исправления 死 известных исключений для пиньиня больше нет.
     const unexpected = [
       ...lexicon.map(lexeme => lexemePinyinIssue(lexeme)).filter((issue): issue is string => Boolean(issue)),
       ...allCharacters.map(character => characterPinyinIssue(character)).filter((issue): issue is string => Boolean(issue)),
-    ].filter(issue => !knownPinyinIds.some(id => issue.startsWith(`${id}:`) || issue.startsWith(`${id} (`)))
+    ]
 
     expect(unexpected).toEqual([])
   })
@@ -1001,15 +1001,12 @@ describe('Grammar data audit', () => {
 
     expect(findReadingConflicts(readingEntries)).toEqual([])
 
-    // Известный открытый дефект: сгенерированная строка NPC-resident-paper-5e72 берёт
-    // для «干» чтение gàn вместо gān; новые конфликты в studyLine не пропускаем.
+    // Регрессия A-FIX1: сгенерированная studyLine не расходится с чтениями лексикона.
     const studyEntries = customers.flatMap(customer => customer.studyLine
       ? [{ word: customer.studyLine.chinese, source: `study:${customer.id}`, pinyin: customer.studyLine.pinyin }]
       : [])
-    const studyConflicts = findReadingConflicts([...readingEntries, ...studyEntries])
-    const unexpectedStudyConflicts = studyConflicts.filter(conflict => !conflict.startsWith('干:'))
 
-    expect(unexpectedStudyConflicts).toEqual([])
+    expect(findReadingConflicts([...readingEntries, ...studyEntries])).toEqual([])
 
     // Негативные фикстуры: пунктуация и пробелы не должны маскировать дубликат или конфликт чтений.
     const duplicateExamples = [
@@ -1025,6 +1022,38 @@ describe('Grammar data audit', () => {
     expect(findReadingConflicts([
       { word: '喝茶', source: 'fixture-a', pinyin: 'he1cha2' },
       { word: '喝茶。', source: 'fixture-b', pinyin: 'he1cha4' },
+    ])).toHaveLength(1)
+  })
+
+  it('reads 死 as si3 in the catalog, archive and lexicon (A-FIX1 regression)', () => {
+    expect(allCharacters.find(character => character.id === 'C-s-4')).toMatchObject({ char: '死', pinyin: 'si3' })
+    expect(tier3Additions.find(character => character.id === 'C-s-4')).toMatchObject({ char: '死', pinyin: 'si3' })
+    expect(lexicon.find(lexeme => lexeme.id === 'L-c-6b7b')).toMatchObject({ form: '死', pinyin: 'si3' })
+
+    for (const pinyin of [
+      allCharacters.find(character => character.id === 'C-s-4')!.pinyin,
+      tier3Additions.find(character => character.id === 'C-s-4')!.pinyin,
+      lexicon.find(lexeme => lexeme.id === 'L-c-6b7b')!.pinyin,
+    ])
+      expect(pinyin).not.toMatch(/[\u0400-\u04FF]/)
+
+    expect(characterPinyinIssue({ id: 'C-s-4', char: '死', pinyin: 'si3' })).toBeNull()
+    expect(lexemePinyinIssue({ id: 'L-c-6b7b', form: '死', pinyin: 'si3' })).toBeNull()
+  })
+
+  it('uses contextual gān reading for 干 in the paper order (A-FIX1 regression)', () => {
+    const paperOrder = customers.find(customer => customer.id === 'NPC-resident-paper-5e72')
+
+    expect(paperOrder?.acceptedItemIds).toEqual(['R-gn-5'])
+    expect(paperOrder?.studyLine).toEqual({ target: '干', chinese: '干', pinyin: 'gan1', translation: 'сухой' })
+    expect(paperOrder?.dialogue).toContain('«干» (сухой)')
+    expect(findReadingConflicts([
+      { word: '干', source: 'lexicon:L-gan-dry', pinyin: 'gan1' },
+      { word: paperOrder!.studyLine!.chinese, source: `study:${paperOrder!.id}`, pinyin: paperOrder!.studyLine!.pinyin },
+    ])).toEqual([])
+    expect(findReadingConflicts([
+      { word: '干', source: 'lexicon:L-gan-dry', pinyin: 'gan1' },
+      { word: '干', source: 'fixture:regression', pinyin: 'gan4' },
     ])).toHaveLength(1)
   })
 })

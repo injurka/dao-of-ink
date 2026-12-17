@@ -1,6 +1,6 @@
 import type { ChapterRosterData, CharacterData, CustomerData, LexemeData, MerchantOfferData, MysteryScrollData, ScrambledAmuletTemplateData, SpellFormulaDefinition } from '@dao-of-ink/data'
 import type { SpellFormulaId } from '../entities/amulet'
-import { constructionLessons } from '@dao-of-ink/data/book'
+import { constructionLessons, curatedDictionaryNotes, dictionaryNotes } from '@dao-of-ink/data/book'
 import { allCharacters } from '@dao-of-ink/data/characters'
 import { chapterRosters } from '@dao-of-ink/data/curriculum'
 import { lexicon, practiceSentences } from '@dao-of-ink/data/grammar'
@@ -835,6 +835,11 @@ export function auditGrammar(): GrammarAuditReport {
     if (!lexeme.gloss.lemma)
       errors.push(`${lexeme.id}: пустая лемма`)
 
+    const pinyinIssue = lexemePinyinIssue(lexeme)
+
+    if (pinyinIssue)
+      errors.push(pinyinIssue)
+
     errors.push(...lexemeIdIssues(lexeme))
     errors.push(...lexemePosIssues(lexeme))
   }
@@ -849,9 +854,50 @@ export function auditGrammar(): GrammarAuditReport {
     if (!character.etymology.trim())
       errors.push(`${character.id} (${character.char}): отсутствует этимология`)
 
+    const pinyinIssue = characterPinyinIssue(character)
+
+    if (pinyinIssue)
+      errors.push(pinyinIssue)
+
     errors.push(...characterIdIssues(character))
     errors.push(...characterPosIssues(character))
   }
+
+  const readingEntries = [
+    ...lexicon.map(lexeme => ({ word: lexeme.form, source: `lexicon:${lexeme.id}`, pinyin: lexeme.pinyin })),
+    ...COLLOCATION_BANK.map(entry => ({ word: entry.word, source: 'collocations', pinyin: entry.pinyin })),
+    ...Object.entries(curatedDictionaryNotes).flatMap(([glyph, note]) => (note?.examples ?? []).map(example => ({
+      word: example.chinese,
+      source: `dictionary-note:${glyph}`,
+      pinyin: example.pinyin,
+    }))),
+    ...Object.entries(dictionaryNotes).flatMap(([glyph, note]) => (note?.examples ?? []).map(example => ({
+      word: example.chinese,
+      source: `generated-note:${glyph}`,
+      pinyin: example.pinyin,
+    }))),
+    ...SPELL_FORMULAS.map(formula => ({
+      word: formula.exampleChinese,
+      source: `formula:${formula.id}`,
+      pinyin: formula.examplePinyin,
+    })),
+    ...Object.entries(constructionLessons).flatMap(([formulaId, lesson]) => lesson.examples.map(example => ({
+      word: example.chinese,
+      source: `lesson:${formulaId}`,
+      pinyin: example.pinyin,
+    }))),
+    ...practiceSentences.map(sentence => ({
+      word: sentence.chinese,
+      source: `practice:${sentence.formulaId}`,
+      pinyin: sentence.pinyin,
+    })),
+    ...customers.flatMap(customer => customer.studyLine
+      ? [{ word: customer.studyLine.chinese, source: `study:${customer.id}`, pinyin: customer.studyLine.pinyin }]
+      : []),
+  ]
+
+  for (const conflict of findReadingConflicts(readingEntries))
+    errors.push(`Конфликт чтений: ${conflict}`)
 
   const MIN_ORDERS = 5
   const MIN_SCRAMBLED = 6

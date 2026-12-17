@@ -4,7 +4,14 @@ import type { CustomerMemoryPersonaData } from './shop-encounters'
 import { allCharacters } from '../characters'
 import merchantOffers from './merchant-offers.json'
 
-type TabletOrder = readonly [glyph: string, purpose: string]
+/** Третье поле — контекстное чтение, если в заказе знак читается иначе, чем в карточке. */
+type TabletOrder = readonly [glyph: string, purpose: string, reading?: TabletReading]
+
+interface TabletReading {
+  pinyin: string
+  translation: string
+}
+
 interface Resident {
   key: string
   name: string
@@ -64,7 +71,7 @@ const residents: readonly Resident[] = [
     role: 'Мастер бумажных листов',
     icon: 'i-mdi-paper-roll-outline',
     chapter: 3,
-    orders: [['纸', 'На связке готовой бумаги нужен знак бумаги.'], ['白', 'Обозначь полку со светлыми листами.'], ['薄', 'Эти листы особенно тонкие — нужна метка.'], ['厚', 'Отделю плотную бумагу от тонкой.'], ['湿', 'Над чаном с мокрой массой повесим предупреждение.'], ['干', 'Отмечу место, где листы уже просохли.']],
+    orders: [['纸', 'На связке готовой бумаги нужен знак бумаги.'], ['白', 'Обозначь полку со светлыми листами.'], ['薄', 'Эти листы особенно тонкие — нужна метка.'], ['厚', 'Отделю плотную бумагу от тонкой.'], ['湿', 'Над чаном с мокрой массой повесим предупреждение.'], ['干', 'Отмечу место, где листы уже просохли.', { pinyin: 'gan1', translation: 'сухой' }]],
     tabletMemory: 'После твоей метки «{item}» разбирать листы стало быстрее.',
     amuletMemory: 'Твоим «{item}» я подписал образец хорошей бумаги.',
   },
@@ -331,8 +338,10 @@ function requireCharacter(glyph: string) {
   return character
 }
 
-export const residentTabletOrders: CustomerData[] = residents.flatMap(resident => resident.orders.map(([glyph, purpose]) => {
+export const residentTabletOrders: CustomerData[] = residents.flatMap(resident => resident.orders.map(([glyph, purpose, reading]) => {
   const character = requireCharacter(glyph)
+  const pinyin = reading?.pinyin ?? character.pinyin
+  const translation = reading?.translation ?? character.translation
 
   return {
     id: `NPC-resident-${resident.key}-${glyph.codePointAt(0)!.toString(16)}`,
@@ -343,7 +352,7 @@ export const residentTabletOrders: CustomerData[] = residents.flatMap(resident =
     icon: resident.icon,
     minChapter: resident.chapter,
     minReputation: 0,
-    dialogue: `${purpose} Напишешь «${glyph}» (${character.translation})?`,
+    dialogue: `${purpose} Напишешь «${glyph}» (${translation})?`,
     successDialogue: `Как раз такая табличка нужна: ${glyph}. Заберу её в своё дело.`,
     bonusDialogue: `Чёткий знак «${glyph}»! Спасибо за аккуратную работу.`,
     rejectDialogue: `Для этой метки нужен именно ${glyph}.`,
@@ -351,7 +360,7 @@ export const residentTabletOrders: CustomerData[] = residents.flatMap(resident =
     acceptedItemIds: [character.id],
     preferredItemIds: [],
     reward: { copper: 8 + Math.min(character.tier, 3) * 2, reputation: 2 },
-    studyLine: { target: glyph, chinese: glyph, pinyin: character.pinyin, translation: character.translation },
+    studyLine: { target: glyph, chinese: glyph, pinyin, translation },
   }
 }))
 
