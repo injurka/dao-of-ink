@@ -84,6 +84,65 @@ function amuletCustomers() {
     && customer.requiredFormulaId)
 }
 
+const HAN_CHARACTERS = /\p{Script=Han}/gu
+const PINYIN_PUNCTUATION = /[，。！？、,.!?;:；：…—\-\s'’·]/g
+const REQUIRED_GLOSS_FORMS: Record<string, readonly string[]> = {
+  adjective: ['predM', 'predF', 'predN', 'comp'],
+  adverb: ['adv'],
+  measure: ['nom'],
+  modal_verb: ['pres1', 'pres2', 'pres3'],
+  noun: ['nom', 'gen', 'dat', 'acc'],
+  pronoun: ['nom', 'acc'],
+  time_word: ['adv'],
+  verb: ['inf', 'infModal', 'pres1', 'pres2', 'pres3', 'pastM', 'pastF'],
+}
+const META_GLOSS_FORMS = new Set(['numberGroup', 'tense'])
+const INDECLINABLE_NOUNS = new Set(['бюро', 'кафе', 'кофе', 'купе', 'метро', 'меню', 'му', 'такси', 'тофу', 'цзинь', 'цзунцзы'])
+
+function hanCount(text: string): number {
+  return text.match(HAN_CHARACTERS)?.length ?? 0
+}
+
+function pinyinSyllables(pinyin: string): string[] {
+  const compact = pinyin.toLowerCase().replace(/ü/g, 'v').replace(/u:/g, 'v').replace(PINYIN_PUNCTUATION, '')
+  const syllables = compact.match(/[a-z]+[1-5]/g) ?? []
+
+  expect(syllables.join(''), `неразобранный пиньинь: ${pinyin}`).toBe(compact)
+
+  return syllables
+}
+
+function normalizeReading(pinyin: string): string {
+  return pinyin.toLowerCase().replace(/ü/g, 'v').replace(/u:/g, 'v').replace(PINYIN_PUNCTUATION, '')
+}
+
+function readingVariants(pinyin: string): string[] {
+  return pinyin.split(/[/|]/).map(part => normalizeReading(part)).filter(Boolean)
+}
+
+function normalizedCyrillic(value: string): string {
+  return value.trim().toLowerCase().replace(/ё/g, 'е')
+}
+
+function checkPinyinText(label: string, chinese: string, pinyin: string): void {
+  const expected = hanCount(chinese)
+  const syllables = pinyinSyllables(pinyin)
+
+  expect({
+    label,
+    chinese,
+    pinyin,
+    syllables: syllables.length,
+    characters: expected,
+  }).toEqual({
+    label,
+    chinese,
+    pinyin,
+    syllables: expected,
+    characters: expected,
+  })
+}
+
 describe('Grammar data audit', () => {
   it('describes semantic phrase orders with real formulas and roles', () => {
     const orders = customers.filter(customer => customer.phraseRequest)
@@ -213,6 +272,223 @@ describe('Grammar data audit', () => {
     expect(checked).toBeGreaterThan(100)
   })
 
+  it('matches Han character and pinyin syllable counts in every example', () => {
+    let checked = 0
+
+    for (const [glyph, note] of Object.entries(curatedDictionaryNotes)) {
+      for (const example of note?.examples ?? []) {
+        checkPinyinText(`curated:${glyph}`, example.chinese, example.pinyin)
+        checked += 1
+      }
+    }
+
+    for (const [glyph, note] of Object.entries(dictionaryNotes)) {
+      for (const example of note?.examples ?? []) {
+        checkPinyinText(`dictionary:${glyph}`, example.chinese, example.pinyin)
+        checked += 1
+      }
+    }
+
+    for (const entry of COLLOCATION_BANK) {
+      checkPinyinText('collocation', entry.word, entry.pinyin)
+      checked += 1
+    }
+
+    for (const sentence of practiceSentences) {
+      checkPinyinText(`practice:${sentence.formulaId}`, sentence.chinese, sentence.pinyin)
+      checked += 1
+    }
+
+    for (const formula of SPELL_FORMULAS) {
+      checkPinyinText(`formula:${formula.id}`, formula.exampleChinese, formula.examplePinyin)
+      checked += 1
+    }
+
+    for (const [formulaId, lesson] of Object.entries(constructionLessons)) {
+      for (const example of lesson.examples) {
+        checkPinyinText(`lesson:${formulaId}`, example.chinese, example.pinyin)
+        checked += 1
+      }
+    }
+
+    expect(checked).toBeGreaterThan(5000)
+  })
+
+  it('rejects unmarked reading conflicts across lexicon, collocations and authored notes', () => {
+    interface ReadingEntry { source: string, raw: string, readings: string[] }
+    const groups = new Map<string, ReadingEntry[]>()
+
+    function add(word: string, source: string, raw: string): void {
+      const list = groups.get(word) ?? []
+      list.push({ source, raw, readings: readingVariants(raw) })
+      groups.set(word, list)
+    }
+
+    for (const lexeme of lexicon)
+      add(lexeme.form, `lexicon:${lexeme.id}`, lexeme.pinyin)
+
+    for (const entry of COLLOCATION_BANK)
+      add(entry.word, 'collocations', entry.pinyin)
+
+    for (const [glyph, note] of Object.entries(curatedDictionaryNotes)) {
+      for (const example of note?.examples ?? [])
+        add(example.chinese, `dictionary-note:${glyph}`, example.pinyin)
+    }
+
+    for (const [glyph, note] of Object.entries(dictionaryNotes)) {
+      for (const example of note?.examples ?? [])
+        add(example.chinese, `generated-note:${glyph}`, example.pinyin)
+    }
+
+    expect(groups.size).toBeGreaterThan(1000)
+
+    for (const [word, entries] of groups) {
+      const readings = new Set(entries.flatMap(entry => entry.readings))
+
+      if (readings.size <= 1)
+        continue
+
+      const marked = entries.filter(entry => /[/|]/.test(entry.raw))
+      const allowed = new Set(marked.flatMap(entry => entry.readings))
+      const description = entries.map(entry => `${entry.source}=${entry.raw}`).join('; ')
+
+      expect(marked.length, `unmarked reading conflict for ${word}: ${description}`).toBeGreaterThan(0)
+
+      for (const reading of readings)
+        expect(allowed.has(reading), `unmarked reading ${reading} for ${word}: ${description}`).toBe(true)
+    }
+  })
+
+  it('covers HSK 1–3 with complete, non-duplicated dictionary notes and no stub fields', () => {
+    const entries = Object.entries(curatedDictionaryNotes)
+    const earlyGlyphs = new Set(allCharacters
+      .filter(character => character.hskLevel && character.hskLevel <= 3)
+      .map(character => character.char))
+    const grammarOwners = new Map<string, string[]>()
+    const placeholder = /(?:^|\s)(?:TODO|TBD|placeholder|заглушка|undefined|null)(?:\s|$)|^(?:Изучай чтение|Самостоятельное употребление:)/i
+    const structureKinds = new Set(['compound-ideograph', 'ideograph', 'phonosemantic', 'pictograph'])
+
+    expect(entries).toHaveLength(660)
+    expect(earlyGlyphs.size).toBeGreaterThan(600)
+
+    for (const glyph of earlyGlyphs)
+      expect(curatedDictionaryNotes[glyph], `missing HSK 1–3 note for ${glyph}`).toBeDefined()
+
+    for (const [glyph, note] of entries) {
+      expect(byGlyph.has(glyph), `unknown note glyph ${glyph}`).toBe(true)
+      expect(note, `empty note ${glyph}`).toBeDefined()
+
+      const grammar = note!.grammar?.trim() ?? ''
+      expect(grammar.length, `empty/short grammar for ${glyph}`).toBeGreaterThanOrEqual(15)
+      expect(grammar, `stub grammar for ${glyph}`).not.toMatch(placeholder)
+
+      const owners = grammarOwners.get(grammar) ?? []
+      owners.push(glyph)
+      grammarOwners.set(grammar, owners)
+
+      for (const role of note!.grammarRoles ?? [])
+        expect(role.trim().length, `empty grammar role for ${glyph}`).toBeGreaterThan(0)
+
+      const examples = note!.examples ?? []
+      expect(examples.length, `missing examples for ${glyph}`).toBeGreaterThan(0)
+      const exampleTexts = new Set<string>()
+
+      for (const example of examples) {
+        expect(example.chinese.trim().length, `empty example chinese for ${glyph}`).toBeGreaterThan(0)
+        expect(example.pinyin.trim().length, `empty example pinyin for ${glyph}:${example.chinese}`).toBeGreaterThan(0)
+        expect(example.translation.trim().length, `empty example translation for ${glyph}:${example.chinese}`).toBeGreaterThan(0)
+        expect(example.translation, `stub translation for ${glyph}:${example.chinese}`).not.toMatch(placeholder)
+        expect([...example.chinese].includes(glyph), `example for ${glyph} lacks the glyph: ${example.chinese}`).toBe(true)
+        expect(exampleTexts.has(example.chinese), `duplicate example ${glyph}:${example.chinese}`).toBe(false)
+        exampleTexts.add(example.chinese)
+      }
+
+      if (note!.structure) {
+        const structure = note!.structure
+
+        expect(structure.note.trim().length, `empty structure note for ${glyph}`).toBeGreaterThanOrEqual(10)
+
+        if (structure.kind)
+          expect(structureKinds.has(structure.kind), `unknown structure kind for ${glyph}`).toBe(true)
+
+        for (const part of structure.parts ?? [])
+          expect(part.trim().length, `empty structure part for ${glyph}`).toBeGreaterThan(0)
+
+        if (structure.semantic) {
+          expect(structure.semantic.glyph.trim().length, `empty semantic glyph for ${glyph}`).toBeGreaterThan(0)
+          expect(structure.semantic.meaning.trim().length, `empty semantic meaning for ${glyph}`).toBeGreaterThan(0)
+        }
+
+        if (structure.phonetic) {
+          expect(structure.phonetic.glyph.trim().length, `empty phonetic glyph for ${glyph}`).toBeGreaterThan(0)
+          expect(structure.phonetic.pinyin.trim().length, `empty phonetic pinyin for ${glyph}`).toBeGreaterThan(0)
+        }
+      }
+    }
+
+    for (const [grammar, owners] of grammarOwners)
+      expect(owners.length, `duplicate grammar text shared by ${owners.join(', ')}: ${grammar}`).toBe(1)
+  })
+
+  it('validates Russian declension forms for every lexeme', () => {
+    const idsSeen = new Set<string>()
+    const formsSeen = new Set<string>()
+
+    expect(lexicon.length).toBeGreaterThanOrEqual(1500)
+
+    for (const lexeme of lexicon) {
+      expect(idsSeen.has(lexeme.id), `duplicate lexeme id ${lexeme.id}`).toBe(false)
+      idsSeen.add(lexeme.id)
+      expect(formsSeen.has(lexeme.form), `duplicate lexeme form ${lexeme.form}`).toBe(false)
+      formsSeen.add(lexeme.form)
+
+      const lemma = lexeme.gloss.lemma?.trim() ?? ''
+      expect(lemma.length, `empty lemma for ${lexeme.id}`).toBeGreaterThan(0)
+      expect(lexeme.gloss.forms && Object.keys(lexeme.gloss.forms).length > 0, `no gloss forms for ${lexeme.id}`).toBe(true)
+
+      for (const [key, value] of Object.entries(lexeme.gloss.forms)) {
+        expect(typeof value, `non-string form ${lexeme.id}.${key}`).toBe('string')
+        expect(value.trim().length, `empty form ${lexeme.id}.${key}`).toBeGreaterThan(0)
+        expect(value, `padded form ${lexeme.id}.${key}`).toBe(value.trim())
+        expect(value, `double spaces in ${lexeme.id}.${key}`).not.toMatch(/\s{2,}/)
+
+        if (!META_GLOSS_FORMS.has(key)) {
+          expect(value, `non-Cyrillic form ${lexeme.id}.${key}=${value}`).toMatch(/\p{Script=Cyrillic}/u)
+          expect(value, `latin/digits in Russian form ${lexeme.id}.${key}=${value}`).not.toMatch(/[A-Z0-9\u4E00-\u9FFF]/i)
+          expect(value, `punctuation in Russian form ${lexeme.id}.${key}=${value}`).not.toMatch(/[;,]/)
+        }
+      }
+
+      for (const pos of lexeme.pos) {
+        const required = pos === 'adverb' && lexeme.sem.includes('negation')
+          ? ['neg']
+          : REQUIRED_GLOSS_FORMS[pos] ?? []
+
+        for (const key of required)
+          expect(lexeme.gloss.forms[key]?.trim().length, `missing form ${lexeme.id}.${key} for ${pos}`).toBeGreaterThan(0)
+      }
+
+      if (lexeme.pos.includes('noun')) {
+        const forms = lexeme.gloss.forms
+        const nom = forms.nom?.trim() ?? ''
+        const gen = forms.gen?.trim() ?? ''
+        const dat = forms.dat?.trim() ?? ''
+        const acc = forms.acc?.trim() ?? ''
+
+        expect(normalizedCyrillic(lemma), `noun lemma/nom mismatch ${lexeme.id}: ${lemma} / ${nom}`).toBe(normalizedCyrillic(nom))
+        expect(lemma, `punctuation in noun lemma ${lexeme.id}`).not.toMatch(/[;,()]/)
+
+        for (const value of [nom, gen, dat, acc])
+          expect(value, `punctuation in noun form ${lexeme.id}`).not.toMatch(/[;,()]/)
+
+        const unique = new Set([nom, gen, dat, acc].map(normalizedCyrillic))
+
+        if (unique.size === 1)
+          expect(INDECLINABLE_NOUNS.has(normalizedCyrillic(lemma)), `repeated undeclined forms for ${lexeme.id}: ${lemma}`).toBe(true)
+      }
+    }
+  })
+
   it('keeps every playable example valid and distinct within its construction', () => {
     expect(practiceSentences.length).toBeGreaterThanOrEqual(250)
     const keys = new Set<string>()
@@ -241,22 +517,35 @@ describe('Grammar data audit', () => {
   })
 
   it('checks the original and swapped order of every counterfeit amulet', () => {
-    expect(SCRAMBLED_AMULET_TEMPLATES.length).toBeGreaterThanOrEqual(150)
+    expect(SCRAMBLED_AMULET_TEMPLATES.length).toBeGreaterThanOrEqual(335)
     expect(new Set(SCRAMBLED_AMULET_TEMPLATES.map(template => template.id)).size).toBe(SCRAMBLED_AMULET_TEMPLATES.length)
     expect(new Set(SCRAMBLED_AMULET_TEMPLATES.map(template => template.correctChars.join(''))).size).toBe(SCRAMBLED_AMULET_TEMPLATES.length)
 
     for (const template of SCRAMBLED_AMULET_TEMPLATES) {
+      expect(template.formulaId, template.id).toBeDefined()
+      expect(getSpellFormulaById(template.formulaId!), template.id).toBeDefined()
+      expect(template.correctChars.every(glyph => byGlyph.has(glyph)), template.id).toBe(true)
+      expect(template.scrambledChars, template.id).toHaveLength(template.correctChars.length)
+      expect([...template.scrambledChars].sort(), template.id).toEqual([...template.correctChars].sort())
+      expect(template.translation.trim().length, template.id).toBeGreaterThan(0)
+      expect(template.explanation.trim().length, template.id).toBeGreaterThan(0)
+
       const [a, b] = template.swapIndices
       expect(a).toBeLessThan(b)
       expect(a).toBeGreaterThanOrEqual(0)
       expect(b).toBeLessThan(template.correctChars.length)
+      expect(template.correctChars[a], template.id).not.toBe(template.correctChars[b])
+
       const repaired = [...template.scrambledChars]
       const previous = repaired[a]!
       repaired[a] = repaired[b]!
       repaired[b] = previous
       expect(repaired, template.id).toEqual([...template.correctChars])
+
       expect(validateAmuletSentence(ids(repaired.join('')), template.formulaId ?? null).valid, template.id).toBe(true)
+      expect(validateAmuletSentence(ids(repaired.join('')), null).valid, template.id).toBe(true)
       expect(validateAmuletSentence(ids(template.scrambledChars.join('')), null).valid, template.id).toBe(false)
+      expect(validateAmuletSentence(ids(template.scrambledChars.join('')), template.formulaId ?? null).valid, template.id).toBe(false)
     }
   })
 
