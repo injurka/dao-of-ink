@@ -874,5 +874,41 @@
     "minReputation": 0,
     "stockPerDay": 1,
     "formulaId": "F-budan"
+  },
+  {
+    "id": "M-formula-also",
+    "kind": "formula",
+    "title": "Тоже с 也",
+    "subtitle": "Трафарет амулета · 我也喝茶",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 32,
+    "chapter": 10,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-also"
+  },
+  {
+    "id": "M-formula-tai-le",
+    "kind": "formula",
+    "title": "Слишком… с 太…了",
+    "subtitle": "Трафарет амулета · 茶太贵了",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 40,
+    "chapter": 10,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-tai-le"
+  },
+  {
+    "id": "M-formula-choice",
+    "kind": "formula",
+    "title": "Выбор с 还是",
+    "subtitle": "Трафарет амулета · 你喝茶还是咖啡",
+    "icon": "i-mdi-script-text-outline",
+    "priceCopper": 38,
+    "chapter": 10,
+    "minReputation": 0,
+    "stockPerDay": 1,
+    "formulaId": "F-choice"
   }
 ]

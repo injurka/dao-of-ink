@@ -108,7 +108,7 @@ describe('Pacing audit fixtures (A02)', () => {
     expect(report.errors).toEqual([])
     expect(report.storyGaps).toEqual([])
     expect(report.unbackedPractice).toEqual([])
-    expect(report.optionalStudy).toHaveLength(240)
+    expect(report.optionalStudy).toHaveLength(242)
     expect(report.chapterScenes).toHaveLength(32)
     expect(report.planScenes).toBe(32)
     expect(report.planGaps).toEqual([])

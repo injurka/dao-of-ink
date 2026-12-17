@@ -22957,5 +22957,110 @@
       "copper": 14,
       "reputation": 2
     }
+  },
+  {
+    "id": "NPC-local-guest-515",
+    "name": "Гостья Юэ",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она тоже покупает книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-also",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-y-12",
+      "R-mai",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "她也买书",
+      "chinese": "她也买书",
+      "pinyin": "ta1 ye3 mai3 shu1",
+      "translation": "Она тоже покупает книгу."
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-516",
+    "name": "Гостья Мэй",
+    "role": "Покупательница на рынке",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Яблоко слишком дорогое» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-tai-le",
+    "requiredCharacterIds": [
+      "C-png-8",
+      "C-gu-20",
+      "C-ti-8",
+      "C-gu-9",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "苹果太贵了",
+      "chinese": "苹果太贵了",
+      "pinyin": "ping2 guo3 tai4 gui4 le5",
+      "translation": "Яблоко слишком дорогое."
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-517",
+    "name": "Гостья Пэн",
+    "role": "Ученица каллиграфии",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты покупаешь книгу или ручку» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-choice",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-mai",
+      "R-shu",
+      "C-hi-8",
+      "C-sh-33",
+      "C-b-19"
+    ],
+    "studyLine": {
+      "target": "你买书还是笔",
+      "chinese": "你买书还是笔",
+      "pinyin": "ni3 mai3 shu1 hai2 shi4 bi3",
+      "translation": "Ты покупаешь книгу или ручку?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
   }
 ]

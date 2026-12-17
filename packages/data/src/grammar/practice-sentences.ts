@@ -663,6 +663,48 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 他不但买书而且卖书|ta1 bu2 dan4 mai3 shu1 er2 qie3 mai4 shu1|Он не только покупает книгу, но и продаёт книгу
 我不但洗菜而且做饭|wo3 bu2 dan4 xi3 cai4 er2 qie3 zuo4 fan4|Я не только мою овощи, но и готовлю еду
 `,
+  'F-also': `
+我也喝茶|wo3 ye3 he1 cha2|Я тоже пью чай
+你也喝茶|ni3 ye3 he1 cha2|Ты тоже пьёшь чай
+他也看书|ta1 ye3 kan4 shu1|Он тоже читает книгу
+她也喝水|ta1 ye3 he1 shui3|Она тоже пьёт воду
+我也吃饭|wo3 ye3 chi1 fan4|Я тоже ем
+我也吃鱼|wo3 ye3 chi1 yu2|Я тоже ем рыбу
+你也买茶|ni3 ye3 mai3 cha2|Ты тоже покупаешь чай
+他也去|ta1 ye3 qu4|Он тоже идёт
+妈妈也喝茶|ma1 ma5 ye3 he1 cha2|Мама тоже пьёт чай
+老师也看书|lao3 shi1 ye3 kan4 shu1|Учитель тоже читает книгу
+我也写字|wo3 ye3 xie3 zi4|Я тоже пишу иероглифы
+我也买书|wo3 ye3 mai3 shu1|Я тоже покупаю книгу
+`,
+  'F-tai-le': `
+茶太贵了|cha2 tai4 gui4 le5|Чай слишком дорогой
+水太冷了|shui3 tai4 leng3 le5|Вода слишком холодная
+茶太热了|cha2 tai4 re4 le5|Чай слишком горячий
+我太忙了|wo3 tai4 mang2 le5|Я слишком занят
+他太累了|ta1 tai4 lei4 le5|Он слишком устал
+苹果太甜了|ping2 guo3 tai4 tian2 le5|Яблоко слишком сладкое
+天气太冷了|tian1 qi4 tai4 leng3 le5|Погода слишком холодная
+房子太大了|fang2 zi5 tai4 da4 le5|Дом слишком большой
+书太贵了|shu1 tai4 gui4 le5|Книга слишком дорогая
+老师太忙了|lao3 shi1 tai4 mang2 le5|Учитель слишком занят
+我太累了|wo3 tai4 lei4 le5|Я слишком устал
+汉字太难了|han4 zi4 tai4 nan2 le5|Иероглифы слишком трудные
+`,
+  'F-choice': `
+你喝茶还是咖啡|ni3 he1 cha2 hai2 shi4 ka1 fei1|Ты пьёшь чай или кофе?
+你喝茶还是水|ni3 he1 cha2 hai2 shi4 shui3|Ты пьёшь чай или воду?
+你吃鱼还是肉|ni3 chi1 yu2 hai2 shi4 rou4|Ты ешь рыбу или мясо?
+你买笔还是纸|ni3 mai3 bi3 hai2 shi4 zhi3|Ты покупаешь ручку или бумагу?
+你看书还是报纸|ni3 kan4 shu1 hai2 shi4 bao4 zhi3|Ты читаешь книгу или газету?
+你喝咖啡还是茶|ni3 he1 ka1 fei1 hai2 shi4 cha2|Ты пьёшь кофе или чай?
+妈妈喝茶还是咖啡|ma1 ma5 he1 cha2 hai2 shi4 ka1 fei1|Мама пьёт чай или кофе?
+老师买书还是纸|lao3 shi1 mai3 shu1 hai2 shi4 zhi3|Учитель покупает книгу или бумагу?
+你买茶还是咖啡|ni3 mai3 cha2 hai2 shi4 ka1 fei1|Ты покупаешь чай или кофе?
+你喝水还是果汁|ni3 he1 shui3 hai2 shi4 guo3 zhi1|Ты пьёшь воду или сок?
+你吃苹果还是香蕉|ni3 chi1 ping2 guo3 hai2 shi4 xiang1 jiao1|Ты ешь яблоко или банан?
+妈妈吃鱼还是肉|ma1 ma5 chi1 yu2 hai2 shi4 rou4|Мама ест рыбу или мясо?
+`,
 }
 
 export const practiceSentences: readonly PracticeSentence[] = Object.entries(groups).flatMap(([formulaId, lines]) =>
