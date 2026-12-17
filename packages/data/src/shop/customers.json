@@ -4999,5 +4999,4203 @@
       "copper": 13,
       "reputation": 2
     }
+  },
+  {
+    "id": "NPC-local-guest-001",
+    "name": "Гостья Ань",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 9,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Если пойдёт снег, ты не придёшь» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "requiredCharacterIds": [
+      "C-r-2",
+      "C-gu-20",
+      "C-xi-23",
+      "C-xu-2",
+      "R-ni",
+      "C-ji-38",
+      "R-bu",
+      "R-lai"
+    ],
+    "studyLine": {
+      "target": "如果下雪你就不来",
+      "chinese": "如果下雪你就不来",
+      "pinyin": "ru2 guo3 xia4 xue3 ni3 jiu4 bu4 lai2",
+      "translation": "Если пойдёт снег, ты не придёшь"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-002",
+    "name": "Гостья Бо",
+    "role": "Городской гость",
+    "minChapter": 3,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Книга новая» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "requiredCharacterIds": [
+      "R-shu",
+      "C-hn-4",
+      "C-xn-16"
+    ],
+    "studyLine": {
+      "target": "书很新",
+      "chinese": "书很新",
+      "pinyin": "shu1 hen3 xin1",
+      "translation": "Книга новая"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-003",
+    "name": "Гостья Вэй",
+    "role": "Ученица письма",
+    "minChapter": 8,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Хотя холодно, она всё равно пойдёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "requiredCharacterIds": [
+      "C-su-11",
+      "C-rn-6",
+      "C-lng-13",
+      "C-dn-12",
+      "C-t-11",
+      "C-hi-8",
+      "R-qu"
+    ],
+    "studyLine": {
+      "target": "虽然冷但她还去",
+      "chinese": "虽然冷但她还去",
+      "pinyin": "sui1 ran2 leng3 dan4 ta1 hai2 qu4",
+      "translation": "Хотя холодно, она всё равно пойдёт"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-004",
+    "name": "Гостья Гу",
+    "role": "Ученик каллиграфии",
+    "minChapter": 7,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Из-за снегопада она не уйдёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "requiredCharacterIds": [
+      "C-yn-44",
+      "R-wi-3",
+      "C-xi-23",
+      "C-xu-2",
+      "C-su-13",
+      "R-y-7",
+      "C-t-11",
+      "R-bu",
+      "C-zu-6"
+    ],
+    "studyLine": {
+      "target": "因为下雪所以她不走",
+      "chinese": "因为下雪所以她不走",
+      "pinyin": "yin1 wei4 xia4 xue3 suo3 yi3 ta1 bu4 zou3",
+      "translation": "Из-за снегопада она не уйдёт"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-005",
+    "name": "Гостья Дань",
+    "role": "Покупательница на рынке",
+    "minChapter": 6,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты выше него» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-b",
+      "R-ta",
+      "C-go-5"
+    ],
+    "studyLine": {
+      "target": "你比他高",
+      "chinese": "你比他高",
+      "pinyin": "ni3 bi3 ta1 gao1",
+      "translation": "Ты выше него"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-006",
+    "name": "Гостья Жуй",
+    "role": "Покупатель у прилавка",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «У тебя есть книга» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-have",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-yu-25",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你有书",
+      "chinese": "你有书",
+      "pinyin": "ni3 you3 shu1",
+      "translation": "У тебя есть книга"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-007",
+    "name": "Гостья И",
+    "role": "Путница с горной тропы",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты сейчас читаешь книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-zi",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你在看书",
+      "chinese": "你在看书",
+      "pinyin": "ni3 zai4 kan4 shu1",
+      "translation": "Ты сейчас читаешь книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-008",
+    "name": "Гостья Кэ",
+    "role": "Путник у переправы",
+    "minChapter": 1,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он покупает книгу?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-mai",
+      "R-shu",
+      "C-ma"
+    ],
+    "studyLine": {
+      "target": "他买书吗",
+      "chinese": "他买书吗",
+      "pinyin": "ta1 mai3 shu1 ma5",
+      "translation": "Он покупает книгу?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-009",
+    "name": "Гостья Лан",
+    "role": "Мастерица за работой",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты выпил воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-completed",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-he",
+      "C-le",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "你喝了水",
+      "chinese": "你喝了水",
+      "pinyin": "ni3 he1 le5 shui3",
+      "translation": "Ты выпил воду"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-010",
+    "name": "Гостья Мэй",
+    "role": "Мастер у верстака",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты ученик» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-copula",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-sh-33",
+      "R-xue",
+      "R-shng"
+    ],
+    "studyLine": {
+      "target": "你是学生",
+      "chinese": "你是学生",
+      "pinyin": "ni3 shi4 xue2 sheng5",
+      "translation": "Ты ученик"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-011",
+    "name": "Гостья Нин",
+    "role": "Хранительница рукописей",
+    "minChapter": 2,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Твой чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-de",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "你的茶",
+      "chinese": "你的茶",
+      "pinyin": "ni3 de5 cha2",
+      "translation": "Твой чай"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-012",
+    "name": "Гостья Пэн",
+    "role": "Хранитель архива",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты снова покупаешь книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-zi-6",
+      "R-mai",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你再买书",
+      "chinese": "你再买书",
+      "pinyin": "ni3 zai4 mai3 shu1",
+      "translation": "Ты снова покупаешь книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-013",
+    "name": "Гостья Ся",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я снова купил книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again-past",
+    "requiredCharacterIds": [
+      "R-wo",
+      "H-53c8",
+      "R-mai",
+      "R-shu",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "我又买书了",
+      "chinese": "我又买书了",
+      "pinyin": "wo3 you4 mai3 shu1 le5",
+      "translation": "Я снова купил книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-014",
+    "name": "Гостья Тянь",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он уже вернулся домой» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-already-completed",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-y-9",
+      "C-jng-7",
+      "C-hu-22",
+      "R-jia",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "他已经回家了",
+      "chinese": "他已经回家了",
+      "pinyin": "ta1 yi3 jing1 hui2 jia1 le5",
+      "translation": "Он уже вернулся домой"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-015",
+    "name": "Гостья Фэн",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я прочитал книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-ba",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-b-42",
+      "R-shu",
+      "R-kan",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "我把书看了",
+      "chinese": "我把书看了",
+      "pinyin": "wo3 ba3 shu1 kan4 le5",
+      "translation": "Я прочитал книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-016",
+    "name": "Гостья Хуа",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Чай выпил я» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-bei",
+    "requiredCharacterIds": [
+      "R-cha",
+      "C-bi-5",
+      "R-wo",
+      "R-he",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "茶被我喝了",
+      "chinese": "茶被我喝了",
+      "pinyin": "cha2 bei4 wo3 he1 le5",
+      "translation": "Чай выпил я"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-017",
+    "name": "Гостья Цзин",
+    "role": "Городской гость",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я не только покупаю книгу, но и читаю её» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-budan",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-bu",
+      "C-dn-12",
+      "R-mai",
+      "R-shu",
+      "C-r-6",
+      "R-qi-2",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "我不但买书而且看书",
+      "chinese": "我不但买书而且看书",
+      "pinyin": "wo3 bu2 dan4 mai3 shu1 er2 qie3 kan4 shu1",
+      "translation": "Я не только покупаю книгу, но и читаю её"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-018",
+    "name": "Гостья Чэнь",
+    "role": "Ученица письма",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Помимо воды, я ещё пью чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-chule",
+    "requiredCharacterIds": [
+      "C-ch-37",
+      "C-le",
+      "R-shui",
+      "R-y-7",
+      "C-wi-4",
+      "R-wo",
+      "C-hi-8",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "除了水以外我还喝茶",
+      "chinese": "除了水以外我还喝茶",
+      "pinyin": "chu2 le5 shui3 yi3 wai4 wo3 hai2 he1 cha2",
+      "translation": "Помимо воды, я ещё пью чай"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-019",
+    "name": "Гостья Шу",
+    "role": "Ученик каллиграфии",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я иду в школу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-destination",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-qu",
+      "R-xue",
+      "C-xio-8"
+    ],
+    "studyLine": {
+      "target": "我去学校",
+      "chinese": "我去学校",
+      "pinyin": "wo3 qu4 xue2 xiao4",
+      "translation": "Я иду в школу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-020",
+    "name": "Гостья Юй",
+    "role": "Покупательница на рынке",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «В книжной лавке есть книги» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-existential",
+    "requiredCharacterIds": [
+      "R-shu",
+      "C-din-9",
+      "C-yu-25",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "书店有书",
+      "chinese": "书店有书",
+      "pinyin": "shu1 dian4 you3 shu1",
+      "translation": "В книжной лавке есть книги"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-021",
+    "name": "Гостья Янь",
+    "role": "Покупатель у прилавка",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я пробовал чёрный чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-experience",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-he",
+      "C-gu-19",
+      "C-hng-8",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我喝过红茶",
+      "chinese": "我喝过红茶",
+      "pinyin": "wo3 he1 guo5 hong2 cha2",
+      "translation": "Я пробовал чёрный чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-022",
+    "name": "Гостья Лин",
+    "role": "Путница с горной тропы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я часто читаю книги» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-frequency",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-chng-14",
+      "C-chng-14",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "我常常看书",
+      "chinese": "我常常看书",
+      "pinyin": "wo3 chang2 chang2 kan4 shu1",
+      "translation": "Я часто читаю книги"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-023",
+    "name": "Гостья Мин",
+    "role": "Путник у переправы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «От книжного магазина до рынка» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-from-to",
+    "requiredCharacterIds": [
+      "C-cong",
+      "R-shu",
+      "C-din-9",
+      "C-do-12",
+      "C-sh-34",
+      "C-chng-11"
+    ],
+    "studyLine": {
+      "target": "从书店到市场",
+      "chinese": "从书店到市场",
+      "pinyin": "cong2 shu1 dian4 dao4 shi4 chang3",
+      "translation": "От книжного магазина до рынка"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-024",
+    "name": "Гостья Син",
+    "role": "Мастерица за работой",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Тебя интересует музыка» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-interest",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-du-5",
+      "C-yn-11",
+      "R-l-2",
+      "C-gn-13",
+      "C-xng-4",
+      "C-q-4"
+    ],
+    "studyLine": {
+      "target": "你对音乐感兴趣",
+      "chinese": "你对音乐感兴趣",
+      "pinyin": "ni3 dui4 yin1 yue4 gan3 xing4 qu4",
+      "translation": "Тебя интересует музыка"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-025",
+    "name": "Гостья Чжи",
+    "role": "Мастер у верстака",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я учусь» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-intransitive",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-xue",
+      "C-x-42"
+    ],
+    "studyLine": {
+      "target": "我学习",
+      "chinese": "我学习",
+      "pinyin": "wo3 xue2 xi2",
+      "translation": "Я учусь"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-026",
+    "name": "Гостья Хуэй",
+    "role": "Хранительница рукописей",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я в школе» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-location",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-zi",
+      "R-xue",
+      "C-xio-8"
+    ],
+    "studyLine": {
+      "target": "我在学校",
+      "chinese": "我在学校",
+      "pinyin": "wo3 zai4 xue2 xiao4",
+      "translation": "Я в школе"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-027",
+    "name": "Гостья Цян",
+    "role": "Хранитель архива",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Дом большой» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-degree",
+    "requiredCharacterIds": [
+      "C-fng-7",
+      "R-zi",
+      "C-hn-4",
+      "R-da"
+    ],
+    "studyLine": {
+      "target": "房子很大",
+      "chinese": "房子很大",
+      "pinyin": "fang2 zi5 hen3 da4",
+      "translation": "Дом большой"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-028",
+    "name": "Гостья Юн",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Твоя кисть для письма» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-possession",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-de",
+      "C-mo-5",
+      "C-b-19"
+    ],
+    "studyLine": {
+      "target": "你的毛笔",
+      "chinese": "你的毛笔",
+      "pinyin": "ni3 de5 mao2 bi3",
+      "translation": "Твоя кисть для письма"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-029",
+    "name": "Гостья Бин",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты пьёшь зелёный чай?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-question",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-he",
+      "C-l-30",
+      "R-cha",
+      "C-ma"
+    ],
+    "studyLine": {
+      "target": "你喝绿茶吗",
+      "chinese": "你喝绿茶吗",
+      "pinyin": "ni3 he1 lv4 cha2 ma5",
+      "translation": "Ты пьёшь зелёный чай?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-030",
+    "name": "Гостья Хай",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она говорит очень хорошо» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-manner-de",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-shu-14",
+      "C-d-11",
+      "C-hn-4",
+      "C-hao"
+    ],
+    "studyLine": {
+      "target": "她说得很好",
+      "chinese": "她说得很好",
+      "pinyin": "ta1 shuo1 de5 hen3 hao3",
+      "translation": "Она говорит очень хорошо"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-031",
+    "name": "Гостья Лян",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Чашка чая» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-measure",
+    "requiredCharacterIds": [
+      "R-y-15",
+      "C-bi-18",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "一杯茶",
+      "chinese": "一杯茶",
+      "pinyin": "yi4 bei1 cha2",
+      "translation": "Чашка чая"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-032",
+    "name": "Гостья Сюэ",
+    "role": "Городской гость",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я хочу выпить чаю» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-xiang-think",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我想喝茶",
+      "chinese": "我想喝茶",
+      "pinyin": "wo3 xiang3 he1 cha2",
+      "translation": "Я хочу выпить чаю"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-033",
+    "name": "Гостья Цзе",
+    "role": "Ученица письма",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я хочу спать» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal-intransitive",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-xiang-think",
+      "C-shu-10",
+      "C-ju-2"
+    ],
+    "studyLine": {
+      "target": "我想睡觉",
+      "chinese": "我想睡觉",
+      "pinyin": "wo3 xiang3 shui4 jiao4",
+      "translation": "Я хочу спать"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-034",
+    "name": "Гостья Хань",
+    "role": "Ученик каллиграфии",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я не пью чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-negation",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-bu",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我不喝茶",
+      "chinese": "我不喝茶",
+      "pinyin": "wo3 bu4 he1 cha2",
+      "translation": "Я не пью чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-035",
+    "name": "Гостья Лэй",
+    "role": "Покупательница на рынке",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я никогда не пробовал чёрный чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-never-experience",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-mei",
+      "R-he",
+      "C-gu-19",
+      "C-hng-8",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我没喝过红茶",
+      "chinese": "我没喝过红茶",
+      "pinyin": "wo3 mei2 he1 guo5 hong2 cha2",
+      "translation": "Я никогда не пробовал чёрный чай"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-036",
+    "name": "Гостья Фан",
+    "role": "Покупатель у прилавка",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «У тебя нет книги» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-no-have",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-mei",
+      "C-yu-25",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你没有书",
+      "chinese": "你没有书",
+      "pinyin": "ni3 mei2 you3 shu1",
+      "translation": "У тебя нет книги"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-037",
+    "name": "Гостья Тин",
+    "role": "Путница с горной тропы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я выпил чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-resultative",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-he",
+      "C-wn-5",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我喝完茶",
+      "chinese": "我喝完茶",
+      "pinyin": "wo3 he1 wan2 cha2",
+      "translation": "Я выпил чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-038",
+    "name": "Гостья Яо",
+    "role": "Путник у переправы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Мама пьёт чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-agent",
+    "requiredCharacterIds": [
+      "C-m-5",
+      "C-m-5",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "妈妈喝茶",
+      "chinese": "妈妈喝茶",
+      "pinyin": "ma1 ma5 he1 cha2",
+      "translation": "Мама пьёт чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-039",
+    "name": "Гостья Жэнь",
+    "role": "Мастерица за работой",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я пью зелёный чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-object",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-he",
+      "C-l-30",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我喝绿茶",
+      "chinese": "我喝绿茶",
+      "pinyin": "wo3 he1 lv4 cha2",
+      "translation": "Я пью зелёный чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-040",
+    "name": "Гостья Цяо",
+    "role": "Мастер у верстака",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я люблю чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-verb",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-x-38",
+      "C-hun-8",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我喜欢茶",
+      "chinese": "我喜欢茶",
+      "pinyin": "wo3 xi3 huan5 cha2",
+      "translation": "Я люблю чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-041",
+    "name": "Гость Ань",
+    "role": "Хранительница рукописей",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Сегодня я читаю книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-time",
+    "requiredCharacterIds": [
+      "R-jin-now",
+      "R-tian",
+      "R-wo",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "今天我看书",
+      "chinese": "今天我看书",
+      "pinyin": "jin1 tian1 wo3 kan4 shu1",
+      "translation": "Сегодня я читаю книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-042",
+    "name": "Гость Бо",
+    "role": "Хранитель архива",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Что ты пьёшь?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-wh-question",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-he",
+      "C-shn-4",
+      "C-me"
+    ],
+    "studyLine": {
+      "target": "你喝什么",
+      "chinese": "你喝什么",
+      "pinyin": "ni3 he1 shen2 me5",
+      "translation": "Что ты пьёшь?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-043",
+    "name": "Гость Вэй",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты сначала покупаешь книгу, затем читаешь её» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-xianzai",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-xin-5",
+      "R-mai",
+      "R-shu",
+      "C-zi-6",
+      "C-d-9",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你先买书再读书",
+      "chinese": "你先买书再读书",
+      "pinyin": "ni3 xian1 mai3 shu1 zai4 du2 shu1",
+      "translation": "Ты сначала покупаешь книгу, затем читаешь её"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-044",
+    "name": "Гость Гу",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он читает книгу и одновременно пьёт чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-yibian",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-y-15",
+      "C-bin-10",
+      "R-kan",
+      "R-shu",
+      "R-y-15",
+      "C-bin-10",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "他一边看书一边喝茶",
+      "chinese": "他一边看书一边喝茶",
+      "pinyin": "ta1 yi4 bian1 kan4 shu1 yi4 bian1 he1 cha2",
+      "translation": "Он читает книгу и одновременно пьёт чай"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-045",
+    "name": "Гость Дань",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Погода становится всё жарче» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-yueyue",
+    "requiredCharacterIds": [
+      "R-tian",
+      "C-q-27",
+      "C-yu-22",
+      "R-lai",
+      "C-yu-22",
+      "C-r"
+    ],
+    "studyLine": {
+      "target": "天气越来越热",
+      "chinese": "天气越来越热",
+      "pinyin": "tian1 qi4 yue4 lai2 yue4 re4",
+      "translation": "Погода становится всё жарче"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-046",
+    "name": "Гость Жуй",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 3,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я покупаю чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-mai",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "我买茶",
+      "chinese": "我买茶",
+      "pinyin": "wo3 mai3 cha2",
+      "translation": "Я покупаю чай"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-047",
+    "name": "Гость И",
+    "role": "Городской гость",
+    "minChapter": 9,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Если будет холодно, он не уйдёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "requiredCharacterIds": [
+      "C-r-2",
+      "C-gu-20",
+      "C-lng-13",
+      "R-ta",
+      "C-ji-38",
+      "R-bu",
+      "C-zu-6"
+    ],
+    "studyLine": {
+      "target": "如果冷他就不走",
+      "chinese": "如果冷他就不走",
+      "pinyin": "ru2 guo3 leng3 ta1 jiu4 bu4 zou3",
+      "translation": "Если будет холодно, он не уйдёт"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-048",
+    "name": "Гость Кэ",
+    "role": "Ученица письма",
+    "minChapter": 3,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Сахар сладкий» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "requiredCharacterIds": [
+      "C-tng-2",
+      "C-hn-4",
+      "C-tin-3"
+    ],
+    "studyLine": {
+      "target": "糖很甜",
+      "chinese": "糖很甜",
+      "pinyin": "tang2 hen3 tian2",
+      "translation": "Сахар сладкий"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-049",
+    "name": "Гость Лан",
+    "role": "Ученик каллиграфии",
+    "minChapter": 8,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Хотя идёт дождь, ты всё равно уйдёшь» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "requiredCharacterIds": [
+      "C-su-11",
+      "C-rn-6",
+      "C-xi-23",
+      "R-yu",
+      "C-dn-12",
+      "R-ni",
+      "C-hi-8",
+      "C-zu-6"
+    ],
+    "studyLine": {
+      "target": "虽然下雨但你还走",
+      "chinese": "虽然下雨但你还走",
+      "pinyin": "sui1 ran2 xia4 yu3 dan4 ni3 hai2 zou3",
+      "translation": "Хотя идёт дождь, ты всё равно уйдёшь"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-050",
+    "name": "Гость Мэй",
+    "role": "Покупательница на рынке",
+    "minChapter": 7,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Из-за дождя ты не пойдёшь» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "requiredCharacterIds": [
+      "C-yn-44",
+      "R-wi-3",
+      "C-xi-23",
+      "R-yu",
+      "C-su-13",
+      "R-y-7",
+      "R-ni",
+      "R-bu",
+      "R-qu"
+    ],
+    "studyLine": {
+      "target": "因为下雨所以你不去",
+      "chinese": "因为下雨所以你不去",
+      "pinyin": "yin1 wei4 xia4 yu3 suo3 yi3 ni3 bu2 qu4",
+      "translation": "Из-за дождя ты не пойдёшь"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-051",
+    "name": "Гость Нин",
+    "role": "Покупатель у прилавка",
+    "minChapter": 6,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он занят больше, чем я» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-b",
+      "R-wo",
+      "C-mng-2"
+    ],
+    "studyLine": {
+      "target": "他比我忙",
+      "chinese": "他比我忙",
+      "pinyin": "ta1 bi3 wo3 mang2",
+      "translation": "Он занят больше, чем я"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-052",
+    "name": "Гость Пэн",
+    "role": "Путница с горной тропы",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «У него есть деньги» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-have",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-yu-25",
+      "C-qin-13"
+    ],
+    "studyLine": {
+      "target": "他有钱",
+      "chinese": "他有钱",
+      "pinyin": "ta1 you3 qian2",
+      "translation": "У него есть деньги"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-053",
+    "name": "Гость Ся",
+    "role": "Путник у переправы",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она сейчас пьёт воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-zi",
+      "R-he",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "她在喝水",
+      "chinese": "她在喝水",
+      "pinyin": "ta1 zai4 he1 shui3",
+      "translation": "Она сейчас пьёт воду"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-054",
+    "name": "Гость Тянь",
+    "role": "Мастерица за работой",
+    "minChapter": 1,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она пьёт чай?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-he",
+      "R-cha",
+      "C-ma"
+    ],
+    "studyLine": {
+      "target": "她喝茶吗",
+      "chinese": "她喝茶吗",
+      "pinyin": "ta1 he1 cha2 ma5",
+      "translation": "Она пьёт чай?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-055",
+    "name": "Гость Фэн",
+    "role": "Мастер у верстака",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он поел» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-completed",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-chi",
+      "C-le",
+      "C-fn-7"
+    ],
+    "studyLine": {
+      "target": "他吃了饭",
+      "chinese": "他吃了饭",
+      "pinyin": "ta1 chi1 le5 fan4",
+      "translation": "Он поел"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-056",
+    "name": "Гость Хуа",
+    "role": "Хранительница рукописей",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она врач» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-copula",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-sh-33",
+      "C-y-89",
+      "R-shng"
+    ],
+    "studyLine": {
+      "target": "她是医生",
+      "chinese": "她是医生",
+      "pinyin": "ta1 shi4 yi1 sheng1",
+      "translation": "Она врач"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-057",
+    "name": "Гость Цзин",
+    "role": "Хранитель архива",
+    "minChapter": 2,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Его вода» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-de",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "他的水",
+      "chinese": "他的水",
+      "pinyin": "ta1 de5 shui3",
+      "translation": "Его вода"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-058",
+    "name": "Гость Чэнь",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он снова читает книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-zi-6",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "他再看书",
+      "chinese": "他再看书",
+      "pinyin": "ta1 zai4 kan4 shu1",
+      "translation": "Он снова читает книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-059",
+    "name": "Гость Шу",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она снова выпила воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again-past",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "H-53c8",
+      "R-he",
+      "R-shui",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "她又喝水了",
+      "chinese": "她又喝水了",
+      "pinyin": "ta1 you4 he1 shui3 le5",
+      "translation": "Она снова выпила воду"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-060",
+    "name": "Гость Юй",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она уже легла спать» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-already-completed",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-y-9",
+      "C-jng-7",
+      "C-shu-10",
+      "C-ju-2",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "她已经睡觉了",
+      "chinese": "她已经睡觉了",
+      "pinyin": "ta1 yi3 jing1 shui4 jiao4 le5",
+      "translation": "Она уже легла спать"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-061",
+    "name": "Гость Янь",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он выпил воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-ba",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-b-42",
+      "R-shui",
+      "R-he",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "他把水喝了",
+      "chinese": "他把水喝了",
+      "pinyin": "ta1 ba3 shui3 he1 le5",
+      "translation": "Он выпил воду"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-062",
+    "name": "Гость Лин",
+    "role": "Городской гость",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Воду выпила она» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-bei",
+    "requiredCharacterIds": [
+      "R-shui",
+      "C-bi-5",
+      "C-t-11",
+      "R-he",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "水被她喝了",
+      "chinese": "水被她喝了",
+      "pinyin": "shui3 bei4 ta1 he1 le5",
+      "translation": "Воду выпила она"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-063",
+    "name": "Гость Мин",
+    "role": "Ученица письма",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она не только пьёт воду, но и пьёт чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-budan",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-bu",
+      "C-dn-12",
+      "R-he",
+      "R-shui",
+      "C-r-6",
+      "R-qi-2",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "她不但喝水而且喝茶",
+      "chinese": "她不但喝水而且喝茶",
+      "pinyin": "ta1 bu2 dan4 he1 shui3 er2 qie3 he1 cha2",
+      "translation": "Она не только пьёт воду, но и пьёт чай"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-064",
+    "name": "Гость Син",
+    "role": "Ученик каллиграфии",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Помимо книги, я ещё покупаю рис» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-chule",
+    "requiredCharacterIds": [
+      "C-ch-37",
+      "C-le",
+      "R-shu",
+      "R-y-7",
+      "C-wi-4",
+      "R-wo",
+      "C-hi-8",
+      "R-mai",
+      "R-mi"
+    ],
+    "studyLine": {
+      "target": "除了书以外我还买米",
+      "chinese": "除了书以外我还买米",
+      "pinyin": "chu2 le5 shu1 yi3 wai4 wo3 hai2 mai3 mi3",
+      "translation": "Помимо книги, я ещё покупаю рис"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-065",
+    "name": "Гость Чжи",
+    "role": "Покупательница на рынке",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он идёт на рынок» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-destination",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-qu",
+      "C-sh-34",
+      "C-chng-11"
+    ],
+    "studyLine": {
+      "target": "他去市场",
+      "chinese": "他去市场",
+      "pinyin": "ta1 qu4 shi4 chang3",
+      "translation": "Он идёт на рынок"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-066",
+    "name": "Гость Хуэй",
+    "role": "Покупатель у прилавка",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «На кухне есть миски» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-existential",
+    "requiredCharacterIds": [
+      "C-ch-34",
+      "C-fng-7",
+      "C-yu-25",
+      "C-wn-14"
+    ],
+    "studyLine": {
+      "target": "厨房有碗",
+      "chinese": "厨房有碗",
+      "pinyin": "chu2 fang2 you3 wan3",
+      "translation": "На кухне есть миски"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-067",
+    "name": "Гость Цян",
+    "role": "Путница с горной тропы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он пробовал лапшу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-experience",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-chi",
+      "C-gu-19",
+      "C-min-3",
+      "C-tio-2"
+    ],
+    "studyLine": {
+      "target": "他吃过面条",
+      "chinese": "他吃过面条",
+      "pinyin": "ta1 chi1 guo5 mian4 tiao2",
+      "translation": "Он пробовал лапшу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-068",
+    "name": "Гость Юн",
+    "role": "Путник у переправы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он часто пьёт чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-frequency",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-jng-7",
+      "C-chng-14",
+      "R-he",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "他经常喝茶",
+      "chinese": "他经常喝茶",
+      "pinyin": "ta1 jing1 chang2 he1 cha2",
+      "translation": "Он часто пьёт чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-069",
+    "name": "Гость Бин",
+    "role": "Мастерица за работой",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «От парка до школы» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-from-to",
+    "requiredCharacterIds": [
+      "C-cong",
+      "C-gng-4",
+      "C-yun-8",
+      "C-do-12",
+      "R-xue",
+      "C-xio-8"
+    ],
+    "studyLine": {
+      "target": "从公园到学校",
+      "chinese": "从公园到学校",
+      "pinyin": "cong2 gong1 yuan2 dao4 xue2 xiao4",
+      "translation": "От парка до школы"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-070",
+    "name": "Гость Хай",
+    "role": "Мастер у верстака",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Его интересует китайский язык» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-interest",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-du-5",
+      "C-zhng-13",
+      "C-wn-20",
+      "C-gn-13",
+      "C-xng-4",
+      "C-q-4"
+    ],
+    "studyLine": {
+      "target": "他对中文感兴趣",
+      "chinese": "他对中文感兴趣",
+      "pinyin": "ta1 dui4 zhong1 wen2 gan3 xing4 qu4",
+      "translation": "Его интересует китайский язык"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-071",
+    "name": "Гость Лян",
+    "role": "Хранительница рукописей",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он работает» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-intransitive",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-gng",
+      "C-zu-13"
+    ],
+    "studyLine": {
+      "target": "他工作",
+      "chinese": "他工作",
+      "pinyin": "ta1 gong1 zuo4",
+      "translation": "Он работает"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-072",
+    "name": "Гость Сюэ",
+    "role": "Хранитель архива",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он дома» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-location",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-zi",
+      "R-jia"
+    ],
+    "studyLine": {
+      "target": "他在家",
+      "chinese": "他在家",
+      "pinyin": "ta1 zai4 jia1",
+      "translation": "Он дома"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-073",
+    "name": "Гость Цзе",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Погода холодная» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-degree",
+    "requiredCharacterIds": [
+      "R-tian",
+      "C-q-27",
+      "C-hn-4",
+      "C-lng-13"
+    ],
+    "studyLine": {
+      "target": "天气很冷",
+      "chinese": "天气很冷",
+      "pinyin": "tian1 qi4 hen3 leng3",
+      "translation": "Погода холодная"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-074",
+    "name": "Гость Хань",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Его чашка» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-possession",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-de",
+      "R-cha",
+      "C-bi-18"
+    ],
+    "studyLine": {
+      "target": "他的茶杯",
+      "chinese": "他的茶杯",
+      "pinyin": "ta1 de5 cha2 bei1",
+      "translation": "Его чашка"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-075",
+    "name": "Гость Лэй",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он ест пельмени?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-question",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-chi",
+      "C-jio-16",
+      "R-zi",
+      "C-ma"
+    ],
+    "studyLine": {
+      "target": "他吃饺子吗",
+      "chinese": "他吃饺子吗",
+      "pinyin": "ta1 chi1 jiao3 zi5 ma5",
+      "translation": "Он ест пельмени?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-076",
+    "name": "Гость Фан",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он бегает очень быстро» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-manner-de",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-po-2",
+      "C-d-11",
+      "C-hn-4",
+      "C-kui-2"
+    ],
+    "studyLine": {
+      "target": "他跑得很快",
+      "chinese": "他跑得很快",
+      "pinyin": "ta1 pao3 de5 hen3 kuai4",
+      "translation": "Он бегает очень быстро"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-077",
+    "name": "Гость Тин",
+    "role": "Городской гость",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Два стакана воды» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-measure",
+    "requiredCharacterIds": [
+      "C-ling-11",
+      "C-bi-18",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "两杯水",
+      "chinese": "两杯水",
+      "pinyin": "liang3 bei1 shui3",
+      "translation": "Два стакана воды"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-078",
+    "name": "Гость Яо",
+    "role": "Ученица письма",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты собираешься купить книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal",
+    "requiredCharacterIds": [
+      "R-ni",
+      "C-yo-5",
+      "R-mai",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你要买书",
+      "chinese": "你要买书",
+      "pinyin": "ni3 yao4 mai3 shu1",
+      "translation": "Ты собираешься купить книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-079",
+    "name": "Гость Жэнь",
+    "role": "Ученик каллиграфии",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он собирается домой» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-modal-intransitive",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-yo-5",
+      "C-hu-22",
+      "R-jia"
+    ],
+    "studyLine": {
+      "target": "他要回家",
+      "chinese": "他要回家",
+      "pinyin": "ta1 yao4 hui2 jia1",
+      "translation": "Он собирается домой"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-080",
+    "name": "Гость Цяо",
+    "role": "Покупательница на рынке",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты не покупаешь книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-negation",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-bu",
+      "R-mai",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "你不买书",
+      "chinese": "你不买书",
+      "pinyin": "ni3 bu4 mai3 shu1",
+      "translation": "Ты не покупаешь книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-081",
+    "name": "Ученица Ань",
+    "role": "Покупатель у прилавка",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он никогда не пробовал лунные пряники» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-never-experience",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-mei",
+      "R-chi",
+      "C-gu-19",
+      "R-yue",
+      "C-bng-5"
+    ],
+    "studyLine": {
+      "target": "他没吃过月饼",
+      "chinese": "他没吃过月饼",
+      "pinyin": "ta1 mei2 chi1 guo5 yue4 bing3",
+      "translation": "Он никогда не пробовал лунные пряники"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-082",
+    "name": "Ученица Бо",
+    "role": "Путница с горной тропы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «У него нет чая» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-no-have",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-mei",
+      "C-yu-25",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "他没有茶",
+      "chinese": "他没有茶",
+      "pinyin": "ta1 mei2 you3 cha2",
+      "translation": "У него нет чая"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-083",
+    "name": "Ученица Вэй",
+    "role": "Путник у переправы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он съел рыбу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-resultative",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-chi",
+      "C-wn-5",
+      "R-yu-fish"
+    ],
+    "studyLine": {
+      "target": "他吃完鱼",
+      "chinese": "他吃完鱼",
+      "pinyin": "ta1 chi1 wan2 yu2",
+      "translation": "Он съел рыбу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-084",
+    "name": "Ученица Гу",
+    "role": "Мастерица за работой",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Папа читает книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-agent",
+    "requiredCharacterIds": [
+      "C-b-32",
+      "C-b-32",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "爸爸看书",
+      "chinese": "爸爸看书",
+      "pinyin": "ba4 ba5 kan4 shu1",
+      "translation": "Папа читает книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-085",
+    "name": "Ученица Дань",
+    "role": "Мастер у верстака",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты покупаешь яблоки» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-object",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-mai",
+      "C-png-8",
+      "C-gu-20"
+    ],
+    "studyLine": {
+      "target": "你买苹果",
+      "chinese": "你买苹果",
+      "pinyin": "ni3 mai3 ping2 guo3",
+      "translation": "Ты покупаешь яблоки"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-086",
+    "name": "Ученица Жуй",
+    "role": "Хранительница рукописей",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он любит музыку» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo-long-verb",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-x-38",
+      "C-hun-8",
+      "C-yn-11",
+      "R-l-2"
+    ],
+    "studyLine": {
+      "target": "他喜欢音乐",
+      "chinese": "他喜欢音乐",
+      "pinyin": "ta1 xi3 huan5 yin1 yue4",
+      "translation": "Он любит музыку"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-087",
+    "name": "Ученица И",
+    "role": "Хранитель архива",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Завтра ты купишь чай» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-time",
+    "requiredCharacterIds": [
+      "C-ming",
+      "R-tian",
+      "R-ni",
+      "R-mai",
+      "R-cha"
+    ],
+    "studyLine": {
+      "target": "明天你买茶",
+      "chinese": "明天你买茶",
+      "pinyin": "ming2 tian1 ni3 mai3 cha2",
+      "translation": "Завтра ты купишь чай"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-088",
+    "name": "Ученица Кэ",
+    "role": "Посетительница чайной",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Что он ест?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-wh-question",
+    "requiredCharacterIds": [
+      "R-ta",
+      "R-chi",
+      "C-shn-4",
+      "C-me"
+    ],
+    "studyLine": {
+      "target": "他吃什么",
+      "chinese": "他吃什么",
+      "pinyin": "ta1 chi1 shen2 me5",
+      "translation": "Что он ест?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-089",
+    "name": "Ученица Лан",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он сначала пьёт воду, затем ест рыбу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-xianzai",
+    "requiredCharacterIds": [
+      "R-ta",
+      "C-xin-5",
+      "R-he",
+      "R-shui",
+      "C-zi-6",
+      "R-chi",
+      "R-yu-fish"
+    ],
+    "studyLine": {
+      "target": "他先喝水再吃鱼",
+      "chinese": "他先喝水再吃鱼",
+      "pinyin": "ta1 xian1 he1 shui3 zai4 chi1 yu2",
+      "translation": "Он сначала пьёт воду, затем ест рыбу"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-090",
+    "name": "Ученица Мэй",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она ест рыбу и одновременно читает книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-yibian",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-y-15",
+      "C-bin-10",
+      "R-chi",
+      "R-yu-fish",
+      "R-y-15",
+      "C-bin-10",
+      "R-kan",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "她一边吃鱼一边看书",
+      "chinese": "她一边吃鱼一边看书",
+      "pinyin": "ta1 yi4 bian1 chi1 yu2 yi4 bian1 kan4 shu1",
+      "translation": "Она ест рыбу и одновременно читает книгу"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-091",
+    "name": "Ученица Нин",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Чай становится всё горячее» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-yueyue",
+    "requiredCharacterIds": [
+      "R-cha",
+      "C-yu-22",
+      "R-lai",
+      "C-yu-22",
+      "C-r"
+    ],
+    "studyLine": {
+      "target": "茶越来越热",
+      "chinese": "茶越来越热",
+      "pinyin": "cha2 yue4 lai2 yue4 re4",
+      "translation": "Чай становится всё горячее"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-092",
+    "name": "Ученица Пэн",
+    "role": "Городской гость",
+    "minChapter": 3,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я пью воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-svo",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-he",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "我喝水",
+      "chinese": "我喝水",
+      "pinyin": "wo3 he1 shui3",
+      "translation": "Я пью воду"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-093",
+    "name": "Ученица Ся",
+    "role": "Ученица письма",
+    "minChapter": 9,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Если пойдёт дождь, она не пойдёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-conditional",
+    "requiredCharacterIds": [
+      "C-r-2",
+      "C-gu-20",
+      "C-xi-23",
+      "R-yu",
+      "C-t-11",
+      "C-ji-38",
+      "R-bu",
+      "R-qu"
+    ],
+    "studyLine": {
+      "target": "如果下雨她就不去",
+      "chinese": "如果下雨她就不去",
+      "pinyin": "ru2 guo3 xia4 yu3 ta1 jiu4 bu2 qu4",
+      "translation": "Если пойдёт дождь, она не пойдёт"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-094",
+    "name": "Ученица Тянь",
+    "role": "Ученик каллиграфии",
+    "minChapter": 3,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Дверь маленькая» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-degree",
+    "requiredCharacterIds": [
+      "R-men",
+      "C-hn-4",
+      "R-xiao"
+    ],
+    "studyLine": {
+      "target": "门很小",
+      "chinese": "门很小",
+      "pinyin": "men2 hen3 xiao3",
+      "translation": "Дверь маленькая"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-095",
+    "name": "Ученица Фэн",
+    "role": "Покупательница на рынке",
+    "minChapter": 8,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Хотя идёт дождь, она всё равно придёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-concession",
+    "requiredCharacterIds": [
+      "C-su-11",
+      "C-rn-6",
+      "C-xi-23",
+      "R-yu",
+      "C-dn-12",
+      "C-t-11",
+      "C-hi-8",
+      "R-lai"
+    ],
+    "studyLine": {
+      "target": "虽然下雨但她还来",
+      "chinese": "虽然下雨但她还来",
+      "pinyin": "sui1 ran2 xia4 yu3 dan4 ta1 hai2 lai2",
+      "translation": "Хотя идёт дождь, она всё равно придёт"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-096",
+    "name": "Ученица Хуа",
+    "role": "Покупатель у прилавка",
+    "minChapter": 7,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Из-за снегопада он не придёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-cause",
+    "requiredCharacterIds": [
+      "C-yn-44",
+      "R-wi-3",
+      "C-xi-23",
+      "C-xu-2",
+      "C-su-13",
+      "R-y-7",
+      "R-ta",
+      "R-bu",
+      "R-lai"
+    ],
+    "studyLine": {
+      "target": "因为下雪所以他不来",
+      "chinese": "因为下雪所以他不来",
+      "pinyin": "yin1 wei4 xia4 xue3 suo3 yi3 ta1 bu4 lai2",
+      "translation": "Из-за снегопада он не придёт"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-097",
+    "name": "Ученица Цзин",
+    "role": "Путница с горной тропы",
+    "minChapter": 6,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я полнее неё» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-comparison",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-b",
+      "C-t-11",
+      "C-png-10"
+    ],
+    "studyLine": {
+      "target": "我比她胖",
+      "chinese": "我比她胖",
+      "pinyin": "wo3 bi3 ta1 pang4",
+      "translation": "Я полнее неё"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-098",
+    "name": "Ученица Чэнь",
+    "role": "Путник у переправы",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «У неё есть кошка» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-have",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-yu-25",
+      "C-mo-8"
+    ],
+    "studyLine": {
+      "target": "她有猫",
+      "chinese": "她有猫",
+      "pinyin": "ta1 you3 mao1",
+      "translation": "У неё есть кошка"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-099",
+    "name": "Ученица Шу",
+    "role": "Мастерица за работой",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я сейчас пишу иероглифы» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-progressive",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-zi",
+      "C-xi-29",
+      "C-z-19"
+    ],
+    "studyLine": {
+      "target": "我在写字",
+      "chinese": "我在写字",
+      "pinyin": "wo3 zai4 xie3 zi4",
+      "translation": "Я сейчас пишу иероглифы"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-100",
+    "name": "Ученица Юй",
+    "role": "Мастер у верстака",
+    "minChapter": 1,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты ешь рыбу?» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-question",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-chi",
+      "R-yu-fish",
+      "C-ma"
+    ],
+    "studyLine": {
+      "target": "你吃鱼吗",
+      "chinese": "你吃鱼吗",
+      "pinyin": "ni3 chi1 yu2 ma5",
+      "translation": "Ты ешь рыбу?"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-101",
+    "name": "Ученица Янь",
+    "role": "Хранительница рукописей",
+    "minChapter": 5,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она купила книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-completed",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-mai",
+      "C-le",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "她买了书",
+      "chinese": "她买了书",
+      "pinyin": "ta1 mai3 le5 shu1",
+      "translation": "Она купила книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-102",
+    "name": "Ученица Лин",
+    "role": "Хранитель архива",
+    "minChapter": 4,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я художник» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-copula",
+    "requiredCharacterIds": [
+      "R-wo",
+      "C-sh-33",
+      "C-hu-32",
+      "R-jia"
+    ],
+    "studyLine": {
+      "target": "我是画家",
+      "chinese": "我是画家",
+      "pinyin": "wo3 shi4 hua4 jia1",
+      "translation": "Я художник"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-103",
+    "name": "Ученица Мин",
+    "role": "Посетительница чайной",
+    "minChapter": 2,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Её книга» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-possession",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-de",
+      "R-shu"
+    ],
+    "studyLine": {
+      "target": "她的书",
+      "chinese": "她的书",
+      "pinyin": "ta1 de5 shu1",
+      "translation": "Её книга"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-104",
+    "name": "Ученица Син",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она снова пьёт воду» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-zi-6",
+      "R-he",
+      "R-shui"
+    ],
+    "studyLine": {
+      "target": "她再喝水",
+      "chinese": "她再喝水",
+      "pinyin": "ta1 zai4 he1 shui3",
+      "translation": "Она снова пьёт воду"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-105",
+    "name": "Ученица Чжи",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Он снова прочитал книгу» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-again-past",
+    "requiredCharacterIds": [
+      "R-ta",
+      "H-53c8",
+      "R-kan",
+      "R-shu",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "他又看书了",
+      "chinese": "他又看书了",
+      "pinyin": "ta1 you4 kan4 shu1 le5",
+      "translation": "Он снова прочитал книгу"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-106",
+    "name": "Ученица Хуэй",
+    "role": "Приезжая гостья с дороги",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Я уже поел» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-already-completed",
+    "requiredCharacterIds": [
+      "R-wo",
+      "R-y-9",
+      "C-jng-7",
+      "R-chi",
+      "C-fn-7",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "我已经吃饭了",
+      "chinese": "我已经吃饭了",
+      "pinyin": "wo3 yi3 jing1 chi1 fan4 le5",
+      "translation": "Я уже поел"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-107",
+    "name": "Ученица Цян",
+    "role": "Городской гость",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она поела» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-ba",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-b-42",
+      "C-fn-7",
+      "R-chi",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "她把饭吃了",
+      "chinese": "她把饭吃了",
+      "pinyin": "ta1 ba3 fan4 chi1 le5",
+      "translation": "Она поела"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-108",
+    "name": "Ученица Юн",
+    "role": "Ученица письма",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Еду съел он» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-bei",
+    "requiredCharacterIds": [
+      "C-fn-7",
+      "C-bi-5",
+      "R-ta",
+      "R-chi",
+      "C-le"
+    ],
+    "studyLine": {
+      "target": "饭被他吃了",
+      "chinese": "饭被他吃了",
+      "pinyin": "fan4 bei4 ta1 chi1 le5",
+      "translation": "Еду съел он"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-109",
+    "name": "Ученица Бин",
+    "role": "Ученик каллиграфии",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Ты не только ешь рыбу, но и ешь мясо» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-budan",
+    "requiredCharacterIds": [
+      "R-ni",
+      "R-bu",
+      "C-dn-12",
+      "R-chi",
+      "R-yu-fish",
+      "C-r-6",
+      "R-qi-2",
+      "R-chi",
+      "R-ru"
+    ],
+    "studyLine": {
+      "target": "你不但吃鱼而且吃肉",
+      "chinese": "你不但吃鱼而且吃肉",
+      "pinyin": "ni3 bu2 dan4 chi1 yu2 er2 qie3 chi1 rou4",
+      "translation": "Ты не только ешь рыбу, но и ешь мясо"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-110",
+    "name": "Ученица Хай",
+    "role": "Покупательница на рынке",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Помимо рыбы, я ещё ем мясо» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-chule",
+    "requiredCharacterIds": [
+      "C-ch-37",
+      "C-le",
+      "R-yu-fish",
+      "R-y-7",
+      "C-wi-4",
+      "R-wo",
+      "C-hi-8",
+      "R-chi",
+      "R-ru"
+    ],
+    "studyLine": {
+      "target": "除了鱼以外我还吃肉",
+      "chinese": "除了鱼以外我还吃肉",
+      "pinyin": "chu2 le5 yu2 yi3 wai4 wo3 hai2 chi1 rou4",
+      "translation": "Помимо рыбы, я ещё ем мясо"
+    },
+    "reward": {
+      "copper": 16,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-111",
+    "name": "Ученица Лян",
+    "role": "Покупатель у прилавка",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она идёт в парк» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-destination",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-qu",
+      "C-gng-4",
+      "C-yun-8"
+    ],
+    "studyLine": {
+      "target": "她去公园",
+      "chinese": "她去公园",
+      "pinyin": "ta1 qu4 gong1 yuan2",
+      "translation": "Она идёт в парк"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-112",
+    "name": "Ученица Сюэ",
+    "role": "Путница с горной тропы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-script-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «На рынке есть яблоки» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-existential",
+    "requiredCharacterIds": [
+      "C-sh-34",
+      "C-chng-11",
+      "C-yu-25",
+      "C-png-8",
+      "C-gu-20"
+    ],
+    "studyLine": {
+      "target": "市场有苹果",
+      "chinese": "市场有苹果",
+      "pinyin": "shi4 chang3 you3 ping2 guo3",
+      "translation": "На рынке есть яблоки"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-113",
+    "name": "Ученица Цзе",
+    "role": "Путник у переправы",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-book-open-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она смотрела фильм» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-experience",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "R-kan",
+      "C-gu-19",
+      "C-din-7",
+      "C-yng-28"
+    ],
+    "studyLine": {
+      "target": "她看过电影",
+      "chinese": "她看过电影",
+      "pinyin": "ta1 kan4 guo5 dian4 ying3",
+      "translation": "Она смотрела фильм"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-114",
+    "name": "Ученица Хань",
+    "role": "Мастерица за работой",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-tea-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она часто ест яблоки» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-frequency",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-jng-7",
+      "C-chng-14",
+      "R-chi",
+      "C-png-8",
+      "C-gu-20"
+    ],
+    "studyLine": {
+      "target": "她经常吃苹果",
+      "chinese": "她经常吃苹果",
+      "pinyin": "ta1 jing1 chang2 chi1 ping2 guo3",
+      "translation": "Она часто ест яблоки"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-115",
+    "name": "Ученица Лэй",
+    "role": "Мастер у верстака",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-walk",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «От школы до больницы» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-from-to",
+    "requiredCharacterIds": [
+      "C-cong",
+      "R-xue",
+      "C-xio-8",
+      "C-do-12",
+      "C-y-89",
+      "C-yun-14"
+    ],
+    "studyLine": {
+      "target": "从学校到医院",
+      "chinese": "从学校到医院",
+      "pinyin": "cong2 xue2 xiao4 dao4 yi1 yuan4",
+      "translation": "От школы до больницы"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-116",
+    "name": "Ученица Фан",
+    "role": "Хранительница рукописей",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-feather",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Её интересует культура» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-interest",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-du-5",
+      "C-wn-20",
+      "C-hu-15",
+      "C-gn-13",
+      "C-xng-4",
+      "C-q-4"
+    ],
+    "studyLine": {
+      "target": "她对文化感兴趣",
+      "chinese": "她对文化感兴趣",
+      "pinyin": "ta1 dui4 wen2 hua4 gan3 xing4 qu4",
+      "translation": "Её интересует культура"
+    },
+    "reward": {
+      "copper": 15,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-117",
+    "name": "Ученица Тин",
+    "role": "Хранитель архива",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-account-group-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она поёт» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-intransitive",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-chng-16",
+      "C-g-16"
+    ],
+    "studyLine": {
+      "target": "她唱歌",
+      "chinese": "她唱歌",
+      "pinyin": "ta1 chang4 ge1",
+      "translation": "Она поёт"
+    },
+    "reward": {
+      "copper": 13,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-118",
+    "name": "Ученица Яо",
+    "role": "Посетительница чайной",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-clipboard-text-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Она в книжной лавке» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-location",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-zi",
+      "R-shu",
+      "C-din-9"
+    ],
+    "studyLine": {
+      "target": "她在书店",
+      "chinese": "她在书店",
+      "pinyin": "ta1 zai4 shu1 dian4",
+      "translation": "Она в книжной лавке"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-119",
+    "name": "Ученица Жэнь",
+    "role": "Торговка с площади",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-store-outline",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Учитель занят» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-degree",
+    "requiredCharacterIds": [
+      "C-lo-4",
+      "C-sh-39",
+      "C-hn-4",
+      "C-mng-2"
+    ],
+    "studyLine": {
+      "target": "老师很忙",
+      "chinese": "老师很忙",
+      "pinyin": "lao3 shi1 hen3 mang2",
+      "translation": "Учитель занят"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
+  },
+  {
+    "id": "NPC-local-guest-120",
+    "name": "Ученица Цяо",
+    "role": "Торговец из лавки",
+    "minChapter": 10,
+    "kind": "regular",
+    "requestKind": "amulet",
+    "icon": "i-mdi-pen",
+    "minReputation": 0,
+    "dialogue": "Выведи для меня фразу «Её шапка» целиком и запечатай её.",
+    "successDialogue": "Именно так и хотел сказать. Возьму этот амулет.",
+    "bonusDialogue": "Черты и смысл сошлись. Заберу его с благодарностью.",
+    "rejectDialogue": "Нужна та же надпись и тот же порядок слов, что в моей просьбе.",
+    "requiredMeaningTags": [],
+    "acceptedItemIds": [],
+    "preferredItemIds": [],
+    "requiredFormulaId": "F-long-possession",
+    "requiredCharacterIds": [
+      "C-t-11",
+      "C-de",
+      "C-mo-10",
+      "R-zi"
+    ],
+    "studyLine": {
+      "target": "她的帽子",
+      "chinese": "她的帽子",
+      "pinyin": "ta1 de5 mao4 zi5",
+      "translation": "Её шапка"
+    },
+    "reward": {
+      "copper": 14,
+      "reputation": 2
+    }
   }
 ]
