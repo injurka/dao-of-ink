@@ -382,6 +382,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 他做完饭|ta1 zuo4 wan2 fan4|Он приготовил еду
 她喝完水|ta1 he1 wan2 shui3|Она выпила воду
 我吃完饺子|wo3 chi1 wan2 jiao3 zi5|Я съел пельмени
+我读完书|wo3 du2 wan2 shu1|Я прочитал книгу
 `,
   'F-yueyue': `
 天气越来越热|tian1 qi4 yue4 lai2 yue4 re4|Погода становится всё жарче
@@ -391,6 +392,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 苹果越来越甜|ping2 guo3 yue4 lai2 yue4 tian2|Яблоко становится всё слаще
 他越来越好|ta1 yue4 lai2 yue4 hao3|Он становится всё лучше
 花朵越来越美|hua1 duo3 yue4 lai2 yue4 mei3|Цветы становятся всё красивее
+水越来越冷|shui3 yue4 lai2 yue4 leng3|Вода становится всё холоднее
 `,
   'F-from-to': `
 从书店到市场|cong2 shu1 dian4 dao4 shi4 chang3|От книжного магазина до рынка
@@ -399,6 +401,8 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 从茶馆到书店|cong2 cha2 guan3 dao4 shu1 dian4|От чайной до книжного магазина
 从医院到公园|cong2 yi1 yuan4 dao4 gong1 yuan2|От больницы до парка
 从公园到市场|cong2 gong1 yuan2 dao4 shi4 chang3|От парка до рынка
+从学校到公园|cong2 xue2 xiao4 dao4 gong1 yuan2|От школы до парка
+从医院到市场|cong2 yi1 yuan4 dao4 shi4 chang3|От больницы до рынка
 `,
   'F-interest': `
 你对音乐感兴趣|ni3 dui4 yin1 yue4 gan3 xing4 qu4|Тебя интересует музыка

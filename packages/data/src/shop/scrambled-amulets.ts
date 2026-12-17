@@ -453,6 +453,18 @@ const swapRecipes: readonly (readonly [string, number, number, SpellFormulaId])[
   ['你看得很快', 2, 3, 'F-manner-de'],
   ['他写得很慢', 2, 3, 'F-manner-de'],
   ['我喝得很快', 2, 3, 'F-manner-de'],
+  ['她读完书', 1, 2, 'F-resultative'],
+  ['我写完书', 1, 2, 'F-resultative'],
+  ['他做完饭', 1, 2, 'F-resultative'],
+  ['她喝完水', 1, 2, 'F-resultative'],
+  ['茶越来越热', 0, 1, 'F-yueyue'],
+  ['房子越来越大', 0, 1, 'F-yueyue'],
+  ['苹果越来越甜', 0, 1, 'F-yueyue'],
+  ['水越来越冷', 0, 1, 'F-yueyue'],
+  ['从学校到医院', 0, 1, 'F-from-to'],
+  ['从茶馆到书店', 0, 1, 'F-from-to'],
+  ['从医院到公园', 0, 1, 'F-from-to'],
+  ['从公园到市场', 0, 1, 'F-from-to'],
 ]
 
 const translations = new Map([
