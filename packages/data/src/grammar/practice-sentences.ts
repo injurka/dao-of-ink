@@ -351,6 +351,8 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 我把门开了|wo3 ba3 men2 kai1 le5|Я открыл дверь
 他把鱼吃了|ta1 ba3 yu2 chi1 le5|Он съел рыбу
 我把书卖了|wo3 ba3 shu1 mai4 le5|Я продал книгу
+她把茶喝了|ta1 ba3 cha2 he1 le5|Она выпила чай
+我把鱼吃了|wo3 ba3 yu2 chi1 le5|Я съел рыбу
 `,
   'F-bei': `
 茶被我喝了|cha2 bei4 wo3 he1 le5|Чай выпил я
@@ -359,6 +361,8 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 书被我看了|shu1 bei4 wo3 kan4 le5|Книгу прочитал я
 鱼被她吃了|yu2 bei4 ta1 chi1 le5|Рыбу съела она
 门被我开了|men2 bei4 wo3 kai1 le5|Дверь открыл я
+茶被她喝了|cha2 bei4 ta1 he1 le5|Чай выпила она
+书被他看了|shu1 bei4 ta1 kan4 le5|Книгу прочитал он
 `,
   'F-manner-de': `
 她说得很好|ta1 shuo1 de5 hen3 hao3|Она говорит очень хорошо
@@ -367,6 +371,8 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 你看得很快|ni3 kan4 de5 hen3 kuai4|Ты читаешь очень быстро
 他写得很慢|ta1 xie3 de5 hen3 man4|Он пишет очень медленно
 我喝得很快|wo3 he1 de5 hen3 kuai4|Я пью очень быстро
+她写得很快|ta1 xie3 de5 hen3 kuai4|Она пишет очень быстро
+他喝得很慢|ta1 he1 de5 hen3 man4|Он пьёт очень медленно
 `,
   'F-resultative': `
 我喝完茶|wo3 he1 wan2 cha2|Я выпил чай
