@@ -574,7 +574,7 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
       ),
       example(
         '你们喝茶吗？',
-        'ni3men he1 cha2 ma?',
+        'ni3men5 he1 cha2 ma5?',
         'Вы пьёте чай?',
         ['你们', 'те, к кому обращаются'],
       ),
@@ -725,7 +725,7 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
     examples: [
       example(
         '书在桌子上',
-        'shu1 zai4 zhuo1zi shang4',
+        'shu1 zai4 zhuo1zi5 shang4',
         'Книга на столе',
         ['桌子', 'ориентир'],
         ['上', 'на поверхности'],
@@ -765,7 +765,7 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
     examples: [
       example(
         '我买了茶和水',
-        'wo3 mai3 le cha2 he2 shui3',
+        'wo3 mai3 le5 cha2 he2 shui3',
         'Я купил чай и воду',
         ['和', 'соединяет предметы'],
       ),
@@ -783,13 +783,13 @@ export const partOfSpeechLessons: Readonly<Partial<Record<string, GrammarLesson>
     examples: [
       example(
         '我的书',
-        'wo3 de shu1',
+        'wo3 de5 shu1',
         'Моя книга',
         ['的', 'принадлежность'],
       ),
       example(
         '你喝茶吗？',
-        'ni3 he1 cha2 ma?',
+        'ni3 he1 cha2 ma5?',
         'Ты пьёшь чай?',
         ['吗', 'вопрос'],
       ),

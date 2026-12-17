@@ -4313,7 +4313,7 @@
       "target": "一杯水",
       "chinese": "一杯水。",
       "pinyin": "yi4 bei1 shui3",
-      "translation": "Одна вода."
+      "translation": "Стакан воды."
     },
     "reward": {
       "copper": 13,
@@ -9655,7 +9655,7 @@
     "studyLine": {
       "target": "我不累",
       "chinese": "我不累",
-      "pinyin": "wo3 bu4 lei4",
+      "pinyin": "wo3 bu2 lei4",
       "translation": "Я не устал."
     },
     "reward": {
@@ -12362,7 +12362,7 @@
     "studyLine": {
       "target": "他在码头",
       "chinese": "他在码头",
-      "pinyin": "ta1 zai4 ma3 tou2",
+      "pinyin": "ta1 zai4 ma3 tou5",
       "translation": "Он на пристани."
     },
     "reward": {
@@ -12499,7 +12499,7 @@
     "studyLine": {
       "target": "他去码头",
       "chinese": "他去码头",
-      "pinyin": "ta1 qu4 ma3 tou2",
+      "pinyin": "ta1 qu4 ma3 tou5",
       "translation": "Он идёт на пристань."
     },
     "reward": {
@@ -22741,7 +22741,7 @@
     "studyLine": {
       "target": "我不累",
       "chinese": "我不累",
-      "pinyin": "wo3 bu4 lei4",
+      "pinyin": "wo3 bu2 lei4",
       "translation": "Я не устал."
     },
     "reward": {

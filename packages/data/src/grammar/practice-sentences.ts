@@ -39,7 +39,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 我没买茶|wo3 mei2 mai3 cha2|Я не купил чай
 他没去|ta1 mei2 qu4|Он не пошёл
 你不忙|ni3 bu4 mang2|Ты не занят
-我不累|wo3 bu4 lei4|Я не устал
+我不累|wo3 bu2 lei4|Я не устал
 我不买菜|wo3 bu4 mai3 cai4|Я не покупаю овощи
 他不穿鞋|ta1 bu4 chuan1 xie2|Он не надевает обувь
 我不吃面|wo3 bu4 chi1 mian4|Я не ем лапшу
@@ -344,7 +344,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 老师在教室|lao3 shi1 zai4 jiao4 shi4|Учитель в классе
 妈妈在厨房|ma1 ma5 zai4 chu2 fang2|Мама на кухне
 我在市场|wo3 zai4 shi4 chang3|Я на рынке
-他在码头|ta1 zai4 ma3 tou2|Он на пристани
+他在码头|ta1 zai4 ma3 tou5|Он на пристани
 他在商店|ta1 zai4 shang1 dian4|Он в магазине
 她在车站|ta1 zai4 che1 zhan4|Она на вокзале
 他在公司|ta1 zai4 gong1 si1|Он в компании
@@ -361,7 +361,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 你去茶馆|ni3 qu4 cha2 guan3|Ты идёшь в чайную
 老师去教室|lao3 shi1 qu4 jiao4 shi4|Учитель идёт в класс
 我去医院|wo3 qu4 yi1 yuan4|Я иду в больницу
-他去码头|ta1 qu4 ma3 tou2|Он идёт на пристань
+他去码头|ta1 qu4 ma3 tou5|Он идёт на пристань
 她去书店|ta1 qu4 shu1 dian4|Она идёт в книжную лавку
 我去超市|wo3 qu4 chao1 shi4|Я иду в супермаркет
 他去办公室|ta1 qu4 ban4 gong1 shi4|Он идёт в офис
@@ -580,7 +580,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 从小路到木桥|cong2 xiao3 lu4 dao4 mu4 qiao2|От тропинки до деревянного моста
 从河到湖|cong2 he2 dao4 hu2|От реки до озера
 从山路到石桥|cong2 shan1 lu4 dao4 shi2 qiao2|От горной дороги до каменного моста
-从街道到码头|cong2 jie1 dao4 dao4 ma3 tou2|От улицы до причала
+从街道到码头|cong2 jie1 dao4 dao4 ma3 tou5|От улицы до причала
 `,
   'F-interest': `
 你对音乐感兴趣|ni3 dui4 yin1 yue4 gan3 xing4 qu4|Тебя интересует музыка

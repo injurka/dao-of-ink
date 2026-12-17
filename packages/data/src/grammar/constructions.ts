@@ -759,12 +759,14 @@ const constructionCatalog = [
         '因',
         'Причина',
         ICON.cause,
+        'yin1',
       ),
       fixedSlot(
         'cause2',
         '为',
         'Причина',
         ICON.cause,
+        'wei4',
       ),
       {
         role: 'cause',
@@ -778,12 +780,14 @@ const constructionCatalog = [
         '所',
         'Следствие',
         ICON.consequence,
+        'suo3',
       ),
       fixedSlot(
         'consequence2',
         '以',
         'Следствие',
         ICON.consequence,
+        'yi3',
       ),
       {
         role: 'agent',
@@ -829,12 +833,14 @@ const constructionCatalog = [
         '虽',
         'Уступка',
         ICON.concession,
+        'sui1',
       ),
       fixedSlot(
         'concession2',
         '然',
         'Уступка',
         ICON.concession,
+        'ran2',
       ),
       {
         role: 'cause',
@@ -848,6 +854,7 @@ const constructionCatalog = [
         '但',
         'Противопоставление',
         ICON.contrast,
+        'dan4',
       ),
       {
         role: 'agent',
@@ -861,6 +868,7 @@ const constructionCatalog = [
         '还',
         'Всё равно',
         ICON.still,
+        'hai2',
       ),
       {
         role: 'action',
@@ -892,12 +900,14 @@ const constructionCatalog = [
         '如',
         'Если',
         ICON.condition,
+        'ru2',
       ),
       fixedSlot(
         'condition2',
         '果',
         'Если',
         ICON.condition,
+        'guo3',
       ),
       {
         role: 'cause',
@@ -918,6 +928,7 @@ const constructionCatalog = [
         '就',
         'Тогда',
         ICON.then,
+        'jiu4',
       ),
       {
         role: 'negation',
