@@ -176,6 +176,11 @@ export function auditGrammar(): GrammarAuditReport {
       errors.push(`${lexeme.id}: пустая лемма`)
   }
 
+  for (const character of allCharacters) {
+    if (!character.etymology.trim())
+      errors.push(`${character.id} (${character.char}): отсутствует этимология`)
+  }
+
   return {
     formulas: SPELL_FORMULAS.length,
     lexemes: lexicon.length,

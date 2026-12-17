@@ -489,6 +489,20 @@ describe('Grammar data audit', () => {
     }
   })
 
+  it('provides a meaningful etymology for every catalog character', () => {
+    const placeholder = /(?:^|\s)(?:TODO|TBD|placeholder|заглушка|undefined|null)(?:\s|$)/i
+
+    expect(allCharacters.length).toBeGreaterThanOrEqual(3400)
+
+    for (const character of allCharacters) {
+      const etymology = character.etymology.trim()
+
+      expect(etymology.length, `missing/short etymology for ${character.char} (${character.id})`).toBeGreaterThanOrEqual(12)
+      expect(etymology, `stub etymology for ${character.char}`).not.toMatch(placeholder)
+      expect(etymology, `etymology repeats translation for ${character.char}`).not.toBe(character.translation.trim())
+    }
+  })
+
   it('keeps every playable example valid and distinct within its construction', () => {
     expect(practiceSentences.length).toBeGreaterThanOrEqual(250)
     const keys = new Set<string>()
