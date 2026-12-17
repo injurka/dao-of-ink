@@ -1,7 +1,7 @@
 import { allCharacters } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
-import { getSpellFormulaById, validateAmuletSentence } from './grammar-service'
-import { buildFormulaGuide, slotGuide, suggestSlotLexemes } from './phrase-guide'
+import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
+import { buildFormulaGuide, findFormulaPhrases, slotGuide, suggestSlotLexemes } from './phrase-guide'
 
 const byGlyph = new Map(allCharacters.map(character => [character.char, character]))
 const id = (glyph: string) => byGlyph.get(glyph)!.id
@@ -121,5 +121,46 @@ describe('phrase guide', () => {
 
     expect(causeGuide.phrases.every(phrase => !phrase.text.includes('下风'))).toBe(true)
     expect(comparisonGuide.phrases.every(phrase => !phrase.text.includes('我比我'))).toBe(true)
+  })
+
+  it('shows only vetted authored phrases instead of ungrammatical auto-combinations', () => {
+    const rejected = [
+      '我在山',
+      '我在桥',
+      '我去山',
+      '我去桥',
+      '我去家',
+      '从山到山',
+      '山有人',
+      '山有山',
+      '山有风',
+      '一个山',
+      '一个风',
+      '我有人',
+      '我有山',
+      '我有风',
+      '我的人',
+      '我的风',
+      '我的天气',
+      '我先喝水再喝水',
+      '我一边喝水一边喝水',
+      '我不但喝水而且喝水',
+      '我喝墨水',
+    ]
+
+    for (const formula of SPELL_FORMULAS) {
+      const guide = buildFormulaGuide(formula)
+
+      expect(guide.phrases.length, formula.id).toBeGreaterThan(0)
+
+      for (const phrase of guide.phrases) {
+        expect(rejected, `${formula.id}: ${phrase.text}`).not.toContain(phrase.text)
+        expect(validateAmuletSentence(ids(phrase.text), formula.id).valid, `${formula.id}: ${phrase.text}`).toBe(true)
+      }
+    }
+
+    const locationPhrases = findFormulaPhrases(getSpellFormulaById('F-location')!, { limit: 3 }).map(phrase => phrase.text)
+    expect(locationPhrases.some(text => rejected.includes(text))).toBe(false)
+    expect(buildFormulaGuide(svo, { phraseLimit: 2 }).phrases).toHaveLength(2)
   })
 })

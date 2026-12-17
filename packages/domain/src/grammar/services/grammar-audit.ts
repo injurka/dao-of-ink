@@ -80,7 +80,7 @@ function ids(text: string): string[] | null {
   return result
 }
 
-const PLACEHOLDER = /\{([a-z0-9-]+):([a-zA-Z]+)(\?)?(?::agr\(([a-z0-9-]+)\))?\}/g
+const PLACEHOLDER = /\{([a-z0-9-]+):(\p{L}+)(\?)?(?::agr\(([a-z0-9-]+)\))?\}/gu
 
 function templateRoles(gloss: string): string[] {
   return [...gloss.matchAll(PLACEHOLDER)].map(match => match[1]!).filter(Boolean)

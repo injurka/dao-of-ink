@@ -1569,7 +1569,7 @@ const constructionCatalog = [
     exampleChinese: '天气越来越冷',
     examplePinyin: 'tian1 qi4 yue4 lai2 yue4 leng3',
     exampleTranslation: 'Погода становится всё холоднее',
-    gloss: '{subject:nom} становится всё {adjective:comp}',
+    gloss: '{subject:nom} {subject:становиться:agr(subject)} всё {adjective:comp}',
     slots: orderedSlots(
       {
         role: 'subject',
@@ -1666,7 +1666,7 @@ const constructionCatalog = [
     exampleChinese: '我对茶感兴趣',
     examplePinyin: 'wo3 dui4 cha2 gan3 xing4 qu4',
     exampleTranslation: 'Меня интересует чай',
-    gloss: '{agent:acc} интересует {object:nom}',
+    gloss: '{agent:acc} {object:интересовать:agr(object)} {object:nom}',
     slots: orderedSlots(
       { ...agent(), query: QUERY.agent },
       fixed(

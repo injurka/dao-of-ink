@@ -80,6 +80,25 @@ describe('G04: Russian realizer agreement (gender and person)', () => {
     expect(parse('钟很贵', 'F-long-degree').translation).toBe('Часы дорогие.')
     expect(parse('妹妹很聪明', 'F-long-degree').translation).toBe('Младшая сестра умна.')
   })
+
+  it('agrees 越来越 predicates with the person and number of the subject', () => {
+    expect(parse('我越来越高', 'F-yueyue').translation).toBe('Я становлюсь всё выше.')
+    expect(parse('你越来越好', 'F-yueyue').translation).toBe('Ты становишься всё лучше.')
+    expect(parse('他越来越高', 'F-yueyue').translation).toBe('Он становится всё выше.')
+    expect(parse('她越来越好', 'F-yueyue').translation).toBe('Она становится всё лучше.')
+    expect(parse('钟越来越贵', 'F-yueyue').translation).toBe('Часы становятся всё дороже.')
+  })
+
+  it('agrees 感兴趣 with plural-only objects', () => {
+    const plural = ['钱', '棋', '水果', '钟', '泪', '柴', '岁月', '裤子', '宾客', '剪刀', '香水', '秤']
+    const expected = ['деньги', 'шахматы', 'фрукты', 'часы', 'слёзы', 'дрова', 'годы', 'брюки', 'гости', 'ножницы', 'духи', 'весы']
+
+    plural.forEach((object, index) => {
+      expect(parse(`我对${object}感兴趣`, 'F-interest').translation).toBe(`Меня интересуют ${expected[index]}.`)
+    })
+    expect(parse('我对茶感兴趣', 'F-interest').translation).toBe('Меня интересует чай.')
+    expect(parse('她对他感兴趣', 'F-interest').translation).toBe('Её интересует он.')
+  })
 })
 
 describe('G04: aspect and tense', () => {
@@ -103,6 +122,11 @@ describe('G04: aspect and tense', () => {
     expect(parse('明天她喝茶', 'F-time').translation).toBe('Завтра она будет пить чай.')
     expect(parse('下午他来', 'F-time').translation).toBe('После обеда он придёт.')
     expect(parse('刚才他关门', 'F-time').translation).toBe('Только что он закрыл дверь.')
+    expect(parse('后天他看书', 'F-time').translation).toBe('Послезавтра он будет читать книгу.')
+    expect(parse('以前他看书', 'F-time').translation).toBe('Раньше он читал книгу.')
+    expect(parse('以后他看书', 'F-time').translation).toBe('Позже он будет читать книгу.')
+    expect(parse('后天她喝茶', 'F-time').translation).toBe('Послезавтра она будет пить чай.')
+    expect(parse('以前我买菜', 'F-time').translation).toBe('Раньше я покупал овощи.')
   })
 
   it('contrasts 不 (habitual/imperfective) and 没 (past)', () => {

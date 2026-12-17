@@ -15,7 +15,7 @@ export interface GlossResult {
   degraded: boolean
 }
 
-const PLACEHOLDER = /\{([a-z0-9-]+):([a-zA-Z]+)(\?)?(?::agr\(([a-z0-9-]+)\))?\}/g
+const PLACEHOLDER = /\{([a-z0-9-]+):(\p{L}+)(\?)?(?::agr\(([a-z0-9-]+)\))?\}/gu
 
 function parsePlaceholder(token: string): Placeholder | null {
   PLACEHOLDER.lastIndex = 0
@@ -160,8 +160,8 @@ function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
   return predicateSenseForRole(fills, predicateRole)?.omitObject === true
 }
 
-const PAST_TIME_WORDS = new Set(['昨天', '前天', '去年', '刚才'])
-const FUTURE_TIME_WORDS = new Set(['明天', '明年', '下午'])
+const PAST_TIME_WORDS = new Set(['昨天', '前天', '去年', '刚才', '以前'])
+const FUTURE_TIME_WORDS = new Set(['明天', '明年', '下午', '后天', '以后'])
 
 function timeTenseFor(fills: readonly SlotFill[]): 'past' | 'future' | null {
   const form = fillForRole('time', fills)?.lexeme?.form
@@ -304,6 +304,46 @@ function impersonalModal(fills: readonly SlotFill[]): boolean {
   return fillForRole('modal', fills)?.lexeme?.gloss.lemma === 'следует'
 }
 
+/**
+ * Русские глаголы, которые конструкция вставляет сама (а не берёт из лексемы),
+ * но которые всё равно согласуются с ролью: я становлюсь, ты становишься,
+ * меня интересуют деньги.
+ */
+const TEMPLATE_VERBS: Record<string, Record<string, string>> = {
+  становиться: {
+    pres1: 'становлюсь',
+    pres2: 'становишься',
+    pres3: 'становится',
+    presPl1: 'становимся',
+    presPl2: 'становитесь',
+    presPl3: 'становятся',
+  },
+  интересовать: {
+    pres1: 'интересую',
+    pres2: 'интересуешь',
+    pres3: 'интересует',
+    presPl1: 'интересуем',
+    presPl2: 'интересуете',
+    presPl3: 'интересуют',
+  },
+}
+
+function templateVerbForm(placeholder: Placeholder, fills: readonly SlotFill[]): string | undefined {
+  const forms = TEMPLATE_VERBS[placeholder.tag]
+
+  if (!forms)
+    return undefined
+
+  const agreementRole = placeholder.agreementRole ?? placeholder.role
+  const person = personOf(agreementRole, fills)
+  const plural = pluralRole(agreementRole, fills)
+
+  if (plural)
+    return forms[`presPl${person}`] ?? forms.presPl3
+
+  return forms[`pres${person}`] ?? forms.pres3
+}
+
 function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string | null {
   const fill = fillForRole(placeholder.role, fills)
   const lexeme = fill?.lexeme
@@ -313,6 +353,10 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
 
   const sense = senseFor(lexeme, fills, placeholder.role)
   const forms = sense?.forms ? { ...lexeme.gloss.forms, ...sense.forms } : lexeme.gloss.forms
+
+  if (placeholder.tag in TEMPLATE_VERBS)
+    return templateVerbForm(placeholder, fills) ?? lexeme.gloss.lemma
+
   let tag = placeholder.tag
 
   if (placeholder.role === 'agent' && tag === 'nom' && impersonalModal(fills))
