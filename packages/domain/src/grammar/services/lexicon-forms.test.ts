@@ -46,6 +46,53 @@ describe('lexicon gloss forms', () => {
     })
   })
 
+  it('keeps the L01-2 batch readings, genders and Russian forms consistent', () => {
+    expect(lexeme('L-c-4f5b')).toMatchObject({ form: '佛', pinyin: 'fo2' })
+    expect(lexeme('L-c-66f2')).toMatchObject({ form: '曲', pinyin: 'qu3' })
+    expect(lexeme('L-bao-bag').gloss).toMatchObject({ lemma: 'сумка', gender: 'f' })
+    expect(lexeme('L-c-7ae0').gloss).toMatchObject({ lemma: 'глава', gender: 'f' })
+    expect(lexeme('L-c-518c').gloss.forms.acc).toBe('том')
+    expect(lexeme('L-c-8230').gloss.forms.acc).toBe('военный корабль')
+    expect(lexeme('L-a-6fc0-52a8').gloss).toMatchObject({
+      lemma: 'взволнованный',
+      forms: {
+        predM: 'взволнованный',
+        predF: 'взволнованная',
+        predN: 'взволнованное',
+        comp: 'взволнованнее',
+      },
+    })
+    expect(lexeme('L-v-722c-5c71').gloss).toMatchObject({
+      lemma: 'подниматься в горы',
+      forms: {
+        inf: 'подниматься в горы',
+        infModal: 'подняться в горы',
+        pres1: 'поднимаюсь в горы',
+        pastF: 'поднималась в горы',
+        fut1: 'поднимусь в горы',
+      },
+    })
+    expect(lexeme('L-v-79bb-5f00').gloss).toMatchObject({
+      lemma: 'покидать',
+      forms: {
+        inf: 'покидать',
+        infModal: 'покинуть',
+        pres1: 'покидаю',
+        pastM: 'покидал',
+        completedF: 'покинула',
+        fut3: 'покинет',
+      },
+    })
+    expect(lexeme('L-yundong').gloss.forms).toMatchObject({
+      inf: 'заниматься спортом',
+      infModal: 'заняться спортом',
+      fut1: 'буду заниматься спортом',
+      fut3: 'будет заниматься спортом',
+      pastF: 'занималась спортом',
+    })
+    expect(lexeme('L-u-4e0a-8bfe').gloss.forms.infModal).toBe('позаниматься на уроке')
+  })
+
   it('describes every Russian form the glosser can ask for', () => {
     const missing: string[] = []
 
