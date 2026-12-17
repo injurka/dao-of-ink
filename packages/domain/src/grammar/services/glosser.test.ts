@@ -167,6 +167,21 @@ describe('Sentence-level Russian gloss', () => {
     expect(translate('我参加课', 'F-svo-long-verb').translation).toBe('Я посещаю урок.')
   })
 
+  it('uses со/во and н- with prepositions and narrows 练习 to natural objects (L-FIX3)', () => {
+    expect(translate('我同意他', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с ним.')
+    expect(translate('我同意她', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с ней.')
+    expect(translate('他同意她', 'F-svo-long-verb').translation).toBe('Он соглашается с ней.')
+    expect(translate('老师同意我', 'F-svo-long-verb').translation).toBe('Учитель соглашается со мной.')
+    expect(translate('我同意哥哥', 'F-svo-long-verb').translation).toBe('Я соглашаюсь со старшим братом.')
+    expect(translate('我同意姐姐', 'F-svo-long-verb').translation).toBe('Я соглашаюсь со старшей сестрой.')
+    expect(translate('我同意我', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с собой.')
+    expect(translate('我同意什么', 'F-svo-long-verb').translation).toBe('Я соглашаюсь с чем.')
+    expect(translate('我参加聚会', 'F-svo-long-verb').translation).toBe('Я участвую во встрече.')
+    expect(translate('我参加比赛', 'F-svo-long-verb').translation).toBe('Я участвую в соревновании.')
+    expect(translate('我练习画', 'F-svo-long-verb').translation).toBe('Я занимаюсь живописью.')
+    expect(translate('我练习汉字', 'F-svo-long-verb').translation).toBe('Я отрабатываю иероглиф.')
+  })
+
   it('chooses 烧 senses by object instead of burning water and food (L-FIX1)', () => {
     expect(translate('我烧水', 'F-svo').translation).toBe('Я кипячу воду.')
     expect(translate('我烧菜', 'F-svo').translation).toBe('Я готовлю блюдо.')

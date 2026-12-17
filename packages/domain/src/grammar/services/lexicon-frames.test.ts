@@ -232,4 +232,17 @@ describe('Lexicon frames, semantic classes and slot widths', () => {
 
     expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
   })
+
+  it('rejects non-collocating objects of 练习 and accepts 画 (L-FIX3)', () => {
+    const cases = [
+      pair('我练习画', 'F-svo-long-verb', true),
+      pair('我练习故事', 'F-svo-long-verb', false),
+      pair('我练习地址', 'F-svo-long-verb', false),
+      pair('我练习词典', 'F-svo-long-verb', false),
+      pair('我练习书法家', 'F-svo-long-verb', false),
+      pair('你参加什么', 'F-svo-long-verb', true),
+    ]
+
+    expect(cases).toEqual(cases.map(item => ({ ...item, valid: item.expected })))
+  })
 })

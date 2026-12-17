@@ -250,7 +250,28 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
       return reflexive ?? (tag === 'dat' ? 'себе' : tag === 'ins' ? 'собой' : 'себя')
   }
 
-  return forms[tag] ?? forms.lemma ?? lexeme.gloss.lemma
+  const base = forms[tag] ?? forms.lemma ?? lexeme.gloss.lemma
+
+  if (placeholder.role === 'patient' && lexeme.gloss.pronounN && patientPrefixFor(fills))
+    return base.startsWith('н') ? base : `н${base}`
+
+  return base
+}
+
+/** Начальные сочетания, перед которыми «с» получает беглую гласную: со мной, со старшим. */
+const SO_CLUSTERS = /^(?:мн|вс|вз|сн|сл|ст|зж|жж|шв)/u
+
+/** Перед «в»/«ф» + согласная и перед «мн» предлог «в» получает «о»: во встрече. */
+const VO_CLUSTERS = /^(?:[вф][бвгджзйклмнпрстфхцчшщ]|мн)/u
+
+function prepositionFor(prefix: string, form: string): string {
+  if (prefix === 'с ' && SO_CLUSTERS.test(form))
+    return 'со '
+
+  if (prefix === 'в ' && VO_CLUSTERS.test(form))
+    return 'во '
+
+  return prefix
 }
 
 function polish(text: string, template: string): string {
@@ -305,7 +326,7 @@ export function glossSentence(formula: SpellFormulaDefinition, fills: readonly S
 
     const prefix = placeholder.role === 'patient' ? patientPrefixFor(fills) : ''
 
-    return `${prefix}${form}`
+    return `${prepositionFor(prefix, form)}${form}`
   })
 
   return {
