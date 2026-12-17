@@ -236,10 +236,22 @@ describe('Lexicon frames, semantic classes and slot widths', () => {
   it('rejects non-collocating objects of 练习 and accepts 画 (L-FIX3)', () => {
     const cases = [
       pair('我练习画', 'F-svo-long-verb', true),
+      pair('我练习字', 'F-svo-long-verb', true),
+      pair('我练习词语', 'F-svo-long-verb', true),
+      pair('我练习句子', 'F-svo-long-verb', true),
+      pair('我练习课文', 'F-svo-long-verb', true),
+      pair('我练习什么', 'F-svo-long-verb', true),
       pair('我练习故事', 'F-svo-long-verb', false),
+      pair('我练习文章', 'F-svo-long-verb', false),
+      pair('我练习新闻', 'F-svo-long-verb', false),
       pair('我练习地址', 'F-svo-long-verb', false),
+      pair('我练习号码', 'F-svo-long-verb', false),
       pair('我练习词典', 'F-svo-long-verb', false),
+      pair('我练习课本', 'F-svo-long-verb', false),
+      pair('我练习笔记本', 'F-svo-long-verb', false),
       pair('我练习书法家', 'F-svo-long-verb', false),
+      pair('我练习艺术家', 'F-svo-long-verb', false),
+      pair('我参加聚会', 'F-svo-long-verb', true),
       pair('你参加什么', 'F-svo-long-verb', true),
     ]
 

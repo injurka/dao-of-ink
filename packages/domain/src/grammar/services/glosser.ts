@@ -268,7 +268,7 @@ function prepositionFor(prefix: string, form: string): string {
   if (prefix === 'с ' && SO_CLUSTERS.test(form))
     return 'со '
 
-  if (prefix === 'в ' && VO_CLUSTERS.test(form))
+  if (prefix === 'в ' && (form === 'что' || VO_CLUSTERS.test(form)))
     return 'во '
 
   return prefix
