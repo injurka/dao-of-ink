@@ -54,7 +54,8 @@
 - `pos` — часть речи.
 - `sem` — семантические классы: `person`, `liquid`, `water`, `tea`, `food`,
   `readable`, `visual`, `thing`, `place`, `weather`, `precipitation`, `time`,
-  `motion`, `tall`, `sized`, `temperature`, `ageable`, `negation`.
+  `motion`, `tall`, `sized`, `temperature`, `ageable`, `negation`, `history`,
+  `cinema`, `music`.
 - `frame` — роли, которые слово открывает зависимым. У глагола 喝 это
   `agent: person` и `patient: liquid`; у прилагательного 高 — `subject: tall`.
 - `gloss.forms` — русские формы по тегам. `gender` и `person` нужны для

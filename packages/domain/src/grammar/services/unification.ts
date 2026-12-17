@@ -59,6 +59,9 @@ const SEM_LABELS: Record<string, string> = {
   'weather-view': 'погода и небо',
   'health': 'здоровье',
   'art': 'искусство',
+  'history': 'история',
+  'cinema': 'кино',
+  'music': 'музыка',
 }
 
 function labels(values: readonly string[], dictionary: Record<string, string>): string {

@@ -372,7 +372,9 @@ export const residentMemoryPersonas: CustomerMemoryPersonaData[] = residents.map
 }))
 
 // Semantic orders carry a topic and a role, never an exact required sentence.
-type PhraseOrder = readonly [resident: string, formula: SpellFormulaId, role: string, sem: string, sample: string, label: string, context: string]
+// Восьмое поле — уточнённый смысловой класс запроса, если ID-токен sem должен
+// остаться прежним ради совместимости сохранений и отчётов baseline.
+type PhraseOrder = readonly [resident: string, formula: SpellFormulaId, role: string, sem: string, sample: string, label: string, context: string, requestSem?: string]
 const phraseOrders: readonly PhraseOrder[] = [
   ['tea', 'F-svo', 'patient', 'tea', '我喝茶', 'о чае', 'Напиши простую фразу о чае для меню.'],
   ['ferryman', 'F-svo', 'patient', 'water', '我喝水', 'о воде на переправе', 'Хочу напомнить путникам о питьевой воде.'],
@@ -656,9 +658,9 @@ const practicePhraseOrders: readonly PhraseOrder[] = [
   ['paper', 'F-from-to', 'place1', 'place', '从书店到市场', 'путь от точки до точки — о месте (в начальном месте)', 'Для дорожной заметки нужна фраза о пути от книжного магазина до рынка.'],
   ['merchant', 'F-from-to', 'place1', 'place', '从医院到公园', 'путь от точки до точки — о месте (в начальном месте)', 'Для покупателей нужна фраза о пути от больницы до парка.'],
   ['scribe', 'F-interest', 'object', 'readable', '我对书感兴趣', 'интерес к предмету — о книге (в предмете интереса)', 'Для переписчика нужна фраза об интересе к книге.'],
-  ['musician', 'F-interest', 'object', 'art', '你对音乐感兴趣', 'интерес к предмету — о музыке (в предмете интереса)', 'Для музыканта нужна фраза об интересе к музыке.'],
-  ['teacher', 'F-interest', 'object', 'thing', '我对历史感兴趣', 'интерес к предмету — об истории (в предмете интереса)', 'Для урока нужна фраза об интересе к истории.'],
-  ['painter', 'F-interest', 'object', 'visual', '你对电影感兴趣', 'интерес к предмету — о кино (в предмете интереса)', 'Для художника нужна фраза об интересе к кино.'],
+  ['musician', 'F-interest', 'object', 'art', '你对音乐感兴趣', 'интерес к предмету — о музыке (в предмете интереса)', 'Для музыканта нужна фраза об интересе к музыке.', 'music'],
+  ['teacher', 'F-interest', 'object', 'thing', '我对历史感兴趣', 'интерес к предмету — об истории (в предмете интереса)', 'Для урока нужна фраза об интересе к истории.', 'history'],
+  ['painter', 'F-interest', 'object', 'visual', '你对电影感兴趣', 'интерес к предмету — о кино (в предмете интереса)', 'Для художника нужна фраза об интересе к кино.', 'cinema'],
   ['scribe', 'F-xianzai', 'patient1', 'readable', '你先买书再读书', 'последовательность действий — о книге (в объекте первого действия)', 'Для переписчика нужна фраза о покупке и чтении книги по порядку.'],
   ['ferryman', 'F-xianzai', 'patient1', 'liquid', '他先喝水再吃鱼', 'последовательность действий — о напитке (в объекте первого действия)', 'У переправы нужна фраза о воде и еде по порядку.'],
   ['paper', 'F-xianzai', 'patient1', 'readable', '她先看书再喝茶', 'последовательность действий — о книге (в объекте первого действия)', 'Для бумажной мастерской нужна фраза о чтении и чае по порядку.'],
@@ -716,7 +718,7 @@ const femaleResidentKeys = new Set(['herbalist', 'weaver', 'teacher', 'tea', 'in
 const formulaOfferChapters = new Map(merchantOffers.flatMap(offer =>
   offer.kind === 'formula' && offer.formulaId ? [[offer.formulaId, offer.chapter] as const] : []))
 
-export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practicePhraseOrders].map(([key, formula, role, sem, sample, label, context], index) => {
+export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practicePhraseOrders].map(([key, formula, role, sem, sample, label, context, requestSem], index) => {
   const practice = index >= phraseOrders.length
   const resident = residentsByKey.get(key)
   const offerChapter = formulaOfferChapters.get(formula)
@@ -746,7 +748,7 @@ export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practic
     preferredItemIds: [],
     requiredFormulaId: formula,
     requiredCharacterIds: [...new Set([...sample].map(glyph => requireCharacter(glyph).id))],
-    phraseRequest: { label, sem: [sem], roles: [role] },
+    phraseRequest: { label, sem: [requestSem ?? sem], roles: [role] },
     reward: { copper: 16 + Math.min(7, Math.floor([...sample].length / 2)), reputation: 2 },
   }
 })

@@ -2427,7 +2427,8 @@
     "sem": [
       "thing",
       "visual",
-      "art"
+      "art",
+      "music"
     ],
     "gloss": {
       "lemma": "цинь",
@@ -6130,7 +6131,8 @@
       "noun"
     ],
     "sem": [
-      "visual"
+      "visual",
+      "cinema"
     ],
     "gloss": {
       "lemma": "фильм",
@@ -7814,7 +7816,8 @@
       "noun"
     ],
     "sem": [
-      "thing"
+      "thing",
+      "history"
     ],
     "gloss": {
       "lemma": "история",
@@ -7924,7 +7927,8 @@
     ],
     "sem": [
       "thing",
-      "art"
+      "art",
+      "music"
     ],
     "gloss": {
       "lemma": "музыка",
@@ -13439,7 +13443,8 @@
     ],
     "sem": [
       "thing",
-      "art"
+      "art",
+      "music"
     ],
     "gloss": {
       "lemma": "песня",
@@ -13465,7 +13470,8 @@
     ],
     "sem": [
       "thing",
-      "art"
+      "art",
+      "music"
     ],
     "gloss": {
       "lemma": "песня",
@@ -19364,7 +19370,8 @@
       "noun"
     ],
     "sem": [
-      "art"
+      "art",
+      "music"
     ],
     "characters": [
       "C-qn",
@@ -19391,7 +19398,8 @@
     "sem": [
       "thing",
       "craft",
-      "art"
+      "art",
+      "music"
     ],
     "characters": [
       "C-qn",
@@ -20002,7 +20010,8 @@
     "sem": [
       "thing",
       "sized",
-      "art"
+      "art",
+      "music"
     ],
     "characters": [
       "C-zh-51",
