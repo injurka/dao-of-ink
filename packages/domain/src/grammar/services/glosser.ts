@@ -163,15 +163,21 @@ function senseFor(lexeme: LexemeData, fills: readonly SlotFill[], placeholderRol
   return lexeme.senses?.find(sense => matchesQuery(patient, sense.when))
 }
 
-function patientPrefixForRole(role: string, fills: readonly SlotFill[]): string {
+function patientPrefixForRole(role: string, fills: readonly SlotFill[], completedFrame = false): string {
   if (!isPatientRole(role))
     return ''
 
   const predicateRole = predicateRoleForPatient(role)
   const sense = predicateSenseForRole(fills, predicateRole)
-  const prefix = sense?.patientPrefix ?? predicateFillForRole(predicateRole, fills)?.lexeme?.gloss.patientPrefix
+  const gloss = predicateFillForRole(predicateRole, fills)?.lexeme?.gloss
+  const plain = sense?.patientPrefix ?? gloss?.patientPrefix
 
-  return prefix ?? ''
+  if (!completedFrame)
+    return plain ?? ''
+
+  const completed = sense?.completedPatientPrefix ?? gloss?.completedPatientPrefix
+
+  return completed ?? plain ?? ''
 }
 
 function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
@@ -382,7 +388,7 @@ function templateVerbForm(placeholder: Placeholder, fills: readonly SlotFill[]):
   return forms[`pres${person}`] ?? forms.pres3
 }
 
-function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string | null {
+function formFor(placeholder: Placeholder, fills: readonly SlotFill[], completedFrame = false): string | null {
   const fill = fillForRole(placeholder.role, fills)
   const lexeme = fill?.lexeme
 
@@ -403,7 +409,11 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
   if ((tag === 'acc' || tag === 'gen') && isPatientRole(placeholder.role)) {
     const predicateRole = predicateRoleForPatient(placeholder.role)
     const predicate = predicateFillForRole(predicateRole, fills)?.lexeme
-    const patientCase = predicateSenseForRole(fills, predicateRole)?.patientCase ?? predicate?.gloss.patientCase
+    const sense = predicateSenseForRole(fills, predicateRole)
+    const completedCase = completedFrame
+      ? (sense?.completedPatientCase ?? predicate?.gloss.completedPatientCase)
+      : undefined
+    const patientCase = completedCase ?? sense?.patientCase ?? predicate?.gloss.patientCase
 
     if (patientCase)
       tag = patientCase
@@ -714,6 +724,8 @@ function polish(text: string, template: string): string {
 export function glossSentence(formula: SpellFormulaDefinition, fills: readonly SlotFill[]): GlossResult {
   let degraded = false
   const analyticComparative = hasAnalyticComparative(fills)
+  /** Шаблон требует совершенного прошедшего сказуемого (pastPerf). */
+  const completedFrame = /\{predicate\d*:pastPerf(?::|\})/u.test(formula.gloss)
 
   const result = formula.gloss.replace(PLACEHOLDER, (token: string, ...args: unknown[]) => {
     const offset = Number(args[args.length - 2])
@@ -740,7 +752,7 @@ export function glossSentence(formula: SpellFormulaDefinition, fills: readonly S
       return `, чем ${nominative}`
     }
 
-    const form = formFor(placeholder, fills)
+    const form = formFor(placeholder, fills, completedFrame)
 
     if (!form) {
       degraded = true
@@ -748,7 +760,7 @@ export function glossSentence(formula: SpellFormulaDefinition, fills: readonly S
       return fill.lexeme?.gloss.lemma ?? fill.character.translation
     }
 
-    const prefix = isPatientRole(placeholder.role) ? patientPrefixForRole(placeholder.role, fills) : ''
+    const prefix = isPatientRole(placeholder.role) ? patientPrefixForRole(placeholder.role, fills, completedFrame) : ''
     const needsEpentheticN = Boolean(fill.lexeme?.gloss.pronounN)
       && !form.startsWith('н')
       && (isPatientRole(placeholder.role)

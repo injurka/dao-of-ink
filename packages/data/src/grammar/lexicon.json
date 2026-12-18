@@ -720,11 +720,7 @@
         "pres2": "любишь",
         "pres3": "любит",
         "pastM": "любил",
-        "pastF": "любила",
-        "completedM": "полюбил",
-        "completedF": "полюбила",
-        "pastPerfM": "полюбил",
-        "pastPerfF": "полюбила"
+        "pastF": "любила"
       }
     }
   },
@@ -3058,9 +3054,7 @@
         "pastM": "слушал",
         "pastF": "слушала",
         "completedM": "послушал",
-        "completedF": "послушала",
-        "pastPerfM": "послушал",
-        "pastPerfF": "послушала"
+        "completedF": "послушала"
       }
     }
   },
@@ -3273,9 +3267,7 @@
         "pastM": "брал",
         "pastF": "брала",
         "completedM": "взял",
-        "completedF": "взяла",
-        "pastPerfM": "взял",
-        "pastPerfF": "взяла"
+        "completedF": "взяла"
       }
     }
   },
@@ -3312,9 +3304,7 @@
         "pastM": "клал",
         "pastF": "клала",
         "completedM": "положил",
-        "completedF": "положила",
-        "pastPerfM": "положил",
-        "pastPerfF": "положила"
+        "completedF": "положила"
       }
     }
   },
@@ -3351,10 +3341,8 @@
         "pres3": "ищет",
         "pastM": "искал",
         "pastF": "искала",
-        "completedM": "нашёл",
-        "completedF": "нашла",
-        "pastPerfM": "нашёл",
-        "pastPerfF": "нашла"
+        "completedM": "поискал",
+        "completedF": "поискала"
       }
     },
     "senses": [
@@ -3373,10 +3361,8 @@
           "pres3": "ищет деньги",
           "pastM": "искал деньги",
           "pastF": "искала деньги",
-          "completedM": "нашёл деньги",
-          "completedF": "нашла деньги",
-          "pastPerfM": "нашёл деньги",
-          "pastPerfF": "нашла деньги",
+          "completedM": "поискал деньги",
+          "completedF": "поискала деньги",
           "fut1": "буду искать деньги",
           "fut2": "будешь искать деньги",
           "fut3": "будет искать деньги"
@@ -3418,9 +3404,7 @@
         "pastM": "дарил",
         "pastF": "дарила",
         "completedM": "подарил",
-        "completedF": "подарила",
-        "pastPerfM": "подарил",
-        "pastPerfF": "подарила"
+        "completedF": "подарила"
       }
     },
     "senses": [
@@ -3509,9 +3493,7 @@
         "pastM": "использовал",
         "pastF": "использовала",
         "completedM": "использовал",
-        "completedF": "использовала",
-        "pastPerfM": "использовал",
-        "pastPerfF": "использовала"
+        "completedF": "использовала"
       }
     }
   },
@@ -3642,9 +3624,7 @@
         "pastM": "резал",
         "pastF": "резала",
         "completedM": "порезал",
-        "completedF": "порезала",
-        "pastPerfM": "порезал",
-        "pastPerfF": "порезала"
+        "completedF": "порезала"
       }
     },
     "senses": [
@@ -3721,9 +3701,7 @@
         "pastM": "варил",
         "pastF": "варила",
         "completedM": "сварил",
-        "completedF": "сварила",
-        "pastPerfM": "сварил",
-        "pastPerfF": "сварила"
+        "completedF": "сварила"
       }
     }
   },
@@ -3760,9 +3738,7 @@
         "pastM": "жёг",
         "pastF": "жгла",
         "completedM": "сжёг",
-        "completedF": "сожгла",
-        "pastPerfM": "сжёг",
-        "pastPerfF": "сожгла"
+        "completedF": "сожгла"
       }
     },
     "senses": [
@@ -3851,9 +3827,7 @@
         "pastM": "чинил",
         "pastF": "чинила",
         "completedM": "починил",
-        "completedF": "починила",
-        "pastPerfM": "починил",
-        "pastPerfF": "починила"
+        "completedF": "починила"
       }
     }
   },
@@ -3941,11 +3915,7 @@
         "pres2": "преподаёшь",
         "pres3": "преподаёт",
         "pastM": "преподавал",
-        "pastF": "преподавала",
-        "completedM": "преподал",
-        "completedF": "преподала",
-        "pastPerfM": "преподал",
-        "pastPerfF": "преподала"
+        "pastF": "преподавала"
       }
     }
   },
@@ -3983,9 +3953,7 @@
         "pastM": "спрашивал",
         "pastF": "спрашивала",
         "completedM": "спросил",
-        "completedF": "спросила",
-        "pastPerfM": "спросил",
-        "pastPerfF": "спросила"
+        "completedF": "спросила"
       }
     }
   },
@@ -4116,9 +4084,7 @@
         "pastM": "менял",
         "pastF": "меняла",
         "completedM": "поменял",
-        "completedF": "поменяла",
-        "pastPerfM": "поменял",
-        "pastPerfF": "поменяла"
+        "completedF": "поменяла"
       }
     }
   },
@@ -4155,9 +4121,7 @@
         "pastM": "считал",
         "pastF": "считала",
         "completedM": "посчитал",
-        "completedF": "посчитала",
-        "pastPerfM": "посчитал",
-        "pastPerfF": "посчитала"
+        "completedF": "посчитала"
       }
     }
   },
@@ -4194,9 +4158,7 @@
         "pastM": "выбирал",
         "pastF": "выбирала",
         "completedM": "выбрал",
-        "completedF": "выбрала",
-        "pastPerfM": "выбрал",
-        "pastPerfF": "выбрала"
+        "completedF": "выбрала"
       }
     }
   },
@@ -5792,11 +5754,7 @@
         "pres2": "любишь",
         "pres3": "любит",
         "pastM": "любил",
-        "pastF": "любила",
-        "completedM": "полюбил",
-        "completedF": "полюбила",
-        "pastPerfM": "полюбил",
-        "pastPerfF": "полюбила"
+        "pastF": "любила"
       }
     }
   },
@@ -5866,9 +5824,7 @@
         "pastM": "знал",
         "pastF": "знала",
         "completedM": "узнал",
-        "completedF": "узнала",
-        "pastPerfM": "узнал",
-        "pastPerfF": "узнала"
+        "completedF": "узнала"
       }
     }
   },
@@ -7165,11 +7121,7 @@
         "fut2": "будешь учиться",
         "fut3": "будет учиться",
         "pastM": "учился",
-        "pastF": "училась",
-        "completedM": "поучился",
-        "completedF": "поучилась",
-        "pastPerfM": "поучился",
-        "pastPerfF": "поучилась"
+        "pastF": "училась"
       }
     },
     "senses": [
@@ -7233,11 +7185,7 @@
         "fut2": "будешь работать",
         "fut3": "будет работать",
         "pastM": "работал",
-        "pastF": "работала",
-        "completedM": "поработал",
-        "completedF": "поработала",
-        "pastPerfM": "поработал",
-        "pastPerfF": "поработала"
+        "pastF": "работала"
       }
     }
   },
@@ -7274,11 +7222,7 @@
         "fut2": "будешь говорить",
         "fut3": "будет говорить",
         "pastM": "говорил",
-        "pastF": "говорила",
-        "completedM": "поговорил",
-        "completedF": "поговорила",
-        "pastPerfM": "поговорил",
-        "pastPerfF": "поговорила"
+        "pastF": "говорила"
       }
     }
   },
@@ -7317,9 +7261,7 @@
         "pastM": "писал иероглифы",
         "pastF": "писала иероглифы",
         "completedM": "написал иероглифы",
-        "completedF": "написала иероглифы",
-        "pastPerfM": "написал иероглифы",
-        "pastPerfF": "написала иероглифы"
+        "completedF": "написала иероглифы"
       }
     }
   },
@@ -7440,9 +7382,7 @@
         "pastM": "отдыхал",
         "pastF": "отдыхала",
         "completedM": "отдохнул",
-        "completedF": "отдохнула",
-        "pastPerfM": "отдохнул",
-        "pastPerfF": "отдохнула"
+        "completedF": "отдохнула"
       }
     }
   },
@@ -7487,12 +7427,28 @@
         "fut3": "будет знать",
         "pastM": "знал",
         "pastF": "знала",
-        "completedM": "узнал",
-        "completedF": "узнала",
-        "pastPerfM": "узнал",
-        "pastPerfF": "узнала"
+        "completedM": "познакомился",
+        "completedF": "познакомилась"
+      },
+      "completedPatientCase": "ins",
+      "completedPatientPrefix": "с "
+    },
+    "senses": [
+      {
+        "when": {
+          "sem": [
+            "place",
+            "readable"
+          ]
+        },
+        "forms": {
+          "completedM": "узнал",
+          "completedF": "узнала"
+        },
+        "completedPatientCase": "acc",
+        "completedPatientPrefix": ""
       }
-    }
+    ]
   },
   {
     "id": "L-jieshao",
@@ -7536,9 +7492,7 @@
         "pastM": "представлял",
         "pastF": "представляла",
         "completedM": "представил",
-        "completedF": "представила",
-        "pastPerfM": "представил",
-        "pastPerfF": "представила"
+        "completedF": "представила"
       }
     }
   },
@@ -7893,11 +7847,7 @@
         "fut2": "будешь помнить",
         "fut3": "будет помнить",
         "pastM": "помнил",
-        "pastF": "помнила",
-        "completedM": "запомнил",
-        "completedF": "запомнила",
-        "pastPerfM": "запомнил",
-        "pastPerfF": "запомнила"
+        "pastF": "помнила"
       }
     }
   },
@@ -7936,11 +7886,7 @@
         "fut2": "будешь путешествовать",
         "fut3": "будет путешествовать",
         "pastM": "путешествовал",
-        "pastF": "путешествовала",
-        "completedM": "попутешествовал",
-        "completedF": "попутешествовала",
-        "pastPerfM": "попутешествовал",
-        "pastPerfF": "попутешествовала"
+        "pastF": "путешествовала"
       }
     }
   },
@@ -7979,9 +7925,7 @@
         "pastM": "занимался спортом",
         "pastF": "занималась спортом",
         "completedM": "занялся спортом",
-        "completedF": "занялась спортом",
-        "pastPerfM": "занялся спортом",
-        "pastPerfF": "занялась спортом"
+        "completedF": "занялась спортом"
       }
     }
   },
@@ -8018,11 +7962,7 @@
         "fut2": "будешь бегать",
         "fut3": "будет бегать",
         "pastM": "бегал",
-        "pastF": "бегала",
-        "completedM": "побегал",
-        "completedF": "побегала",
-        "pastPerfM": "побегал",
-        "pastPerfF": "побегала"
+        "pastF": "бегала"
       }
     }
   },
@@ -8059,11 +7999,7 @@
         "fut2": "будешь плавать",
         "fut3": "будет плавать",
         "pastM": "плавал",
-        "pastF": "плавала",
-        "completedM": "поплавал",
-        "completedF": "поплавала",
-        "pastPerfM": "поплавал",
-        "pastPerfF": "поплавала"
+        "pastF": "плавала"
       }
     }
   },
@@ -8102,9 +8038,7 @@
         "pastM": "пел",
         "pastF": "пела",
         "completedM": "спел",
-        "completedF": "спела",
-        "pastPerfM": "спел",
-        "pastPerfF": "спела"
+        "completedF": "спела"
       }
     }
   },
@@ -15077,11 +15011,7 @@
         "pres2": "ждёшь",
         "pres3": "ждёт",
         "pastM": "ждал",
-        "pastF": "ждала",
-        "completedM": "подождал",
-        "completedF": "подождала",
-        "pastPerfM": "подождал",
-        "pastPerfF": "подождала"
+        "pastF": "ждала"
       }
     }
   },
@@ -15118,9 +15048,7 @@
         "pastM": "видел",
         "pastF": "видела",
         "completedM": "увидел",
-        "completedF": "увидела",
-        "pastPerfM": "увидел",
-        "pastPerfF": "увидела"
+        "completedF": "увидела"
       }
     }
   },
@@ -15156,9 +15084,7 @@
         "pastM": "встречался",
         "pastF": "встречалась",
         "completedM": "встретился",
-        "completedF": "встретилась",
-        "pastPerfM": "встретился",
-        "pastPerfF": "встретилась"
+        "completedF": "встретилась"
       }
     }
   },
@@ -15188,11 +15114,7 @@
         "pres2": "сидишь",
         "pres3": "сидит",
         "pastM": "сидел",
-        "pastF": "сидела",
-        "completedM": "посидел",
-        "completedF": "посидела",
-        "pastPerfM": "посидел",
-        "pastPerfF": "посидела"
+        "pastF": "сидела"
       }
     }
   },
@@ -15222,11 +15144,7 @@
         "pres2": "стоишь",
         "pres3": "стоит",
         "pastM": "стоял",
-        "pastF": "стояла",
-        "completedM": "постоял",
-        "completedF": "постояла",
-        "pastPerfM": "постоял",
-        "pastPerfF": "постояла"
+        "pastF": "стояла"
       }
     }
   },
@@ -15256,11 +15174,7 @@
         "pres2": "бегаешь",
         "pres3": "бегает",
         "pastM": "бегал",
-        "pastF": "бегала",
-        "completedM": "побегал",
-        "completedF": "побегала",
-        "pastPerfM": "побегал",
-        "pastPerfF": "побегала"
+        "pastF": "бегала"
       }
     }
   },
@@ -15291,10 +15205,8 @@
         "pres3": "смеётся",
         "pastM": "смеялся",
         "pastF": "смеялась",
-        "completedM": "посмеялся",
-        "completedF": "посмеялась",
-        "pastPerfM": "посмеялся",
-        "pastPerfF": "посмеялась"
+        "completedM": "засмеялся",
+        "completedF": "засмеялась"
       }
     }
   },
@@ -15325,10 +15237,8 @@
         "pres3": "плачет",
         "pastM": "плакал",
         "pastF": "плакала",
-        "completedM": "поплакал",
-        "completedF": "поплакала",
-        "pastPerfM": "поплакал",
-        "pastPerfF": "поплакала"
+        "completedM": "заплакал",
+        "completedF": "заплакала"
       }
     }
   },
@@ -15369,9 +15279,7 @@
         "pastM": "убирал",
         "pastF": "убирала",
         "completedM": "убрал",
-        "completedF": "убрала",
-        "pastPerfM": "убрал",
-        "pastPerfF": "убрала"
+        "completedF": "убрала"
       }
     }
   },
@@ -15413,9 +15321,7 @@
         "pastM": "приводил в порядок",
         "pastF": "приводила в порядок",
         "completedM": "привёл в порядок",
-        "completedF": "привела в порядок",
-        "pastPerfM": "привёл в порядок",
-        "pastPerfF": "привела в порядок"
+        "completedF": "привела в порядок"
       }
     }
   },
@@ -15491,9 +15397,7 @@
         "pastM": "переносил",
         "pastF": "переносила",
         "completedM": "перенёс",
-        "completedF": "перенесла",
-        "pastPerfM": "перенёс",
-        "pastPerfF": "перенесла"
+        "completedF": "перенесла"
       }
     }
   },
@@ -15530,9 +15434,7 @@
         "pastM": "толкал",
         "pastF": "толкала",
         "completedM": "толкнул",
-        "completedF": "толкнула",
-        "pastPerfM": "толкнул",
-        "pastPerfF": "толкнула"
+        "completedF": "толкнула"
       }
     }
   },
@@ -15569,9 +15471,7 @@
         "pastM": "тянул",
         "pastF": "тянула",
         "completedM": "потянул",
-        "completedF": "потянула",
-        "pastPerfM": "потянул",
-        "pastPerfF": "потянула"
+        "completedF": "потянула"
       }
     }
   },
@@ -15608,9 +15508,7 @@
         "pastM": "получал",
         "pastF": "получала",
         "completedM": "получил",
-        "completedF": "получила",
-        "pastPerfM": "получил",
-        "pastPerfF": "получила"
+        "completedF": "получила"
       }
     }
   },
@@ -15648,9 +15546,7 @@
         "pastM": "встречал",
         "pastF": "встречала",
         "completedM": "встретил",
-        "completedF": "встретила",
-        "pastPerfM": "встретил",
-        "pastPerfF": "встретила"
+        "completedF": "встретила"
       }
     },
     "senses": [
@@ -15800,9 +15696,7 @@
         "pastM": "сажал",
         "pastF": "сажала",
         "completedM": "посадил",
-        "completedF": "посадила",
-        "pastPerfM": "посадил",
-        "pastPerfF": "посадила"
+        "completedF": "посадила"
       }
     }
   },
@@ -15853,9 +15747,7 @@
         "pastM": "выращивал",
         "pastF": "выращивала",
         "completedM": "вырастил",
-        "completedF": "вырастила",
-        "pastPerfM": "вырастил",
-        "pastPerfF": "вырастила"
+        "completedF": "вырастила"
       }
     },
     "senses": [
@@ -15926,9 +15818,7 @@
         "pastM": "срывал",
         "pastF": "срывала",
         "completedM": "сорвал",
-        "completedF": "сорвала",
-        "pastPerfM": "сорвал",
-        "pastPerfF": "сорвала"
+        "completedF": "сорвала"
       }
     }
   },
@@ -15964,9 +15854,7 @@
         "pastM": "готовил еду",
         "pastF": "готовила еду",
         "completedM": "приготовил еду",
-        "completedF": "приготовила еду",
-        "pastPerfM": "приготовил еду",
-        "pastPerfF": "приготовила еду"
+        "completedF": "приготовила еду"
       }
     }
   },
@@ -16002,9 +15890,7 @@
         "pastM": "мыл руки",
         "pastF": "мыла руки",
         "completedM": "вымыл руки",
-        "completedF": "вымыла руки",
-        "pastPerfM": "вымыл руки",
-        "pastPerfF": "вымыла руки"
+        "completedF": "вымыла руки"
       }
     }
   },
@@ -16040,9 +15926,7 @@
         "pastM": "мылся",
         "pastF": "мылась",
         "completedM": "помылся",
-        "completedF": "помылась",
-        "pastPerfM": "помылся",
-        "pastPerfF": "помылась"
+        "completedF": "помылась"
       }
     }
   },
@@ -16078,9 +15962,7 @@
         "pastM": "пил вино",
         "pastF": "пила вино",
         "completedM": "выпил вина",
-        "completedF": "выпила вина",
-        "pastPerfM": "выпил вина",
-        "pastPerfF": "выпила вина"
+        "completedF": "выпила вина"
       }
     }
   },
@@ -16116,9 +15998,7 @@
         "pastM": "слушал песни",
         "pastF": "слушала песни",
         "completedM": "послушал песни",
-        "completedF": "послушала песни",
-        "pastPerfM": "послушал песни",
-        "pastPerfF": "послушала песни"
+        "completedF": "послушала песни"
       }
     }
   },
@@ -16152,11 +16032,7 @@
         "pres2": "танцуешь",
         "pres3": "танцует",
         "pastM": "танцевал",
-        "pastF": "танцевала",
-        "completedM": "потанцевал",
-        "completedF": "потанцевала",
-        "pastPerfM": "потанцевал",
-        "pastPerfF": "потанцевала"
+        "pastF": "танцевала"
       }
     }
   },
@@ -16192,9 +16068,7 @@
         "pastM": "гулял",
         "pastF": "гуляла",
         "completedM": "погулял",
-        "completedF": "погуляла",
-        "pastPerfM": "погулял",
-        "pastPerfF": "погуляла"
+        "completedF": "погуляла"
       }
     }
   },
@@ -16229,10 +16103,10 @@
         "pres3": "занимается на уроке",
         "pastM": "занимался на уроке",
         "pastF": "занималась на уроке",
-        "completedM": "позанимался на уроке",
-        "completedF": "позанималась на уроке",
-        "pastPerfM": "позанимался на уроке",
-        "pastPerfF": "позанималась на уроке"
+        "completedM": "был на уроке",
+        "completedF": "была на уроке",
+        "pastPerfM": "был на уроке",
+        "pastPerfF": "была на уроке"
       }
     }
   },
@@ -16267,10 +16141,10 @@
         "pres3": "заканчивает урок",
         "pastM": "заканчивал урок",
         "pastF": "заканчивала урок",
-        "completedM": "закончил урок",
-        "completedF": "закончила урок",
-        "pastPerfM": "закончил урок",
-        "pastPerfF": "закончила урок"
+        "completedM": "закончил занятия",
+        "completedF": "закончила занятия",
+        "pastPerfM": "закончил занятия",
+        "pastPerfF": "закончила занятия"
       }
     }
   },
@@ -16306,9 +16180,7 @@
         "pastM": "ходил на работу",
         "pastF": "ходила на работу",
         "completedM": "пошёл на работу",
-        "completedF": "пошла на работу",
-        "pastPerfM": "пошёл на работу",
-        "pastPerfF": "пошла на работу"
+        "completedF": "пошла на работу"
       }
     }
   },
@@ -16380,11 +16252,7 @@
         "pres2": "находишься на каникулах",
         "pres3": "находится на каникулах",
         "pastM": "был на каникулах",
-        "pastF": "была на каникулах",
-        "completedM": "ушёл на каникулы",
-        "completedF": "ушла на каникулы",
-        "pastPerfM": "ушёл на каникулы",
-        "pastPerfF": "ушла на каникулы"
+        "pastF": "была на каникулах"
       }
     }
   },
@@ -16434,11 +16302,7 @@
         "pres2": "упражняешься",
         "pres3": "упражняется",
         "pastM": "упражнялся",
-        "pastF": "упражнялась",
-        "completedM": "поупражнялся",
-        "completedF": "поупражнялась",
-        "pastPerfM": "поупражнялся",
-        "pastPerfF": "поупражнялась"
+        "pastF": "упражнялась"
       }
     },
     "senses": [
@@ -16672,9 +16536,7 @@
         "pastM": "встречал",
         "pastF": "встречала",
         "completedM": "встретил",
-        "completedF": "встретила",
-        "pastPerfM": "встретил",
-        "pastPerfF": "встретила"
+        "completedF": "встретила"
       }
     }
   },
@@ -17364,10 +17226,8 @@
         "pres3": "кашляет",
         "pastM": "кашлял",
         "pastF": "кашляла",
-        "completedM": "покашлял",
-        "completedF": "покашляла",
-        "pastPerfM": "покашлял",
-        "pastPerfF": "покашляла"
+        "completedM": "кашлянул",
+        "completedF": "кашлянула"
       }
     }
   },
@@ -17823,9 +17683,7 @@
         "pastM": "использовал",
         "pastF": "использовала",
         "completedM": "использовал",
-        "completedF": "использовала",
-        "pastPerfM": "использовал",
-        "pastPerfF": "использовала"
+        "completedF": "использовала"
       }
     }
   },
@@ -17866,10 +17724,8 @@
         "pres3": "ищет",
         "pastM": "искал",
         "pastF": "искала",
-        "completedM": "нашёл",
-        "completedF": "нашла",
-        "pastPerfM": "нашёл",
-        "pastPerfF": "нашла"
+        "completedM": "поискал",
+        "completedF": "поискала"
       }
     }
   },
@@ -43283,10 +43139,8 @@
         "fut3": "будет вести машину",
         "pastM": "вёл машину",
         "pastF": "вела машину",
-        "completedM": "повёл машину",
-        "completedF": "повела машину",
-        "pastPerfM": "повёл машину",
-        "pastPerfF": "повела машину"
+        "completedM": "поехал на машине",
+        "completedF": "поехала на машине"
       }
     },
     "characters": [
@@ -56873,11 +56727,7 @@
         "pastF": "пасла овец",
         "fut1": "буду пасти овец",
         "fut2": "будешь пасти овец",
-        "fut3": "будет пасти овец",
-        "completedM": "попас овец",
-        "completedF": "попасла овец",
-        "pastPerfM": "попас овец",
-        "pastPerfF": "попасла овец"
+        "fut3": "будет пасти овец"
       }
     },
     "preferWhole": true
