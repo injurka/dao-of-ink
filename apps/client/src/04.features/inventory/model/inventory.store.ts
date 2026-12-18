@@ -14,11 +14,9 @@ import {
   currentProgressionShift,
   currentProgressionStep,
   exchangeCharacters,
-  FIRST_AMULET_ALREADY_LEARNED,
   FIRST_AMULET_CHARACTERS,
   FIRST_SCROLL_COMPLETION_REPUTATION,
   getCharacterLessonOfferIds,
-  getCraftedAmuletCopperValue,
   getDailyMeaningReviewIds,
   getDueWordReviewIds,
   getLessonBarterTerms,
@@ -36,24 +34,18 @@ import {
   markStepStarted,
   matchesLessonBarterTerms,
   MEANING_REVIEW_RULES,
-  migrateProgressionFromLegacy,
   openProgressionSections,
-  PROGRESSION_VERSION,
   recordCustomerMemory,
   recordProgressionAction,
-  restoreEarlyAmuletActions,
-  restoreLateCampaignActions,
-  restoreMoonTutorialActions,
-  restorePhraseJournal,
   reviewMeaningCard,
   SPELL_FORMULAS,
   stepAwaitingGrant,
   stepOpenCharacterIds,
 } from '@dao-of-ink/domain'
-import { createInventoryRepository, scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
+import { createInitialGameState, createInventoryRepository, scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
 import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
 
-export const MAX_WRITING_HEARTS = 3
+export const MAX_WRITING_HEARTS = initialInventory.writingHearts
 
 export interface WritingOutcomeRecordInput {
   characterId: string | null
@@ -215,124 +207,55 @@ export const useInventoryStore = defineStore('inventory', () => {
     }
   }
 
-  function cloneScrollSolutionsMap(map?: CompletedScrollSolutionsMap): CompletedScrollSolutionsMap {
-    if (!map)
-      return {}
-
+  function cloneScrollSolutionsMap(map: CompletedScrollSolutionsMap): CompletedScrollSolutionsMap {
     return Object.fromEntries(Object.entries(map).map(([scrollId, solution]) => [scrollId, cloneScrollSolution(solution)]))
   }
 
+  function clonePhraseJournal(entries: readonly PhraseJournalEntry[]): PhraseJournalEntry[] {
+    return entries.map(entry => ({
+      ...entry,
+      characterIds: [...entry.characterIds],
+      sourceCounts: { ...entry.sourceCounts },
+    }))
+  }
+
   function restoreState(state: Omit<GameState, 'id'>) {
-    inkCapacity.value = state.inkCapacity ?? Math.max(initialInventory.inkCapacity, state.ink)
+    inkCapacity.value = state.inkCapacity
     ink.value = Math.min(state.ink, inkCapacity.value)
     coins.value = state.coins
-    reputation.value = state.reputation ?? initialInventory.reputation
-    day.value = Math.max(initialInventory.day, state.day ?? initialInventory.day)
-    shopTraffic.value = state.shopTraffic ?? initialShopTraffic
-    const rawStep = state.tutorialStep as string | undefined
-    tutorialStep.value = rawStep === 'craft' || rawStep === 'scroll' ? 'write' : (state.tutorialStep ?? 'done')
-    discoveredScreens.value = [...(state.discoveredScreens ?? [])]
-    seenHints.value = [...(state.seenHints ?? [])]
-    completedOrderIds.value = [...(state.completedOrderIds ?? [])]
+    reputation.value = state.reputation
+    day.value = state.day
+    shopTraffic.value = { ...state.shopTraffic }
+    tutorialStep.value = state.tutorialStep
+    discoveredScreens.value = [...state.discoveredScreens]
+    seenHints.value = [...state.seenHints]
+    completedOrderIds.value = [...state.completedOrderIds]
     unlockedCharacters.value = [...state.unlockedCharacters]
-    dailyStudyCharacterIds.value = [...(state.dailyStudyCharacterIds ?? state.unlockedCharacters)]
+    dailyStudyCharacterIds.value = [...state.dailyStudyCharacterIds]
     quantities.value = { ...state.quantities }
     meaningReviewDays.value = { ...state.meaningReviewDays }
     meaningReviewProgress.value = { ...state.meaningReviewProgress }
     wordReviewDays.value = { ...state.wordReviewDays }
     wordReviewProgress.value = { ...state.wordReviewProgress }
-    writingHearts.value = state.writingHearts ?? MAX_WRITING_HEARTS
-    srsProgress.value = Object.fromEntries(Object.entries(state.srsProgress ?? {}).map(([id, card]) => [id, { ...card }]))
-    ownedScrollIds.value = [...(state.ownedScrollIds ?? initialInventory.ownedScrollIds)]
-    completedScrollIds.value = [...(state.completedScrollIds ?? [])]
+    writingHearts.value = state.writingHearts
+    srsProgress.value = Object.fromEntries(Object.entries(state.srsProgress).map(([id, card]) => [id, { ...card }]))
+    ownedScrollIds.value = [...state.ownedScrollIds]
+    completedScrollIds.value = [...state.completedScrollIds]
     completedScrollSolutions.value = cloneScrollSolutionsMap(state.completedScrollSolutions)
-    revealedScrollMapIds.value = [...(state.revealedScrollMapIds ?? state.completedScrollIds ?? [])]
-    ownedFormulaIds.value = [...(state.ownedFormulaIds ?? initialInventory.ownedFormulaIds)]
-    craftedAmulets.value = (state.craftedAmulets ?? []).map(amulet => ({
+    revealedScrollMapIds.value = [...state.revealedScrollMapIds]
+    ownedFormulaIds.value = [...state.ownedFormulaIds]
+    craftedAmulets.value = state.craftedAmulets.map(amulet => ({
       ...amulet,
-      baseValueCopper: getCraftedAmuletCopperValue(amulet, catalog),
       characterIds: [...amulet.characterIds],
     }))
-    phraseJournal.value = restorePhraseJournal(state.phraseJournal, craftedAmulets.value)
-    customerMemories.value = state.customerMemories
-      ? Object.fromEntries(Object.entries(state.customerMemories).map(([key, entry]) => [key, { ...entry }]))
-      : {}
-    masterSealDay.value = state.masterSealDay ?? null
-    passedExamDays.value = [...(state.passedExamDays ?? [])]
-    const repairedJournal = phraseJournal.value.length !== (state.phraseJournal?.length ?? 0)
-      || state.phraseJournal?.some(entry => !entry.sourceCounts)
-
-    progression.value = state.progression
-      ? {
-          version: state.progression.version,
-          completedActionIds: [...state.progression.completedActionIds],
-          startedStepIds: [...state.progression.startedStepIds],
-        }
-      // Снимок без прогресса (пресет разработчика, импорт) переносим по фактам сейва.
-      : migrateProgressionFromLegacy({
-          unlockedCharacterIds: state.unlockedCharacters,
-          srsProgress: state.srsProgress ?? {},
-          completedScrollIds: state.completedScrollIds ?? [],
-          completedOrderIds: state.completedOrderIds ?? [],
-          craftedAmuletTexts: (state.craftedAmulets ?? []).map(amulet => amulet.text),
-          day: state.day,
-          firstTradeSceneId: 'NPC-farmer-day1',
-        })
-
-    // Старый клиент завершал обучение лавки без записи продажи в учебный план.
-    const firstSale = progressionActions.sell('R-shui').id
-    const restoreFirstSale = !hasProgressionAction(firstSale)
-      && (hasCompletedCampaignScene(completedOrderIds.value, 'NPC-farmer-day1')
-        || (state.tutorialStep === 'done' && hasProgressionAction(progressionActions.trace('R-shui').id)))
-
-    if (restoreFirstSale)
-      recordProgressionEvent(firstSale)
-
-    const previousVersion = state.progression?.version ?? PROGRESSION_VERSION
-    const outdatedProgression = previousVersion < PROGRESSION_VERSION
-
-    if (outdatedProgression) {
-      const previous = progression.value
-      const restoredActions = [
-        ...restoreLateCampaignActions(unlockedCharacters.value, completedOrderIds.value),
-        ...restoreMoonTutorialActions(unlockedCharacters.value),
-        ...restoreEarlyAmuletActions(previous.completedActionIds),
-      ]
-      const recorded = new Set(previous.completedActionIds)
-
-      // Учебные шаги главы 1 получили новые номера после переноса Луны и Света в главу 0.
-
-      progression.value = {
-        version: PROGRESSION_VERSION,
-        completedActionIds: [...previous.completedActionIds, ...restoredActions.filter(id => !recorded.has(id))],
-        startedStepIds: previousVersion < 4
-          ? previous.startedStepIds.filter(id => !id.startsWith('ch1-'))
-          : previous.startedStepIds,
-      }
+    phraseJournal.value = clonePhraseJournal(state.phraseJournal)
+    customerMemories.value = Object.fromEntries(Object.entries(state.customerMemories).map(([key, entry]) => [key, { ...entry }]))
+    masterSealDay.value = state.masterSealDay
+    passedExamDays.value = [...state.passedExamDays]
+    progression.value = {
+      completedActionIds: [...state.progression.completedActionIds],
+      startedStepIds: [...state.progression.startedStepIds],
     }
-
-    const needsSunLesson = unlockedCharacters.value.includes('R-ri')
-      && !hasProgressionAction('lesson:R-ri')
-
-    if (needsSunLesson)
-      recordProgressionEvent(progressionActions.lesson('R-ri').id)
-
-    const canKeepBookProgress = !hasProgressionAction('guide:book-water')
-      && (previousVersion < 2 || !state.progression)
-      && day.value > 1
-      && hasProgressionAction(firstSale)
-      && hasProgressionAction('lesson:R-ri')
-
-    if (canKeepBookProgress)
-      recordProgressionEvent(progressionActions.guide('book-water').id)
-
-    const needsBuyLesson = hasProgressionAction(FIRST_AMULET_ALREADY_LEARNED)
-      && !unlockedCharacters.value.includes('R-mai')
-
-    if (needsBuyLesson)
-      unlockedCharacters.value.push('R-mai')
-
-    return repairedJournal || restoreFirstSale || outdatedProgression || needsSunLesson || canKeepBookProgress || needsBuyLesson || !state.dailyStudyCharacterIds
   }
 
   function load() {
@@ -340,11 +263,8 @@ export const useInventoryStore = defineStore('inventory', () => {
       return Promise.resolve()
 
     loading ??= repo.loadState().then(async (state) => {
-      const repaired = restoreState(state)
+      restoreState(state)
       await syncProgression()
-
-      if (repaired)
-        await save()
 
       isLoaded.value = true
     }).catch((cause) => {
@@ -398,16 +318,11 @@ export const useInventoryStore = defineStore('inventory', () => {
         ...amulet,
         characterIds: [...amulet.characterIds],
       })),
-      phraseJournal: phraseJournal.value.map(entry => ({
-        ...entry,
-        characterIds: [...entry.characterIds],
-        sourceCounts: { ...entry.sourceCounts },
-      })),
+      phraseJournal: clonePhraseJournal(phraseJournal.value),
       customerMemories: Object.fromEntries(Object.entries(customerMemories.value).map(([key, entry]) => [key, { ...entry }])),
       masterSealDay: masterSealDay.value,
       passedExamDays: [...passedExamDays.value],
       progression: {
-        version: progression.value.version,
         completedActionIds: [...progression.value.completedActionIds],
         startedStepIds: [...progression.value.startedStepIds],
       },
@@ -845,8 +760,8 @@ export const useInventoryStore = defineStore('inventory', () => {
     scrollId: string,
     ingredients: string[],
     resultCharacterId: string,
-    owner?: string,
-    solution?: CompletedScrollSolution,
+    owner: string | undefined,
+    solution: CompletedScrollSolution,
   ) {
     await load()
 
@@ -881,11 +796,9 @@ export const useInventoryStore = defineStore('inventory', () => {
       reputation.value += FIRST_SCROLL_COMPLETION_REPUTATION
     }
 
-    if (solution) {
-      completedScrollSolutions.value = {
-        ...completedScrollSolutions.value,
-        [scrollId]: cloneScrollSolution(solution),
-      }
+    completedScrollSolutions.value = {
+      ...completedScrollSolutions.value,
+      [scrollId]: cloneScrollSolution(solution),
     }
 
     if (!revealedScrollMapIds.value.includes(scrollId))
@@ -1013,10 +926,6 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   function getCharacterLessonPrice(characterId: string): number {
     if (characterId === 'R-shui')
-      return 0
-
-    // Старое сохранение могло пройти рассвет и потратить выручку до урока 日.
-    if (characterId === 'R-ri' && day.value > 1 && coins.value < 2)
       return 0
 
     if (progressionStep.value?.chapter === 0 && (characterId === 'R-ni' || characterId === 'R-mai'))
@@ -1173,10 +1082,13 @@ export const useInventoryStore = defineStore('inventory', () => {
     ownedScrollIds.value = [...new Set([...ownedScrollIds.value, ...TUTORIAL_SKIP.ownedScrollIds])]
     completedScrollIds.value = [...new Set([...completedScrollIds.value, ...TUTORIAL_SKIP.completedScrollIds])]
     ownedFormulaIds.value = [...new Set([...ownedFormulaIds.value, ...TUTORIAL_SKIP.ownedFormulaIds])]
-    craftedAmulets.value = [
-      ...craftedAmulets.value,
-      ...tutorialSkipAmulets().filter(amulet => !craftedAmulets.value.some(crafted => crafted.id === amulet.id)),
-    ]
+    const grantedAmulets = tutorialSkipAmulets().filter(amulet => !craftedAmulets.value.some(crafted => crafted.id === amulet.id))
+
+    craftedAmulets.value = [...craftedAmulets.value, ...grantedAmulets]
+
+    for (const amulet of grantedAmulets)
+      phraseJournal.value = addJournalRecord(phraseJournal.value, journalRecordFromAmulet(amulet), amulet.createdAtDay)
+
     progression.value = completedChapterProgression(0)
 
     await syncProgression()
@@ -1281,26 +1193,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   }
 
   function reset() {
-    return replaceState({
-      ...initialInventory,
-      tutorialStep: initialInventory.tutorialStep,
-      discoveredScreens: [...initialInventory.discoveredScreens],
-      seenHints: [...initialInventory.seenHints],
-      completedOrderIds: [],
-      unlockedCharacters: Object.keys(initialInventory.quantities),
-      srsProgress: {},
-      ownedScrollIds: [...initialInventory.ownedScrollIds],
-      completedScrollIds: [...initialInventory.completedScrollIds],
-      completedScrollSolutions: {},
-      revealedScrollMapIds: [],
-      ownedFormulaIds: [...initialInventory.ownedFormulaIds],
-      craftedAmulets: [],
-      phraseJournal: [],
-      customerMemories: {},
-      masterSealDay: null,
-      passedExamDays: [],
-      progression: createProgressionState(),
-    })
+    return replaceState(createInitialGameState())
   }
 
   return {

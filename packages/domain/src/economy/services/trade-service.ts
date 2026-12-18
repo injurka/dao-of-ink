@@ -9,7 +9,7 @@ import { allCharacters } from '@dao-of-ink/data/characters'
 import { getChapterByNumber, getChapterNumber, getChapterRoster } from '@dao-of-ink/data/curriculum'
 import { customers as defaultCustomers, merchantOffers as defaultMerchantOffers } from '@dao-of-ink/data/shop'
 import { canCustomerSpawn } from '../../book/services/chapter-pacing'
-import { getCraftedAmuletCopperValue, getSpellFormulaById } from '../../grammar/services/grammar-service'
+import { getSpellFormulaById } from '../../grammar/services/grammar-service'
 import { evaluateFormula } from '../../grammar/services/parser'
 import { matchesPhraseRequest } from '../../grammar/services/phrase-request'
 import { AMULET_MARGIN_MULTIPLIER, getAmuletMaterialFloorCopper } from '../../grammar/value-objects/amulet-values'
@@ -355,8 +355,7 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   const hasAcceptedItem = customer.acceptedItemIds.some(id => amulet.characterIds.includes(id))
 
   if (hasAcceptedItem || hasMatchingTag) {
-    const amuletValue = getCraftedAmuletCopperValue(amulet, charById)
-    const copperReward = Math.round(Math.max(customer.reward.copper, amuletValue, materialFloor) * (amulet.withoutStencil ? 1.15 : 1))
+    const copperReward = Math.round(Math.max(customer.reward.copper, amulet.baseValueCopper, materialFloor) * (amulet.withoutStencil ? 1.15 : 1))
     const reputationReward = customer.reward.reputation + (amulet.withoutStencil ? 1 : 0)
 
     return {

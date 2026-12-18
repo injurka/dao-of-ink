@@ -1,5 +1,5 @@
 import { allCharacters, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
-import { currentProgressionStep, getShopCampaignProgress, isChapterComplete, isSrsMastered, openProgressionSections, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { currentProgressionStep, getShopCampaignProgress, isCampaignComplete, isChapterComplete, isSrsMastered, openProgressionSections, SPELL_FORMULAS } from '@dao-of-ink/domain'
 import { describe, expect, it } from 'bun:test'
 import { gameStatePresets } from './game-state-presets'
 
@@ -33,22 +33,24 @@ describe('game state presets', () => {
 
   it('skips the whole chapter zero and opens the campaign on its first shift', () => {
     const { snapshot } = gameStatePresets.find(preset => preset.id === 'after-tutorial')!
-    const progression = snapshot.progression!
+    const progression = snapshot.progression
 
     expect(isChapterComplete(0, progression)).toBe(true)
     expect(currentProgressionStep(progression)?.id).toBe('ch1-step01')
     expect(openProgressionSections(progression)).toEqual(expect.arrayContaining(['calligraphy', 'counter', 'known-shelf', 'scrolls', 'amulets']))
     expect(snapshot.craftedAmulets.map(amulet => amulet.text)).toContain('你买水')
+    expect(snapshot.phraseJournal.map(entry => entry.text)).toContain('你买水')
     expect(snapshot.completedScrollIds).toContain('scroll-ming')
     expect(snapshot.ownedFormulaIds).toContain('F-svo')
     expect(snapshot.seenHints).toContain('ch0-review')
   })
 
-  it('keeps the skipped training out of the later presets', () => {
-    const later = gameStatePresets.filter(preset => preset.id === 'mid' || preset.id === 'master')
+  it('records each introductory stage in the preset itself', () => {
+    const [start, firstDay, secondDay] = gameStatePresets
 
-    expect(later.every(preset => preset.snapshot.progression === undefined)).toBe(true)
-    expect(later.every(preset => preset.snapshot.craftedAmulets.length === 0)).toBe(true)
+    expect(start?.snapshot.progression.completedActionIds).toEqual([])
+    expect(firstDay?.snapshot.progression.completedActionIds).toEqual(['trace:R-shui'])
+    expect(currentProgressionStep(secondDay!.snapshot.progression)?.id).toBe('ch0-step03')
   })
 
   it('fully populates the master save with live content', () => {
@@ -61,5 +63,6 @@ describe('game state presets', () => {
     expect(snapshot.ownedFormulaIds).toEqual(SPELL_FORMULAS.map(formula => formula.id))
     expect(campaign.totalCount).toBeGreaterThan(0)
     expect(campaign.completedCount).toBe(campaign.totalCount)
+    expect(isCampaignComplete(snapshot.progression)).toBe(true)
   })
 })

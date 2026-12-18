@@ -34,16 +34,6 @@ function estimateAmuletCopperValue(formula: SpellFormulaDefinition, characters: 
   return withoutStencil ? value * 2 : value
 }
 
-export function getCraftedAmuletCopperValue(amulet: CraftedAmulet, catalog: ReadonlyMap<string, CharacterData> = defaultCharactersById): number {
-  const formula = getSpellFormulaById(amulet.formulaId)
-  const characters = amulet.characterIds.map(id => catalog.get(id))
-
-  if (!formula || !characters.every(character => character !== undefined))
-    return amulet.baseValueCopper
-
-  return estimateAmuletCopperValue(formula, characters, amulet.withoutStencil)
-}
-
 interface Reading {
   pinyin: string
   translation: string

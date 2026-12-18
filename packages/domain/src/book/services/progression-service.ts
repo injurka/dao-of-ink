@@ -1,6 +1,5 @@
 import type { ProgressionRequirement, ProgressionStepData } from '@dao-of-ink/data'
 import { getRosterLessonsUpToDayFrom, progressionActionIds, progressionPlan } from '@dao-of-ink/data/curriculum'
-import { hasCompletedCampaignScene } from '../../economy/services/campaign-service'
 import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
 
 /**
@@ -10,13 +9,7 @@ import { CHAPTER_ZERO_HINTS } from '../value-objects/chapter-zero-hints'
  * хранятся среди известных знаков в инвентаре.
  */
 
-export const PROGRESSION_VERSION = 5
-
-export const FIRST_AMULET_ALREADY_LEARNED = 'guide:amulet-already-learned'
-
 export interface ProgressionState {
-  /** Версия правил переноса сохранения. */
-  version: number
   completedActionIds: string[]
   /** Шаги, для которых подготовлены предусмотренные планом свитки и формулы. */
   startedStepIds: string[]
@@ -26,7 +19,7 @@ const knownActions = new Set(progressionActionIds())
 const lateLessonCharacterIds = new Set(progressionPlan.filter(step => step.chapter >= 5).flatMap(step => step.newCharacters))
 
 export function createProgressionState(): ProgressionState {
-  return { version: PROGRESSION_VERSION, completedActionIds: [], startedStepIds: [] }
+  return { completedActionIds: [], startedStepIds: [] }
 }
 
 /** Сколько раз игрок выполнил каждое действие: смены повторения требуют второго раза. */
@@ -167,7 +160,7 @@ export function recordProgressionAction(state: ProgressionState, actionId: strin
   if (state.completedActionIds.at(-1) === actionId)
     return state
 
-  return { ...state, completedActionIds: [...state.completedActionIds, actionId], version: PROGRESSION_VERSION }
+  return { ...state, completedActionIds: [...state.completedActionIds, actionId] }
 }
 
 /** Текущий шаг, для которого ещё не подготовлены свиток или формула. */
@@ -214,150 +207,8 @@ export function completedChapterProgression(chapter: number, plan: readonly Prog
   return { ...createProgressionState(), completedActionIds, startedStepIds }
 }
 
-/** Известные знаки и проведённые сделки из бывшего календаря глав 5–9. */
-export function restoreLateCampaignActions(unlockedCharacterIds: readonly string[], completedOrderIds: readonly string[]): string[] {
-  const known = new Set(unlockedCharacterIds)
-
-  return progressionPlan
-    .filter(step => step.chapter >= 5 && step.chapter <= 9)
-    .flatMap(step => step.requirements.flatMap(requirement => requirement.actions))
-    .filter((id) => {
-      if (id.startsWith('trace:'))
-        return known.has(id.slice('trace:'.length))
-
-      return id.startsWith('visit:') && hasCompletedCampaignScene(completedOrderIds, id.slice('visit:'.length))
-    })
-}
-
 export function getProgressionVisitorId(step: ProgressionStepData | undefined): string | undefined {
   return step?.requirements.flatMap(requirement => requirement.actions)
     .find(action => action.startsWith('visit:'))
     ?.slice('visit:'.length)
-}
-
-/** Старая Луна уже была получена до введения заказа на 日 и учебного обмена. */
-export function restoreMoonTutorialActions(unlockedCharacterIds: readonly string[]): string[] {
-  return unlockedCharacterIds.includes('R-yue')
-    ? ['visit:NPC-farmer-day2-sun', 'lesson:R-yue']
-    : []
-}
-
-/** Засчитать прежние амулеты как учебные действия, сохранив сами амулеты в исходном виде. */
-export function restoreEarlyAmuletActions(completedActionIds: readonly string[]): string[] {
-  const completed = new Set(completedActionIds)
-  const restored: string[] = []
-
-  if (['amulet:你喝水', 'amulet:你喝水吗', 'amulet:你喝茶吗'].some(id => completed.has(id)))
-    restored.push(FIRST_AMULET_ALREADY_LEARNED)
-
-  if (completed.has('amulet:你喝水吗'))
-    restored.push('amulet:你买水吗')
-
-  return restored.filter(id => !completed.has(id))
-}
-
-export interface LegacySaveFacts {
-  unlockedCharacterIds: readonly string[]
-  srsProgress: Readonly<Record<string, { repetitions: number, lastReviewedDay: number | null }>>
-  completedScrollIds: readonly string[]
-  completedOrderIds: readonly string[]
-  craftedAmuletTexts: readonly string[]
-  /** Сюжетная сцена первой сделки: подтверждает продажу первого знака. */
-  firstTradeSceneId?: string
-  day?: number
-}
-
-const COMPLETION_PREFIX = 'story:'
-
-const TRACE_KINDS = new Set(['trace'])
-const RECALL_KINDS = new Set(['recall'])
-const SELL_KINDS = new Set(['sell'])
-const SCROLL_KINDS = new Set(['scroll'])
-const AMULET_KINDS = new Set(['amulet'])
-
-/** Порог «воспроизведено по памяти»: две удачные попытки без подсказки. */
-const INDEPENDENT_RECALL_REPETITIONS = 2
-
-function actionKind(actionId: string): string {
-  return actionId.slice(0, actionId.indexOf(':'))
-}
-
-function actionSubject(actionId: string): string {
-  return actionId.slice(actionId.indexOf(':') + 1)
-}
-
-/**
- * Перенос старого календарного сохранения на шаги.
- *
- * Известный знак остаётся известным, пропись по
- * образцу закрывается уже известным знаком, повторение по памяти засчитывается только
- * по подтверждающей карточке SRS (иначе игроку предложат короткую проверку), сданные
- * свитки и амулеты переносятся по своим журналам. Новые карточки при переносе не выдаются:
- * знаки шагов, которые уже открыты, помечаются выданными.
- */
-export function migrateProgressionFromLegacy(facts: LegacySaveFacts): ProgressionState {
-  const known = new Set(facts.unlockedCharacterIds)
-  const scrolls = new Set(facts.completedScrollIds)
-  const amulets = new Set(facts.craftedAmuletTexts)
-  const firstTradeDone = Boolean(facts.firstTradeSceneId)
-    && facts.completedOrderIds.some(id => id.startsWith(`${COMPLETION_PREFIX}${facts.firstTradeSceneId}:`))
-
-  const moonTutorialActions = new Set(restoreMoonTutorialActions(facts.unlockedCharacterIds))
-  const earlyAmuletActions = new Set(restoreEarlyAmuletActions(facts.craftedAmuletTexts.map(text => `amulet:${text}`)))
-  const completedActionIds = progressionActionIds().flatMap((id) => {
-    if (moonTutorialActions.has(id) || earlyAmuletActions.has(id))
-      return [id]
-
-    const subject = actionSubject(id)
-    const kind = actionKind(id)
-    const card = facts.srsProgress[subject]
-    const independentRecalls = card && card.lastReviewedDay !== null
-      ? Math.max(0, Math.floor(card.repetitions))
-      : 0
-
-    if (id === 'lesson:R-ri')
-      return known.has('R-ri') ? [id] : []
-
-    if (id === 'guide:book-water')
-      return firstTradeDone && known.has('R-ri') && (facts.day ?? 1) > 1 ? [id] : []
-
-    if (TRACE_KINDS.has(kind))
-      return known.has(subject) ? [id] : []
-
-    if (RECALL_KINDS.has(kind)) {
-      // Воспроизведение по памяти и «Прозрение» пишут в карточку repetitions ≥ 1;
-      // самостоятельным считается только повтор без подсказки, поэтому первая запись шага
-      // требует порога, а смены повторения добирают счётчик.
-      if (independentRecalls < INDEPENDENT_RECALL_REPETITIONS)
-        return []
-
-      const recalls: string[] = []
-
-      for (let index = 0; index < independentRecalls; index++)
-        recalls.push(id)
-
-      return recalls
-    }
-
-    if (kind === 'visit')
-      return hasCompletedCampaignScene(facts.completedOrderIds, subject) ? [id] : []
-
-    if (SELL_KINDS.has(kind))
-      return firstTradeDone && known.has(subject) ? [id] : []
-
-    if (SCROLL_KINDS.has(kind))
-      return scrolls.has(subject) ? [id] : []
-
-    if (AMULET_KINDS.has(kind))
-      return amulets.has(subject) ? [id] : []
-
-    return []
-  })
-
-  const startedStepIds = progressionPlan
-    .filter(entry => !entry.grants?.scroll && !entry.grants?.formula
-      && entry.newCharacters.length > 0 && entry.newCharacters.every(id => known.has(id)))
-    .map(entry => entry.id)
-
-  return { version: PROGRESSION_VERSION, completedActionIds, startedStepIds }
 }

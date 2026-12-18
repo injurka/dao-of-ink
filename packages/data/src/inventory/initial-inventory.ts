@@ -4,6 +4,7 @@ export const initialInventory = {
   coins: 0,
   reputation: 0,
   day: 1,
+  writingHearts: 3,
   tutorialStep: 'write' as const,
   discoveredScreens: [] as string[],
   seenHints: [] as string[],

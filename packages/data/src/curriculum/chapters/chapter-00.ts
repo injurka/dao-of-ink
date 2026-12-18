@@ -62,14 +62,14 @@ export const chapterZero: ProgressionStepData[] = [
     7,
     'Покупать',
     ['R-mai'],
-    [requirement(trace('R-mai').id, guide('amulet-already-learned').id)],
+    [requirement(trace('R-mai').id)],
   ),
   step(
     0,
     8,
     'Простая фраза',
     [],
-    [requirement(amulet('你买水').id, guide('amulet-already-learned').id)],
+    [requirement(amulet('你买水').id)],
     { sections: ['amulets'] },
   ),
 ]

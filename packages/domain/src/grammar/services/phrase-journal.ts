@@ -21,13 +21,9 @@ export function journalRecordFromAmulet(amulet: CraftedAmulet): PhraseJournalRec
   }
 }
 
-function counts(entry: PhraseJournalEntry) {
-  return entry.sourceCounts ?? { [entry.source]: entry.times }
-}
-
 function combine(previous: PhraseJournalEntry, entry: PhraseJournalEntry): PhraseJournalEntry {
-  const before = counts(previous)
-  const added = counts(entry)
+  const before = previous.sourceCounts
+  const added = entry.sourceCounts
   const latest = entry.lastDay >= previous.lastDay ? entry : previous
 
   return {
@@ -48,24 +44,6 @@ function atDay(record: PhraseJournalRecord, day: number): PhraseJournalEntry {
     lastDay: day,
     sourceCounts: { [record.source]: 1 },
   }
-}
-
-export function restorePhraseJournal(savedEntries: readonly PhraseJournalEntry[] | undefined, amulets: readonly CraftedAmulet[]): PhraseJournalEntry[] {
-  const entries = savedEntries?.length
-    ? savedEntries
-    : amulets.map(amulet =>
-        atDay(journalRecordFromAmulet(amulet), amulet.createdAtDay))
-  const byText = new Map<string, PhraseJournalEntry>()
-
-  for (const entry of entries) {
-    const previous = byText.get(entry.text)
-
-    byText.set(entry.text, previous
-      ? combine(previous, entry)
-      : { ...entry, characterIds: [...entry.characterIds], sourceCounts: { ...counts(entry) } })
-  }
-
-  return [...byText.values()].sort((a, b) => b.lastDay - a.lastDay)
 }
 
 export function addJournalRecord(entries: readonly PhraseJournalEntry[], record: PhraseJournalRecord, day: number): PhraseJournalEntry[] {

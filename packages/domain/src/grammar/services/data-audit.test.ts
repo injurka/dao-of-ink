@@ -56,6 +56,7 @@ const KNOWN_SEM = new Set([
   'water',
   'tea',
   'motion',
+  'stative',
   'negation',
   'stationery',
   'craft',

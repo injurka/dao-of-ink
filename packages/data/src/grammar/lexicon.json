@@ -695,7 +695,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -3581,6 +3583,25 @@
           "completedF": "помыла овощи"
         },
         "omitObject": true
+      },
+      {
+        "when": {
+          "forms": [
+            "手"
+          ]
+        },
+        "forms": {
+          "inf": "мыть руки",
+          "infModal": "вымыть руки",
+          "pres1": "мою руки",
+          "pres2": "моешь руки",
+          "pres3": "моет руки",
+          "pastM": "мыл руки",
+          "pastF": "мыла руки",
+          "completedM": "вымыл руки",
+          "completedF": "вымыла руки"
+        },
+        "omitObject": true
       }
     ]
   },
@@ -4752,7 +4773,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -4788,7 +4811,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -5736,7 +5761,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -5806,7 +5833,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -7703,7 +7732,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -7829,7 +7860,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -41428,7 +41461,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -41700,7 +41735,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -49097,7 +49134,9 @@
     "pos": [
       "verb"
     ],
-    "sem": [],
+    "sem": [
+      "stative"
+    ],
     "frame": {
       "roles": {
         "agent": {
@@ -50148,11 +50187,11 @@
     "gloss": {
       "lemma": "спокойный",
       "forms": {
-        "predM": "спокойный",
-        "predF": "спокойная",
-        "predN": "спокойное",
+        "predM": "спокоен",
+        "predF": "спокойна",
+        "predN": "спокойно",
         "comp": "спокойнее",
-        "predPl": "спокойные"
+        "predPl": "спокойны"
       }
     },
     "characters": [
@@ -51403,11 +51442,11 @@
     "gloss": {
       "lemma": "эффективный",
       "forms": {
-        "predM": "эффективный",
-        "predF": "эффективная",
-        "predN": "эффективное",
+        "predM": "эффективен",
+        "predF": "эффективна",
+        "predN": "эффективно",
         "comp": "эффективнее",
-        "predPl": "эффективные"
+        "predPl": "эффективны"
       }
     },
     "characters": [

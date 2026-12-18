@@ -56,6 +56,8 @@
   `readable`, `visual`, `thing`, `place`, `weather`, `precipitation`, `time`,
   `motion`, `tall`, `sized`, `temperature`, `ageable`, `negation`, `history`,
   `cinema`, `music`.
+- `stative` отмечает глаголы состояния вроде 知道 и 喜欢. Формула действия
+  в процессе исключает их из слота после 在.
 - `frame` — роли, которые слово открывает зависимым. У глагола 喝 это
   `agent: person` и `patient: liquid`; у прилагательного 高 — `subject: tall`.
 - `gloss.forms` — русские формы по тегам. `gender` и `person` нужны для

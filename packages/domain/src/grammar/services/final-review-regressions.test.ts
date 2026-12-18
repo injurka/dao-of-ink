@@ -10,6 +10,33 @@ function parse(text: string, formula: SpellFormulaId | null) {
 }
 
 describe('Final review: explicit objects and context-sensitive verbs', () => {
+  it('uses the natural object in 洗手 in ordinary, progressive and explicit-object sentences', () => {
+    for (const [text, formula, translation] of [
+      ['我洗手', 'F-svo', 'Я мою руки.'],
+      ['我在洗手', 'F-progressive', 'Я сейчас мою руки.'],
+      ['我把手洗了', 'F-ba', 'Я вымыл руки.'],
+    ] as const) {
+      for (const mode of [null, formula]) {
+        const result = parse(text, mode)
+
+        expect({ text, valid: result.valid, translation: result.translation }).toEqual({ text, valid: true, translation })
+      }
+    }
+  })
+
+  it('rejects stative meanings in the ongoing-action formula without rejecting their ordinary use', () => {
+    for (const text of ['我在知道', '我在喜欢茶', '我在有书', '我在爱茶', '我在记得']) {
+      expect(parse(text, 'F-progressive').valid).toBe(false)
+      expect(parse(text, null).valid).toBe(false)
+    }
+
+    expect(parse('我知道了', null).valid).toBe(true)
+    expect(parse('我喜欢茶', null).valid).toBe(true)
+    expect(parse('我在看书', 'F-progressive').valid).toBe(true)
+    expect(parse('我在学习中文', 'F-progressive').translation).toBe('Я сейчас изучаю китайский язык.')
+    expect(parse('我在学习中文', null).matchedFormula?.id).toBe('F-progressive')
+  })
+
   it('does not duplicate an object already contained in a Russian predicate in 被', () => {
     const cases = [
       ['菜被我买了', 'Я купил овощи.'],

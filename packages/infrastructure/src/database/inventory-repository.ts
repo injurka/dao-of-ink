@@ -1,92 +1,63 @@
 import type { DaoDatabaseType, GameState } from './dao-database'
 import { initialInventory } from '@dao-of-ink/data'
-import { createProgressionState } from '@dao-of-ink/domain'
+import { createProgressionState, initialShopTraffic } from '@dao-of-ink/domain'
 import { createDaoDatabase } from './dao-database'
+
+const SAVE_SLOT_ID = 1
 
 export interface InventoryRepository {
   saveState: (state: Omit<GameState, 'id'>) => Promise<void>
   loadState: () => Promise<GameState>
 }
 
+export function createInitialGameState(): Omit<GameState, 'id'> {
+  const startingCharacters = Object.keys(initialInventory.quantities)
+
+  return {
+    ...initialInventory,
+    shopTraffic: { ...initialShopTraffic },
+    discoveredScreens: [...initialInventory.discoveredScreens],
+    seenHints: [...initialInventory.seenHints],
+    completedOrderIds: [],
+    unlockedCharacters: startingCharacters,
+    quantities: { ...initialInventory.quantities },
+    srsProgress: {},
+    meaningReviewDays: {},
+    meaningReviewProgress: {},
+    wordReviewDays: {},
+    wordReviewProgress: {},
+    dailyStudyCharacterIds: [...startingCharacters],
+    ownedScrollIds: [...initialInventory.ownedScrollIds],
+    completedScrollIds: [...initialInventory.completedScrollIds],
+    completedScrollSolutions: {},
+    revealedScrollMapIds: [],
+    ownedFormulaIds: [...initialInventory.ownedFormulaIds],
+    craftedAmulets: [],
+    phraseJournal: [],
+    customerMemories: {},
+    masterSealDay: null,
+    passedExamDays: [],
+    progression: createProgressionState(),
+  }
+}
+
 export function createInventoryRepository(db: DaoDatabaseType = createDaoDatabase()): InventoryRepository {
   return {
-    saveState: async (state: Omit<GameState, 'id'>): Promise<void> => {
-      // Сохраняем всегда под ID = 1 (один слот сохранения).
-      // Запись перезаписывает слот целиком, поэтому прогресс шагов, которого ещё нет
-      // в снимке клиента, переносим из базы, а не теряем вместе со старой записью.
-      const existing = await db.gameState.get(1)
-
-      await db.gameState.put({
-        id: 1,
-        ...state,
-        progression: state.progression ?? existing?.progression ?? createProgressionState(),
-      })
+    async saveState(state) {
+      await db.gameState.put({ ...state, id: SAVE_SLOT_ID })
     },
 
-    loadState: async (): Promise<GameState> => {
-      const state = await db.gameState.get(1)
+    loadState: () => db.transaction('rw', db.gameState, async () => {
+      const state = await db.gameState.get(SAVE_SLOT_ID)
 
-      if (state) {
-        const rawStep = state.tutorialStep as string | undefined
-        // 'scroll' — шаг старого туториала (林): в новой главе он заменён на пропись первого знака.
-        const normalizedStep = rawStep === 'craft' || rawStep === 'scroll' ? 'write' : (state.tutorialStep ?? 'done')
-        const ownedScrollIds = state.ownedScrollIds ?? [...initialInventory.ownedScrollIds]
+      if (state)
+        return state
 
-        return {
-          ...state,
-          reputation: state.reputation ?? initialInventory.reputation,
-          day: state.day ?? initialInventory.day,
-          tutorialStep: normalizedStep,
-          discoveredScreens: state.discoveredScreens ?? ['book', 'scroll'],
-          seenHints: state.seenHints ?? [],
-          completedOrderIds: state.completedOrderIds ?? [],
-          srsProgress: state.srsProgress ?? {},
-          ownedScrollIds,
-          completedScrollIds: state.completedScrollIds ?? [...initialInventory.completedScrollIds],
-          completedScrollSolutions: state.completedScrollSolutions ?? {},
-          revealedScrollMapIds: state.revealedScrollMapIds ?? [...(state.completedScrollIds ?? [])],
-          ownedFormulaIds: state.ownedFormulaIds ?? [...initialInventory.ownedFormulaIds],
-          craftedAmulets: state.craftedAmulets ?? [],
-          customerMemories: state.customerMemories ?? {},
-          masterSealDay: state.masterSealDay ?? null,
-          passedExamDays: state.passedExamDays ?? [],
-          wordReviewDays: state.wordReviewDays ?? {},
-          wordReviewProgress: state.wordReviewProgress ?? {},
-        }
-      }
+      const initialState = { ...createInitialGameState(), id: SAVE_SLOT_ID }
 
-      // Дефолтное состояние при первом запуске
-      const defaultState: GameState = {
-        id: 1,
-        ink: initialInventory.ink,
-        inkCapacity: initialInventory.inkCapacity,
-        coins: initialInventory.coins,
-        reputation: initialInventory.reputation,
-        day: initialInventory.day,
-        tutorialStep: initialInventory.tutorialStep,
-        discoveredScreens: [...initialInventory.discoveredScreens],
-        seenHints: [...initialInventory.seenHints],
-        completedOrderIds: [],
-        unlockedCharacters: Object.keys(initialInventory.quantities),
-        quantities: { ...initialInventory.quantities },
-        srsProgress: {},
-        ownedScrollIds: [...initialInventory.ownedScrollIds],
-        completedScrollIds: [...initialInventory.completedScrollIds],
-        completedScrollSolutions: {},
-        revealedScrollMapIds: [],
-        ownedFormulaIds: [...initialInventory.ownedFormulaIds],
-        craftedAmulets: [],
-        customerMemories: {},
-        masterSealDay: null,
-        passedExamDays: [],
-        wordReviewDays: {},
-        wordReviewProgress: {},
-        progression: createProgressionState(),
-      }
+      await db.gameState.add(initialState)
 
-      await db.gameState.add(defaultState)
-
-      return defaultState
-    },
+      return initialState
+    }),
   }
 }

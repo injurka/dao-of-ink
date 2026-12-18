@@ -220,8 +220,8 @@ function simulateStage(stage: StageProfile, seed: number) {
 }
 
 describe('Shop balance and seeded order simulation (S04)', () => {
-  it('runs deterministic early/mid/late/postgame scenarios with three seeds and no formula spam', () => {
-    for (const stage of STAGES) {
+  for (const stage of STAGES) {
+    it(`runs deterministic ${stage.name} scenarios with three seeds and balanced formulas`, () => {
       const availability = availabilityFor(stage.chapter)
       const minDistinctFormulas = Math.min(availability.ownedFormulaIds.length, 5)
 
@@ -240,8 +240,8 @@ describe('Shop balance and seeded order simulation (S04)', () => {
         if (stage.chapter < 10)
           expect(first.stories.length, `${stage.name} seed ${seed} story guest`).toBeGreaterThan(0)
       }
-    }
-  })
+    })
+  }
 
   it('opens formulas and signs only after their progression step and has no cyclic unlock', () => {
     const stepIndex = new Map<string, number>()

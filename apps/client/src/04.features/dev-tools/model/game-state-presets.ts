@@ -1,8 +1,8 @@
 import type { CharacterData, CustomerData } from '@dao-of-ink/data'
 import type { GameState } from '@dao-of-ink/infrastructure'
-import { allCharacters, customers, hskCurriculum, initialInventory, mysteryScrolls } from '@dao-of-ink/data'
-import { campaignCompletionId, completedChapterProgression, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
-import { scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
+import { allCharacters, customers, getChapterSteps, hskCurriculum, initialInventory, mysteryScrolls, progressionActions } from '@dao-of-ink/data'
+import { addJournalRecord, campaignCompletionId, completedChapterProgression, createProgressionState, journalRecordFromAmulet, lastPlanChapter, recordProgressionAction, reviewSrsCard, SPELL_FORMULAS } from '@dao-of-ink/domain'
+import { createInitialGameState, scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
 import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
 
 export type GameStateSnapshot = Omit<GameState, 'id'>
@@ -19,11 +19,7 @@ interface ProgressStage {
   title: string
   description: string
   studied?: number
-  /**
-   * Факты, которые получает только этот этап: следующие пресеты их не наследуют.
-   * Нужны там, где снимок нельзя вывести из накопленного запаса и сюжета, —
-   * например, пройденное обучение со своим планом шагов.
-   */
+  /** Награды, которые получает только этот пресет. */
   own?: Partial<GameStateSnapshot>
   changes: Partial<GameStateSnapshot>
 }
@@ -69,6 +65,7 @@ const stages: readonly ProgressStage[] = [
       tutorialStep: 'sell',
       discoveredScreens: [],
       quantities: { 'R-shui': 1 },
+      progression: recordProgressionAction(createProgressionState(), progressionActions.trace('R-shui').id),
     },
   },
   {
@@ -85,6 +82,7 @@ const stages: readonly ProgressStage[] = [
       reputation: 6,
       completedOrderIds: ['story:NPC-farmer-day1:1'],
       quantities: { 'R-shui': 2, 'R-ri': 1 },
+      progression: completedChapterProgression(0, getChapterSteps(0).slice(0, 2)),
     },
   },
   {
@@ -155,9 +153,9 @@ const stages: readonly ProgressStage[] = [
       ownedScrollIds: [...TUTORIAL_SKIP.ownedScrollIds],
       completedScrollIds: [...TUTORIAL_SKIP.completedScrollIds],
       ownedFormulaIds: [...TUTORIAL_SKIP.ownedFormulaIds],
+      progression: completedChapterProgression(0),
     },
     own: {
-      progression: completedChapterProgression(0),
       craftedAmulets: tutorialSkipAmulets(),
     },
   },
@@ -346,40 +344,30 @@ function completeSnapshot(snapshot: GameStateSnapshot): GameStateSnapshot {
     day,
     quantities: Object.fromEntries(unlockedCharacters.map(id => [id, 3])),
     unlockedCharacters,
+    dailyStudyCharacterIds: [...unlockedCharacters],
     srsProgress,
     ownedScrollIds: scrollIds,
     completedScrollIds: scrollIds,
+    revealedScrollMapIds: [...scrollIds],
     ownedFormulaIds: SPELL_FORMULAS.map(formula => formula.id),
     completedOrderIds: completedScenes.map(({ customer, day }) => campaignCompletionId(customer.id, day)),
+    progression: completedChapterProgression(lastPlanChapter()),
   }
 }
 
 function buildPresets(): GameStatePreset[] {
-  let authored: GameStateSnapshot = {
-    ...initialInventory,
-    discoveredScreens: [...initialInventory.discoveredScreens],
-    seenHints: [...initialInventory.seenHints],
-    ownedScrollIds: [...initialInventory.ownedScrollIds],
-    completedScrollIds: [...initialInventory.completedScrollIds],
-    ownedFormulaIds: [...initialInventory.ownedFormulaIds],
-    quantities: { ...initialInventory.quantities },
-    unlockedCharacters: Object.keys(initialInventory.quantities),
-    completedOrderIds: [],
-    srsProgress: {},
-    craftedAmulets: [],
-  }
+  let authored = createInitialGameState()
 
   return stages.map(({ changes, own, studied: targetCount = 0, ...preset }) => {
     const stock = { ...authored.quantities, ...changes.quantities }
     const stockIds = Object.keys(stock)
 
-    // Записанное этапами состояние: запас, свитки, заказы и формулы без учебного прогресса.
     authored = {
       ...authored,
       ...changes,
       inkCapacity: Math.max(initialInventory.inkCapacity, changes.ink ?? authored.ink),
-      discoveredScreens: changes.discoveredScreens ? [...changes.discoveredScreens] : [...authored.discoveredScreens],
-      seenHints: changes.seenHints ? [...changes.seenHints] : [...(authored.seenHints ?? [])],
+      discoveredScreens: [...(changes.discoveredScreens ?? authored.discoveredScreens)],
+      seenHints: [...(changes.seenHints ?? authored.seenHints)],
       quantities: stock,
       unlockedCharacters: stockIds,
     }
@@ -393,15 +381,21 @@ function buildPresets(): GameStatePreset[] {
     const storyStock = Object.fromEntries(played.flatMap(({ customer }) =>
       Array.from(customer.studyLine?.target ?? '', glyph => [characterByGlyph.get(glyph)!.id, 1] as const)))
     const quantities = { ...storyStock, ...Object.fromEntries(studied.map(character => [character.id, 1])), ...stock }
+    const unlockedCharacters = Object.keys(quantities)
 
     const snapshot: GameStateSnapshot = {
       ...authored,
       ...own,
       quantities,
-      unlockedCharacters: Object.keys(quantities),
+      unlockedCharacters,
+      dailyStudyCharacterIds: [...unlockedCharacters],
+      revealedScrollMapIds: [...authored.completedScrollIds],
       completedOrderIds: [...authored.completedOrderIds, ...played.map(({ customer, day }) => campaignCompletionId(customer.id, day))],
       ownedFormulaIds: [...new Set([...authored.ownedFormulaIds, ...sceneFormulas])],
     }
+
+    for (const amulet of snapshot.craftedAmulets)
+      snapshot.phraseJournal = addJournalRecord(snapshot.phraseJournal, journalRecordFromAmulet(amulet), amulet.createdAtDay)
 
     return { ...preset, snapshot }
   })

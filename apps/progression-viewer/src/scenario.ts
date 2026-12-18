@@ -90,9 +90,6 @@ export function getActionLabel(id: string): string {
       if (subject === 'book-water')
         return 'Посмотреть карточку 水 в Книге Дао'
 
-      if (subject === 'amulet-already-learned')
-        return 'Амулет уже знаком по сохранению'
-
       return subject
     case 'visit': {
       const customer = customerById.get(subject)

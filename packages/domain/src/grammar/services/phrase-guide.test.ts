@@ -73,9 +73,9 @@ describe('phrase guide', () => {
 
   it('uses the known edition of a sign with multiple catalogue records', () => {
     const time = getSpellFormulaById('F-time')!
-    const guide = buildFormulaGuide(time, { knownCharacterIds: [id('今'), id('我'), 'R-kan', id('书')] })
+    const guide = buildFormulaGuide(time, { knownCharacterIds: [id('今'), id('天'), id('我'), 'R-kan', id('书')] })
 
-    expect(guide.example?.text).toBe('今我看书')
+    expect(guide.example?.text).toBe('今天我看书')
     expect(guide.slots[2]?.suggestions.map(item => item.form)).toContain('看')
   })
 

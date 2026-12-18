@@ -19,12 +19,8 @@ import {
   isRequirementSatisfied,
   lastPlanChapter,
   markStepStarted,
-  migrateProgressionFromLegacy,
   openProgressionSections,
-  PROGRESSION_VERSION,
   recordProgressionAction,
-  restoreEarlyAmuletActions,
-  restoreLateCampaignActions,
   stepAwaitingGrant,
   stepOpenCharacterIds,
 } from './progression-service'
@@ -295,120 +291,6 @@ describe('Progression steps', () => {
   })
 })
 
-describe('Progression migration from the calendar save', () => {
-  it('moves a known sign to the matching step without granting new cards', () => {
-    const migrated = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui', 'R-ri', 'R-yue', 'C-ming'],
-      srsProgress: {},
-      completedScrollIds: [],
-      completedOrderIds: [],
-      craftedAmuletTexts: [],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(migrated.version).toBe(PROGRESSION_VERSION)
-    expect(migrated.completedActionIds).toEqual([trace('R-shui').id, progressionActions.lesson('R-ri').id, progressionActions.visit('NPC-farmer-day2-sun').id, progressionActions.lesson('R-yue').id, trace('R-yue').id, trace('C-ming').id])
-    expect(migrated.startedStepIds).toEqual(['ch0-step01', 'ch0-step04'])
-    // Сделки в журнале нет: шаг остаётся на первой смене, но новых карточек перенос не выдаёт.
-    expect(currentProgressionStep(migrated)?.id).toBe('ch0-step01')
-    expect(availableCharacterIds(migrated, ['R-shui', 'R-ri', 'R-yue', 'C-ming'])).toEqual(['R-shui', 'R-ri', 'R-yue', 'C-ming'])
-  })
-
-  it('counts a sale only with the first story scene and a known sign', () => {
-    const withoutScene = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui'],
-      srsProgress: {},
-      completedScrollIds: [],
-      completedOrderIds: [],
-      craftedAmuletTexts: [],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(withoutScene.completedActionIds).not.toContain(sell('R-shui').id)
-
-    const withScene = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui'],
-      srsProgress: {},
-      completedScrollIds: [],
-      completedOrderIds: ['story:NPC-farmer-day1:3', 'ORD-road-01'],
-      craftedAmuletTexts: [],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(withScene.completedActionIds).toContain(sell('R-shui').id)
-    expect(currentProgressionStep(withScene)?.id).toBe('ch0-step01')
-  })
-
-  it('asks for a short check when the old save only has a hinted repetition', () => {
-    const hinted = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui'],
-      srsProgress: { 'R-shui': { repetitions: 1, lastReviewedDay: 4 } },
-      completedScrollIds: [],
-      completedOrderIds: ['story:NPC-farmer-day1:2'],
-      craftedAmuletTexts: [],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(hinted.completedActionIds).not.toContain(recall('R-shui').id)
-
-    const confirmed = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui'],
-      srsProgress: { 'R-shui': { repetitions: 2, lastReviewedDay: 4 } },
-      completedScrollIds: [],
-      completedOrderIds: ['story:NPC-farmer-day1:2'],
-      craftedAmuletTexts: [],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(confirmed.completedActionIds).toContain(recall('R-shui').id)
-  })
-
-  it('keeps solved scrolls and crafted amulets', () => {
-    const migrated = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-nv', 'R-zi', 'C-hao'],
-      srsProgress: {},
-      completedScrollIds: ['scroll-ming', 'scroll-hao'],
-      completedOrderIds: [],
-      craftedAmuletTexts: ['你喝茶吗'],
-      firstTradeSceneId: 'NPC-farmer-day1',
-    })
-
-    expect(migrated.completedActionIds).toContain(scroll('scroll-ming').id)
-    expect(migrated.completedActionIds).toContain(scroll('scroll-hao').id)
-    expect(migrated.completedActionIds).toContain(amulet('你喝茶吗').id)
-    expect(currentProgressionStep(migrated)?.id).toBe('ch0-step01')
-  })
-
-  it('keeps the previous first amulet and credits a completed chapter without requiring it again', () => {
-    const beforeBuy = passSteps(getChapterSteps(0), 6)
-    const oldAmulets = [amulet('你喝水').id, amulet('你喝水吗').id, amulet('你喝茶吗').id]
-    const completedActionIds = [...beforeBuy.completedActionIds, ...oldAmulets]
-    const restored = restoreEarlyAmuletActions(completedActionIds)
-    const migrated = { ...beforeBuy, completedActionIds: [...completedActionIds, ...restored] }
-
-    expect(currentProgressionStep(migrated)?.id).toBe('ch1-step01')
-    expect(restored).toEqual(['guide:amulet-already-learned', amulet('你买水吗').id])
-    expect(restoreEarlyAmuletActions(migrated.completedActionIds)).toEqual([])
-    expect(restoreEarlyAmuletActions([trace('R-he').id])).toEqual([])
-  })
-
-  it('leaves the save on the nearest required step, not on a calendar day', () => {
-    const migrated = migrateProgressionFromLegacy({
-      unlockedCharacterIds: ['R-shui', 'R-ri', 'R-yue', 'C-ming', 'R-nv', 'R-zi', 'C-hao', 'R-ni', 'R-he', 'R-cha', 'C-ma'],
-      srsProgress: {},
-      completedScrollIds: ['scroll-ming', 'scroll-hao'],
-      completedOrderIds: ['story:NPC-farmer-day1:1'],
-      craftedAmuletTexts: ['你喝茶吗'],
-      firstTradeSceneId: 'NPC-farmer-day1',
-      day: 15,
-    })
-
-    expect(currentProgressionStep(migrated)?.id).toBe('ch1-step01')
-    expect(isChapterComplete(1, migrated)).toBeFalse()
-    expect(migrated.startedStepIds).toHaveLength(7)
-  })
-})
-
 describe('Progression plan, chapters 0–9', () => {
   const planChars = progressionPlan.flatMap(entry => entry.newCharacters)
 
@@ -584,13 +466,6 @@ describe('Late chapters', () => {
 
     expect(completed).toHaveLength(20)
     expect(currentProgressionStep(state)).toBeUndefined()
-  })
-
-  it('restores late lessons and only logged scene completions from a previous save', () => {
-    const completed = [campaignCompletionId('NPC-road-05-1', 42)]
-
-    expect(restoreLateCampaignActions(['C-zi', 'C-dng-21'], completed))
-      .toEqual(['trace:C-zi', 'trace:C-dng-21', 'visit:NPC-road-05-1'])
   })
 
   it('leaves the calendar only for chapters the plan does not cover', () => {

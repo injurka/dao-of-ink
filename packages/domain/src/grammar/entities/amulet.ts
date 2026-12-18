@@ -13,7 +13,7 @@ export interface PhraseJournalEntry {
   characterIds: string[]
   /** Урок/заказ или свободная песочница. */
   source: PhraseJournalSource
-  sourceCounts?: Partial<Record<PhraseJournalSource, number>>
+  sourceCounts: Partial<Record<PhraseJournalSource, number>>
   times: number
   firstDay: number
   lastDay: number

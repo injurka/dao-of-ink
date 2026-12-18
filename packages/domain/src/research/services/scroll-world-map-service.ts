@@ -560,10 +560,7 @@ function findBridgeGlyphs(
   return null
 }
 
-/**
- * Generates a valid visual solution board for scrolls that were completed before
- * solution persistence was added (legacy saves & dev presets).
- */
+/** Builds a visual board for scrolls granted by tutorial skip or dev presets. */
 export function createFallbackScrollSolution(
   characters: readonly ResearchCharacter[],
   characterId: string,

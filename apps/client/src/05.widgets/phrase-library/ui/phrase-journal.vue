@@ -56,8 +56,8 @@ function addPhraseBreakdown(lesson: StudyLesson, entry: PhraseJournalEntry): Stu
           </div>
 
           <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span v-if="entry.sourceCounts?.lesson" class="rounded-full bg-amber-300/20 px-1.5 py-0.5 text-amber-100">Амулет {{ entry.sourceCounts.lesson }}×</span>
-            <span v-if="entry.sourceCounts?.free" class="rounded-full bg-stone-400/25 px-1.5 py-0.5 text-stone-200">Вне урока {{ entry.sourceCounts.free }}×</span>
+            <span v-if="entry.sourceCounts.lesson" class="rounded-full bg-amber-300/20 px-1.5 py-0.5 text-amber-100">Амулет {{ entry.sourceCounts.lesson }}×</span>
+            <span v-if="entry.sourceCounts.free" class="rounded-full bg-stone-400/25 px-1.5 py-0.5 text-stone-200">Вне урока {{ entry.sourceCounts.free }}×</span>
           </div>
           <div class="mt-1 flex items-center justify-between gap-2 border-t border-white/8 pt-1 text-[10px] text-stone-400">
             <span class="truncate">{{ entry.formulaTitle }}</span>

@@ -613,7 +613,7 @@ describe('Shop TradeService', () => {
     expect(amuletReward).toBeGreaterThan(rawRewards.reduce((sum, reward) => sum + reward, 0))
   })
 
-  it('appraises an amulet from an older save at the current copper value', () => {
+  it('uses the crafted amulet value when it exceeds the customer reward and material cost', () => {
     const ids = ['R-wo', 'R-ai', 'R-cha']
     const amulet = createCraftedAmulet(
       validateAmuletSentence(ids, 'F-svo'),
@@ -622,9 +622,7 @@ describe('Shop TradeService', () => {
       'AMU-tea',
     )!
     const forester = customers.find(customer => customer.id === 'NPC-forester-01')!
-    const legacyAmulet = { ...amulet, baseValueCopper: 55 }
-
-    const appraisal = evaluateCustomerAmuletOffer(forester, legacyAmulet)
+    const appraisal = evaluateCustomerAmuletOffer(forester, amulet)
 
     expect(appraisal.accepted).toBe(true)
     expect(appraisal.copperReward).toBe(amulet.baseValueCopper)
