@@ -56,7 +56,7 @@ export function isStepComplete(step: ProgressionStepData, state: ProgressionStat
  * Незакрытый шаг удерживает расписание: следующие знаки не появляются.
  */
 export function currentProgressionStep(state: ProgressionState, plan: readonly ProgressionStepData[] = progressionPlan): ProgressionStepData | undefined {
-  return plan.find(entry => !isStepComplete(entry, state))
+  return plan.find(entry => !entry.optional && !isStepComplete(entry, state))
 }
 
 export function progressionChapter(state: ProgressionState, plan: readonly ProgressionStepData[] = progressionPlan): number {
@@ -125,8 +125,16 @@ export function getCharacterLessonOfferIds(
     return ready && !unlockedCharacterIds.includes(offered) ? [offered] : []
   }
 
-  const offeredIds = step?.newCharacters
-    ?? getRosterLessonsUpToDayFrom(day, lastPlanChapter() + 1).flatMap(lesson => lesson.characters)
+  const optionalOffers = step
+    ? progressionPlan
+        .filter(entry => entry.optional
+          && !isStepComplete(entry, state)
+          && (entry.chapter < step.chapter || (entry.chapter === step.chapter && entry.shift <= step.shift)))
+        .flatMap(entry => entry.newCharacters)
+    : []
+  const offeredIds = step
+    ? [...step.newCharacters, ...optionalOffers]
+    : getRosterLessonsUpToDayFrom(day, lastPlanChapter() + 1).flatMap(lesson => lesson.characters)
 
   return [...new Set(offeredIds)].filter(id => !unlockedCharacterIds.includes(id))
 }

@@ -1027,7 +1027,7 @@
     },
     "campaign": {
       "chapter": 5,
-      "chapterTitle": "Ночной дозор",
+      "chapterTitle": "Фонарь у переправы",
       "scene": 1,
       "sceneTitle": "Свет на южном посту",
       "minDay": 36,
@@ -1062,7 +1062,7 @@
     },
     "campaign": {
       "chapter": 5,
-      "chapterTitle": "Ночной дозор",
+      "chapterTitle": "Фонарь у переправы",
       "scene": 2,
       "sceneTitle": "Друг читает",
       "minDay": 37,
@@ -1097,7 +1097,7 @@
     },
     "campaign": {
       "chapter": 5,
-      "chapterTitle": "Ночной дозор",
+      "chapterTitle": "Фонарь у переправы",
       "scene": 3,
       "sceneTitle": "Ужин на карауле",
       "minDay": 38,
@@ -1132,7 +1132,7 @@
     },
     "campaign": {
       "chapter": 5,
-      "chapterTitle": "Ночной дозор",
+      "chapterTitle": "Фонарь у переправы",
       "scene": 4,
       "sceneTitle": "Подпись к свитку",
       "minDay": 39,
@@ -1167,7 +1167,7 @@
     },
     "campaign": {
       "chapter": 5,
-      "chapterTitle": "Ночной дозор",
+      "chapterTitle": "Фонарь у переправы",
       "scene": 5,
       "sceneTitle": "Письмо с заставы",
       "minDay": 40,
@@ -1201,7 +1201,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Гребни и мерки",
+      "chapterTitle": "Мост через ущелье",
       "scene": 1,
       "sceneTitle": "Место будущего моста",
       "minDay": 42,
@@ -1236,7 +1236,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Гребни и мерки",
+      "chapterTitle": "Мост через ущелье",
       "scene": 2,
       "sceneTitle": "Мерка для ворот",
       "minDay": 43,
@@ -1271,7 +1271,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Гребни и мерки",
+      "chapterTitle": "Мост через ущелье",
       "scene": 3,
       "sceneTitle": "Мерка для балок",
       "minDay": 44,
@@ -1306,7 +1306,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Мост у каменной воды",
+      "chapterTitle": "Мост через ущелье",
       "scene": 4,
       "sceneTitle": "Счёт чашек",
       "minDay": 45,
@@ -1341,7 +1341,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Мост у каменной воды",
+      "chapterTitle": "Мост через ущелье",
       "scene": 5,
       "sceneTitle": "Отметка в дневнике",
       "minDay": 46,
@@ -1376,7 +1376,7 @@
     },
     "campaign": {
       "chapter": 6,
-      "chapterTitle": "Мост у каменной воды",
+      "chapterTitle": "Мост через ущелье",
       "scene": 6,
       "sceneTitle": "Вопрос у причала",
       "minDay": 47,
@@ -1410,7 +1410,7 @@
     },
     "campaign": {
       "chapter": 7,
-      "chapterTitle": "Весть о непогоде",
+      "chapterTitle": "Дождь и снег",
       "scene": 1,
       "sceneTitle": "Дождь на перевале",
       "minDay": 48,
@@ -1445,7 +1445,7 @@
     },
     "campaign": {
       "chapter": 7,
-      "chapterTitle": "Весть о непогоде",
+      "chapterTitle": "Дождь и снег",
       "scene": 2,
       "sceneTitle": "Почему я остаюсь",
       "minDay": 52,
@@ -1480,7 +1480,7 @@
     },
     "campaign": {
       "chapter": 7,
-      "chapterTitle": "Весть о непогоде",
+      "chapterTitle": "Дождь и снег",
       "scene": 3,
       "sceneTitle": "Причина изменилась",
       "minDay": 53,
@@ -1514,7 +1514,7 @@
     },
     "campaign": {
       "chapter": 8,
-      "chapterTitle": "Свет за перевалом",
+      "chapterTitle": "Дорога и уступка",
       "scene": 1,
       "sceneTitle": "Тропа на террасы",
       "minDay": 55,
@@ -1549,7 +1549,7 @@
     },
     "campaign": {
       "chapter": 8,
-      "chapterTitle": "Свет за перевалом",
+      "chapterTitle": "Дорога и уступка",
       "scene": 2,
       "sceneTitle": "Даже под дождём",
       "minDay": 58,
@@ -1584,7 +1584,7 @@
     },
     "campaign": {
       "chapter": 8,
-      "chapterTitle": "Свет за перевалом",
+      "chapterTitle": "Дорога и уступка",
       "scene": 3,
       "sceneTitle": "Даже под снегом",
       "minDay": 59,
@@ -1618,7 +1618,7 @@
     },
     "campaign": {
       "chapter": 9,
-      "chapterTitle": "Договор открытой дороги",
+      "chapterTitle": "Письмо на перевал",
       "scene": 1,
       "sceneTitle": "Письмо проводника",
       "minDay": 61,
@@ -1653,7 +1653,7 @@
     },
     "campaign": {
       "chapter": 9,
-      "chapterTitle": "Договор открытой дороги",
+      "chapterTitle": "Письмо на перевал",
       "scene": 2,
       "sceneTitle": "Дождевое условие",
       "minDay": 65,
@@ -1688,7 +1688,7 @@
     },
     "campaign": {
       "chapter": 9,
-      "chapterTitle": "Договор открытой дороги",
+      "chapterTitle": "Письмо на перевал",
       "scene": 3,
       "sceneTitle": "Снеговое условие",
       "minDay": 66,
