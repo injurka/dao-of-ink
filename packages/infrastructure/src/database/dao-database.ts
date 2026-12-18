@@ -48,6 +48,22 @@ export interface GameState {
   progression?: ProgressionState
 }
 
+/**
+ * Переносит календарные факты старого сейва в постепенный учебный план.
+ * День обязателен: от него зависит пропуск знакомства с Книгой после первого рассвета.
+ */
+export function migrateLegacyGameStateToProgression(state: GameState): void {
+  state.progression ??= migrateProgressionFromLegacy({
+    unlockedCharacterIds: state.unlockedCharacters ?? [],
+    srsProgress: state.srsProgress ?? {},
+    completedScrollIds: state.completedScrollIds ?? [],
+    completedOrderIds: state.completedOrderIds ?? [],
+    craftedAmuletTexts: (state.craftedAmulets ?? []).map(amulet => amulet.text),
+    day: state.day,
+    firstTradeSceneId: 'NPC-farmer-day1',
+  })
+}
+
 export function createDaoDatabase() {
   const db = new Dexie('DaoOfInkDatabase') as Dexie & {
     gameState: Table<GameState, number>
@@ -132,14 +148,7 @@ export function createDaoDatabase() {
 
   db.version(8).stores({ gameState: '++id, ink, coins' }).upgrade(async (transaction) => {
     await transaction.table('gameState').toCollection().modify((state) => {
-      state.progression ??= migrateProgressionFromLegacy({
-        unlockedCharacterIds: state.unlockedCharacters ?? [],
-        srsProgress: state.srsProgress ?? {},
-        completedScrollIds: state.completedScrollIds ?? [],
-        completedOrderIds: state.completedOrderIds ?? [],
-        craftedAmuletTexts: (state.craftedAmulets ?? []).map((amulet: CraftedAmulet) => amulet.text),
-        firstTradeSceneId: 'NPC-farmer-day1',
-      })
+      migrateLegacyGameStateToProgression(state)
     })
   })
 
