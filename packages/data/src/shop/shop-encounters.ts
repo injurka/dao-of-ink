@@ -43,8 +43,8 @@ export const CUSTOMER_MEMORY_PERSONAS: readonly CustomerMemoryPersonaData[] = [
     amuletFollowUp: 'Свиток «{item}» с прошлого визита коллеги переписывали как образец! Сегодня у меня новая задача.',
   },
   {
-    personaKey: 'чайный мастер чжоу',
-    matchNames: ['Чайный мастер Чжоу', 'Мастер Чжоу'],
+    personaKey: 'чайный мастер лю',
+    matchNames: ['Чайный мастер Лю'],
     tabletFollowUp: 'Гости чайной сразу заметили твой знак «{item}» ({translation}). Зашёл за новым пополнением для зала.',
     amuletFollowUp: 'Твой прошлый амулет «{item}» сработал — гостья улыбнулась и согласилась остаться на чай! Теперь нужен новый свиток.',
   },

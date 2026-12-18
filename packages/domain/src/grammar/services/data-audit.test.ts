@@ -245,6 +245,7 @@ describe('Grammar data audit', () => {
     expect(VISUAL_LOOKALIKE_PAIRS.length).toBeGreaterThanOrEqual(900)
     expect(new Set(COLLOCATION_BANK.map(entry => entry.word)).size).toBe(COLLOCATION_BANK.length)
     expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => `${pair.authenticChar}:${pair.fakeChar}`)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
+    expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => pair.hint)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
 
     for (const entry of COLLOCATION_BANK) {
       expect([...entry.word]).toHaveLength(2)
@@ -642,6 +643,7 @@ describe('Grammar data audit', () => {
 
       expect(validateAmuletSentence(ids(repaired.join('')), template.formulaId ?? null).valid, template.id).toBe(true)
       expect(validateAmuletSentence(ids(repaired.join('')), null).valid, template.id).toBe(true)
+      expect(validateAmuletSentence(ids(repaired.join('')), null).matchedFormula?.id, template.id).toBe(template.formulaId)
       expect(validateAmuletSentence(ids(template.scrambledChars.join('')), null).valid, template.id).toBe(false)
       expect(validateAmuletSentence(ids(template.scrambledChars.join('')), template.formulaId ?? null).valid, template.id).toBe(false)
     }
