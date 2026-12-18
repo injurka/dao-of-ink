@@ -47,6 +47,31 @@ describe('Chapter pacing', () => {
     expect(chapterCharacterIds(1)).toHaveLength(10)
   })
 
+  it('keeps all 32 story scenes on roster chapter titles and ordered days', () => {
+    const scenes = customers
+      .filter(customer => customer.campaign)
+      .sort((a, b) => a.campaign!.chapter - b.campaign!.chapter || a.campaign!.scene - b.campaign!.scene)
+
+    expect(scenes).toHaveLength(32)
+
+    for (const customer of scenes) {
+      const scene = customer.campaign!
+      const roster = getChapterRoster(scene.minDay)
+
+      expect(roster?.chapter, customer.id).toBe(scene.chapter)
+      expect(scene.chapterTitle, customer.id).toBe(roster!.title)
+    }
+
+    for (let chapter = 1; chapter <= 9; chapter++) {
+      const chapterScenes = scenes.filter(customer => customer.campaign!.chapter === chapter)
+      const days = chapterScenes.map(customer => customer.campaign!.minDay)
+
+      expect(chapterScenes.map(customer => customer.campaign!.scene)).toEqual(chapterScenes.map((_, index) => index + 1))
+      expect(days).toEqual([...days].sort((a, b) => a - b))
+      expect(new Set(days).size).toBe(days.length)
+    }
+  })
+
   it('makes every chapter 1–4 story glyph a roster sign available before its scene', () => {
     const scenes = customers.filter(customer => customer.campaign && customer.campaign.chapter <= 4)
 

@@ -154,6 +154,57 @@ describe('Parser over constructions', () => {
     }
   })
 
+  it('breaks equal-score ties without relying on catalog order', () => {
+    const reversed = [...SPELL_FORMULAS].reverse()
+
+    for (const catalog of [SPELL_FORMULAS, reversed]) {
+      const wh = parseFormulaSet(cells('你买什么'), catalog).filter(parse => parse.valid)
+      const degree = parseFormulaSet(cells('山很高'), catalog).filter(parse => parse.valid)
+
+      expect(wh[0]?.formula.id).toBe('F-wh-question')
+      expect(degree[0]?.formula.id).toBe('F-degree')
+    }
+
+    expect(validateAmuletLayout(cells('你买什么').map(character => character.id), null).matchedFormula?.id).toBe('F-wh-question')
+
+    // Негативные ветки: вопросительное слово не должно становиться объектом
+    // утвердительных длинных формул и сочетаться с 吗.
+    expect(evaluateFormula(cells('我买什么'), getSpellFormulaById('F-svo-long-object')!).valid).toBe(false)
+    expect(evaluateFormula(cells('你买什么吗'), getSpellFormulaById('F-long-question')!).valid).toBe(false)
+  })
+
+  it('keeps the listed near-duplicate constructions distinct in freehand mode', () => {
+    const cases: [string, SpellFormulaId][] = [
+      ['今天我看书', 'F-time'],
+      ['我在看书', 'F-progressive'],
+      ['我先喝茶再吃鱼', 'F-xianzai'],
+      ['我不喝茶', 'F-negation'],
+      ['我没有钱', 'F-no-have'],
+      ['我没喝过绿茶', 'F-never-experience'],
+      ['我买了书', 'F-completed'],
+      ['我已经回家了', 'F-already-completed'],
+      ['我喝茶', 'F-svo'],
+      ['我喝红茶', 'F-svo-long-object'],
+      ['老师买书', 'F-svo-long-agent'],
+      ['我检查作业', 'F-svo-long-verb'],
+      ['我再喝茶', 'F-again'],
+      ['他又喝茶了', 'F-again-past'],
+    ]
+
+    for (const [text, formulaId] of cases) {
+      const winner = parseFormulaSet(cells(text), SPELL_FORMULAS).find(parse => parse.valid)
+
+      expect({ text, formula: winner?.formula.id }).toEqual({ text, formula: formulaId })
+    }
+
+    // Пересечение по совместимости остаётся, но приоритет отдан точной формуле.
+    expect(evaluateFormula(cells('我没有钱'), getSpellFormulaById('F-negation')!).valid).toBe(true)
+    expect(evaluateFormula(cells('我没喝过绿茶'), getSpellFormulaById('F-negation')!).valid).toBe(false)
+    expect(evaluateFormula(cells('我买了书'), getSpellFormulaById('F-already-completed')!).valid).toBe(false)
+    expect(evaluateFormula(cells('我再喝茶'), getSpellFormulaById('F-again-past')!).valid).toBe(false)
+    expect(evaluateFormula(cells('他又喝茶了'), getSpellFormulaById('F-again')!).valid).toBe(false)
+  })
+
   it('keeps a selected formula parse distinct from the freehand winner', () => {
     const input = cells('我喝茶')
     const selected = evaluateFormula(input, getSpellFormulaById('F-intransitive')!)

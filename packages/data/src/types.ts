@@ -60,6 +60,10 @@ export interface LexemeGlossData {
   patientCase?: GlossCase
   /** Предлог перед русским дополнением по умолчанию (входить в → «в »). */
   patientPrefix?: string
+  /** Падеж дополнения в совершенном прошедшем, если он отличается от обычного (认识 → познакомиться с кем: ins). */
+  completedPatientCase?: GlossCase
+  /** Предлог перед дополнением в совершенном прошедшем (познакомиться с ). */
+  completedPatientPrefix?: string
   /** Личное местоимение 3-го лица: после предлога получает «н-» (с ним, у неё). */
   pronounN?: boolean
 }
@@ -71,8 +75,14 @@ export interface LexemeSenseData {
   patientPrefix?: string
   /** Падеж дополнения для этого смысла (回答 кому — dat, на что — acc). */
   patientCase?: GlossCase
+  /** Падеж дополнения в совершенном прошедшем для этого смысла (认识 места → узнать: acc). */
+  completedPatientCase?: GlossCase
+  /** Предлог перед дополнением в совершенном прошедшем для этого смысла. */
+  completedPatientPrefix?: string
   /** Объект уже включён в глоссу смысла (接电话 → отвечать по телефону). */
   omitObject?: boolean
+  /** Смысл выбирается по субъекту (агенту), например 花开了 «цветок зацвёл». */
+  bySubject?: boolean
 }
 
 /** Слово, а не иероглиф: может состоять из нескольких знаков. */
@@ -89,6 +99,8 @@ export interface LexemeData {
   senses?: LexemeSenseData[]
   /** Связанная морфема: самостоятельное употребление во фразе запрещено. */
   bound?: boolean
+  /** Целевое слово: разбор не должен дробить его между слотами формулы. */
+  preferWhole?: boolean
   note?: string
 }
 

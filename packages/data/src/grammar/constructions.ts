@@ -22,12 +22,17 @@ function predicate(width = 1, minWidth = 1, forms?: string[]): SlotSpec {
     minWidth,
   }
 }
-function patient(width = 1, minWidth = 1, optional = false): SlotSpec {
+function patient(
+  width = 1,
+  minWidth = 1,
+  optional = false,
+  query: NonNullable<SlotSpec['query']> = QUERY.object,
+): SlotSpec {
   return {
     role: 'patient',
     label: 'Объект',
     icon: 'i-mdi-cube-outline',
-    query: { pos: ['noun', 'pronoun'] },
+    query,
     bind: 'predicate.patient',
     width,
     minWidth,
@@ -148,6 +153,13 @@ const intransitive = [
   '开始',
   '希望',
   '觉得',
+  '放羊',
+  '带路',
+  '找钱',
+  '送货',
+  '送信',
+  '切菜',
+  '开船',
 ]
 
 /**
@@ -215,6 +227,7 @@ const constructionCatalog = [
         label: 'Сущность (Кто/Что)',
         icon: ICON.agent,
         query: QUERY.agent,
+        bind: 'predicate.agent?',
       },
       {
         role: 'negation',
@@ -228,6 +241,8 @@ const constructionCatalog = [
         icon: ICON.predicate,
         query: QUERY.predicateState,
         bind: 'negation.predicate',
+        width: 2,
+        minWidth: 1,
       },
       {
         role: 'patient',
@@ -414,7 +429,7 @@ const constructionCatalog = [
         role: 'agent',
         label: 'Субъект',
         icon: ICON.agent,
-        query: QUERY.agent,
+        query: QUERY.subject,
         bind: 'predicate.agent',
         width: 2,
       },
@@ -422,7 +437,9 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
+        width: 2,
+        minWidth: 1,
       },
       fixedSlot(
         'aspect',
@@ -656,7 +673,7 @@ const constructionCatalog = [
     exampleChinese: '他在看书',
     examplePinyin: 'ta1 zai4 kan4 shu1',
     exampleTranslation: 'Он сейчас читает книгу',
-    gloss: '{agent:nom} сейчас {predicate:pres:agr(agent)} {patient:acc}',
+    gloss: '{agent:nom} сейчас {predicate:pres:agr(agent)} {patient:acc?}',
     slots: orderedSlots(
       {
         role: 'agent',
@@ -677,6 +694,8 @@ const constructionCatalog = [
         label: 'Действие',
         icon: ICON.predicate,
         query: QUERY.verb,
+        width: 2,
+        minWidth: 1,
       },
       {
         role: 'patient',
@@ -684,6 +703,7 @@ const constructionCatalog = [
         icon: ICON.object,
         query: QUERY.object,
         bind: 'predicate.patient',
+        optional: true,
       },
     ),
   },
@@ -754,12 +774,14 @@ const constructionCatalog = [
         '因',
         'Причина',
         ICON.cause,
+        'yin1',
       ),
       fixedSlot(
         'cause2',
         '为',
         'Причина',
         ICON.cause,
+        'wei4',
       ),
       {
         role: 'cause',
@@ -773,12 +795,14 @@ const constructionCatalog = [
         '所',
         'Следствие',
         ICON.consequence,
+        'suo3',
       ),
       fixedSlot(
         'consequence2',
         '以',
         'Следствие',
         ICON.consequence,
+        'yi3',
       ),
       {
         role: 'agent',
@@ -824,12 +848,14 @@ const constructionCatalog = [
         '虽',
         'Уступка',
         ICON.concession,
+        'sui1',
       ),
       fixedSlot(
         'concession2',
         '然',
         'Уступка',
         ICON.concession,
+        'ran2',
       ),
       {
         role: 'cause',
@@ -843,6 +869,7 @@ const constructionCatalog = [
         '但',
         'Противопоставление',
         ICON.contrast,
+        'dan4',
       ),
       {
         role: 'agent',
@@ -856,6 +883,7 @@ const constructionCatalog = [
         '还',
         'Всё равно',
         ICON.still,
+        'hai2',
       ),
       {
         role: 'action',
@@ -887,12 +915,14 @@ const constructionCatalog = [
         '如',
         'Если',
         ICON.condition,
+        'ru2',
       ),
       fixedSlot(
         'condition2',
         '果',
         'Если',
         ICON.condition,
+        'guo3',
       ),
       {
         role: 'cause',
@@ -913,6 +943,7 @@ const constructionCatalog = [
         '就',
         'Тогда',
         ICON.then,
+        'jiu4',
       ),
       {
         role: 'negation',
@@ -946,7 +977,12 @@ const constructionCatalog = [
     examplePinyin: 'wo3 he1 hong2 cha2',
     exampleTranslation: 'Я пью чёрный чай',
     gloss: '{agent:nom} {predicate:pres:agr(agent)} {patient:acc}',
-    slots: orderedSlots({ ...agent(), bind: 'predicate.agent' }, predicate(), patient(3, 2)),
+    slots: orderedSlots({ ...agent(), bind: 'predicate.agent' }, predicate(), patient(
+      3,
+      2,
+      false,
+      { pos: ['noun'] },
+    )),
   },
   {
     id: 'F-svo-long-agent',
@@ -1222,7 +1258,12 @@ const constructionCatalog = [
     slots: orderedSlots(
       { ...agent(2), bind: 'predicate.agent' },
       predicate(2),
-      patient(3, 2),
+      patient(
+        3,
+        2,
+        false,
+        { pos: ['noun'] },
+      ),
       fixed(
         'question',
         '吗',
@@ -1344,7 +1385,14 @@ const constructionCatalog = [
         'Уже (продолжение)',
         'jing1',
       ),
-      predicate(2, 1, intransitive),
+      {
+        role: 'predicate',
+        label: 'Действие',
+        icon: ICON.predicate,
+        query: { pos: ['verb'], forms: intransitive, requiresGloss: ['completedM'] },
+        width: 2,
+        minWidth: 1,
+      },
       fixed(
         'completed',
         '了',
@@ -1374,7 +1422,7 @@ const constructionCatalog = [
       fixed(
         'ba',
         '把',
-        'Объект после 把',
+        'Показатель 把',
         'ba3',
       ),
       {
@@ -1388,7 +1436,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'aspect',
@@ -1433,7 +1481,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'aspect',
@@ -1509,7 +1557,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'complement',
@@ -1543,7 +1591,7 @@ const constructionCatalog = [
     exampleChinese: '天气越来越冷',
     examplePinyin: 'tian1 qi4 yue4 lai2 yue4 leng3',
     exampleTranslation: 'Погода становится всё холоднее',
-    gloss: '{subject:nom} становится всё {adjective:comp}',
+    gloss: '{subject:nom} {subject:становиться:agr(subject)} всё {adjective:comp}',
     slots: orderedSlots(
       {
         role: 'subject',
@@ -1640,7 +1688,7 @@ const constructionCatalog = [
     exampleChinese: '我对茶感兴趣',
     examplePinyin: 'wo3 dui4 cha2 gan3 xing4 qu4',
     exampleTranslation: 'Меня интересует чай',
-    gloss: '{agent:acc} интересует {object:nom}',
+    gloss: '{agent:acc} {object:интересовать:agr(object)} {object:nom}',
     slots: orderedSlots(
       { ...agent(), query: QUERY.agent },
       fixed(
@@ -1942,7 +1990,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       {
         role: 'patient',
@@ -2026,6 +2074,135 @@ const constructionCatalog = [
         icon: ICON.object,
         query: QUERY.object,
         bind: 'predicate2.patient',
+      },
+    ),
+  },
+  {
+    id: 'F-also',
+    chapter: null,
+    kind: 'base',
+    minReputation: 0,
+    title: 'Тоже с 也',
+    shortTitle: '也 + действие',
+    chineseTitle: '也…',
+    description: 'Кто → 也 → действие (→ объект): действие относится и к другому лицу или предмету.',
+    note: '也 ставится перед глаголом и означает «тоже, также»: 我也喝茶 — «я тоже пью чай».',
+    priceCopper: 32,
+    baseValueCopper: 36,
+    exampleChinese: '我也喝茶',
+    examplePinyin: 'wo3 ye3 he1 cha2',
+    exampleTranslation: 'Я тоже пью чай',
+    gloss: '{agent:nom} тоже {predicate:pres:agr(agent)} {patient:acc?}',
+    slots: orderedSlots(
+      { ...agent(2, 1), bind: 'predicate.agent' },
+      fixed(
+        'also',
+        '也',
+        'Тоже',
+        'ye3',
+      ),
+      {
+        role: 'predicate',
+        label: 'Действие',
+        icon: ICON.predicate,
+        query: QUERY.verb,
+      },
+      {
+        ...patient(1, 1, true),
+        label: 'Объект (опц.)',
+      },
+    ),
+  },
+  {
+    id: 'F-tai-le',
+    chapter: null,
+    kind: 'base',
+    minReputation: 0,
+    title: 'Слишком… с 太…了',
+    shortTitle: '太…了',
+    chineseTitle: '太…了',
+    description: 'Предмет или человек → 太 → признак → 了: степень признака чрезмерна.',
+    note: '太 ставится перед прилагательным, а 了 замыкает фразу: 茶太贵了 — «чай слишком дорогой».',
+    priceCopper: 40,
+    baseValueCopper: 44,
+    exampleChinese: '茶太贵了',
+    examplePinyin: 'cha2 tai4 gui4 le5',
+    exampleTranslation: 'Чай слишком дорогой',
+    gloss: '{subject:nom} слишком {adjective:pred:agr(subject)}',
+    slots: orderedSlots(
+      subject(),
+      fixedSlot(
+        'degree',
+        '太',
+        'Слишком',
+        ICON.degree,
+        'tai4',
+      ),
+      {
+        role: 'adjective',
+        label: 'Признак',
+        icon: ICON.adjective,
+        query: QUERY.adjective,
+        width: 2,
+        minWidth: 1,
+      },
+      fixedSlot(
+        'aspect',
+        '了',
+        'Усилительная частица',
+        ICON.progressive,
+        'le5',
+      ),
+    ),
+  },
+  {
+    id: 'F-choice',
+    chapter: null,
+    kind: 'base',
+    minReputation: 0,
+    title: 'Выбор с 还是',
+    shortTitle: 'A 还是 B',
+    chineseTitle: '还是',
+    description: 'Кто → действие → предмет 1 → 还是 → предмет 2: вопрос с выбором между двумя вариантами.',
+    note: 'В альтернативном вопросе 还是 ставится между вариантами и означает «или»: 你喝茶还是咖啡?',
+    priceCopper: 38,
+    baseValueCopper: 40,
+    exampleChinese: '你喝茶还是咖啡',
+    examplePinyin: 'ni3 he1 cha2 hai2 shi4 ka1 fei1',
+    exampleTranslation: 'Ты пьёшь чай или кофе?',
+    gloss: '{agent:nom} {predicate:pres:agr(agent)} {patient1:acc} или {patient2:acc}?',
+    slots: orderedSlots(
+      { ...agent(2, 1), bind: 'predicate.agent' },
+      {
+        role: 'predicate',
+        label: 'Действие',
+        icon: ICON.predicate,
+        query: QUERY.verb,
+      },
+      {
+        ...patient(2, 1),
+        role: 'patient1',
+        label: 'Первый вариант',
+      },
+      fixedSlot(
+        'hai',
+        '还',
+        'Или (начало)',
+        ICON.possessive,
+        'hai2',
+      ),
+      fixedSlot(
+        'shi',
+        '是',
+        'Или (продолжение)',
+        ICON.possessive,
+        'shi4',
+      ),
+      {
+        ...patient(2, 1),
+        role: 'patient2',
+        label: 'Второй вариант',
+        distinctFrom: 'patient1',
       },
     ),
   },

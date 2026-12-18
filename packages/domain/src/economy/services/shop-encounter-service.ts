@@ -612,9 +612,9 @@ export function generateCounterfeitInspection(
   const unlockedGlyphSet = new Set(unlockedChars.map(c => c.char))
   const byGlyph = new Map(unlockedChars.map(c => [c.char, c]))
 
-  const ownedFormulas = ownedFormulaIds ? new Set(ownedFormulaIds) : null
+  const ownedFormulas = new Set(ownedFormulaIds ?? [])
   const availableAmulets = SCRAMBLED_AMULET_TEMPLATES.filter(tpl =>
-    (!ownedFormulas || !tpl.formulaId || ownedFormulas.has(tpl.formulaId))
+    (!tpl.formulaId || ownedFormulas.has(tpl.formulaId))
     && tpl.correctChars.every(glyph => unlockedGlyphSet.has(glyph)))
   const availableLookalikes = VISUAL_LOOKALIKE_PAIRS.filter(pair => unlockedGlyphSet.has(pair.authenticChar))
 

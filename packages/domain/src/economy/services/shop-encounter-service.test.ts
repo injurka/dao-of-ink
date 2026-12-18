@@ -1,4 +1,4 @@
-import { allCharacters, customers, SCRAMBLED_AMULET_TEMPLATES } from '@dao-of-ink/data'
+import { allCharacters, customers, SCRAMBLED_AMULET_TEMPLATES, constructions as SPELL_FORMULAS } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { recordCustomerMemory } from './customer-memory-service'
 import {
@@ -124,7 +124,12 @@ describe('ShopEncounterService', () => {
       expect(fail.reputationDelta).toBeLessThan(0)
     }
 
-    const amuletFake = generateCounterfeitInspection(5, unlocked, allCharacters)
+    const amuletFake = generateCounterfeitInspection(
+      5,
+      unlocked,
+      allCharacters,
+      ['F-svo'],
+    )
     expect(amuletFake?.mode).toBe('scrambled-amulet')
 
     if (amuletFake?.mode === 'scrambled-amulet') {
@@ -154,6 +159,61 @@ describe('ShopEncounterService', () => {
     )
     expect(visitor?.mode).toBe('scrambled-amulet')
     expect(SCRAMBLED_AMULET_TEMPLATES.find(template => visitor?.id.endsWith(template.id))?.formulaId).toBe('F-question')
+  })
+
+  it('gates every scrambled template by its claimed formula and treats omission as no learned formulas', () => {
+    const unlocked = allCharacters.map(character => character.id)
+
+    for (const formula of SPELL_FORMULAS) {
+      const visitor = generateCounterfeitInspection(
+        5,
+        unlocked,
+        allCharacters,
+        [formula.id],
+      )
+      expect(visitor?.mode, formula.id).toBe('scrambled-amulet')
+
+      if (visitor?.mode === 'scrambled-amulet') {
+        const template = SCRAMBLED_AMULET_TEMPLATES.find(item => visitor.id === `inspection-amulet-day-5-${item.id}`)
+        expect(template?.formulaId, formula.id).toBe(formula.id)
+      }
+    }
+
+    expect(generateCounterfeitInspection(5, unlocked, allCharacters)?.mode).toBe('lookalike')
+  })
+
+  it('filters lookalike inspections by unlocked authentic glyphs with four distinct choices', () => {
+    const unlocked = ['R-ri', 'R-yue', 'R-shui', 'R-ni', 'R-mai']
+    const unlockedGlyphs = new Set(allCharacters.filter(character => unlocked.includes(character.id)).map(character => character.char))
+    let checked = 0
+
+    for (let day = 4; day <= 30; day += 2) {
+      const visitor = generateCounterfeitInspection(
+        day,
+        unlocked,
+        allCharacters,
+        [],
+      )
+
+      if (!visitor)
+        continue
+
+      expect(visitor.mode).toBe('lookalike')
+
+      if (visitor.mode !== 'lookalike')
+        continue
+
+      checked += 1
+      expect(unlockedGlyphs.has(visitor.authenticChar)).toBe(true)
+      expect(visitor.presentedChars).toEqual([visitor.fakeChar])
+      expect(visitor.correctionChoices).toHaveLength(4)
+      expect(new Set(visitor.correctionChoices).size).toBe(4)
+      expect(visitor.correctionChoices).toContain(visitor.authenticChar)
+      expect(visitor.correctionChoices).toContain(visitor.fakeChar)
+      expect(visitor.expectedMeaning.trim().length).toBeGreaterThan(0)
+    }
+
+    expect(checked).toBeGreaterThan(0)
   })
 
   it('builds diverse knowledge haggle challenges with reveal notes on every choice', () => {

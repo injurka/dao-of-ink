@@ -1,13 +1,17 @@
 import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import type { SpellFormulaDefinition, SpellFormulaSlot } from '../entities/amulet'
-import type { FormulaGuide, SlotGuide, SlotSuggestion } from '../entities/grammar'
+import type { FormulaGuide, SlotFill, SlotGuide, SlotSuggestion } from '../entities/grammar'
+import { constructionLessons, customers, practiceSentences } from '@dao-of-ink/data'
 import { allCharacters } from '@dao-of-ink/data/characters'
 import { lexicon } from '@dao-of-ink/data/grammar'
 import { getCharacterByGlyph, getLexemeCharacters, resolveCharacterLexeme } from './lexicon-service'
-import { evaluateStencil, slotMaxWidth, slotMinWidth } from './parser'
+import { evaluateFormula, evaluateStencil, slotMaxWidth, slotMinWidth } from './parser'
 import { describeQuery, frameQuery, matchesQuery, parseBinds } from './unification'
 
 const byId = new Map(allCharacters.map(character => [character.id, character]))
+const charactersByGlyph = new Map(allCharacters.map(character => [character.char, character]))
+const curatedPhrasesCache = new Map<string, CuratedPhrase[]>()
+const HAN_TEXT = /^\p{Script=Han}+$/u
 const queryLexemesCache = new Map<string, LexemeData[]>()
 
 function queryLexemes(query: SpellFormulaSlot['query']): LexemeData[] {
@@ -174,9 +178,100 @@ interface PhraseSearchOptions {
   minMatches?: number
 }
 
+interface CuratedPhrase {
+  text: string
+  pinyin: string
+  translation: string
+  fills: readonly SlotFill[]
+}
+
+/** Авторские фразы конструкции: пример, уроки, практика и заказы жителей. */
+function authoredPhraseTexts(formula: SpellFormulaDefinition): string[] {
+  const texts: string[] = [formula.exampleChinese]
+
+  for (const example of constructionLessons[formula.id]?.examples ?? []) {
+    if (!example.referenceOnly)
+      texts.push(example.chinese)
+  }
+
+  for (const sentence of practiceSentences) {
+    if (sentence.formulaId === formula.id)
+      texts.push(sentence.chinese)
+  }
+
+  for (const customer of customers) {
+    if (customer.requestKind === 'amulet' && customer.requiredFormulaId === formula.id && customer.studyLine)
+      texts.push(customer.studyLine.target)
+  }
+
+  return texts
+}
+
+/**
+ * Книга фраз показывает только проверенные авторские строки конструкции:
+ * произвольная перестановка лексем из словаря давала неестественный китайский
+ * (голые 山/桥, 一个风, 我的天气, повтор одного действия).
+ */
+function curatedPhrasesFor(formula: SpellFormulaDefinition): CuratedPhrase[] {
+  const cached = curatedPhrasesCache.get(formula.id)
+
+  if (cached)
+    return cached
+
+  const phrases: CuratedPhrase[] = []
+  const seen = new Set<string>()
+
+  for (const text of authoredPhraseTexts(formula)) {
+    if (seen.has(text) || !HAN_TEXT.test(text))
+      continue
+
+    seen.add(text)
+    const cells = [...text].map(glyph => charactersByGlyph.get(glyph) ?? null)
+
+    if (cells.some(cell => !cell))
+      continue
+
+    const parse = evaluateFormula(cells, formula)
+
+    if (!parse.valid || parse.text !== text)
+      continue
+
+    phrases.push({
+      text: parse.text,
+      pinyin: parse.pinyin,
+      translation: parse.translation,
+      fills: parse.fills,
+    })
+  }
+
+  curatedPhrasesCache.set(formula.id, phrases)
+
+  return phrases
+}
+
+function phraseAvailableWith(phrase: CuratedPhrase, known: ReadonlySet<string>): boolean {
+  return phrase.fills.every((fill) => {
+    if (!fill.character)
+      return true
+
+    if (fill.slot.fixedForm)
+      return Boolean(getCharacterByGlyph(fill.slot.fixedForm, known))
+
+    return Boolean(fill.lexeme && getLexemeCharacters(fill.lexeme, known))
+  })
+}
+
 /** Ищет реальные фразы из доступных знаков с учётом всех зависимостей между гнёздами. */
 export function findFormulaPhrases(formula: SpellFormulaDefinition, options: PhraseSearchOptions): FormulaGuide['phrases'] {
   const known = options.knownCharacterIds ? new Set(options.knownCharacterIds) : null
+
+  if (!options.matchesSlot) {
+    return curatedPhrasesFor(formula)
+      .filter(phrase => !known || phraseAvailableWith(phrase, known))
+      .slice(0, options.limit)
+      .map(({ text, pinyin, translation }) => ({ text, pinyin, translation }))
+  }
+
   const ranges = slotRanges(formula).map((range) => {
     const candidates = slotWords(range.slot, known)
 
@@ -273,10 +368,11 @@ export interface FormulaGuideOptions {
 
 export function buildFormulaGuide(formula: SpellFormulaDefinition, options: FormulaGuideOptions = {}): FormulaGuide {
   const known = options.knownCharacterIds ? new Set(options.knownCharacterIds) : null
+  const phraseLimit = options.phraseLimit ?? 3
   const draft: (string | null)[] = []
   const phrases = findFormulaPhrases(formula, {
     knownCharacterIds: options.knownCharacterIds,
-    limit: options.phraseLimit ?? 3,
+    limit: phraseLimit + 1,
   })
   const example = [...formula.exampleChinese].every(glyph => getCharacterByGlyph(glyph, known))
     ? { text: formula.exampleChinese, pinyin: formula.examplePinyin, translation: formula.exampleTranslation }
@@ -300,6 +396,6 @@ export function buildFormulaGuide(formula: SpellFormulaDefinition, options: Form
       draft,
       options.knownCharacterIds,
     )),
-    phrases: phrases.filter(phrase => phrase.text !== example?.text),
+    phrases: phrases.filter(phrase => phrase.text !== example?.text).slice(0, phraseLimit),
   }
 }

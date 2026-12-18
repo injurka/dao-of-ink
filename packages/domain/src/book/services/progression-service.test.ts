@@ -8,8 +8,10 @@ import { createCraftedAmulet, validateAmuletSentence } from '../../grammar/servi
 import { getChapterZeroStage } from './chapter-zero-service'
 import {
   availableCharacterIds,
+  completedChapterProgression,
   createProgressionState,
   currentProgressionStep,
+  getCharacterLessonOfferIds,
   getProgressionVisitorId,
   isCampaignComplete,
   isChapterComplete,
@@ -200,6 +202,43 @@ describe('Progression steps', () => {
     expect(isRequirementSatisfied(alternative, counts([recall('C-ming').id, recall('C-hao').id]))).toBeTrue()
     expect(isRequirementSatisfied(alternative, counts([recall('C-ming').id]))).toBeFalse()
     expect(isRequirementSatisfied(alternative, counts([recall('R-shui').id, recall('R-shui').id]))).toBeFalse()
+  })
+
+  it('produces every chapter and the full campaign only after the required steps', () => {
+    const early = progressionPlan.filter(step => step.chapter < 4)
+    const beforeLast = passSteps(getChapterSteps(4).filter(step => step.shift <= 8), 8, passSteps(early, early.length))
+    const lastStep = currentProgressionStep(beforeLast)
+
+    expect(lastStep?.id).toBe('ch4-step10')
+    expect(getCharacterLessonOfferIds(
+      lastStep,
+      beforeLast,
+      [],
+      [],
+      30,
+    )).toEqual(['R-huo'])
+
+    const withOptional = recordProgressionAction(beforeLast, trace('R-huo').id)
+
+    expect(getCharacterLessonOfferIds(
+      lastStep,
+      withOptional,
+      ['R-huo'],
+      [],
+      30,
+    )).toEqual([])
+
+    const afterChapter4 = completedChapterProgression(4)
+
+    expect(currentProgressionStep(afterChapter4)?.id).toBe('ch5-step01')
+    expect(isChapterComplete(4, afterChapter4)).toBeTrue()
+    expect(getCharacterLessonOfferIds(
+      currentProgressionStep(afterChapter4),
+      afterChapter4,
+      [],
+      [],
+      30,
+    )).toContain('R-huo')
   })
 
   it('grants the current step once and never skips ahead', () => {

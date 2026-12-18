@@ -3,9 +3,15 @@ import type { SpellFormulaDefinition, SpellFormulaSlot } from '../entities/amule
 import type { SentenceParse } from '../entities/grammar'
 import { findFormulaPhrases } from './phrase-guide'
 
+/**
+ * Смысловой запрос относится к значимым словам, а не к служебным знакам
+ * конструкции: иначе 果 из 如果 или 所 из 所以 удовлетворяли бы заказ
+ * о фруктах или месте. Пустой список ролей означает любую роль фразы.
+ */
 function slotMatches(request: CustomerPhraseRequestData, slot: SpellFormulaSlot, lexeme?: LexemeData | null): boolean {
   return Boolean(lexeme
-    && (!request.roles || request.roles.includes(slot.role))
+    && !slot.fixedForm
+    && (!request.roles?.length || request.roles.includes(slot.role))
     && (!request.sem || request.sem.some(sem => lexeme.sem.includes(sem))))
 }
 

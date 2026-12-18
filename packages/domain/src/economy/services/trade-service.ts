@@ -12,7 +12,7 @@ import { canCustomerSpawn } from '../../book/services/chapter-pacing'
 import { getCraftedAmuletCopperValue, getSpellFormulaById } from '../../grammar/services/grammar-service'
 import { evaluateFormula } from '../../grammar/services/parser'
 import { matchesPhraseRequest } from '../../grammar/services/phrase-request'
-import { AMULET_MARGIN_MULTIPLIER } from '../../grammar/value-objects/amulet-values'
+import { AMULET_MARGIN_MULTIPLIER, getAmuletMaterialFloorCopper } from '../../grammar/value-objects/amulet-values'
 import { getShopCampaignProgress, hasCompletedCampaignScene } from './campaign-service'
 import { customerRequestKey, rotateRegularCustomers } from './customer-rotation'
 import { generateDynamicHskCustomers } from './dynamic-customer-service'
@@ -277,13 +277,20 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   if (customer.studyLine) {
     const characters = amulet.characterIds.map(id => charById.get(id)?.char)
     const matchesText = characters.every(Boolean) && characters.join('') === customer.studyLine.target
+    const materialFloor = getAmuletMaterialFloorCopper(amulet.characterIds.length)
 
-    return evaluateStudyOffer(customer, customer.requestKind === 'amulet' && matchesText, amulet.withoutStencil)
+    return evaluateStudyOffer(
+      customer,
+      customer.requestKind === 'amulet' && matchesText,
+      amulet.withoutStencil,
+      materialFloor,
+    )
   }
 
   const isAmuletOrder = customer.requestKind === 'amulet'
   const masteryMultiplier = amulet.withoutStencil ? 2 : 1
   const masteryRepBonus = amulet.withoutStencil ? 2 : 0
+  const materialFloor = getAmuletMaterialFloorCopper(amulet.characterIds.length)
 
   if (isAmuletOrder) {
     const formulaMatches = !customer.requiredFormulaId || customer.requiredFormulaId === amulet.formulaId
@@ -294,7 +301,8 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
     const phraseMatches = matchesAmuletRequest(customer, amulet, charById)
 
     if (formulaMatches && charMatches && phraseMatches) {
-      const copperReward = Math.round(customer.reward.copper * AMULET_MARGIN_MULTIPLIER * masteryMultiplier)
+      const rawCopper = customer.reward.copper * AMULET_MARGIN_MULTIPLIER * masteryMultiplier
+      const copperReward = Math.round(Math.max(rawCopper, materialFloor * masteryMultiplier))
       const reputationReward = customer.reward.reputation + masteryRepBonus
 
       return {
@@ -310,8 +318,8 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
       }
     }
 
-    if (!customer.phraseRequest && (formulaMatches || charMatches)) {
-      const baseCopper = Math.max(6, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER))
+    if (!customer.phraseRequest && customer.requiredFormulaId && requiredChars.length > 0 && formulaMatches !== charMatches) {
+      const baseCopper = Math.max(6, Math.round(customer.reward.copper * 0.7 * AMULET_MARGIN_MULTIPLIER), materialFloor)
       const copperReward = Math.round(baseCopper * masteryMultiplier)
       const reputationReward = Math.max(1, Math.round(customer.reward.reputation * 0.65)) + (amulet.withoutStencil ? 1 : 0)
 
@@ -348,7 +356,7 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
 
   if (hasAcceptedItem || hasMatchingTag) {
     const amuletValue = getCraftedAmuletCopperValue(amulet, charById)
-    const copperReward = Math.round(Math.max(customer.reward.copper, amuletValue) * (amulet.withoutStencil ? 1.15 : 1))
+    const copperReward = Math.round(Math.max(customer.reward.copper, amuletValue, materialFloor) * (amulet.withoutStencil ? 1.15 : 1))
     const reputationReward = customer.reward.reputation + (amulet.withoutStencil ? 1 : 0)
 
     return {
@@ -373,15 +381,22 @@ export function evaluateCustomerAmuletOffer(customer: CustomerData, amulet: Craf
   }
 }
 
-function evaluateStudyOffer(customer: CustomerData, matches: boolean, withoutStencil = false): OfferEvaluation {
+function evaluateStudyOffer(
+  customer: CustomerData,
+  matches: boolean,
+  withoutStencil = false,
+  materialFloor = 0,
+): OfferEvaluation {
   const perfect = matches && withoutStencil
   const amuletMargin = customer.requestKind === 'amulet' ? AMULET_MARGIN_MULTIPLIER : 1
+  const rawCopper = customer.reward.copper * amuletMargin
+  const floorBase = customer.requestKind === 'amulet' ? Math.max(rawCopper, materialFloor) : rawCopper
 
   return {
     verdict: matches ? (perfect ? 'perfect' : 'accepted') : 'rejected',
     accepted: matches,
     relevanceScore: matches ? (perfect ? 100 : 92) : 0,
-    copperReward: matches ? Math.round(customer.reward.copper * amuletMargin * (perfect ? 2 : 1)) : 0,
+    copperReward: matches ? Math.round(floorBase * (perfect ? 2 : 1)) : 0,
     reputationReward: matches ? customer.reward.reputation + (perfect ? 2 : 0) : 0,
     bonusLabel: perfect ? 'Без трафарета ×2!' : null,
     dialogue: matches ? (perfect ? customer.bonusDialogue : customer.successDialogue) : customer.rejectDialogue,
@@ -658,8 +673,7 @@ export function generateDailyVisitors(
   if (!merchantArrives)
     return queue
 
-  const merchantChapter = progressionChapter >= 10 ? progressionChapter : chapter
-  const dailyOffers = offersCatalog.filter(offer => offer.chapter > 0 && offer.chapter <= merchantChapter)
+  const dailyOffers = offersCatalog.filter(offer => offer.chapter > 0 && offer.chapter <= progressionChapter)
   const upcomingChapter = campaign.nextCustomer?.campaign?.chapter
   const priorityFormulaId = upcomingChapter === undefined
     ? undefined

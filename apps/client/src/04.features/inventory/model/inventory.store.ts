@@ -1086,8 +1086,8 @@ export const useInventoryStore = defineStore('inventory', () => {
   async function advanceDay(nextShopTraffic = shopTraffic.value) {
     await load()
 
-    if (day.value === 1 && progressionStep.value?.chapter === 0 && hasProgressionAction('lesson:R-ri'))
-      ink.value = Math.min(inkCapacity.value, getMorningInkAfterDawn(ink.value))
+    // Рассвет каждого дня возвращает запас туши минимум до базового порога (защита от софтлока).
+    ink.value = Math.min(inkCapacity.value, getMorningInkAfterDawn(ink.value))
 
     dailyStudyCharacterIds.value = [...unlockedCharacters.value]
     shopTraffic.value = nextShopTraffic

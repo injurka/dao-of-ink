@@ -6,6 +6,22 @@ function withoutTones(text: string): string {
   return text.normalize('NFD').replace(pinyinToneMarks, '').normalize('NFC')
 }
 
+function normalizePinyin(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFC')
+    .replaceAll('u:', 'ü')
+    .replaceAll('v', 'ü')
+}
+
+function compact(text: string): string {
+  return text.replace(/\s+/g, '')
+}
+
+function normalizeTranslation(text: string): string {
+  return text.toLowerCase().normalize('NFC').replaceAll('ё', 'е')
+}
+
 export function getPlainPinyin(pinyin: string) {
   return withoutTones(formatPinyin(pinyin.toLowerCase()))
 }
@@ -16,16 +32,21 @@ export function matchCharacterSearch(query: string, { includeTranslation = false
   if (!term)
     return () => true
 
-  const hasToneMarks = withoutTones(term) !== term
-  const translationTerm = term.replaceAll('ё', 'е')
+  const pinyinTerm = normalizePinyin(term)
+  const compactTerm = compact(pinyinTerm)
+  const hasToneMarks = withoutTones(pinyinTerm) !== pinyinTerm
+  const translationTerm = normalizeTranslation(term)
 
   return (entry: { char: string, pinyin: string, translation?: string }): boolean => {
-    const raw = entry.pinyin.toLowerCase()
-    const formatted = formatPinyin(raw).normalize('NFC')
+    const raw = normalizePinyin(entry.pinyin)
+    const formatted = normalizePinyin(formatPinyin(entry.pinyin))
+    const toneSource = hasToneMarks ? formatted : withoutTones(formatted)
 
     return entry.char.includes(term)
-      || raw.includes(term)
-      || (hasToneMarks ? formatted : withoutTones(formatted)).includes(term)
-      || (includeTranslation && (entry.translation?.toLowerCase().normalize('NFC').replaceAll('ё', 'е').includes(translationTerm) ?? false))
+      || raw.includes(pinyinTerm)
+      || compact(raw).includes(compactTerm)
+      || toneSource.includes(pinyinTerm)
+      || compact(toneSource).includes(compactTerm)
+      || (includeTranslation && normalizeTranslation(entry.translation ?? '').includes(translationTerm))
   }
 }

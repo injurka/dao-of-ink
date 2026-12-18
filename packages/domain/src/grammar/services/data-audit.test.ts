@@ -77,6 +77,9 @@ const KNOWN_SEM = new Set([
   'weather-view',
   'health',
   'art',
+  'history',
+  'cinema',
+  'music',
   'person',
   'place',
   'precipitation',
@@ -242,6 +245,7 @@ describe('Grammar data audit', () => {
     expect(VISUAL_LOOKALIKE_PAIRS.length).toBeGreaterThanOrEqual(900)
     expect(new Set(COLLOCATION_BANK.map(entry => entry.word)).size).toBe(COLLOCATION_BANK.length)
     expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => `${pair.authenticChar}:${pair.fakeChar}`)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
+    expect(new Set(VISUAL_LOOKALIKE_PAIRS.map(pair => pair.hint)).size).toBe(VISUAL_LOOKALIKE_PAIRS.length)
 
     for (const entry of COLLOCATION_BANK) {
       expect([...entry.word]).toHaveLength(2)
@@ -567,6 +571,17 @@ describe('Grammar data audit', () => {
     const report = auditGrammar()
     expect(report.coverage).toHaveLength(SPELL_FORMULAS.length)
     expect(report.errors).toEqual([])
+
+    for (const row of report.coverage) {
+      expect(row.slots, row.formula).toBeGreaterThan(0)
+      expect(row.roles, row.formula).toHaveLength(row.slots)
+      expect(row.maxWidth, row.formula).toBeLessThanOrEqual(MAX_AMULET_SLOTS)
+      expect(row.maxWidth, row.formula).toBeGreaterThanOrEqual(row.minWidth)
+      expect(row.studies, row.formula).toBeGreaterThan(0)
+      expect(row.unlock.offerId, row.formula).toBeTruthy()
+      expect(row.unlock.reachable, row.formula).toBe(true)
+      expect(row.unlock.chapter, row.formula).toBeGreaterThanOrEqual(1)
+    }
   })
 
   it('keeps every playable example valid and distinct within its construction', () => {
@@ -592,6 +607,10 @@ describe('Grammar data audit', () => {
 
         const stencil = validateAmuletSentence(ids(characters.join('')), formula.id)
         expect(stencil.valid, `${formula.id}: ${example.chinese}`).toBe(!example.referenceOnly)
+
+        if (example.referenceOnly) {
+          expect(validateAmuletSentence(ids(characters.join('')), null).valid, `${formula.id}: справочный пример «${example.chinese}» не должен быть игровым`).toBe(false)
+        }
       }
     }
   })
@@ -624,6 +643,7 @@ describe('Grammar data audit', () => {
 
       expect(validateAmuletSentence(ids(repaired.join('')), template.formulaId ?? null).valid, template.id).toBe(true)
       expect(validateAmuletSentence(ids(repaired.join('')), null).valid, template.id).toBe(true)
+      expect(validateAmuletSentence(ids(repaired.join('')), null).matchedFormula?.id, template.id).toBe(template.formulaId)
       expect(validateAmuletSentence(ids(template.scrambledChars.join('')), null).valid, template.id).toBe(false)
       expect(validateAmuletSentence(ids(template.scrambledChars.join('')), template.formulaId ?? null).valid, template.id).toBe(false)
     }
@@ -1087,5 +1107,43 @@ describe('Grammar data audit', () => {
 
     expect(checked).toBe(180)
     expect(mismatches).toEqual([])
+  })
+
+  it('keeps campaign portraits valid and local guest requests distinct (S01 regression)', () => {
+    const allowedPortraits = new Set(['farmer', 'craftsman', 'scholar'])
+    const campaignCustomers = customers.filter(customer => customer.campaign)
+
+    expect(campaignCustomers).toHaveLength(32)
+
+    for (const customer of campaignCustomers)
+      expect(allowedPortraits.has(customer.campaign!.portrait), customer.id).toBe(true)
+
+    const localGuests = customers.filter(customer => customer.id.startsWith('NPC-local-guest-'))
+
+    expect(localGuests.length).toBeGreaterThanOrEqual(514)
+    expect(findDuplicateNormalizedValues(localGuests.map(customer => ({
+      label: customer.id,
+      value: customer.studyLine?.target ?? '',
+    })))).toEqual([])
+    expect(localGuests.every(customer => customer.studyLine && customer.studyLine.chinese === customer.studyLine.target)).toBe(true)
+  })
+
+  it('keeps NPC-amulet-time examples playable (S01 regression)', () => {
+    const timeOrder = customers.find(customer => customer.id === 'NPC-amulet-time')!
+
+    expect(timeOrder.dialogue).toContain('«今天我看书»')
+    expect(timeOrder.dialogue).toContain('«明天你买茶»')
+    expect(validateAmuletSentence(ids('今天我看书'), 'F-time').valid).toBe(true)
+    expect(validateAmuletSentence(ids('明天你买茶'), 'F-time').valid).toBe(true)
+    expect(timeOrder.rejectDialogue).toContain('今天')
+    expect(timeOrder.rejectDialogue).toContain('明天')
+  })
+
+  it('agrees generated resident speech with the speaker gender (S01 regression)', () => {
+    const teaTheme = customers.find(customer => customer.id.startsWith('NPC-theme-tea-') && !customer.id.includes('-practice-'))!
+    const fisherTheme = customers.find(customer => customer.id.startsWith('NPC-theme-fisher-') && !customer.id.includes('-practice-'))!
+
+    expect(teaTheme.successDialogue).toBe('Именно такой смысл я хотела передать. Спасибо!')
+    expect(fisherTheme.successDialogue).toBe('Именно такой смысл я хотел передать. Спасибо!')
   })
 })

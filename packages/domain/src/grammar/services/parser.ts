@@ -2,7 +2,7 @@ import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import type { AmuletSlotDiagnostic, SpellFormulaDefinition } from '../entities/amulet'
 import type { SentenceParse, SlotFill } from '../entities/grammar'
 import { glossSentence } from './glosser'
-import { resolveCharacterLexeme, resolveWordLexeme } from './lexicon-service'
+import { allLexemes, resolveCharacterLexeme, resolveWordLexeme } from './lexicon-service'
 import { realizeSentence } from './realizer'
 import {
   frameQuery,
@@ -32,6 +32,10 @@ function widthOptions(slot: SpellFormulaDefinition['slots'][number]): number[] {
 }
 
 const MAX_WIDTH_COMBINATIONS = 64
+
+const WHOLE_WORDS = allLexemes
+  .filter(lexeme => lexeme.preferWhole && [...lexeme.form].length > 1)
+  .map(lexeme => ({ lexeme, form: lexeme.form, glyphs: [...lexeme.form] }))
 
 function widthCombinations(formula: SpellFormulaDefinition): number[][] {
   let combinations: number[][] = [[]]
@@ -204,13 +208,105 @@ function applyBindings(fills: SlotFill[], slotIndex: number): void {
     const requirement = frameQuery(targetFill.lexeme, target.frameRole)
 
     if (!requirement) {
-      invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${targetFill.lexeme.form}» не открывает роль «${target.frameRole}».`)
+      if (!target.optional)
+        invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${targetFill.lexeme.form}» не открывает роль «${target.frameRole}».`)
 
       continue
     }
 
     if (!matchesQuery(fill.lexeme, requirement)) {
       invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${fill.character?.char ?? fill.lexeme.form}» не подходит к «${targetFill.lexeme.form}» — ${queryFailure(fill.lexeme, requirement)}.`)
+    }
+  }
+}
+
+/**
+ * Целевые слова (开车, 开心, 关心…) нельзя дробить между гнёздами формулы:
+ * иначе F-svo с тремя односложными слотами получает лишний балл и выдаёт
+ * неверный перевод. Слово внутри одного слота (F-long-degree: 很开心) допустимо.
+ *
+ * Совпадение глифов через границу слов (有 + 名字, 找 + 钱包) не является
+ * дроблением: слово учитывается только когда гнёзда покрывают его отрезки
+ * целиком. Дробление в конструкции с грамматическим маркером (在, 吗…)
+ * разрешено, если у глагола есть контекстный смысл для объекта и слово
+ * допускает такого субъекта (在找钱 → искать деньги, но не 在开花).
+ */
+function invalidateSplitWords(
+  formula: SpellFormulaDefinition,
+  cells: readonly (CharacterData | null)[],
+  widths: readonly number[],
+  fills: SlotFill[],
+): void {
+  const placed: { cellIndex: number, slotIndex: number, glyph: string }[] = []
+  let cursor = 0
+
+  widths.forEach((width, slotIndex) => {
+    for (let offset = 0; offset < width; offset++) {
+      const cell = cells[cursor + offset]
+
+      if (cell)
+        placed.push({ cellIndex: cursor + offset, slotIndex, glyph: cell.char })
+    }
+
+    cursor += width
+  })
+
+  const hasFixedMarker = formula.slots.some(slot => Boolean(slot.fixedForm))
+  const agentLexeme = fills.find(fill => fill.slot.role === 'agent')?.lexeme
+
+  for (const { lexeme, form, glyphs } of WHOLE_WORDS) {
+    for (let start = 0; start + glyphs.length <= placed.length; start++) {
+      const matches = glyphs.every((glyph, offset) => {
+        const item = placed[start + offset]
+        const previous = offset > 0 ? placed[start + offset - 1] : undefined
+
+        return Boolean(item)
+          && item.glyph === glyph
+          && (offset === 0 || item.cellIndex === (previous?.cellIndex ?? -2) + 1)
+      })
+
+      if (!matches)
+        continue
+
+      const first = placed[start]!
+      const last = placed[start + glyphs.length - 1]!
+
+      if (first.slotIndex === last.slotIndex)
+        continue
+
+      const occurrence = placed.slice(start, start + glyphs.length)
+      const segments: { slotIndex: number }[] = []
+
+      for (const item of occurrence) {
+        if (segments[segments.length - 1]?.slotIndex !== item.slotIndex)
+          segments.push({ slotIndex: item.slotIndex })
+      }
+
+      const aligned = segments.every((segment) => {
+        const segmentGlyphs = occurrence
+          .filter(item => item.slotIndex === segment.slotIndex)
+          .map(item => item.glyph)
+          .join('')
+        const fill = fills[segment.slotIndex]
+
+        return Boolean(fill?.lexeme && fill.lexeme.form === segmentGlyphs)
+      })
+
+      if (!aligned)
+        continue
+
+      const firstLexeme = fills[segments[0]!.slotIndex]!.lexeme!
+      const secondLexeme = fills[segments[1]!.slotIndex]!.lexeme!
+      const agentFrame = lexeme.frame?.roles.agent
+      const agentAllowed = !agentFrame
+        || !agentLexeme
+        || matchesQuery(agentLexeme, agentFrame)
+      const licensed = hasFixedMarker
+        && agentAllowed
+        && Boolean(firstLexeme.senses?.some(sense => !sense.bySubject && matchesQuery(secondLexeme, sense.when)))
+
+      if (!licensed)
+        invalidate(fills[first.slotIndex]!, `Слово «${form}» должно целиком помещаться в одном слоте.`)
     }
   }
 }
@@ -280,6 +376,13 @@ function evaluateWithWidths(
     ? `Для формулы «${formula.title}» нужно не больше ${cursor} знаков (сейчас ${cells.length}).`
     : null
 
+  invalidateSplitWords(
+    formula,
+    cells,
+    widths,
+    fills,
+  )
+
   return evaluateFills(fills, formula, overflow)
 }
 
@@ -305,11 +408,63 @@ export function evaluateFormula(cells: readonly (CharacterData | null)[], formul
   return parses[0]!
 }
 
+/** Насколько слот сужает выбор слова: точные знаки и явные списки важнее общих запросов. */
+function slotSpecificity(slot: SpellFormulaDefinition['slots'][number]): number {
+  if (slot.fixedForm)
+    return 4
+
+  let weight = 0
+
+  if (slot.query?.lexemeIds?.length)
+    weight += 3
+
+  if (slot.query?.forms?.length)
+    weight += 2
+
+  if (slot.query?.requiresGloss?.length)
+    weight += 1
+
+  if (slot.query?.excludeSem?.length)
+    weight += 1
+
+  return weight
+}
+
+function formulaSpecificity(formula: SpellFormulaDefinition): number {
+  return formula.slots.reduce((sum, slot) => sum + slotSpecificity(slot), 0)
+}
+
+function formulaWidthBudget(formula: SpellFormulaDefinition): number {
+  return formula.slots.reduce((sum, slot) => sum + slotMaxWidth(slot), 0)
+}
+
+/**
+ * При равном счёте выбирает более узкую конструкцию: сначала по числу
+ * ограниченных слотов, затем по суммарной ширине гнёзд. Порядок каталога
+ * не должен решать, какая формула победит в свободном разборе.
+ */
+function compareParses(left: SentenceParse, right: SentenceParse): number {
+  if (right.score !== left.score)
+    return right.score - left.score
+
+  const specificity = formulaSpecificity(right.formula) - formulaSpecificity(left.formula)
+
+  if (specificity !== 0)
+    return specificity
+
+  const widthBudget = formulaWidthBudget(left.formula) - formulaWidthBudget(right.formula)
+
+  if (widthBudget !== 0)
+    return widthBudget
+
+  return left.formula.id.localeCompare(right.formula.id)
+}
+
 /** Все разборы, отсортированные от самого точного. */
 export function parseFormulaSet(cells: readonly (CharacterData | null)[], formulas: readonly SpellFormulaDefinition[]): SentenceParse[] {
   return formulas
     .map(formula => evaluateFormula(cells, formula))
-    .sort((left, right) => right.score - left.score)
+    .sort(compareParses)
 }
 
 /** Лучший разбор: сначала валидный, иначе самый близкий к валидному. */

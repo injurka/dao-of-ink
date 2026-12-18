@@ -61,6 +61,8 @@ export const QUERY = {
   numeral: { pos: ['numeral'] },
   measure: { pos: ['measure'] },
   verb: { pos: ['verb'] },
+  /** Глагол с совершенными формами прошедшего времени (для тегов pastPerf). */
+  perfectiveVerb: { pos: ['verb'], requiresGloss: ['completedM'] },
   verbOrModal: { pos: ['verb', 'modal_verb'] },
   /** Состояние/действие при явном субъекте: безличные погодные глаголы сюда не входят. */
   predicateState: { pos: ['verb', 'modal_verb', 'adjective'], excludeSem: ['weather'] },

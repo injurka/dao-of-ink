@@ -15,14 +15,32 @@ const emit = defineEmits<{ close: [] }>()
 const ui = useUiStore()
 const dialog = useTemplateRef('dialog')
 const titleId = useId()
+let closeNotified = false
 
-watch(() => ui.currentScreen, () => dialog.value?.close())
+watch(() => ui.currentScreen, closeDialog)
 
+function notifyClose() {
+  if (closeNotified)
+    return
+
+  closeNotified = true
+  emit('close')
+}
+function closeDialog() {
+  if (dialog.value?.open)
+    dialog.value.close()
+
+  notifyClose()
+}
+function handleToggle(event: Event) {
+  if ((event as Event & { newState?: string }).newState === 'closed')
+    notifyClose()
+}
 function dismissFromBackdrop(event: MouseEvent) {
   const bounds = dialog.value?.getBoundingClientRect()
 
   if (bounds && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom))
-    dialog.value?.close()
+    closeDialog()
 }
 
 onMounted(() => dialog.value?.showModal())
@@ -33,9 +51,11 @@ onMounted(() => dialog.value?.showModal())
     ref="dialog"
     :aria-labelledby="titleId"
     class="study-lesson-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(42rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-[#9a6a39] bg-[#21170f] p-0 text-stone-100 shadow-[0_24px_92px_#000b] backdrop:bg-black/72"
-    @close="emit('close')"
+    @close="notifyClose"
+    @toggle="handleToggle"
+    @cancel="notifyClose"
     @click.self="dismissFromBackdrop"
-    @keydown.escape.stop
+    @keydown.escape.stop.prevent="closeDialog"
     @wheel.stop
   >
     <KitCursor in-dialog />
@@ -52,7 +72,7 @@ onMounted(() => dialog.value?.showModal())
           <span v-if="lesson.pinyin" class="text-xs text-stone-300" lang="zh-Latn-pinyin">{{ formatPinyin(lesson.pinyin) }}</span>
         </p>
       </div>
-      <form method="dialog" class="shrink-0">
+      <form method="dialog" class="shrink-0" @submit.prevent="closeDialog">
         <button
           type="submit"
           autofocus

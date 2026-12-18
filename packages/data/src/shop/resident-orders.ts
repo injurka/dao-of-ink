@@ -372,7 +372,9 @@ export const residentMemoryPersonas: CustomerMemoryPersonaData[] = residents.map
 }))
 
 // Semantic orders carry a topic and a role, never an exact required sentence.
-type PhraseOrder = readonly [resident: string, formula: SpellFormulaId, role: string, sem: string, sample: string, label: string, context: string]
+// Восьмое поле — уточнённый смысловой класс запроса, если ID-токен sem должен
+// остаться прежним ради совместимости сохранений и отчётов baseline.
+type PhraseOrder = readonly [resident: string, formula: SpellFormulaId, role: string, sem: string, sample: string, label: string, context: string, requestSem?: string]
 const phraseOrders: readonly PhraseOrder[] = [
   ['tea', 'F-svo', 'patient', 'tea', '我喝茶', 'о чае', 'Напиши простую фразу о чае для меню.'],
   ['ferryman', 'F-svo', 'patient', 'water', '我喝水', 'о воде на переправе', 'Хочу напомнить путникам о питьевой воде.'],
@@ -440,6 +442,24 @@ const phraseOrders: readonly PhraseOrder[] = [
   ['paper', 'F-long-possession', 'possessed', 'stationery', '我的毛笔', 'владелец составной письменной вещи', 'Подпиши письменную вещь из двух или трёх знаков.'],
   ['tailor', 'F-long-possession', 'possessed', 'clothing', '我的帽子', 'владелец предмета одежды', 'Подпиши составное название одежды и её владельца.'],
   ['tea', 'F-long-possession', 'possessed', 'drinkware', '我的茶杯', 'владелец посуды для напитка', 'На чайной стойке нужна фраза о владельце чашки или кувшина.'],
+  ['tea', 'F-also', 'patient', 'tea', '我也喝茶', 'тоже — о чае (в объекте действия)', 'Для посетителей чайной нужна фраза о чае. Скажи, что кто-то тоже пьёт чай. Прямой объект должен быть связан с темой.'],
+  ['scribe', 'F-also', 'patient', 'readable', '他也看书', 'тоже — о чтении (в объекте действия)', 'Для переписчика нужна фраза о книге или тексте. Скажи, что кто-то тоже читает. Прямой объект должен быть связан с темой.'],
+  ['ferryman', 'F-also', 'patient', 'water', '她也喝水', 'тоже — о воде (в объекте действия)', 'У переправы нужна фраза о воде. Скажи, что кто-то тоже пьёт воду. Прямой объект должен быть связан с темой.'],
+  ['cook', 'F-also', 'patient', 'food', '我也吃饭', 'тоже — о еде (в объекте действия)', 'Для кухни нужна фраза о еде. Скажи, что кто-то тоже ест. Прямой объект должен быть связан с темой.'],
+  ['fisher', 'F-also', 'patient', 'animal', '我也吃鱼', 'тоже — о животном (в объекте действия)', 'Для рыбака нужна фраза о животном. Скажи, что кто-то тоже ест рыбу. Прямой объект должен быть связан с темой.'],
+  ['merchant', 'F-also', 'predicate', 'market', '你也买茶', 'тоже — о торговле (в действии)', 'Для записи о торговле нужна фраза о покупке. Скажи, что кто-то тоже покупает. Само действие должно быть связано с темой.'],
+  ['tea', 'F-tai-le', 'subject', 'temperature', '茶太热了', 'слишком — о температуре (в описываемом предмете)', 'Для посетителей чайной нужна фраза о чае. Скажи, что чай слишком горячий. Описываемый предмет должен быть связан с темой.'],
+  ['ferryman', 'F-tai-le', 'subject', 'water', '水太冷了', 'слишком — о воде (в описываемом предмете)', 'У переправы нужна фраза о воде. Скажи, что вода слишком холодная. Описываемый предмет должен быть связан с темой.'],
+  ['inn', 'F-tai-le', 'subject', 'home', '房子太大了', 'слишком — о доме (в описываемом предмете)', 'Для записки постояльцам нужна фраза о доме. Скажи, что дом слишком большой. Описываемый предмет должен быть связан с темой.'],
+  ['gardener', 'F-tai-le', 'subject', 'fruit', '苹果太甜了', 'слишком — о фруктах (в описываемом предмете)', 'Для сада нужна фраза о фруктах. Скажи, что яблоко слишком сладкое. Описываемый предмет должен быть связан с темой.'],
+  ['scribe', 'F-tai-le', 'subject', 'readable', '书太贵了', 'слишком — о книге (в описываемом предмете)', 'Для переписчика нужна фраза о книге. Скажи, что книга слишком дорогая. Описываемый предмет должен быть связан с темой.'],
+  ['teacher', 'F-tai-le', 'subject', 'person', '他太忙了', 'слишком — о человеке (в описываемом предмете)', 'Для упражнений ученика нужна фраза о человеке. Скажи, что он слишком занят. Описываемый предмет должен быть связан с темой.'],
+  ['tea', 'F-choice', 'patient1', 'tea', '你喝茶还是咖啡', 'выбор — о чае (в первом варианте)', 'Для посетителей чайной нужна фраза с выбором. Назови два варианта напитка. Первый вариант должен быть связан с темой.'],
+  ['ferryman', 'F-choice', 'patient1', 'water', '你喝水还是茶', 'выбор — о воде (в первом варианте)', 'У переправы нужна фраза с выбором. Назови два варианта. Первый вариант должен быть связан с темой.'],
+  ['cook', 'F-choice', 'patient1', 'food', '你吃鱼还是肉', 'выбор — о еде (в первом варианте)', 'Для кухни нужна фраза с выбором блюда. Назови два варианта еды. Первый вариант должен быть связан с темой.'],
+  ['paper', 'F-choice', 'patient1', 'stationery', '你买笔还是纸', 'выбор — о письменных принадлежностях (в первом варианте)', 'Для письменного набора нужна фраза с выбором. Первый вариант должен быть связан с темой.'],
+  ['scribe', 'F-choice', 'patient1', 'readable', '你看书还是报纸', 'выбор — о чтении (в первом варианте)', 'Для переписчика нужна фраза с выбором для чтения. Первый вариант должен быть связан с темой.'],
+  ['merchant', 'F-choice', 'predicate', 'market', '你买茶还是咖啡', 'выбор — о торговле (в действии)', 'Для записи о торговле нужна фраза с выбором. Само действие должно быть связано с темой.'],
 ]
 
 // Практические заказы: у каждой темы есть проверенный пример из practice-sentences.
@@ -638,9 +658,9 @@ const practicePhraseOrders: readonly PhraseOrder[] = [
   ['paper', 'F-from-to', 'place1', 'place', '从书店到市场', 'путь от точки до точки — о месте (в начальном месте)', 'Для дорожной заметки нужна фраза о пути от книжного магазина до рынка.'],
   ['merchant', 'F-from-to', 'place1', 'place', '从医院到公园', 'путь от точки до точки — о месте (в начальном месте)', 'Для покупателей нужна фраза о пути от больницы до парка.'],
   ['scribe', 'F-interest', 'object', 'readable', '我对书感兴趣', 'интерес к предмету — о книге (в предмете интереса)', 'Для переписчика нужна фраза об интересе к книге.'],
-  ['musician', 'F-interest', 'object', 'art', '你对音乐感兴趣', 'интерес к предмету — о музыке (в предмете интереса)', 'Для музыканта нужна фраза об интересе к музыке.'],
-  ['teacher', 'F-interest', 'object', 'thing', '我对历史感兴趣', 'интерес к предмету — об истории (в предмете интереса)', 'Для урока нужна фраза об интересе к истории.'],
-  ['painter', 'F-interest', 'object', 'visual', '你对电影感兴趣', 'интерес к предмету — о кино (в предмете интереса)', 'Для художника нужна фраза об интересе к кино.'],
+  ['musician', 'F-interest', 'object', 'art', '你对音乐感兴趣', 'интерес к предмету — о музыке (в предмете интереса)', 'Для музыканта нужна фраза об интересе к музыке.', 'music'],
+  ['teacher', 'F-interest', 'object', 'thing', '我对历史感兴趣', 'интерес к предмету — об истории (в предмете интереса)', 'Для урока нужна фраза об интересе к истории.', 'history'],
+  ['painter', 'F-interest', 'object', 'visual', '你对电影感兴趣', 'интерес к предмету — о кино (в предмете интереса)', 'Для художника нужна фраза об интересе к кино.', 'cinema'],
   ['scribe', 'F-xianzai', 'patient1', 'readable', '你先买书再读书', 'последовательность действий — о книге (в объекте первого действия)', 'Для переписчика нужна фраза о покупке и чтении книги по порядку.'],
   ['ferryman', 'F-xianzai', 'patient1', 'liquid', '他先喝水再吃鱼', 'последовательность действий — о напитке (в объекте первого действия)', 'У переправы нужна фраза о воде и еде по порядку.'],
   ['paper', 'F-xianzai', 'patient1', 'readable', '她先看书再喝茶', 'последовательность действий — о книге (в объекте первого действия)', 'Для бумажной мастерской нужна фраза о чтении и чае по порядку.'],
@@ -694,10 +714,11 @@ const practicePhraseOrders: readonly PhraseOrder[] = [
 ]
 
 const residentsByKey = new Map(residents.map(resident => [resident.key, resident]))
+const femaleResidentKeys = new Set(['herbalist', 'weaver', 'teacher', 'tea', 'inn', 'painter', 'weather', 'traveler'])
 const formulaOfferChapters = new Map(merchantOffers.flatMap(offer =>
   offer.kind === 'formula' && offer.formulaId ? [[offer.formulaId, offer.chapter] as const] : []))
 
-export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practicePhraseOrders].map(([key, formula, role, sem, sample, label, context], index) => {
+export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practicePhraseOrders].map(([key, formula, role, sem, sample, label, context, requestSem], index) => {
   const practice = index >= phraseOrders.length
   const resident = residentsByKey.get(key)
   const offerChapter = formulaOfferChapters.get(formula)
@@ -717,7 +738,9 @@ export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practic
       : practice ? Math.min(resident.chapter, offerChapter) : resident.chapter,
     minReputation: 0,
     dialogue: `${context} Смысл важнее точной формулировки.`,
-    successDialogue: 'Именно такой смысл я хотел передать. Спасибо!',
+    successDialogue: femaleResidentKeys.has(key)
+      ? 'Именно такой смысл я хотела передать. Спасибо!'
+      : 'Именно такой смысл я хотел передать. Спасибо!',
     bonusDialogue: 'Ты составил верную фразу без трафарета — прекрасная работа!',
     rejectDialogue: `Нужна грамматически верная фраза ${label}.`,
     requiredMeaningTags: [],
@@ -725,7 +748,7 @@ export const residentPhraseOrders: CustomerData[] = [...phraseOrders, ...practic
     preferredItemIds: [],
     requiredFormulaId: formula,
     requiredCharacterIds: [...new Set([...sample].map(glyph => requireCharacter(glyph).id))],
-    phraseRequest: { label, sem: [sem], roles: [role] },
+    phraseRequest: { label, sem: [requestSem ?? sem], roles: [role] },
     reward: { copper: 16 + Math.min(7, Math.floor([...sample].length / 2)), reputation: 2 },
   }
 })
