@@ -124,20 +124,21 @@ function predicateSenseForRole(fills: readonly SlotFill[], predicateRole: string
   if (!predicate?.senses)
     return undefined
 
+  const agent = fillForRole('agent', fills)?.lexeme
+    ?? fillForRole('subject', fills)?.lexeme
+
   for (const role of linkedPatientRoles(predicateRole)) {
     const patient = fillForRole(role, fills)?.lexeme
 
     if (!patient)
       continue
 
-    const sense = predicate.senses.find(item => !item.bySubject && matchesQuery(patient, item.when))
+    const sense = predicate.senses.find(item => !item.bySubject && matchesQuery(patient, item.when)
+      && (!item.subjectWhen || (agent && matchesQuery(agent, item.subjectWhen))))
 
     if (sense)
       return sense
   }
-
-  const agent = fillForRole('agent', fills)?.lexeme
-    ?? fillForRole('subject', fills)?.lexeme
 
   if (agent)
     return predicate.senses.find(item => item.bySubject && matchesQuery(agent, item.when))
@@ -180,7 +181,7 @@ function patientPrefixForRole(role: string, fills: readonly SlotFill[], complete
   return completed ?? plain ?? ''
 }
 
-function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
+function shouldOmit(role: string, fills: readonly SlotFill[], explicitPatient: boolean): boolean {
   if (!isPatientRole(role))
     return false
 
@@ -192,7 +193,10 @@ function shouldOmit(role: string, fills: readonly SlotFill[]): boolean {
   const predicateRole = predicateRoleForPatient(role)
   const predicate = predicateFillForRole(predicateRole, fills)?.lexeme
 
-  if (predicate?.gloss.omitObjectFor?.includes(patient.id))
+  // В 把/被 сам факт указания объекта значим, поэтому общие сокращения
+  // (吃饭 → «есть») не должны его скрывать. Смысл с уже встроенным
+  // объектом, напротив, нельзя повторять (买菜 → «купить овощи»).
+  if (!explicitPatient && predicate?.gloss.omitObjectFor?.includes(patient.id))
     return true
 
   return predicateSenseForRole(fills, predicateRole)?.omitObject === true
@@ -724,17 +728,24 @@ function polish(text: string, template: string): string {
 export function glossSentence(formula: SpellFormulaDefinition, fills: readonly SlotFill[]): GlossResult {
   let degraded = false
   const analyticComparative = hasAnalyticComparative(fills)
+  const explicitPatient = formula.id === 'F-ba' || formula.id === 'F-bei'
+  // Если русское сказуемое уже содержит объект, инверсия 被 дублирует
+  // этот объект: «Книгу взял книгу взаймы я». Выбираем естественный
+  // порядок слов, сохраняя значение действия и его исполнителя.
+  const template = formula.id === 'F-bei' && shouldOmit('patient', fills, true)
+    ? '{agent:nom} {predicate:pastPerf:agr(agent)} {patient:acc}'
+    : formula.gloss
   /** Шаблон требует совершенного прошедшего сказуемого (pastPerf). */
-  const completedFrame = /\{predicate\d*:pastPerf(?::|\})/u.test(formula.gloss)
+  const completedFrame = /\{predicate\d*:pastPerf(?::|\})/u.test(template)
 
-  const result = formula.gloss.replace(PLACEHOLDER, (token: string, ...args: unknown[]) => {
+  const result = template.replace(PLACEHOLDER, (token: string, ...args: unknown[]) => {
     const offset = Number(args[args.length - 2])
     const placeholder = parsePlaceholder(token)
 
     if (!placeholder)
       return token
 
-    if (shouldOmit(placeholder.role, fills) && offset > 0)
+    if (shouldOmit(placeholder.role, fills, explicitPatient))
       return ''
 
     const fill = fillForRole(placeholder.role, fills)
@@ -765,14 +776,14 @@ export function glossSentence(formula: SpellFormulaDefinition, fills: readonly S
       && !form.startsWith('н')
       && (isPatientRole(placeholder.role)
         ? Boolean(prefix)
-        : prepositionBefore(formula.gloss, offset))
+        : prepositionBefore(template, offset))
     const rendered = needsEpentheticN ? `н${form}` : form
 
     return `${prepositionFor(prefix, rendered)}${rendered}`
   })
 
   return {
-    translation: polish(result, formula.gloss),
+    translation: polish(result, template),
     degraded,
   }
 }

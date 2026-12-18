@@ -939,7 +939,7 @@ describe('Grammar data audit', () => {
     expect(unexpected).toEqual([])
   })
 
-  it('checks selected and freehand formula identity on every playable sentence', () => {
+  it('checks selected and freehand formula identity on every playable formula example', () => {
     for (const formula of SPELL_FORMULAS) {
       expect(validateLessonText(formula.exampleChinese, formula.id).issues, formula.id).toEqual([])
 
@@ -950,14 +950,20 @@ describe('Grammar data audit', () => {
         expect(validateLessonText(example.chinese, formula.id).issues, `${formula.id}: ${example.chinese}`).toEqual([])
       }
     }
+  })
 
+  it('checks selected and freehand formula identity on every amulet customer target', () => {
     for (const customer of amuletCustomers())
       expect(validateLessonText(customer.studyLine!.target, customer.requiredFormulaId!).issues, customer.id).toEqual([])
+  })
 
+  it('checks selected and freehand formula identity across the complete grammar audit', () => {
     const report = auditGrammar()
 
     expect(report.lessons.every(row => row.valid && row.freehand && row.freehandFormula === row.formula)).toBe(true)
+  })
 
+  it('detects a freehand formula that differs from a valid selected stencil', () => {
     // Негативная фикстура: 我喝茶 проходит и по F-intransitive, но свободный разбор выбирает F-svo.
     const mismatch = validateLessonText('我喝茶', 'F-intransitive')
 

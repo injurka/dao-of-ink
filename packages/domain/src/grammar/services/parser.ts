@@ -191,7 +191,7 @@ function applyDistinctness(fills: SlotFill[], slotIndex: number): void {
   }
 }
 
-function applyBindings(fills: SlotFill[], slotIndex: number): void {
+function applyBindings(fills: SlotFill[], slotIndex: number, formula: SpellFormulaDefinition): void {
   const fill = fills[slotIndex]!
 
   if (!fill.lexeme || !fill.valid)
@@ -216,6 +216,23 @@ function applyBindings(fills: SlotFill[], slotIndex: number): void {
 
     if (!matchesQuery(fill.lexeme, requirement)) {
       invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${fill.character?.char ?? fill.lexeme.form}» не подходит к «${targetFill.lexeme.form}» — ${queryFailure(fill.lexeme, requirement)}.`)
+    }
+
+    if (target.frameRole === 'patient' && fill.valid) {
+      // Контекстный смысл иногда требует конкретный тип субъекта
+      // (开花 «цвести» — растение, а не человек) и не позволяет вынести
+      // часть глагольного выражения в позицию самостоятельного объекта.
+      const sense = targetFill.lexeme.senses?.find(item => !item.bySubject && matchesQuery(fill.lexeme!, item.when))
+
+      if (sense?.subjectWhen) {
+        const subject = fills.find(item => item.slot.role === 'agent' || item.slot.role === 'subject')?.lexeme
+
+        if (subject && !matchesQuery(subject, sense.subjectWhen))
+          invalidate(fill, `«${targetFill.lexeme.form}${fill.lexeme.form}» требует другой субъект: ${queryFailure(subject, sense.subjectWhen)}.`)
+      }
+
+      if (sense?.nonReferentialObject && (formula.id === 'F-ba' || formula.id === 'F-bei'))
+        invalidate(fill, `«${fill.lexeme.form}» в выражении «${targetFill.lexeme.form}${fill.lexeme.form}» не является самостоятельным объектом.`)
     }
   }
 }
@@ -313,7 +330,7 @@ function invalidateSplitWords(
 
 function evaluateFills(fills: SlotFill[], formula: SpellFormulaDefinition, overflowError: string | null): SentenceParse {
   for (let index = 0; index < fills.length; index++) {
-    applyBindings(fills, index)
+    applyBindings(fills, index, formula)
     applyDistinctness(fills, index)
   }
 

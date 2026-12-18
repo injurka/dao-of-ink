@@ -71,6 +71,10 @@ export interface LexemeGlossData {
 /** Смысловой вариант слова, выбираемый по объекту (看鱼 → смотреть на). */
 export interface LexemeSenseData {
   when: FeatureQueryData
+  /** Для зависимого объекта может дополнительно требоваться определённый субъект. */
+  subjectWhen?: FeatureQueryData
+  /** Часть глагольного выражения, а не самостоятельный объект 把/被 (开花). */
+  nonReferentialObject?: boolean
   forms?: Record<string, string>
   patientPrefix?: string
   /** Падеж дополнения для этого смысла (回答 кому — dat, на что — acc). */
