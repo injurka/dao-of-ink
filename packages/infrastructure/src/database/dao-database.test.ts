@@ -110,4 +110,11 @@ describe('legacy baseline save compatibility', () => {
 
     expect(loaded.progression).toEqual(state.progression)
   })
+
+  it('keeps the legacy fixture as readable lint-clean JSON', async () => {
+    const text = await Bun.file(new URL('./fixtures/legacy-baseline-save.json', import.meta.url)).text()
+
+    expect(JSON.parse(text)).toEqual(fixture)
+    expect(text).toBe(`${JSON.stringify(fixture, null, 2)}\n`)
+  })
 })
