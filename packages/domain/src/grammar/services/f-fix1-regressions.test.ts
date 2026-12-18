@@ -54,8 +54,6 @@ describe('F-FIX1 regressions: opaque words, collocations and gloss agreement', (
 
   it('resolves the missing collocation verbs as whole words with dictionary glosses', () => {
     const cases: [string, string][] = [
-      ['关心', 'Я забочусь.'],
-      ['开花', 'Я цвету.'],
       ['放羊', 'Я пасу овец.'],
       ['带路', 'Я показываю путь.'],
       ['找钱', 'Я даю сдачу.'],
@@ -73,6 +71,16 @@ describe('F-FIX1 regressions: opaque words, collocations and gloss agreement', (
       expect({ word, translation: freehand.translation }).toEqual({ word, translation })
       expect({ word, svo: validateAmuletSentence(ids(`我${word}`), 'F-svo').valid }).toEqual({ word, svo: false })
     }
+
+    expect(validateAmuletSentence(ids('我关心'), null).valid).toBe(false)
+    expect(validateAmuletSentence(ids('我关心他'), 'F-svo-long-verb').translation).toBe('Я забочусь о нём.')
+    expect(validateAmuletSentence(ids('我关心你'), null).translation).toBe('Я забочусь о тебе.')
+    expect(validateAmuletSentence(ids('他关心朋友'), null).translation).toBe('Он заботится о друге.')
+
+    expect(validateAmuletSentence(ids('我开花'), null).valid).toBe(false)
+    expect(validateAmuletSentence(ids('他开花'), null).valid).toBe(false)
+    expect(validateAmuletSentence(ids('花开了'), null).translation).toBe('Цветок зацвёл.')
+    expect(validateAmuletSentence(ids('树开花了'), null).translation).toBe('Дерево зацвело.')
 
     expect(validateAmuletSentence(ids('我借书'), null).translation).toBe('Я беру книгу взаймы.')
     expect(validateAmuletSentence(ids('我借钱'), null).translation).toBe('Я беру деньги в долг.')

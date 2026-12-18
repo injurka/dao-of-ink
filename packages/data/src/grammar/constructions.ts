@@ -153,8 +153,6 @@ const intransitive = [
   '开始',
   '希望',
   '觉得',
-  '关心',
-  '开花',
   '放羊',
   '带路',
   '找钱',
@@ -242,6 +240,8 @@ const constructionCatalog = [
         icon: ICON.predicate,
         query: QUERY.predicateState,
         bind: 'negation.predicate',
+        width: 2,
+        minWidth: 1,
       },
       {
         role: 'patient',
@@ -428,7 +428,7 @@ const constructionCatalog = [
         role: 'agent',
         label: 'Субъект',
         icon: ICON.agent,
-        query: QUERY.agent,
+        query: QUERY.subject,
         bind: 'predicate.agent',
         width: 2,
       },
@@ -437,6 +437,8 @@ const constructionCatalog = [
         label: 'Действие',
         icon: ICON.predicate,
         query: QUERY.verb,
+        width: 2,
+        minWidth: 1,
       },
       fixedSlot(
         'aspect',
@@ -670,7 +672,7 @@ const constructionCatalog = [
     exampleChinese: '他在看书',
     examplePinyin: 'ta1 zai4 kan4 shu1',
     exampleTranslation: 'Он сейчас читает книгу',
-    gloss: '{agent:nom} сейчас {predicate:pres:agr(agent)} {patient:acc}',
+    gloss: '{agent:nom} сейчас {predicate:pres:agr(agent)} {patient:acc?}',
     slots: orderedSlots(
       {
         role: 'agent',
@@ -691,6 +693,8 @@ const constructionCatalog = [
         label: 'Действие',
         icon: ICON.predicate,
         query: QUERY.verb,
+        width: 2,
+        minWidth: 1,
       },
       {
         role: 'patient',
@@ -698,6 +702,7 @@ const constructionCatalog = [
         icon: ICON.object,
         query: QUERY.object,
         bind: 'predicate.patient',
+        optional: true,
       },
     ),
   },

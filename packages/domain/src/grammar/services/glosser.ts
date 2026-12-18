@@ -104,11 +104,17 @@ function predicateSenseForRole(fills: readonly SlotFill[], predicateRole: string
     if (!patient)
       continue
 
-    const sense = predicate.senses.find(item => matchesQuery(patient, item.when))
+    const sense = predicate.senses.find(item => !item.bySubject && matchesQuery(patient, item.when))
 
     if (sense)
       return sense
   }
+
+  const agent = fillForRole('agent', fills)?.lexeme
+    ?? fillForRole('subject', fills)?.lexeme
+
+  if (agent)
+    return predicate.senses.find(item => item.bySubject && matchesQuery(agent, item.when))
 
   return undefined
 }
@@ -216,15 +222,21 @@ function presOrTensedForm(
 
     if (tense === 'past') {
       if (fillForRole('time', fills)?.lexeme?.form === '刚才') {
-        const completed = gender === 'f' ? forms.completedF : forms.completedM
-        const perfective = gender === 'f' ? forms.pastPerfF : forms.pastPerfM
+        const completed = gender === 'f'
+          ? forms.completedF
+          : gender === 'n' ? forms.completedN ?? forms.completedM : forms.completedM
+        const perfective = gender === 'f'
+          ? forms.pastPerfF
+          : gender === 'n' ? forms.pastPerfN ?? forms.pastPerfM : forms.pastPerfM
         const recent = completed ?? perfective
 
         if (recent)
           return recent
       }
 
-      const past = plural ? forms.pastPl : gender === 'f' ? forms.pastF : forms.pastM
+      const past = plural
+        ? forms.pastPl
+        : gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
 
       if (past)
         return past
@@ -386,8 +398,12 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
 
     if (negation?.gloss.forms.tense === 'past') {
       const gender = genderOf(placeholder.agreementRole, fills)
-      const perfective = gender === 'f' ? forms.pastPerfF : forms.pastPerfM
-      const past = gender === 'f' ? forms.pastF : forms.pastM
+      const perfective = gender === 'f'
+        ? forms.pastPerfF
+        : gender === 'n' ? forms.pastPerfN ?? forms.pastPerfM : forms.pastPerfM
+      const past = gender === 'f'
+        ? forms.pastF
+        : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
 
       if (perfective ?? past)
         return perfective ?? past!
@@ -447,8 +463,9 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
 
   if (tag === 'past') {
     const gender = genderOf(placeholder.agreementRole, fills)
+    const past = gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
 
-    return forms[gender === 'f' ? 'pastF' : 'pastM']
+    return past
       ?? forms.pastM
       ?? forms.inf
       ?? lexeme.gloss.lemma
@@ -456,9 +473,13 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
 
   if (tag === 'pastPerf') {
     const gender = genderOf(placeholder.agreementRole, fills)
-    const completed = gender === 'f' ? forms.completedF : forms.completedM
-    const perfective = gender === 'f' ? forms.pastPerfF : forms.pastPerfM
-    const past = gender === 'f' ? forms.pastF : forms.pastM
+    const completed = gender === 'f'
+      ? forms.completedF
+      : gender === 'n' ? forms.completedN ?? forms.completedM : forms.completedM
+    const perfective = gender === 'f'
+      ? forms.pastPerfF
+      : gender === 'n' ? forms.pastPerfN ?? forms.pastPerfM : forms.pastPerfM
+    const past = gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
 
     return completed ?? perfective ?? past ?? forms.inf ?? lexeme.gloss.lemma
   }
@@ -548,6 +569,14 @@ function prepositionFor(prefix: string, form: string): string {
 
   if (prefix === 'в ' && (form === 'что' || VO_CLUSTERS.test(form)))
     return 'во '
+
+  if (prefix === 'о ') {
+    if (/^(?:мн|вс)/u.test(form))
+      return 'обо '
+
+    if (/^[аеёиоуэюя]/u.test(form))
+      return 'об '
+  }
 
   return prefix
 }
