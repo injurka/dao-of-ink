@@ -44,4 +44,17 @@ describe('phrase journal', () => {
     expect(updated).toHaveLength(501)
     expect(updated.at(-1)?.text).toBe('0')
   })
+
+  it('repairs legacy journal entries saved without sourceCounts', () => {
+    const legacy = [{
+      ...phrase,
+      times: 3,
+      firstDay: 2,
+      lastDay: 7,
+    }]
+    const restored = restorePhraseJournal(legacy, [])
+
+    expect(restored).toHaveLength(1)
+    expect(restored[0]).toMatchObject({ times: 3, firstDay: 2, lastDay: 7, sourceCounts: { lesson: 3 } })
+  })
 })

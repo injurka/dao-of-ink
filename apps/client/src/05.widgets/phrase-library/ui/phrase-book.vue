@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import KitScrollbar from '~/01.kit/kit-scrollbar/ui/kit-scrollbar.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
+import { matchCharacterSearch } from '~/02.shared/lib/match-character-search'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { constructionLesson, wordLesson } from '~/05.widgets/study-lesson/model/study-lesson'
@@ -13,10 +14,13 @@ const section = ref<'formulas' | 'words'>('formulas')
 const query = ref('')
 
 const matchingWords = computed(() => {
-  const term = query.value.trim().toLowerCase()
+  const matches = matchCharacterSearch(query.value, { includeTranslation: true })
 
-  return amulet.phraseLexicon.filter(word =>
-    [word.form, word.pinyin, formatPinyin(word.pinyin), word.gloss.lemma].some(text => text.toLowerCase().includes(term)))
+  return amulet.phraseLexicon.filter(word => matches({
+    char: word.form,
+    pinyin: word.pinyin,
+    translation: word.gloss.lemma,
+  }))
 })
 </script>
 

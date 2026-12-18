@@ -21,7 +21,7 @@ defineProps<Props>()
           {{ formatPinyin(example.pinyin) }}
         </p>
       </div>
-      <KitSpeakBtn :text="example.chinese" size="md" />
+      <KitSpeakBtn :text="example.chinese" :pinyin="example.pinyin" size="md" />
     </div>
     <p class="m-0 mt-2 text-sm text-stone-200">
       {{ example.translation }}

@@ -1,4 +1,4 @@
-import { allCharacters } from '@dao-of-ink/data'
+import { allCharacters, constructionLessons } from '@dao-of-ink/data'
 import { describe, expect, it } from 'bun:test'
 import { getSpellFormulaById, SPELL_FORMULAS, validateAmuletSentence } from './grammar-service'
 import { buildFormulaGuide, findFormulaPhrases, slotGuide, suggestSlotLexemes } from './phrase-guide'
@@ -162,5 +162,24 @@ describe('phrase guide', () => {
     const locationPhrases = findFormulaPhrases(getSpellFormulaById('F-location')!, { limit: 3 }).map(phrase => phrase.text)
     expect(locationPhrases.some(text => rejected.includes(text))).toBe(false)
     expect(buildFormulaGuide(svo, { phraseLimit: 2 }).phrases).toHaveLength(2)
+  })
+
+  it('keeps reference-only examples out of the playable phrase book', () => {
+    let referenceCount = 0
+
+    for (const formula of SPELL_FORMULAS) {
+      const referenceTexts = new Set(constructionLessons[formula.id].examples
+        .filter(example => example.referenceOnly)
+        .map(example => example.chinese))
+      const guide = buildFormulaGuide(formula)
+      const shown = [guide.example?.text, ...guide.phrases.map(phrase => phrase.text)].filter(Boolean)
+
+      referenceCount += referenceTexts.size
+
+      for (const text of shown)
+        expect(referenceTexts.has(text!), `${formula.id}: ${text}`).toBe(false)
+    }
+
+    expect(referenceCount).toBe(15)
   })
 })
