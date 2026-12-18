@@ -227,6 +227,7 @@ const constructionCatalog = [
         label: 'Сущность (Кто/Что)',
         icon: ICON.agent,
         query: QUERY.agent,
+        bind: 'predicate.agent?',
       },
       {
         role: 'negation',
@@ -436,7 +437,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
         width: 2,
         minWidth: 1,
       },
@@ -1384,7 +1385,14 @@ const constructionCatalog = [
         'Уже (продолжение)',
         'jing1',
       ),
-      predicate(2, 1, intransitive),
+      {
+        role: 'predicate',
+        label: 'Действие',
+        icon: ICON.predicate,
+        query: { pos: ['verb'], forms: intransitive, requiresGloss: ['completedM'] },
+        width: 2,
+        minWidth: 1,
+      },
       fixed(
         'completed',
         '了',
@@ -1428,7 +1436,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'aspect',
@@ -1473,7 +1481,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'aspect',
@@ -1549,7 +1557,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       fixed(
         'complement',
@@ -1982,7 +1990,7 @@ const constructionCatalog = [
         role: 'predicate',
         label: 'Действие',
         icon: ICON.predicate,
-        query: QUERY.verb,
+        query: QUERY.perfectiveVerb,
       },
       {
         role: 'patient',

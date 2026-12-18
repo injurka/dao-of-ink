@@ -92,6 +92,32 @@ function pluralRole(role: string | undefined, fills: readonly SlotFill[]): boole
   return Boolean(fillForRole(role, fills)?.lexeme?.gloss.pluralOnly)
 }
 
+/** Прошедшее множественное число: явная форма или регулярный вывод из женского рода. */
+function pluralPastForm(form: string | undefined): string | undefined {
+  if (!form)
+    return undefined
+
+  const [head, ...rest] = form.split(' ')
+
+  if (!head)
+    return undefined
+
+  let pluralHead: string
+
+  if (head.endsWith('ась'))
+    pluralHead = `${head.slice(0, -3)}ись`
+  else if (head.endsWith('ось'))
+    pluralHead = `${head.slice(0, -3)}ись`
+  else if (head.endsWith('а'))
+    pluralHead = `${head.slice(0, -1)}и`
+  else if (head.endsWith('о'))
+    pluralHead = `${head.slice(0, -1)}и`
+  else
+    return undefined
+
+  return [pluralHead, ...rest].join(' ')
+}
+
 function predicateSenseForRole(fills: readonly SlotFill[], predicateRole: string): LexemeSenseData | undefined {
   const predicate = predicateFillForRole(predicateRole, fills)?.lexeme
 
@@ -235,7 +261,7 @@ function presOrTensedForm(
       }
 
       const past = plural
-        ? forms.pastPl
+        ? forms.pastPl ?? pluralPastForm(forms.pastF)
         : gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
 
       if (past)
@@ -397,13 +423,25 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
     const negation = fillForRole('negation', fills)?.lexeme
 
     if (negation?.gloss.forms.tense === 'past') {
-      const gender = genderOf(placeholder.agreementRole, fills)
+      const agreementRole = placeholder.agreementRole
+      const plural = pluralRole(agreementRole, fills)
+      const gender = genderOf(agreementRole, fills)
       const perfective = gender === 'f'
         ? forms.pastPerfF
         : gender === 'n' ? forms.pastPerfN ?? forms.pastPerfM : forms.pastPerfM
       const past = gender === 'f'
         ? forms.pastF
         : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
+
+      if (plural) {
+        const pluralPast = forms.pastPerfPl
+          ?? pluralPastForm(forms.pastPerfF)
+          ?? forms.pastPl
+          ?? pluralPastForm(forms.pastF)
+
+        if (pluralPast)
+          return pluralPast
+      }
 
       if (perfective ?? past)
         return perfective ?? past!
@@ -462,8 +500,16 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
   }
 
   if (tag === 'past') {
-    const gender = genderOf(placeholder.agreementRole, fills)
+    const agreementRole = placeholder.agreementRole
+    const gender = genderOf(agreementRole, fills)
     const past = gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
+
+    if (pluralRole(agreementRole, fills)) {
+      const pluralPast = forms.pastPl ?? pluralPastForm(forms.pastF)
+
+      if (pluralPast)
+        return pluralPast
+    }
 
     return past
       ?? forms.pastM
@@ -472,7 +518,8 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
   }
 
   if (tag === 'pastPerf') {
-    const gender = genderOf(placeholder.agreementRole, fills)
+    const agreementRole = placeholder.agreementRole
+    const gender = genderOf(agreementRole, fills)
     const completed = gender === 'f'
       ? forms.completedF
       : gender === 'n' ? forms.completedN ?? forms.completedM : forms.completedM
@@ -480,6 +527,18 @@ function formFor(placeholder: Placeholder, fills: readonly SlotFill[]): string |
       ? forms.pastPerfF
       : gender === 'n' ? forms.pastPerfN ?? forms.pastPerfM : forms.pastPerfM
     const past = gender === 'f' ? forms.pastF : gender === 'n' ? forms.pastN ?? forms.pastM : forms.pastM
+
+    if (pluralRole(agreementRole, fills)) {
+      const pluralPast = forms.completedPl
+        ?? forms.pastPerfPl
+        ?? pluralPastForm(forms.completedF)
+        ?? pluralPastForm(forms.pastPerfF)
+        ?? forms.pastPl
+        ?? pluralPastForm(forms.pastF)
+
+      if (pluralPast)
+        return pluralPast
+    }
 
     return completed ?? perfective ?? past ?? forms.inf ?? lexeme.gloss.lemma
   }

@@ -3,6 +3,8 @@ import type { FeatureQueryData, LexemeData } from '@dao-of-ink/data'
 export interface BindTarget {
   role: string
   frameRole: string
+  /** 'role.frame?' — роль проверяется, только если она открыта у опорного слова. */
+  optional?: boolean
 }
 
 const POS_LABELS: Record<string, string> = {
@@ -150,7 +152,13 @@ export function parseBind(bind: string): BindTarget | null {
   if (!role || !frameRole)
     return null
 
-  return { role, frameRole }
+  const optional = frameRole.endsWith('?')
+
+  return {
+    role,
+    frameRole: optional ? frameRole.slice(0, -1) : frameRole,
+    optional,
+  }
 }
 
 export function parseBinds(bind?: string | string[]): BindTarget[] {

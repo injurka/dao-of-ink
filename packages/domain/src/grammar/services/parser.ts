@@ -208,7 +208,8 @@ function applyBindings(fills: SlotFill[], slotIndex: number): void {
     const requirement = frameQuery(targetFill.lexeme, target.frameRole)
 
     if (!requirement) {
-      invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${targetFill.lexeme.form}» не открывает роль «${target.frameRole}».`)
+      if (!target.optional)
+        invalidate(fill, `Поток в слоте ${slotIndex + 1} нарушен: «${targetFill.lexeme.form}» не открывает роль «${target.frameRole}».`)
 
       continue
     }
