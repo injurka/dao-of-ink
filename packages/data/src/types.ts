@@ -89,6 +89,8 @@ export interface LexemeData {
   senses?: LexemeSenseData[]
   /** Связанная морфема: самостоятельное употребление во фразе запрещено. */
   bound?: boolean
+  /** Целевое слово: разбор не должен дробить его между слотами формулы. */
+  preferWhole?: boolean
   note?: string
 }
 

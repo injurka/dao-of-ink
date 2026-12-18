@@ -2,7 +2,7 @@ import type { CharacterData, LexemeData } from '@dao-of-ink/data'
 import type { AmuletSlotDiagnostic, SpellFormulaDefinition } from '../entities/amulet'
 import type { SentenceParse, SlotFill } from '../entities/grammar'
 import { glossSentence } from './glosser'
-import { resolveCharacterLexeme, resolveWordLexeme } from './lexicon-service'
+import { allLexemes, resolveCharacterLexeme, resolveWordLexeme } from './lexicon-service'
 import { realizeSentence } from './realizer'
 import {
   frameQuery,
@@ -32,6 +32,10 @@ function widthOptions(slot: SpellFormulaDefinition['slots'][number]): number[] {
 }
 
 const MAX_WIDTH_COMBINATIONS = 64
+
+const WHOLE_WORDS = allLexemes
+  .filter(lexeme => lexeme.preferWhole && [...lexeme.form].length > 1)
+  .map(lexeme => ({ form: lexeme.form, glyphs: [...lexeme.form] }))
 
 function widthCombinations(formula: SpellFormulaDefinition): number[][] {
   let combinations: number[][] = [[]]
@@ -215,6 +219,49 @@ function applyBindings(fills: SlotFill[], slotIndex: number): void {
   }
 }
 
+/**
+ * Целевые слова (开车, 开心, 关心…) нельзя дробить между гнёздами формулы:
+ * иначе F-svo с тремя односложными слотами получает лишний балл и выдаёт
+ * неверный перевод. Слово внутри одного слота (F-long-degree: 很开心) допустимо.
+ */
+function invalidateSplitWords(cells: readonly (CharacterData | null)[], widths: readonly number[], fills: SlotFill[]): void {
+  const placed: { cellIndex: number, slotIndex: number, glyph: string }[] = []
+  let cursor = 0
+
+  widths.forEach((width, slotIndex) => {
+    for (let offset = 0; offset < width; offset++) {
+      const cell = cells[cursor + offset]
+
+      if (cell)
+        placed.push({ cellIndex: cursor + offset, slotIndex, glyph: cell.char })
+    }
+
+    cursor += width
+  })
+
+  for (const { form, glyphs } of WHOLE_WORDS) {
+    for (let start = 0; start + glyphs.length <= placed.length; start++) {
+      const matches = glyphs.every((glyph, offset) => {
+        const item = placed[start + offset]
+        const previous = offset > 0 ? placed[start + offset - 1] : undefined
+
+        return Boolean(item)
+          && item.glyph === glyph
+          && (offset === 0 || item.cellIndex === (previous?.cellIndex ?? -2) + 1)
+      })
+
+      if (!matches)
+        continue
+
+      const first = placed[start]!
+      const last = placed[start + glyphs.length - 1]!
+
+      if (first.slotIndex !== last.slotIndex)
+        invalidate(fills[first.slotIndex]!, `Слово «${form}» должно целиком помещаться в одном слоте.`)
+    }
+  }
+}
+
 function evaluateFills(fills: SlotFill[], formula: SpellFormulaDefinition, overflowError: string | null): SentenceParse {
   for (let index = 0; index < fills.length; index++) {
     applyBindings(fills, index)
@@ -279,6 +326,8 @@ function evaluateWithWidths(
   const overflow = cells.length > cursor
     ? `Для формулы «${formula.title}» нужно не больше ${cursor} знаков (сейчас ${cells.length}).`
     : null
+
+  invalidateSplitWords(cells, widths, fills)
 
   return evaluateFills(fills, formula, overflow)
 }

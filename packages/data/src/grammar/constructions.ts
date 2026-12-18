@@ -153,6 +153,15 @@ const intransitive = [
   '开始',
   '希望',
   '觉得',
+  '关心',
+  '开花',
+  '放羊',
+  '带路',
+  '找钱',
+  '送货',
+  '送信',
+  '切菜',
+  '开船',
 ]
 
 /**
@@ -1400,7 +1409,7 @@ const constructionCatalog = [
       fixed(
         'ba',
         '把',
-        'Объект после 把',
+        'Показатель 把',
         'ba3',
       ),
       {
@@ -2121,6 +2130,8 @@ const constructionCatalog = [
         label: 'Признак',
         icon: ICON.adjective,
         query: QUERY.adjective,
+        width: 2,
+        minWidth: 1,
       },
       fixedSlot(
         'aspect',

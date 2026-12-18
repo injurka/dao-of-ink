@@ -177,7 +177,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 书很新|shu1 hen3 xin1|Книга новая
 糖很甜|tang2 hen3 tian2|Сахар сладкий
 门很小|men2 hen3 xiao3|Дверь маленькая
-花很红|hua1 hen3 hong2|Цветы красные
+花很红|hua1 hen3 hong2|Цветок красный
 纸很白|zhi3 hen3 bai2|Бумага белая
 路很远|lu4 hen3 yuan3|Дорога далёкая
 茶很贵|cha2 hen3 gui4|Чай дорогой
@@ -297,7 +297,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 他寻找钥匙|ta1 xun2 zhao3 yao4 shi5|Он ищет ключи
 她整理书包|ta1 zheng3 li3 shu1 bao1|Она приводит в порядок портфель
 我完成作业|wo3 wan2 cheng2 zuo4 ye4|Я выполняю домашнее задание
-我练习汉字|wo3 lian4 xi2 han4 zi4|Я тренирую иероглифы
+我练习汉字|wo3 lian4 xi2 han4 zi4|Я отрабатываю иероглиф
 他打扫房间|ta1 da3 sao3 fang2 jian1|Он убирает комнату
 他回答老师|ta1 hui2 da2 lao3 shi1|Он отвечает учителю
 我忘记名字|wo3 wang4 ji4 ming2 zi5|Я забываю имя
@@ -564,7 +564,7 @@ const groups: Partial<Record<SpellFormulaId, string>> = {
 花朵越来越美|hua1 duo3 yue4 lai2 yue4 mei3|Цветы становятся всё красивее
 水越来越冷|shui3 yue4 lai2 yue4 leng3|Вода становится всё холоднее
 汉字越来越难|han4 zi4 yue4 lai2 yue4 nan2|Иероглифы становятся всё труднее
-路越来越远|lu4 yue4 lai2 yue4 yuan3|Дорога становится всё длиннее
+路越来越远|lu4 yue4 lai2 yue4 yuan3|Дорога становится всё дальше
 城市越来越亮|cheng2 shi4 yue4 lai2 yue4 liang4|Город становится всё светлее
 `,
   'F-from-to': `
