@@ -40,6 +40,9 @@ describe('F-FIX3 regressions: perfective aspect, plural agreement, negation bind
       ['我参观了', 'Я посетил.'],
       ['我开车了', 'Я повёл машину.'],
       ['我洗手了', 'Я вымыл руки.'],
+      ['我找了钱', 'Я нашёл деньги.'],
+      ['我认识了他', 'Я узнал его.'],
+      ['我送了信', 'Я доставил письмо.'],
     ]
 
     for (const [text, translation] of cases) {
