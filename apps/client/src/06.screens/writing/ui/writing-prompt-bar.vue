@@ -204,7 +204,7 @@ const emit = defineEmits<{
                   : `+${WRITING_ECONOMY.freeTabletReward} табл. · ${WRITING_ECONOMY.freeInkCost} туши`
               : isPracticeMode
                 ? 'Выберите знак справа или пишите любой открытый знак бесплатно'
-                : 'Выберите открытый знак справа или напишите его' }}
+                : 'За табличку расходуется тушь. В тренировке письмо бесплатно.' }}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
-import type { CompletedScrollSolution, CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, PhraseJournalRecord, ProgressionState, RecordCustomerMemoryInput, ShopTraffic, SrsCardProgress, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CompletedScrollSolution, CraftedAmulet, PhraseJournalRecord, RecordCustomerMemoryInput, SrsCardProgress } from '@dao-of-ink/domain'
 import type { GameState } from '@dao-of-ink/infrastructure'
-import { allCharacters, getRosterLessonsUpToDayFrom, initialInventory, lexicon, mysteryScrolls, progressionActions, progressionPlan } from '@dao-of-ink/data'
+import { allCharacters, getRosterLessonsUpToDayFrom, initialInventory, mysteryScrolls, progressionActions, progressionPlan } from '@dao-of-ink/data'
 import {
   addJournalRecord,
   campaignCompletionId,
@@ -8,8 +8,6 @@ import {
   completedChapterProgression,
   consumeCharacters,
   countCharacters,
-  countMeaningReviewsToday,
-  createProgressionState,
   creditCharacters,
   currentProgressionShift,
   currentProgressionStep,
@@ -17,33 +15,29 @@ import {
   FIRST_AMULET_CHARACTERS,
   FIRST_SCROLL_COMPLETION_REPUTATION,
   getCharacterLessonOfferIds,
-  getDailyMeaningReviewIds,
-  getDueWordReviewIds,
   getLessonBarterTerms,
-  getMeaningReviewInk,
   getMorningInkAfterDawn,
-  getOverdueMeaningReviewIds,
-  getUnlockedCompoundLexemes,
   hasCompletedCampaignScene,
-  initialShopTraffic,
   isCampaignComplete,
   isFreeSynthesisAvailable,
+  isHskVolumeUnlocked,
   isProgressionActionDone,
   journalRecordFromAmulet,
   lastPlanChapter,
   markStepStarted,
   matchesLessonBarterTerms,
-  MEANING_REVIEW_RULES,
   openProgressionSections,
   recordCustomerMemory,
   recordProgressionAction,
-  reviewMeaningCard,
+  recordStudyAnswer,
   SPELL_FORMULAS,
   stepAwaitingGrant,
   stepOpenCharacterIds,
 } from '@dao-of-ink/domain'
-import { createInitialGameState, createInventoryRepository, scheduleFsrsRecall } from '@dao-of-ink/infrastructure'
+import { createInitialGameState, createInventoryRepository, SaveConflictError, validateSlot } from '@dao-of-ink/infrastructure'
 import { TUTORIAL_SKIP, tutorialSkipAmulets } from '~/04.features/onboarding/model/tutorial-skip'
+import { cloneScrollSolution, readLegacyShift, useGameSlot } from './game-slot'
+import { useStudyReviews } from './study-reviews'
 
 export const MAX_WRITING_HEARTS = initialInventory.writingHearts
 
@@ -52,6 +46,7 @@ export interface WritingOutcomeRecordInput {
   tabletsEarned: number
   inkCost: number
   reputationEarned: number
+  writingAnswer?: { id: string, correct: boolean, practice: boolean }
   memoryAttempt?: { day: number, failed: boolean }
   srsCard?: SrsCardProgress | null
   /** Чем была удачная попытка: пропись по образцу или повторение по памяти. */
@@ -72,63 +67,46 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   const formulaCatalog = new Set<string>(SPELL_FORMULAS.map(formula => formula.id))
 
-  const ink = ref(0)
-  const inkCapacity = ref(initialInventory.inkCapacity)
-
-  const coins = ref(0)
-
-  const reputation = ref(0)
-
-  const day = ref(1)
-  const shopTraffic = shallowRef<ShopTraffic>(initialShopTraffic)
-
-  const tutorialStep = ref<TutorialStep>(initialInventory.tutorialStep)
-
-  const discoveredScreens = ref<string[]>([...initialInventory.discoveredScreens])
-
-  const seenHints = ref<string[]>([...initialInventory.seenHints])
-
-  const completedOrderIds = ref<string[]>([])
-
-  const unlockedCharacters = ref<string[]>([])
-
-  const quantities = ref<Record<string, number>>({})
-
-  const writingHearts = ref(MAX_WRITING_HEARTS)
-  const srsProgress = shallowRef<SrsProgressMap>({})
-  const meaningReviewDays = ref<MeaningReviewDays>({})
-  const meaningReviewProgress = shallowRef<MeaningReviewProgress>({})
-  const wordReviewDays = ref<MeaningReviewDays>({})
-  const wordReviewProgress = shallowRef<MeaningReviewProgress>({})
-  const dailyStudyCharacterIds = ref<string[]>([])
-
-  const ownedScrollIds = ref<string[]>([])
-
-  const completedScrollIds = ref<string[]>([])
-
-  const completedScrollSolutions = shallowRef<CompletedScrollSolutionsMap>({})
-
-  const revealedScrollMapIds = ref<string[]>([])
-
-  const ownedFormulaIds = ref<string[]>([])
-
-  const craftedAmulets = ref<CraftedAmulet[]>([])
-
-  const phraseJournal = ref<PhraseJournalEntry[]>([])
-
-  const customerMemories = shallowRef<CustomerMemoryMap>({})
-
-  const masterSealDay = ref<number | null>(null)
-
-  const passedExamDays = ref<number[]>([])
-
-  const progression = ref<ProgressionState>(createProgressionState())
+  const slot = useGameSlot()
+  const {
+    ink,
+    inkCapacity,
+    coins,
+    reputation,
+    day,
+    shopShift,
+    studyHistory,
+    shopTraffic,
+    tutorialStep,
+    discoveredScreens,
+    seenHints,
+    completedOrderIds,
+    unlockedCharacters,
+    quantities,
+    writingHearts,
+    srsProgress,
+    dailyStudyCharacterIds,
+    ownedScrollIds,
+    completedScrollIds,
+    completedScrollSolutions,
+    revealedScrollMapIds,
+    ownedFormulaIds,
+    craftedAmulets,
+    phraseJournal,
+    customerMemories,
+    masterSealDay,
+    passedExamDays,
+    progression,
+    restoreState,
+    snapshot,
+  } = slot
 
   const reservations = ref<Record<string, Record<string, number>>>({})
 
   const isLoaded = ref(false)
 
   const error = ref<string | null>(null)
+  const corruptSlot = shallowRef<GameState | null>(null)
   const srsClockMs = ref(Date.now())
 
   function refreshSrsClock() {
@@ -166,111 +144,35 @@ export const useInventoryStore = defineStore('inventory', () => {
   const canBuySvo = computed(() => (progressionStep.value?.chapter !== 0 || progressionStep.value.id === 'ch0-step08')
     && FIRST_AMULET_CHARACTERS.every(id => unlockedCharacters.value.includes(id) && availableQuantity(id) > 0))
 
-  const dailyStudyCharacters = computed(() => {
-    const known = new Set(unlockedCharacters.value)
-
-    return dailyStudyCharacterIds.value.filter(id => known.has(id))
-  })
-  const unlockedCompoundWords = computed(() => getUnlockedCompoundLexemes(unlockedCharacters.value, lexicon))
-  const meaningReviewsToday = computed(() => countMeaningReviewsToday(meaningReviewDays.value, day.value))
-  const totalInkReviewsToday = computed(() =>
-    countMeaningReviewsToday(meaningReviewDays.value, day.value) + countMeaningReviewsToday(wordReviewDays.value, day.value))
-  const dueMeaningReviewIds = computed(() => getDailyMeaningReviewIds(
-    dailyStudyCharacters.value.filter(id => catalog.get(id)?.translation.trim()),
-    meaningReviewDays.value,
-    meaningReviewProgress.value,
-    day.value,
-    srsClockMs.value,
-  ))
-  const overdueMeaningReviewIds = computed(() => getOverdueMeaningReviewIds(
-    dailyStudyCharacters.value.filter(id => catalog.get(id)?.translation.trim()),
-    meaningReviewDays.value,
-    meaningReviewProgress.value,
-    day.value,
-    srsClockMs.value,
-  ))
-  const dueWordReviewIds = computed(() => getDueWordReviewIds(
-    unlockedCompoundWords.value.map(word => word.id),
-    wordReviewDays.value,
-    wordReviewProgress.value,
-    day.value,
-    srsClockMs.value,
-  ))
-
-  function cloneScrollSolution(solution: CompletedScrollSolution): CompletedScrollSolution {
-    return {
-      nodes: solution.nodes.map(node => ({ ...node })),
-      connections: solution.connections.map(connection => ({ ...connection })),
-      radius: solution.radius,
-      hexSize: solution.hexSize,
-      completedAt: solution.completedAt,
-    }
-  }
-
-  function cloneScrollSolutionsMap(map: CompletedScrollSolutionsMap): CompletedScrollSolutionsMap {
-    return Object.fromEntries(Object.entries(map).map(([scrollId, solution]) => [scrollId, cloneScrollSolution(solution)]))
-  }
-
-  function clonePhraseJournal(entries: readonly PhraseJournalEntry[]): PhraseJournalEntry[] {
-    return entries.map(entry => ({
-      ...entry,
-      characterIds: [...entry.characterIds],
-      sourceCounts: { ...entry.sourceCounts },
-    }))
-  }
-
-  function restoreState(state: Omit<GameState, 'id'>) {
-    inkCapacity.value = state.inkCapacity
-    ink.value = Math.min(state.ink, inkCapacity.value)
-    coins.value = state.coins
-    reputation.value = state.reputation
-    day.value = state.day
-    shopTraffic.value = { ...state.shopTraffic }
-    tutorialStep.value = state.tutorialStep
-    discoveredScreens.value = [...state.discoveredScreens]
-    seenHints.value = [...state.seenHints]
-    completedOrderIds.value = [...state.completedOrderIds]
-    unlockedCharacters.value = [...state.unlockedCharacters]
-    dailyStudyCharacterIds.value = [...state.dailyStudyCharacterIds]
-    quantities.value = { ...state.quantities }
-    meaningReviewDays.value = { ...state.meaningReviewDays }
-    meaningReviewProgress.value = { ...state.meaningReviewProgress }
-    wordReviewDays.value = { ...state.wordReviewDays }
-    wordReviewProgress.value = { ...state.wordReviewProgress }
-    writingHearts.value = state.writingHearts
-    srsProgress.value = Object.fromEntries(Object.entries(state.srsProgress).map(([id, card]) => [id, { ...card }]))
-    ownedScrollIds.value = [...state.ownedScrollIds]
-    completedScrollIds.value = [...state.completedScrollIds]
-    completedScrollSolutions.value = cloneScrollSolutionsMap(state.completedScrollSolutions)
-    revealedScrollMapIds.value = [...state.revealedScrollMapIds]
-    ownedFormulaIds.value = [...state.ownedFormulaIds]
-    craftedAmulets.value = state.craftedAmulets.map(amulet => ({
-      ...amulet,
-      characterIds: [...amulet.characterIds],
-    }))
-    phraseJournal.value = clonePhraseJournal(state.phraseJournal)
-    customerMemories.value = Object.fromEntries(Object.entries(state.customerMemories).map(([key, entry]) => [key, { ...entry }]))
-    masterSealDay.value = state.masterSealDay
-    passedExamDays.value = [...state.passedExamDays]
-    progression.value = {
-      completedActionIds: [...state.progression.completedActionIds],
-      startedStepIds: [...state.progression.startedStepIds],
-    }
-  }
+  const reviews = useStudyReviews(slot, { isLoaded, srsClockMs, save, catalog })
 
   function load() {
     if (isLoaded.value)
       return Promise.resolve()
 
     loading ??= repo.loadState().then(async (state) => {
+      try {
+        validateSlot(state)
+      }
+      catch (cause) {
+        corruptSlot.value = state
+        throw cause
+      }
+
+      const legacy = readLegacyShift(state)
       restoreState(state)
-      await syncProgression()
+
+      if (legacy)
+        shopShift.value = legacy
+
+      if (syncProgression() || legacy)
+        await save()
 
       isLoaded.value = true
     }).catch((cause) => {
       loading = undefined
 
-      error.value = String(cause)
+      error.value = corruptSlot.value ? 'Повреждённое сохранение' : cause instanceof SaveConflictError ? cause.message : 'Не удалось загрузить игру'
 
       throw cause
     })
@@ -279,54 +181,25 @@ export const useInventoryStore = defineStore('inventory', () => {
   }
 
   function persistState(snapshot: Omit<GameState, 'id'>) {
-    saving = saving.catch(() => {}).then(() => repo.saveState(snapshot))
+    saving = saving.then(() => repo.saveState(snapshot))
 
     return saving.catch((cause) => {
-      error.value = String(cause)
+      error.value = cause instanceof SaveConflictError ? cause.message : isLoaded.value ? 'Не удалось сохранить игру' : 'Не удалось загрузить игру'
 
       throw cause
     })
   }
 
   function save() {
-    return persistState({
-      ink: ink.value,
-      inkCapacity: inkCapacity.value,
-      coins: coins.value,
-      reputation: reputation.value,
-      day: day.value,
-      shopTraffic: { ...shopTraffic.value },
-      tutorialStep: tutorialStep.value,
-      discoveredScreens: [...discoveredScreens.value],
-      seenHints: [...seenHints.value],
-      completedOrderIds: [...completedOrderIds.value],
-      unlockedCharacters: [...unlockedCharacters.value],
-      quantities: { ...quantities.value },
-      meaningReviewDays: { ...meaningReviewDays.value },
-      meaningReviewProgress: { ...meaningReviewProgress.value },
-      wordReviewDays: { ...wordReviewDays.value },
-      wordReviewProgress: { ...wordReviewProgress.value },
-      dailyStudyCharacterIds: [...dailyStudyCharacterIds.value],
-      writingHearts: writingHearts.value,
-      srsProgress: Object.fromEntries(Object.entries(srsProgress.value).map(([id, card]) => [id, { ...card }])),
-      ownedScrollIds: [...ownedScrollIds.value],
-      completedScrollIds: [...completedScrollIds.value],
-      completedScrollSolutions: cloneScrollSolutionsMap(completedScrollSolutions.value),
-      revealedScrollMapIds: [...revealedScrollMapIds.value],
-      ownedFormulaIds: [...ownedFormulaIds.value],
-      craftedAmulets: craftedAmulets.value.map(amulet => ({
-        ...amulet,
-        characterIds: [...amulet.characterIds],
-      })),
-      phraseJournal: clonePhraseJournal(phraseJournal.value),
-      customerMemories: Object.fromEntries(Object.entries(customerMemories.value).map(([key, entry]) => [key, { ...entry }])),
-      masterSealDay: masterSealDay.value,
-      passedExamDays: [...passedExamDays.value],
-      progression: {
-        completedActionIds: [...progression.value.completedActionIds],
-        startedStepIds: [...progression.value.startedStepIds],
-      },
-    })
+    return persistState(snapshot())
+  }
+
+  async function importSnapshot(state: Omit<GameState, 'id'>) {
+    if (!corruptSlot.value)
+      await load()
+
+    await persistState(state)
+    window.location.reload()
   }
 
   function reserve(owner: string, items: Record<string, number>) {
@@ -402,15 +275,13 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
-  async function sellCharacter(
+  function sellCharacter(
     characterId: string,
     copperReward: number,
     reputationDelta: number,
     owner?: string,
     storyCustomerId?: string,
   ) {
-    await load()
-
     if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
       return null
 
@@ -440,10 +311,8 @@ export const useInventoryStore = defineStore('inventory', () => {
       if (storyCustomerId === 'NPC-farmer-day1')
         tutorialStep.value = 'done'
 
-      await syncProgression()
+      syncProgression()
     }
-
-    await save()
 
     return appliedReputationDelta
   }
@@ -453,7 +322,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       || unlockedCharacters.value.includes(characterId))
   }
 
-  async function purchaseMerchantOffer(
+  function purchaseMerchantOffer(
     priceCopper: number,
     inkAmount = 0,
     items: { characterId: string, quantity: number }[] = [],
@@ -461,8 +330,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     formulaId?: string,
     upgradedInkCapacity?: number,
   ) {
-    await load()
-
     if (!Number.isSafeInteger(priceCopper) || priceCopper < 0 || coins.value < priceCopper)
       return false
 
@@ -517,8 +384,6 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     if (formulaId && !ownedFormulaIds.value.includes(formulaId))
       ownedFormulaIds.value = [...ownedFormulaIds.value, formulaId]
-
-    await save()
 
     return true
   }
@@ -576,20 +441,18 @@ export const useInventoryStore = defineStore('inventory', () => {
     phraseJournal.value = addJournalRecord(phraseJournal.value, journalRecordFromAmulet(amulet), day.value)
 
     recordProgressionEvent(progressionActions.amulet(amulet.text).id)
-    await syncProgression()
+    syncProgression()
     await save()
 
     return true
   }
 
-  async function sellAmulet(
+  function sellAmulet(
     amuletId: string,
     copperReward: number,
     reputationReward: number,
     storyCustomerId?: string,
   ) {
-    await load()
-
     if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
       return false
 
@@ -605,90 +468,10 @@ export const useInventoryStore = defineStore('inventory', () => {
     if (storyCustomerId) {
       completedOrderIds.value = [...completedOrderIds.value, campaignCompletionId(storyCustomerId, day.value)]
       recordProgressionEvent(progressionActions.visit(storyCustomerId).id)
-      await syncProgression()
+      syncProgression()
     }
 
-    await save()
-
     return true
-  }
-
-  function answerMeaningReview(characterId: string, reviewDay: number, correct: boolean) {
-    if (!isLoaded.value || reviewDay !== day.value || !dueMeaningReviewIds.value.includes(characterId))
-      return null
-
-    const inkAllowed = totalInkReviewsToday.value < MEANING_REVIEW_RULES.dailyCardLimit
-    const inkEarned = inkAllowed ? getMeaningReviewInk(correct, ink.value, inkCapacity.value) : 0
-    const nowMs = Date.now()
-    srsClockMs.value = nowMs
-    const progress = reviewMeaningCard(
-      meaningReviewProgress.value[characterId],
-      correct,
-      reviewDay,
-      scheduleFsrsRecall,
-      nowMs,
-    )
-
-    meaningReviewDays.value = { ...meaningReviewDays.value, [characterId]: reviewDay }
-    meaningReviewProgress.value = { ...meaningReviewProgress.value, [characterId]: progress }
-    ink.value += inkEarned
-
-    if (!seenHints.value.includes('writing-review'))
-      seenHints.value = [...seenHints.value, 'writing-review']
-
-    return { inkEarned, saved: save() }
-  }
-
-  function answerExtraMeaningReview(characterId: string, reviewDay: number, correct: boolean) {
-    if (!isLoaded.value || reviewDay !== day.value || !dailyStudyCharacters.value.includes(characterId))
-      return null
-
-    const inkAllowed = totalInkReviewsToday.value < MEANING_REVIEW_RULES.dailyCardLimit
-    const inkEarned = inkAllowed ? getMeaningReviewInk(correct, ink.value, inkCapacity.value) : 0
-    const nowMs = Date.now()
-    srsClockMs.value = nowMs
-    const progress = reviewMeaningCard(
-      meaningReviewProgress.value[characterId],
-      correct,
-      reviewDay,
-      scheduleFsrsRecall,
-      nowMs,
-    )
-
-    meaningReviewDays.value = { ...meaningReviewDays.value, [characterId]: reviewDay }
-    meaningReviewProgress.value = { ...meaningReviewProgress.value, [characterId]: progress }
-    ink.value += inkEarned
-
-    if (!seenHints.value.includes('writing-review'))
-      seenHints.value = [...seenHints.value, 'writing-review']
-
-    return { inkEarned, saved: save() }
-  }
-
-  function answerWordReview(wordId: string, reviewDay: number, correct: boolean) {
-    if (!isLoaded.value || reviewDay !== day.value || !unlockedCompoundWords.value.some(word => word.id === wordId))
-      return null
-
-    const inkAllowed = totalInkReviewsToday.value < MEANING_REVIEW_RULES.dailyCardLimit
-    const inkEarned = inkAllowed ? getMeaningReviewInk(correct, ink.value, inkCapacity.value) : 0
-    const nowMs = Date.now()
-    srsClockMs.value = nowMs
-    const progress = reviewMeaningCard(
-      wordReviewProgress.value[wordId],
-      correct,
-      reviewDay,
-      scheduleFsrsRecall,
-      nowMs,
-    )
-
-    wordReviewDays.value = { ...wordReviewDays.value, [wordId]: reviewDay }
-    wordReviewProgress.value = { ...wordReviewProgress.value, [wordId]: progress }
-    ink.value += inkEarned
-
-    if (!seenHints.value.includes('writing-review'))
-      seenHints.value = [...seenHints.value, 'writing-review']
-
-    return { inkEarned, saved: save() }
   }
 
   async function recordWritingOutcome(record: WritingOutcomeRecordInput) {
@@ -719,6 +502,9 @@ export const useInventoryStore = defineStore('inventory', () => {
       quantities.value = { ...quantities.value, [record.characterId]: nextCount }
     }
 
+    if (record.writingAnswer)
+      studyHistory.value = recordStudyAnswer(studyHistory.value, { ...record.writingAnswer, kind: 'writing', day: day.value })
+
     if (record.memoryAttempt?.failed)
       writingHearts.value -= 1
 
@@ -748,7 +534,7 @@ export const useInventoryStore = defineStore('inventory', () => {
         tutorialStep.value = 'sell'
       }
 
-      await syncProgression()
+      syncProgression()
     }
 
     await save()
@@ -805,7 +591,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       revealedScrollMapIds.value = [...revealedScrollMapIds.value, scrollId]
 
     recordProgressionEvent(progressionActions.scroll(scrollId).id)
-    await syncProgression()
+    syncProgression()
     await save()
 
     return true
@@ -824,8 +610,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     await save()
   }
 
-  async function adjustReputation(delta: number) {
-    await load()
+  function adjustReputation(delta: number) {
     const nextReputation = Math.max(0, reputation.value + Math.round(delta))
     const appliedDelta = nextReputation - reputation.value
 
@@ -833,26 +618,21 @@ export const useInventoryStore = defineStore('inventory', () => {
       return 0
 
     reputation.value = nextReputation
-    await save()
 
     return appliedDelta
   }
 
-  async function recordGuestMemory(input: RecordCustomerMemoryInput) {
-    await load()
+  function recordGuestMemory(input: RecordCustomerMemoryInput) {
     customerMemories.value = recordCustomerMemory(customerMemories.value, input)
-    await save()
   }
 
-  async function awardEncounterOutcome(input: {
+  function awardEncounterOutcome(input: {
     copperDelta?: number
     reputationDelta?: number
     grantMasterSeal?: boolean
     markExamPassed?: boolean
     bonusScrollId?: string
   }) {
-    await load()
-
     const safeCopper = Math.round(input.copperDelta ?? 0)
     const nextCoins = Math.max(0, coins.value + safeCopper)
     const appliedCopper = nextCoins - coins.value
@@ -880,8 +660,6 @@ export const useInventoryStore = defineStore('inventory', () => {
       ownedScrollIds.value = [...ownedScrollIds.value, input.bonusScrollId]
       grantedScrollId = input.bonusScrollId
     }
-
-    await save()
 
     return {
       copperDelta: appliedCopper,
@@ -953,9 +731,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     return getLessonBarterTerms(character.strokeCount, knownBarterCharacters.value)
   }
 
-  async function buyCharacterLesson(characterId: string, barterIds?: readonly string[], owner?: string) {
-    await load()
-
+  function buyCharacterLesson(characterId: string, barterIds?: readonly string[], owner?: string) {
     if (!characterLessonOffers.value.some(character => character.id === characterId))
       return false
 
@@ -983,8 +759,7 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     unlockedCharacters.value = [...unlockedCharacters.value, characterId]
     recordProgressionEvent(progressionActions.lesson(characterId).id)
-    await syncProgression()
-    await save()
+    syncProgression()
 
     return true
   }
@@ -1000,6 +775,7 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     dailyStudyCharacterIds.value = [...unlockedCharacters.value]
     shopTraffic.value = nextShopTraffic
+    shopShift.value = null
     day.value += 1
     writingHearts.value = MAX_WRITING_HEARTS
     tutorialStep.value = 'done'
@@ -1024,16 +800,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       if (isCampaignCompleteState.value)
         return true
 
-      if (char.hskLevel === 1)
-        return currentChapter === null || currentChapter >= 2
-
-      if (char.hskLevel === 2)
-        return currentChapter === null || currentChapter >= 4
-
-      if (char.hskLevel === 3)
-        return currentChapter === null || currentChapter >= 7
-
-      return false
+      return isHskVolumeUnlocked(char.hskLevel, currentChapter)
     })
 
     if (added.length === 0)
@@ -1091,14 +858,14 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     progression.value = completedChapterProgression(0)
 
-    await syncProgression()
+    syncProgression()
     await save()
 
     return true
   }
 
   /** Подготовить свиток или формулу, предусмотренные текущим заданием. */
-  async function syncProgression() {
+  function syncProgression() {
     const step = stepAwaitingGrant(progression.value)
 
     if (!step)
@@ -1118,7 +885,8 @@ export const useInventoryStore = defineStore('inventory', () => {
       ownedFormulaIds.value = [...ownedFormulaIds.value, formulaId]
 
     progression.value = markStepStarted(progression.value, step.id)
-    await save()
+
+    return true
   }
 
   /** Записать учебное действие: состояние меняется, выдача шагов синхронизируется. */
@@ -1130,7 +898,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     if (next !== progression.value)
       progression.value = next
 
-    await syncProgression()
+    syncProgression()
     await save()
   }
 
@@ -1188,7 +956,7 @@ export const useInventoryStore = defineStore('inventory', () => {
 
     restoreState(snapshot)
     reservations.value = {}
-    await syncProgression()
+    syncProgression()
     await save()
   }
 
@@ -1198,11 +966,12 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   return {
     ink,
-    dailyStudyCharacters,
     inkCapacity,
     coins,
     reputation,
     day,
+    shopShift,
+    studyHistory,
     shopTraffic,
     tutorialStep,
     discoveredScreens,
@@ -1247,9 +1016,12 @@ export const useInventoryStore = defineStore('inventory', () => {
     canBuyMerchantStock,
     entries,
     isLoaded,
+    corruptSlot,
     error,
     load,
     save,
+    snapshot,
+    importSnapshot,
     quantity,
     availableQuantity,
     reserve,
@@ -1262,17 +1034,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     consumeAvailableCharacters,
     craftAmulet,
     sellAmulet,
-    meaningReviewsToday,
-    totalInkReviewsToday,
-    unlockedCompoundWords,
-    dueMeaningReviewIds,
-    overdueMeaningReviewIds,
-    dueWordReviewIds,
-    wordReviewProgress,
-    meaningReviewProgress,
-    answerMeaningReview,
-    answerExtraMeaningReview,
-    answerWordReview,
+    ...reviews,
     recordWritingOutcome,
     recordProgression,
     completeScroll,
@@ -1281,7 +1043,6 @@ export const useInventoryStore = defineStore('inventory', () => {
     markHintSeen,
     advanceDay,
     skipTutorial,
-    syncProgression,
     setQuantity,
     setAllQuantities,
     setUnlocked,

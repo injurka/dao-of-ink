@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
 import KitCursor from '~/01.kit/kit-cursor/ui/kit-cursor.vue'
+import { preferences } from '~/02.shared/lib/game-preferences'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import SaveManager from './save-manager.vue'
 
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
@@ -12,6 +14,7 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const canToggleFullscreen = !('electronAPI' in window) && document.fullscreenEnabled
 const isFullscreen = ref(document.fullscreenElement === document.documentElement)
 const fullscreenError = ref(false)
+const isOpen = ref(false)
 const isConfirming = ref(false)
 const isBusy = ref(false)
 const error = ref<string | null>(null)
@@ -20,6 +23,7 @@ const error = ref<string | null>(null)
 const canSkip = computed(() => inventory.isLoaded && inventory.progressionStep?.chapter === 0)
 
 function open() {
+  isOpen.value = true
   isConfirming.value = false
   error.value = null
   fullscreenError.value = false
@@ -100,6 +104,7 @@ useEventListener(document, 'fullscreenchange', () => {
     aria-labelledby="settings-title"
     class="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(30rem,calc(100vw-1.5rem))] overflow-auto rounded-2xl border-2 border-[#96643c] bg-[#21150e] p-0 text-amber-50 shadow-[0_24px_92px_#000b] backdrop:bg-black/72"
     @cancel.prevent="close"
+    @close="isOpen = false"
   >
     <KitCursor in-dialog />
     <div class="px-5 py-5 sm:px-6">
@@ -133,6 +138,28 @@ useEventListener(document, 'fullscreenchange', () => {
         </p>
       </div>
 
+      <section class="mt-4 grid gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
+        <label class="flex items-center justify-between gap-3 py-1">
+          Звуки игры
+          <input v-model="preferences.sound" class="size-5 accent-amber-400" type="checkbox">
+        </label>
+        <label class="flex items-center justify-between gap-3 py-1">
+          Эффекты над интерфейсом
+          <input v-model="preferences.effects" class="size-5 accent-amber-400" type="checkbox">
+        </label>
+        <label class="grid gap-1">
+          Громкость произношения · {{ preferences.speechVolume }}%
+          <input
+            v-model.number="preferences.speechVolume"
+            type="range"
+            min="5"
+            max="100"
+            step="5"
+            class="w-full accent-amber-400"
+          >
+        </label>
+      </section>
+      <SaveManager v-if="isOpen && inventory.isLoaded" />
       <section class="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
         <div class="flex items-start gap-2.5">
           <span class="i-mdi-school-outline mt-0.5 shrink-0 text-lg text-amber-200" aria-hidden="true" />
@@ -141,11 +168,11 @@ useEventListener(document, 'fullscreenchange', () => {
               Обучение
             </h3>
             <p v-if="canSkip" class="mt-1 text-xs leading-relaxed text-stone-400">
-              Глава 0 закрывается сразу: знаки 水, 日, 月, 明 и 你, свиток Света, формула SVO и амулет
+              Глава 0 закрывается сразу: знаки 水, 日, 月, 明, 你 и 买, свиток Света, формула SVO и амулет
               你买水 останутся у вас. Вернуться в обучение будет нельзя.
             </p>
             <p v-else class="mt-1 text-xs leading-relaxed text-stone-400">
-              Обучение пройдено — глава 1 идёт своим ходом.
+              Обучение пройдено.
             </p>
 
             <div v-if="canSkip && !isConfirming" class="mt-2.5">

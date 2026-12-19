@@ -142,6 +142,7 @@ function goToBranch(groupId: string, characterId: string) {
   selectedNodeId.value = characterId
 }
 function goToReview() {
+  writingStore.isReviewOpen = false
   writingStore.setMode('srs')
   playUiSound('select')
   uiStore.setScreen('writing')

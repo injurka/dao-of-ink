@@ -29,9 +29,6 @@ export const TUTORIAL_SKIP = {
   /** Подсказки, которые игрок закрыл бы, пройдя обучение руками. */
   seenHints: [
     'ch0-welcome',
-    'ch0-writing-panel',
-    'ch0-writing-ink',
-    'ch0-writing-canvas',
     'ch0-shelf',
     'ch0-customer',
     'ch0-resources',

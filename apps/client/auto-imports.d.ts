@@ -8,12 +8,15 @@
 // biome-ignore lint: disable
 export {}
 declare global {
+  const CHARACTER_MERCHANT_ID: typeof import('./src/04.features/shop/model/shop-merchant').CHARACTER_MERCHANT_ID
   const DEV_SECTIONS: typeof import('./src/04.features/dev-tools/model/dev-tools.store').DEV_SECTIONS
   const EVENING_REST_DURATION_MS: typeof import('./src/04.features/shop/model/shop.store').EVENING_REST_DURATION_MS
   const EffectScope: typeof import('vue').EffectScope
   const MAX_WRITING_HEARTS: typeof import('./src/04.features/inventory/model/inventory.store').MAX_WRITING_HEARTS
+  const RESERVATION_OWNER: typeof import('./src/04.features/shop/model/shop-merchant').RESERVATION_OWNER
   const TUTORIAL_SKIP: typeof import('./src/04.features/onboarding/model/tutorial-skip').TUTORIAL_SKIP
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
+  const cloneScrollSolution: typeof import('./src/04.features/inventory/model/game-slot').cloneScrollSolution
   const computed: typeof import('vue').computed
   const createApp: typeof import('vue').createApp
   const createPinia: typeof import('pinia').createPinia
@@ -57,6 +60,7 @@ declare global {
   const onWatcherCleanup: typeof import('vue').onWatcherCleanup
   const provide: typeof import('vue').provide
   const reactive: typeof import('vue').reactive
+  const readLegacyShift: typeof import('./src/04.features/inventory/model/game-slot').readLegacyShift
   const readonly: typeof import('vue').readonly
   const ref: typeof import('vue').ref
   const resolveComponent: typeof import('vue').resolveComponent
@@ -78,14 +82,20 @@ declare global {
   const useCssModule: typeof import('vue').useCssModule
   const useCssVars: typeof import('vue').useCssVars
   const useDevToolsStore: typeof import('./src/04.features/dev-tools/model/dev-tools.store').useDevToolsStore
+  const useGameSlot: typeof import('./src/04.features/inventory/model/game-slot').useGameSlot
   const useGameStateTools: typeof import('./src/04.features/dev-tools/model/use-game-state-tools').useGameStateTools
   const useId: typeof import('vue').useId
   const useInventoryStore: typeof import('./src/04.features/inventory/model/inventory.store').useInventoryStore
   const useModel: typeof import('vue').useModel
   const useOnboardingStore: typeof import('./src/04.features/onboarding/model/onboarding.store').useOnboardingStore
   const useResearchStore: typeof import('./src/04.features/research/model/research.store').useResearchStore
+  const useShopCounter: typeof import('./src/04.features/shop/model/shop-counter').useShopCounter
+  const useShopEncounters: typeof import('./src/04.features/shop/model/shop-encounters').useShopEncounters
+  const useShopMerchant: typeof import('./src/04.features/shop/model/shop-merchant').useShopMerchant
+  const useShopShift: typeof import('./src/04.features/shop/model/shop-shift').useShopShift
   const useShopStore: typeof import('./src/04.features/shop/model/shop.store').useShopStore
   const useSlots: typeof import('vue').useSlots
+  const useStudyReviews: typeof import('./src/04.features/inventory/model/study-reviews').useStudyReviews
   const useTemplateRef: typeof import('vue').useTemplateRef
   const useUiStore: typeof import('./src/02.shared/stores/ui.store').useUiStore
   const useWritingStore: typeof import('./src/04.features/writing/model/writing.store').useWritingStore
@@ -118,7 +128,7 @@ declare global {
   export type { MysteryScrollStatus } from './src/04.features/research/model/research.store'
   import('./src/04.features/research/model/research.store')
   // @ts-ignore
-  export type { ShopVisitResult, ShopDealLogEntry, ShopDayStats } from './src/04.features/shop/model/shop.store'
+  export type { ShopVisitResult } from './src/04.features/shop/model/shop.store'
   import('./src/04.features/shop/model/shop.store')
   // @ts-ignore
   export type { WritingOutcomeStatus, WritingOutcome, WritingDebugEntry, ExamChallengeResult } from './src/04.features/writing/model/writing.store'
@@ -130,12 +140,15 @@ import { UnwrapRef } from 'vue'
 declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
+    readonly CHARACTER_MERCHANT_ID: UnwrapRef<typeof import('./src/04.features/shop/model/shop-merchant')['CHARACTER_MERCHANT_ID']>
     readonly DEV_SECTIONS: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['DEV_SECTIONS']>
     readonly EVENING_REST_DURATION_MS: UnwrapRef<typeof import('./src/04.features/shop/model/shop.store')['EVENING_REST_DURATION_MS']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly MAX_WRITING_HEARTS: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['MAX_WRITING_HEARTS']>
+    readonly RESERVATION_OWNER: UnwrapRef<typeof import('./src/04.features/shop/model/shop-merchant')['RESERVATION_OWNER']>
     readonly TUTORIAL_SKIP: UnwrapRef<typeof import('./src/04.features/onboarding/model/tutorial-skip')['TUTORIAL_SKIP']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
+    readonly cloneScrollSolution: UnwrapRef<typeof import('./src/04.features/inventory/model/game-slot')['cloneScrollSolution']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createPinia: UnwrapRef<typeof import('pinia')['createPinia']>
@@ -179,6 +192,7 @@ declare module 'vue' {
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly reactive: UnwrapRef<typeof import('vue')['reactive']>
+    readonly readLegacyShift: UnwrapRef<typeof import('./src/04.features/inventory/model/game-slot')['readLegacyShift']>
     readonly readonly: UnwrapRef<typeof import('vue')['readonly']>
     readonly ref: UnwrapRef<typeof import('vue')['ref']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
@@ -200,14 +214,20 @@ declare module 'vue' {
     readonly useCssModule: UnwrapRef<typeof import('vue')['useCssModule']>
     readonly useCssVars: UnwrapRef<typeof import('vue')['useCssVars']>
     readonly useDevToolsStore: UnwrapRef<typeof import('./src/04.features/dev-tools/model/dev-tools.store')['useDevToolsStore']>
+    readonly useGameSlot: UnwrapRef<typeof import('./src/04.features/inventory/model/game-slot')['useGameSlot']>
     readonly useGameStateTools: UnwrapRef<typeof import('./src/04.features/dev-tools/model/use-game-state-tools')['useGameStateTools']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
     readonly useInventoryStore: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['useInventoryStore']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useOnboardingStore: UnwrapRef<typeof import('./src/04.features/onboarding/model/onboarding.store')['useOnboardingStore']>
     readonly useResearchStore: UnwrapRef<typeof import('./src/04.features/research/model/research.store')['useResearchStore']>
+    readonly useShopCounter: UnwrapRef<typeof import('./src/04.features/shop/model/shop-counter')['useShopCounter']>
+    readonly useShopEncounters: UnwrapRef<typeof import('./src/04.features/shop/model/shop-encounters')['useShopEncounters']>
+    readonly useShopMerchant: UnwrapRef<typeof import('./src/04.features/shop/model/shop-merchant')['useShopMerchant']>
+    readonly useShopShift: UnwrapRef<typeof import('./src/04.features/shop/model/shop-shift')['useShopShift']>
     readonly useShopStore: UnwrapRef<typeof import('./src/04.features/shop/model/shop.store')['useShopStore']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>
+    readonly useStudyReviews: UnwrapRef<typeof import('./src/04.features/inventory/model/study-reviews')['useStudyReviews']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly useUiStore: UnwrapRef<typeof import('./src/02.shared/stores/ui.store')['useUiStore']>
     readonly useWritingStore: UnwrapRef<typeof import('./src/04.features/writing/model/writing.store')['useWritingStore']>

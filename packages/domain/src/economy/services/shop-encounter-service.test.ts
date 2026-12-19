@@ -5,6 +5,7 @@ import {
   buildAudioGuestChallenge,
   buildHaggleChallenge,
   buildToneCheckChallenge,
+  calculateSaleReward,
   enrichDailyShopQueue,
   evaluateHaggleAnswer,
   evaluateInspectionSubmission,
@@ -19,6 +20,36 @@ describe('ShopEncounterService', () => {
   const shui = allCharacters.find(c => c.id === 'R-shui')!
   const yue = allCharacters.find(c => c.id === 'R-yue')!
   const ming = allCharacters.find(c => c.id === 'C-ming')!
+
+  it('shows the same rounded haggle and seal bonuses for the quote and the sale', () => {
+    const haggle = {
+      won: true,
+      multiplier: 1.2,
+      reputationBonus: 1,
+      bonusLabel: 'Торг',
+      dialogue: '',
+    }
+    expect(calculateSaleReward(
+      28,
+      2,
+      null,
+      null,
+      null,
+      false,
+    )).toEqual({ copper: 28, reputation: 2, bonusLabel: null })
+    expect(calculateSaleReward(
+      28,
+      2,
+      'Амулет',
+      null,
+      haggle,
+      true,
+    )).toEqual({
+      copper: 43,
+      reputation: 3,
+      bonusLabel: 'Амулет · Торг · Печать Мастера +25%',
+    })
+  })
 
   it('builds varied symmetric competence checks with real syllables and reveal notes on all 4 options', () => {
     const catalogPinyins = new Set(allCharacters.map(c => c.pinyin.trim().toLowerCase()))

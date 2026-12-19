@@ -7,6 +7,7 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import PhraseBook from '~/05.widgets/phrase-library/ui/phrase-book.vue'
 import PhraseJournal from '~/05.widgets/phrase-library/ui/phrase-journal.vue'
 import bookBg from '../assets/book-bg.webp'
@@ -21,6 +22,7 @@ type BookTab = 'treatise' | 'dictionary' | 'formulas' | 'phrases' | 'chronicle'
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
+const writing = useWritingStore()
 const shop = useShopStore()
 
 const activeTab = ref<BookTab>('treatise')
@@ -157,7 +159,7 @@ function returnToActivity() {
               role="tab"
               :disabled="isBookGuide"
               :aria-selected="activeTab === 'treatise'"
-              :aria-label="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0 ? `Небесный Трактат, знаков к повторению: ${overview.dueCount}` : 'Небесный Трактат'"
+              :aria-label="onboarding.isMemoryWritingUnlocked && writing.dueCharacterIds.length > 0 ? `Небесный Трактат, знаков для письма по памяти · ${writing.dueCharacterIds.length}` : 'Небесный Трактат'"
               class="inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 lg:flex-initial"
               :class="activeTab === 'treatise'
                 ? 'bg-amber-400/22 text-amber-100 shadow-sm'
@@ -167,11 +169,11 @@ function returnToActivity() {
               <span class="i-mdi-book-open-page-variant-outline shrink-0 text-sm" aria-hidden="true" />
               <span class="truncate"><span class="hidden sm:inline">Небесный </span>Трактат</span>
               <span
-                v-if="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0"
+                v-if="onboarding.isMemoryWritingUnlocked && writing.dueCharacterIds.length > 0"
                 class="shrink-0 rounded-full bg-amber-400/25 px-1.5 py-0.25 font-mono text-[10px] font-semibold text-amber-200"
                 aria-hidden="true"
               >
-                {{ overview.dueCount }}
+                {{ writing.dueCharacterIds.length }}
               </span>
             </button>
 

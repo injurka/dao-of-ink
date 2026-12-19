@@ -1,4 +1,5 @@
 import { allCharacters } from '@dao-of-ink/data'
+import { preferences } from './game-preferences'
 import { getPronunciationKey, pronunciationKeyCandidates } from './pronunciation-key'
 import { publicAsset } from './public-asset'
 
@@ -80,6 +81,7 @@ function playAudioClip(url: string, rate: number): Promise<boolean> {
   return new Promise((resolve) => {
     const audio = new Audio(url)
     const listeners = new AbortController()
+    audio.volume = preferences.value.speechVolume / 100
     audio.playbackRate = rate
 
     const finish = (ok: boolean) => {
@@ -126,6 +128,7 @@ export async function speakChinese(text: string, options: SpeakChineseOptions = 
 
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(cleanText)
+    utterance.volume = preferences.value.speechVolume / 100
     utterance.lang = 'zh-CN'
     utterance.rate = rate
     utterance.pitch = options.pitch ?? 1

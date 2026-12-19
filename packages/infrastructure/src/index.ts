@@ -1,5 +1,6 @@
-// Export infrastructure implementations here
 export * from './database/dao-database'
+// Export infrastructure implementations here
+export * from './database/game-backup'
 export * from './database/inventory-repository'
 export * from './scheduling/fsrs-recall-scheduler'
 

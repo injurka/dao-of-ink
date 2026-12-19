@@ -27,6 +27,7 @@
     "build:progression-viewer": "turbo run build --filter=@dao-of-ink/progression-viewer",
     "-----------------------------< TEST, LINT & FORMAT >------------------------------": "",
     "test": "turbo run test",
+    "test:browser": "node apps/client/scripts/browser-checks.ts",
     "generate:pronunciations": "bun apps/client/scripts/generate-pronunciations.ts",
     "audit:grammar": "bun run --cwd packages/domain grammar:audit",
     "lint": "turbo run lint",
@@ -36,6 +37,7 @@
     "@antfu/eslint-config": "9.5.1",
     "eslint": "catalog:",
     "eslint-plugin-format": "2.0.1",
+    "playwright-core": "1.66.0",
     "turbo": "latest",
     "typescript": "catalog:"
   }

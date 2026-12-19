@@ -8,13 +8,14 @@
         "@antfu/eslint-config": "9.5.1",
         "eslint": "catalog:",
         "eslint-plugin-format": "2.0.1",
+        "playwright-core": "1.66.0",
         "turbo": "latest",
         "typescript": "catalog:",
       },
     },
     "apps/client": {
       "name": "@dao-of-ink/client",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "@dao-of-ink/data": "workspace:*",
         "@dao-of-ink/domain": "workspace:*",
@@ -46,7 +47,7 @@
     },
     "apps/desktop": {
       "name": "@dao-of-ink/desktop",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "@dao-of-ink/client": "workspace:*",
       },
@@ -60,14 +61,14 @@
     },
     "apps/native": {
       "name": "@dao-of-ink/native",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "devDependencies": {
         "@tauri-apps/cli": "^2.11.4",
       },
     },
     "apps/progression-viewer": {
       "name": "@dao-of-ink/progression-viewer",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "@dao-of-ink/data": "workspace:*",
         "@dao-of-ink/domain": "workspace:*",
@@ -83,14 +84,14 @@
     },
     "packages/data": {
       "name": "@dao-of-ink/data",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "typescript": "catalog:",
       },
     },
     "packages/domain": {
       "name": "@dao-of-ink/domain",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "@dao-of-ink/data": "workspace:*",
         "typescript": "catalog:",
@@ -101,7 +102,7 @@
     },
     "packages/infrastructure": {
       "name": "@dao-of-ink/infrastructure",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "dependencies": {
         "@dao-of-ink/data": "workspace:*",
         "@dao-of-ink/domain": "workspace:*",
@@ -1404,6 +1405,8 @@
     "pkg-types": ["pkg-types@2.3.1", "", { "dependencies": { "confbox": "^0.2.4", "exsolve": "^1.0.8", "pathe": "^2.0.3" } }, "sha512-y+ichcgc2LrADuhLNAx8DFjVfgz91pRxfZdI3UDhxHvcVEZsenLO+7XaU5vOp0u/7V/wZ+plyuQxtrDlZJ+yeg=="],
 
     "pkijs": ["pkijs@3.4.0", "", { "dependencies": { "@noble/hashes": "1.4.0", "asn1js": "^3.0.6", "bytestreamjs": "^2.0.1", "pvtsutils": "^1.3.6", "pvutils": "^1.1.3", "tslib": "^2.8.1" } }, "sha512-emEcLuomt2j03vxD54giVB4SxTjnsqkU692xZOZXHDVoYyypEm+b3jpiTcc+Cf+myooc+/Ly0z01jqeNHVgJGw=="],
+
+    "playwright-core": ["playwright-core@1.66.0", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA=="],
 
     "plist": ["plist@3.1.0", "", { "dependencies": { "@xmldom/xmldom": "^0.8.8", "base64-js": "^1.5.1", "xmlbuilder": "^15.1.1" } }, "sha512-uysumyrvkUX0rX/dEVqt8gC3sTBzd4zoWfLeS29nb53imdaXVvLINYXTI2GNqzaMuvacNx4uJQ8+b3zXR0pkgQ=="],
 

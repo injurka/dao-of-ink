@@ -86,6 +86,12 @@ const VOLUME_META: Readonly<Record<number, { title: string, subtitle: string, un
   },
 }
 
+export function isHskVolumeUnlocked(level: number | null, chapter?: number | null) {
+  const volume = level == null ? undefined : VOLUME_META[level]
+
+  return Boolean(volume && (chapter == null || chapter >= volume.unlockChapter))
+}
+
 function classifyThemeModule(character: CharacterData): { id: string, title: string, icon: string } {
   if (character.themeGroupId === 'TG-human')
     return { id: 'human', title: 'Люди и общение', icon: 'i-mdi-account-group-outline' }
@@ -193,7 +199,7 @@ export function buildHskCurriculum(input: BuildHskCurriculumInput): HskCurriculu
   for (const level of [1, 2, 3]) {
     const items = byLevel.get(level)!
     const meta = VOLUME_META[level]!
-    const isUnlocked = input.currentChapter == null || input.currentChapter >= meta.unlockChapter
+    const isUnlocked = isHskVolumeUnlocked(level, input.currentChapter)
 
     let unlocked = 0
     let mastered = 0

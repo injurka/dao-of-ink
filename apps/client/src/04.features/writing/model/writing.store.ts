@@ -135,8 +135,8 @@ export const useWritingStore = defineStore('writing', () => {
   const examStepIndex = ref(0)
   const lastStrictEvaluation = shallowRef<StrictCalligraphyEvaluation | null>(null)
   const examCompletedResult = shallowRef<ExamChallengeResult | null>(null)
-  let onRushSettled: ((result: UrgentOrderAttemptResult) => void) | null = null
-  let onExamSettled: ((result: ExamChallengeResult) => void) | null = null
+  let onRushSettled: ((result: UrgentOrderAttemptResult) => Promise<void>) | null = null
+  let onExamSettled: ((result: ExamChallengeResult) => Promise<void>) | null = null
 
   const activeExamCharacter = computed<CharacterData | null>(() => {
     const exam = activeExam.value
@@ -377,6 +377,7 @@ export const useWritingStore = defineStore('writing', () => {
         tabletsEarned: 0,
         inkCost: 0,
         reputationEarned: 0,
+        writingAnswer: { id: targetId, correct: false, practice: false },
         memoryAttempt: { day, failed: true },
         srsCard: reviewSrsCard(
           inventoryStore.srsProgress[targetId],
@@ -524,6 +525,9 @@ export const useWritingStore = defineStore('writing', () => {
         inkCost: evaluation.inkCost,
         reputationEarned: evaluation.reputationEarned,
         srsCard,
+        writingAnswer: !recognitionUncertain && targetId
+          ? { id: targetId, correct: evaluation.accepted, practice: practiceMode !== 'srs' || usedEpiphany }
+          : undefined,
         memoryAttempt: practiceMode === 'srs' && !(usedEpiphany && isSrsExhausted.value)
           ? { day, failed: !evaluation.accepted && !recognitionUncertain }
           : undefined,
@@ -637,12 +641,12 @@ export const useWritingStore = defineStore('writing', () => {
     lastOutcome.value = null
   }
 
-  function startUrgentOrder(order: UrgentCourierOrder, onComplete?: (result: UrgentOrderAttemptResult) => void) {
+  function startUrgentOrder(order: UrgentCourierOrder, onComplete: (result: UrgentOrderAttemptResult) => Promise<void>) {
     exitChallenge()
     activeRushOrder.value = order
     rushStartedAtMs.value = Date.now()
     lastRushResult.value = null
-    onRushSettled = onComplete ?? null
+    onRushSettled = onComplete
     isReviewOpen.value = false
     resetPracticeAttempt()
   }
@@ -650,7 +654,7 @@ export const useWritingStore = defineStore('writing', () => {
   async function failUrgentOrderByTimeout(): Promise<UrgentOrderAttemptResult | null> {
     const order = activeRushOrder.value
 
-    if (!order || lastRushResult.value)
+    if (!order || !onRushSettled || lastRushResult.value)
       return null
 
     const result = evaluateUrgentOrderAttempt({
@@ -659,13 +663,26 @@ export const useWritingStore = defineStore('writing', () => {
       elapsedSeconds: order.timeLimitSeconds + 1,
       timedOut: true,
     })
-    await inventoryStore.awardEncounterOutcome({ reputationDelta: result.reputationReward })
-    lastRushResult.value = result
-    const callback = onRushSettled
-    onRushSettled = null
-    callback?.(result)
 
-    return result
+    return settleRush(result)
+  }
+
+  async function settleRush(result: UrgentOrderAttemptResult) {
+    const callback = onRushSettled
+
+    if (!callback)
+      return null
+
+    onRushSettled = null
+    const reward = inventoryStore.awardEncounterOutcome({
+      copperDelta: result.copperReward,
+      reputationDelta: result.reputationReward,
+    })
+    const applied = { ...result, copperReward: reward.copperDelta, reputationReward: reward.reputationDelta }
+    await callback(applied)
+    lastRushResult.value = applied
+
+    return applied
   }
 
   async function submitUrgentOrderStrokes(strokes: DrawnStroke[]): Promise<UrgentOrderAttemptResult | null> {
@@ -683,6 +700,10 @@ export const useWritingStore = defineStore('writing', () => {
         unlockedIds,
         targetId: order.targetCharacterId,
       })
+
+      if (activeRushOrder.value !== order || !onRushSettled)
+        return null
+
       const recognizedId = recognition.found && recognition.match ? recognition.match.id : null
       const result = evaluateUrgentOrderAttempt({
         order,
@@ -690,30 +711,20 @@ export const useWritingStore = defineStore('writing', () => {
         elapsedSeconds,
       })
 
-      await inventoryStore.awardEncounterOutcome({
-        copperDelta: result.copperReward,
-        reputationDelta: result.reputationReward,
-      })
-
-      lastRushResult.value = result
-      const callback = onRushSettled
-      onRushSettled = null
-      callback?.(result)
-
-      return result
+      return await settleRush(result)
     }
     finally {
       isRecognizing.value = false
     }
   }
 
-  function startCalligraphyExam(exam: CalligraphyExamVisitor, onComplete?: (result: ExamChallengeResult) => void) {
+  function startCalligraphyExam(exam: CalligraphyExamVisitor, onComplete: (result: ExamChallengeResult) => Promise<void>) {
     exitChallenge()
     activeExam.value = exam
     examStepIndex.value = 0
     lastStrictEvaluation.value = null
     examCompletedResult.value = null
-    onExamSettled = onComplete ?? null
+    onExamSettled = onComplete
     isReviewOpen.value = false
     resetPracticeAttempt()
   }
@@ -730,7 +741,7 @@ export const useWritingStore = defineStore('writing', () => {
     try {
       const evaluation = await ensureRpc().evaluateStrictOrder(strokes, targetId)
 
-      if (!evaluation)
+      if (!evaluation || activeExam.value !== exam || !onExamSettled)
         return null
 
       lastStrictEvaluation.value = evaluation
@@ -740,7 +751,7 @@ export const useWritingStore = defineStore('writing', () => {
           examStepIndex.value += 1
         }
         else {
-          const outcome = await inventoryStore.awardEncounterOutcome({
+          const outcome = inventoryStore.awardEncounterOutcome({
             copperDelta: exam.rewardCopper,
             reputationDelta: exam.rewardReputation,
             grantMasterSeal: true,
@@ -760,10 +771,10 @@ export const useWritingStore = defineStore('writing', () => {
               ? `Безупречная кисть! Наставник вручил Красную Печать Мастера (+${exam.sealBonusPercent}% к сделкам до конца дня) и редкий свиток «${grantedScroll.title}».`
               : `Безупречная кисть! Наставник вручил Красную Печать Мастера (+${exam.sealBonusPercent}% к сделкам и амулетам до конца дня).`,
           }
-          examCompletedResult.value = completed
           const callback = onExamSettled
           onExamSettled = null
-          callback?.(completed)
+          await callback?.(completed)
+          examCompletedResult.value = completed
         }
       }
 
@@ -774,22 +785,14 @@ export const useWritingStore = defineStore('writing', () => {
     }
   }
 
-  function abandonActiveChallenge() {
+  async function abandonActiveChallenge() {
     if (activeRushOrder.value && !lastRushResult.value) {
-      const result = evaluateUrgentOrderAttempt({
-        order: activeRushOrder.value,
-        recognizedCharacterId: null,
-        elapsedSeconds: activeRushOrder.value.timeLimitSeconds + 1,
-        timedOut: true,
-      })
-      const callback = onRushSettled
-      onRushSettled = null
-      callback?.(result)
+      await failUrgentOrderByTimeout()
     }
     else if (activeExam.value && !examCompletedResult.value) {
       const callback = onExamSettled
       onExamSettled = null
-      callback?.({
+      await callback?.({
         passed: false,
         copperReward: 0,
         reputationReward: 0,

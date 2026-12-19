@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { MASTER_SEAL_BONUS_PERCENT } from '@dao-of-ink/domain'
+import { isSrsMastered, MASTER_SEAL_BONUS_PERCENT } from '@dao-of-ink/domain'
 import { onClickOutside, useEventListener, useResizeObserver } from '@vueuse/core'
-import { useDayCycle } from '~/02.shared/composables/use-day-cycle'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
+import { useDayCycle } from '~/05.widgets/day-cycle/lib/use-day-cycle'
 
 const isLegendOpen = defineModel<boolean>('legendOpen', { required: true })
 
@@ -14,6 +15,7 @@ const uiStore = useUiStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
 const shop = useShopStore()
+const writing = useWritingStore()
 const { summary: dayCycle } = useDayCycle()
 const hudRef = useTemplateRef<HTMLElement>('hudRef')
 const pillRef = useTemplateRef<HTMLElement>('pillRef')
@@ -28,12 +30,38 @@ const inkPulseTimer = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
 const dayToneClass = computed(() => dayCycle.value.allDone
   ? 'border-rose-300/40 bg-rose-500/18 text-rose-100 hover:bg-rose-500/26'
   : 'border-amber-200/25 bg-white/5 text-[#fce9c4] hover:bg-white/10')
+const mastered = computed(() => inventory.unlockedCharacters.filter(id => isSrsMastered(inventory.srsProgress[id])).length)
+const accuracy = computed(() => {
+  const { attempts, correct } = inventory.studyHistory
+
+  return attempts ? Math.round(correct * 100 / attempts) : null
+})
+const nextScreen = computed(() => {
+  if (shop.visitResult || (dayCycle.value.recommendedScreen === 'writing' && writing.isSrsExhausted))
+    return 'shop'
+
+  return dayCycle.value.recommendedScreen
+})
+const goal = computed(() => {
+  if (shop.visitResult)
+    return 'Завершите разговор с гостем'
+
+  if (nextScreen.value === 'writing')
+    return 'Напишите знак по памяти'
+
+  if (nextScreen.value === 'scroll')
+    return 'Соберите знак на свитке'
+
+  if (shop.isDayComplete)
+    return 'Подведите итоги смены в лавке'
+
+  return 'Выполните заказ у прилавка'
+})
 
 watch(isLegendOpen, (open, wasOpen) => {
   if (wasOpen && !open && onboarding.chapterZeroStep === 'resources')
     void onboarding.markHintSeen('ch0-resources')
 }, { flush: 'sync' })
-
 watch(() => inventory.coins, (next, prev) => {
   if (!inventory.isLoaded || next <= prev)
     return
@@ -49,7 +77,6 @@ watch(() => inventory.coins, (next, prev) => {
     }, 520)
   }, delay)
 })
-
 watch(() => inventory.ink, (next, prev) => {
   if (!inventory.isLoaded || next === prev)
     return
@@ -64,21 +91,24 @@ watch(() => inventory.ink, (next, prev) => {
 function handlePhaseClick() {
   isLegendOpen.value = false
 
-  const target = dayCycle.value.recommendedScreen
+  const target = nextScreen.value
 
-  if (uiStore.currentScreen === target || !uiStore.isScreenAvailable(target))
+  if (uiStore.isNavigationLocked || !uiStore.isScreenAvailable(target))
     return
+
+  if (!onboarding.isChapterZero && target === 'writing') {
+    writing.isReviewOpen = false
+    writing.setMode('srs')
+  }
 
   playUiSound('select')
   uiStore.setScreen(target)
 }
-
 function toggleLegend() {
   const open = !isLegendOpen.value
   isLegendOpen.value = open
   playUiSound('select')
 }
-
 function syncHudSafeTop() {
   const hud = hudRef.value
   const pill = pillRef.value
@@ -95,11 +125,8 @@ function syncHudSafeTop() {
 onClickOutside(hudRef, () => {
   isLegendOpen.value = false
 })
-
 useResizeObserver(pillRef, syncHudSafeTop)
-
 useEventListener(window, 'resize', syncHudSafeTop)
-
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (event.key === 'Escape' && isLegendOpen.value)
     isLegendOpen.value = false
@@ -108,7 +135,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 onMounted(() => {
   void nextTick(syncHudSafeTop)
 })
-
 onBeforeUnmount(() => {
   clearTimeout(coinsPulseDelay.value)
   clearTimeout(coinsPulseTimer.value)
@@ -134,7 +160,8 @@ onBeforeUnmount(() => {
         class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px] font-semibold transition-colors"
         :class="dayToneClass"
         :aria-label="`${dayCycle.label} — ${dayCycle.hint}`"
-        @click="handlePhaseClick"
+        :aria-expanded="!onboarding.isChapterZero && isLegendOpen"
+        @click="onboarding.isChapterZero ? handlePhaseClick() : toggleLegend()"
       >
         <span :class="dayCycle.icon" class="text-sm" aria-hidden="true" />
         <span class="font-mono">{{ dayCycle.label }}</span>
@@ -202,7 +229,7 @@ onBeforeUnmount(() => {
           <span class="font-semibold text-amber-200">Ресурсы и прогресс</span>
           <button
             type="button"
-            class="inline-flex h-5 w-5 items-center justify-center rounded text-stone-400 hover:bg-white/10 hover:text-amber-100"
+            class="inline-flex h-8 w-8 items-center justify-center rounded text-stone-400 hover:bg-white/10 hover:text-amber-100"
             aria-label="Закрыть справку"
             @click="isLegendOpen = false"
           >
@@ -210,8 +237,37 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
+        <section v-if="!onboarding.isChapterZero" class="my-2 rounded-lg bg-amber-100/5 p-2.5">
+          <h3 class="m-0 text-[11px] font-semibold uppercase tracking-wide text-amber-200">
+            Цель дня
+          </h3>
+          <p class="my-1.5 text-sm text-amber-50">
+            {{ goal }}
+          </p>
+          <button
+            type="button"
+            class="mb-2 min-h-9 w-full rounded-md bg-amber-200 font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-60"
+            :disabled="uiStore.isNavigationLocked"
+            @click="handlePhaseClick"
+          >
+            {{ uiStore.isNavigationLocked ? 'Сначала завершите испытание' : 'Продолжить' }}
+          </button>
+          <p class="my-1">
+            Открыто знаков · {{ inventory.unlockedCharacters.length }} · Освоено · {{ mastered }}
+          </p>
+          <p v-if="accuracy !== null" class="my-1">
+            Точность · {{ accuracy }}% ({{ inventory.studyHistory.correct }} из {{ inventory.studyHistory.attempts }})
+          </p>
+          <p v-else class="my-1 text-stone-300">
+            Точность появится после первой проверки памяти или карточки.
+          </p>
+          <p class="m-0 text-stone-300">
+            Ошибки для разбора · {{ inventory.studyHistory.mistakes.length }}
+          </p>
+        </section>
+
         <dl class="m-0 mt-2 space-y-2 text-[11px] leading-snug">
-          <div class="flex items-start gap-2">
+          <div v-if="onboarding.isChapterZero" class="flex items-start gap-2">
             <span :class="dayCycle.icon" class="mt-0.5 shrink-0 text-sm text-amber-200" aria-hidden="true" />
             <div>
               <dt class="font-semibold text-amber-100">

@@ -1,8 +1,41 @@
-import type { CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
+import type { CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, LiveShopVisitor, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, StudyHistory, TutorialStep } from '@dao-of-ink/domain'
 import type { Table } from 'dexie'
 import Dexie from 'dexie'
 
+export interface ShopDealLogEntry {
+  id: number
+  timestamp: string
+  label: string
+  char?: string
+  copperDelta: number
+  reputationDelta: number
+  kind: 'sale' | 'merchant'
+}
+
+export interface ShopDayStats {
+  servedCount: number
+  perfectCount: number
+  dismissedCount: number
+  copperEarned: number
+  copperSpent: number
+  reputationEarned: number
+  dealsLog: ShopDealLogEntry[]
+}
+
+export interface ShopShift {
+  day: number
+  closed?: boolean
+  completedAtMs?: number | null
+  visitors: LiveShopVisitor[]
+  visitorIndex: number
+  boughtToday: Record<string, number>
+  dayStats: ShopDayStats
+}
+
 export interface GameState {
+  revision?: number
+  studyHistory?: StudyHistory
+  shopShift?: ShopShift | null
   id: number
   ink: number
   inkCapacity: number

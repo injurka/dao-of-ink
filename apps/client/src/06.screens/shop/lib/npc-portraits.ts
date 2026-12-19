@@ -1,4 +1,5 @@
 import type { CustomerData } from '@dao-of-ink/data'
+import type { LiveShopVisitor } from '@dao-of-ink/domain'
 import npcBazaarMerchant from '../assets/npc-bazaar-merchant.webp'
 import npcCourier from '../assets/npc-courier.webp'
 import npcElderGrandma from '../assets/npc-elder-grandma.webp'
@@ -69,33 +70,23 @@ export const BAZAAR_GUEST_SPRITE = npcBazaarMerchant
 
 const CAMPAIGN_SPRITES = { farmer: npcTraveler, craftsman: npcTraveler, scholar: npcScrollKeeper }
 
-const ALL_SHOP_SPRITES = [
-  npcVillager,
-  npcTraveler,
-  npcGardener,
-  npcScrollKeeper,
-  npcMonk,
-  npcCourier,
-  npcInspector,
-  npcBazaarMerchant,
-  npcElderGrandma,
-]
 const warmSprites = new Set<string>()
 
-/** Греет спрайты лавки: новый гость должен появляться, а не подгружаться на глазах. */
-export function preloadShopSprites(): void {
-  for (const src of ALL_SHOP_SPRITES) {
-    if (warmSprites.has(src))
-      continue
+export function preloadShopSprite(entry: LiveShopVisitor | undefined) {
+  if (!entry)
+    return
 
-    warmSprites.add(src)
+  const src = entry.type === 'customer'
+    ? getCustomerSprite(entry.customer)
+    : { merchant: MERCHANT_SPRITE, inspection: BAZAAR_GUEST_SPRITE, urgent: COURIER_SPRITE, exam: INSPECTOR_SPRITE }[entry.type]
 
-    const image = new Image()
-    image.src = src
+  if (warmSprites.has(src))
+    return
 
-    if (typeof image.decode === 'function')
-      void image.decode().catch(() => {})
-  }
+  warmSprites.add(src)
+  const image = new Image()
+  image.src = src
+  void image.decode?.().catch(() => warmSprites.delete(src))
 }
 
 export function getCustomerSprite(customer: CustomerData | null): string {

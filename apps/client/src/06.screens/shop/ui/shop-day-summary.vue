@@ -58,11 +58,11 @@ const eveningActivities = computed<EveningActivity[]>(() => {
 
   if (uiStore.isScreenAvailable('writing')) {
     const dueCount = writing.dueCharacterIds.length
-    const reviewCount = inventory.dueMeaningReviewIds.length
+    const reviewCount = inventory.reviewBatchCount
     const hint = dueCount > 0
-      ? `Память: ${dueCount} зн.`
+      ? `По памяти · ${dueCount} зн.`
       : reviewCount > 0
-        ? `Карточки: ${reviewCount}`
+        ? `Карточки · ${reviewCount}`
         : 'Пополнить полки'
 
     list.push({ screen: 'writing', label: 'Каллиграфия', hint, icon: 'i-mdi-brush' })
@@ -89,6 +89,14 @@ const eveningActivities = computed<EveningActivity[]>(() => {
 })
 
 function openActivity(screen: ScreenName) {
+  if (screen === 'writing' && !uiStore.isNavigationLocked) {
+    const hasWriting = writing.dueCharacterIds.length > 0
+    writing.isReviewOpen = !hasWriting && inventory.reviewBatchCount > 0
+
+    if (!writing.isReviewOpen)
+      writing.setMode(hasWriting ? 'srs' : 'free')
+  }
+
   playUiSound('select')
   uiStore.setScreen(screen)
 }

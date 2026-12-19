@@ -4,24 +4,23 @@ import type { ScreenName } from '~/02.shared/stores/ui.store'
 import { useEventListener } from '@vueuse/core'
 import KitCursor from '~/01.kit/kit-cursor/ui/kit-cursor.vue'
 import KitVfxStage from '~/01.kit/kit-vfx/ui/kit-vfx-stage.vue'
+import { preferences } from '~/02.shared/lib/game-preferences'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import DictionaryCharacterPopover from '~/05.widgets/dictionary-link/ui/dictionary-character-popover.vue'
+import SaveManager from '~/05.widgets/settings/ui/save-manager.vue'
 import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
-import AmuletDesktop from '~/06.screens/amulet/ui/amulet-desktop.vue'
-import BookDesktop from '~/06.screens/book/ui/book-desktop.vue'
-import ScrollDesktop from '~/06.screens/scroll/ui/scroll-desktop.vue'
 import shopIllustration from '~/06.screens/shop/assets/shop-bg.webp'
 import ShopDesktop from '~/06.screens/shop/ui/shop-desktop.vue'
-import WritingDesktop from '~/06.screens/writing/ui/writing-desktop.vue'
 
 const inventoryStore = useInventoryStore()
 const shopStore = useShopStore()
 const writingStore = useWritingStore()
 const uiStore = useUiStore()
+const storageErrorDialog = useTemplateRef<HTMLDialogElement>('storageErrorDialog')
 const screenStage = useTemplateRef('screenStage')
 
 // Экраны монтируем при первом визите: фоновые изображения и стор-инициализация
@@ -31,6 +30,10 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const isDevMenuOpen = ref(false)
 const isResourceLegendOpen = ref(false)
 const DevMenu = import.meta.env.DEV ? defineAsyncComponent(() => import('~/05.widgets/dev-menu/ui/dev-menu.vue')) : null
+const AmuletDesktop = defineAsyncComponent(() => import('~/06.screens/amulet/ui/amulet-desktop.vue'))
+const BookDesktop = defineAsyncComponent(() => import('~/06.screens/book/ui/book-desktop.vue'))
+const ScrollDesktop = defineAsyncComponent(() => import('~/06.screens/scroll/ui/scroll-desktop.vue'))
+const WritingDesktop = defineAsyncComponent(() => import('~/06.screens/writing/ui/writing-desktop.vue'))
 const screenComponents = {
   shop: ShopDesktop,
   amulet: AmuletDesktop,
@@ -61,6 +64,10 @@ const activeNavigationLock = computed<string | null>(() => {
   return null
 })
 
+watch(() => inventoryStore.error, (error) => {
+  if (error)
+    storageErrorDialog.value?.showModal()
+}, { flush: 'post' })
 watch(activeNavigationLock, reason => uiStore.setNavigationLock(reason), { immediate: true })
 watch(() => uiStore.currentScreen, (screen) => {
   const animate = !reducedMotion.matches
@@ -86,6 +93,9 @@ watch(() => uiStore.currentScreen, (screen) => {
   }
 })
 
+function reloadSlot() {
+  window.location.reload()
+}
 function updateScreenFade(screen: ScreenName, animate: boolean) {
   const screens = screenStage.value?.querySelectorAll<HTMLElement>(':scope > [data-screen]') ?? []
 
@@ -105,24 +115,13 @@ function updateScreenFade(screen: ScreenName, animate: boolean) {
 }
 
 useOnboardingStore()
-useEventListener(
-  window,
-  'keydown',
-  (event: KeyboardEvent) => {
-    if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
-  },
-  { capture: true },
-)
 useEventListener(reducedMotion, 'change', () => {
   if (reducedMotion.matches)
     updateScreenFade(uiStore.currentScreen, false)
 })
 
 onMounted(() => {
-  inventoryStore.load()
+  void inventoryStore.load().catch(() => { /* The storage dialog handles loading errors. */ })
 })
 </script>
 
@@ -148,9 +147,27 @@ onMounted(() => {
     <ScreenNavigation />
     <SettingsMenu />
     <OnboardingCoach :is-resource-legend-open="isResourceLegendOpen" :shop-illustration="shopIllustration" />
-    <KitVfxStage />
+    <KitVfxStage v-if="preferences.effects" />
     <div id="game-overlays" class="pointer-events-none fixed inset-0 z-[80]" />
     <DictionaryCharacterPopover />
+    <dialog
+      ref="storageErrorDialog"
+      aria-labelledby="slot-error-title"
+      class="m-auto w-[min(26rem,92vw)] rounded-2xl border-2 border-amber-700 bg-[#21150e] p-5 text-amber-50 backdrop:bg-black/80"
+      @cancel.prevent
+    >
+      <KitCursor in-dialog />
+      <h2 id="slot-error-title" class="mb-3 text-lg font-bold">
+        {{ inventoryStore.error }}
+      </h2>
+      <p class="mb-4 text-sm">
+        {{ inventoryStore.isLoaded ? 'Игра остановлена. При загрузке вернётся последнее сохранённое состояние.' : 'Проверьте доступ к хранилищу и свободное место. Сохранение не сброшено.' }}
+      </p>
+      <SaveManager v-if="inventoryStore.corruptSlot" class="mb-3" />
+      <button type="button" class="rounded-lg bg-amber-200 px-4 py-2 font-bold text-stone-900" @click="reloadSlot">
+        {{ inventoryStore.isLoaded ? 'Загрузить сохранение' : 'Повторить загрузку' }}
+      </button>
+    </dialog>
     <component :is="DevMenu" v-if="DevMenu" v-model="isDevMenuOpen" />
   </div>
 </template>
@@ -190,7 +207,7 @@ html {
 @media (max-height: 540px) {
   .game-container {
     --hud-safe-top: calc(max(6px, env(safe-area-inset-top, 0px)) + 2.5rem);
-    --nav-safe-bottom: max(2.85rem, env(safe-area-inset-bottom, 0px));
+    --nav-safe-bottom: max(52px, env(safe-area-inset-bottom, 0px));
   }
 }
 

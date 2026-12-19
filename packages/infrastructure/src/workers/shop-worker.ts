@@ -8,10 +8,8 @@ import type {
   InspectionEvaluation,
   InspectionSubmission,
   LiveShopVisitor,
-  MerchantOfferOverview,
   OfferEvaluation,
   ShopLessonProgress,
-  ShopRankInfo,
   ShopVisitor,
   ToneCheckChallenge,
 } from '@dao-of-ink/domain'
@@ -33,9 +31,7 @@ import {
   generateDailyVisitors,
   getDynamicHskCustomerReward,
   getInspectionReward,
-  getShopRank,
   getUrgentCourierReward,
-  listMerchantOffers,
 } from '@dao-of-ink/domain'
 import { createBirpc } from 'birpc'
 
@@ -74,17 +70,7 @@ export interface ShopWorkerAPI {
   buildToneCheck: (characterId: string, customerId: string, seed: number) => ToneCheckChallenge | null
   buildHaggle: (characterId: string, unlockedIds: string[], seed: number) => HaggleChallenge | null
   evaluateInspection: (inspection: CounterfeitInspectionVisitor, submission: InspectionSubmission) => InspectionEvaluation
-  getRank: (reputation: number) => ShopRankInfo
-  listMerchant: (
-    coins: number,
-    reputation: number,
-    boughtToday: Record<string, number>,
-    ownedScrollIds?: string[],
-    completedScrollIds?: string[],
-    ownedFormulaIds?: string[],
-    inkCapacity?: number,
-    ink?: number,
-  ) => MerchantOfferOverview[]
+
 }
 
 const characterById = new Map(allCharacters.map(c => [c.id, c]))
@@ -259,32 +245,6 @@ const workerApi: ShopWorkerAPI = {
     return evaluateInspectionSubmission(inspection, submission)
   },
 
-  getRank(reputation: number) {
-    return getShopRank(reputation)
-  },
-
-  listMerchant(
-    coins: number,
-    reputation: number,
-    boughtToday: Record<string, number>,
-    ownedScrollIds: string[] = [],
-    completedScrollIds: string[] = [],
-    ownedFormulaIds: string[] = [],
-    inkCapacity?: number,
-    ink?: number,
-  ) {
-    return listMerchantOffers(
-      coins,
-      reputation,
-      boughtToday,
-      undefined,
-      ownedScrollIds,
-      completedScrollIds,
-      ownedFormulaIds,
-      inkCapacity,
-      ink,
-    )
-  },
 }
 
 createBirpc(workerApi, {

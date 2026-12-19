@@ -2,10 +2,12 @@
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
+import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 
 const uiStore = useUiStore()
 const writingStore = useWritingStore()
+const inventory = useInventoryStore()
 
 const remainingSeconds = ref(0)
 let timerId: ReturnType<typeof setInterval> | undefined
@@ -65,9 +67,9 @@ function returnToShop() {
   writingStore.exitChallenge()
   uiStore.setScreen('shop', { force: true })
 }
-function abandonChallenge() {
+async function abandonChallenge() {
   playUiSound('remove')
-  writingStore.abandonActiveChallenge()
+  await writingStore.abandonActiveChallenge()
   uiStore.setScreen('shop', { force: true })
 }
 
@@ -134,7 +136,7 @@ onBeforeUnmount(stopTimer)
             class="rounded-lg border border-sky-200/25 px-2 py-1 text-[11px] font-semibold text-sky-200 hover:bg-white/10"
             @click="abandonChallenge"
           >
-            Отмена
+            Отмена{{ inventory.reputation > 0 ? ' (−1 Дао)' : '' }}
           </button>
         </div>
       </div>

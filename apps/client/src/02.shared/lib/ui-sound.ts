@@ -1,3 +1,5 @@
+import { preferences } from './game-preferences'
+
 type UiSound = 'select' | 'place' | 'remove' | 'wood' | 'seal' | 'ink-drop' | 'ink-grind' | 'ink-dip' | 'ink-brush' | 'ink-wipe'
 
 const soundPresets: Record<UiSound, { from: number, to: number, duration: number, volume: number, wave?: OscillatorType }> = {
@@ -54,7 +56,7 @@ let audioContext: AudioContext | undefined
 let frictionBuffer: AudioBuffer | undefined
 
 export function playUiSound(sound: UiSound) {
-  if (typeof window === 'undefined' || !window.AudioContext)
+  if (typeof window === 'undefined' || !window.AudioContext || !preferences.value.sound)
     return
 
   audioContext ??= new window.AudioContext()

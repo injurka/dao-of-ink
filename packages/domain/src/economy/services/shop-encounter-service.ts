@@ -13,10 +13,12 @@ import { lexicon as defaultLexicon } from '@dao-of-ink/data/grammar'
 import { COLLOCATION_BANK, SCRAMBLED_AMULET_TEMPLATES, VISUAL_LOOKALIKE_PAIRS } from '@dao-of-ink/data/shop'
 import { writableCharacterIds as defaultWritableCharacterIds } from '@dao-of-ink/data/strokes/ids'
 import {
+  applyMasterSealBonus,
   buildCalligraphyExam,
   buildUrgentCourierOrder,
   isCalligraphyExamDay,
   isUrgentCourierDay,
+  MASTER_SEAL_BONUS_PERCENT,
 } from '../../writing/services/calligraphy-challenge-service'
 import { seededShuffle } from '../../writing/services/review-quiz-service'
 import { resolveCustomerMemoryContext } from './customer-memory-service'
@@ -1111,4 +1113,46 @@ export function enrichDailyShopQueue(baseVisitors: readonly ShopVisitor[], input
   }
 
   return enriched
+}
+
+/** Shared by the counter quote and settlement. Apply rounding at each bonus. */
+export function calculateSaleReward(
+  baseCopper: number,
+  baseReputation: number,
+  existingBonusLabel: string | null,
+  entry: EnrichedCustomerVisitor | null,
+  haggle: HaggleResolution | null,
+  hasSeal: boolean,
+) {
+  let copper = baseCopper
+  let reputation = baseReputation
+  const labels: string[] = existingBonusLabel ? [existingBonusLabel] : []
+
+  if (entry?.audioChallenge) {
+    copper = Math.round(copper * entry.audioChallenge.bonusCopperMultiplier)
+    reputation += entry.audioChallenge.bonusReputation
+    labels.push('На слух +20%')
+  }
+
+  if (entry?.memoryContext) {
+    copper = Math.round(copper * entry.memoryContext.loyaltyBonusMultiplier)
+    labels.push(entry.memoryContext.loyaltyLabel)
+  }
+
+  if (haggle) {
+    copper = Math.max(4, Math.round(copper * haggle.multiplier))
+    reputation += haggle.reputationBonus
+    labels.push(haggle.bonusLabel)
+  }
+
+  if (hasSeal) {
+    copper = applyMasterSealBonus(copper, true)
+    labels.push(`Печать Мастера +${MASTER_SEAL_BONUS_PERCENT}%`)
+  }
+
+  return {
+    copper,
+    reputation,
+    bonusLabel: labels.length > 0 ? labels.join(' · ') : null,
+  }
 }

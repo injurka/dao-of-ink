@@ -5,7 +5,10 @@ export function useWheelNavigation() {
   let isWheelCooldown = false
 
   function handleWheel(event: WheelEvent) {
-    if (event.ctrlKey || event.metaKey) {
+    if (event.defaultPrevented || document.querySelector('dialog[open], [role="dialog"]') || (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable=true]')))
+      return
+
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault()
 
       if (isWheelCooldown)

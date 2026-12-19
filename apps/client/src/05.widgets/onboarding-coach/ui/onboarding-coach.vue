@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CoachPlacement } from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
 import KitCoachMark from '~/01.kit/kit-coach-mark/ui/kit-coach-mark.vue'
+import { useViewportLayout } from '~/02.shared/composables/use-viewport-layout'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useAmuletStore } from '~/04.features/amulet/model/amulet.store'
@@ -19,11 +20,13 @@ interface CoachConfig {
   complete?: boolean
   amulet?: boolean
   placement?: CoachPlacement
+  align?: 'start' | 'center'
   spotlight?: boolean
 }
 
 const props = defineProps<{ isResourceLegendOpen: boolean, shopIllustration: string }>()
 
+const { isShortLandscape } = useViewportLayout()
 const ui = useUiStore()
 const onboarding = useOnboardingStore()
 const writing = useWritingStore()
@@ -31,8 +34,16 @@ const shop = useShopStore()
 const research = useResearchStore()
 const amulet = useAmuletStore()
 const inventory = useInventoryStore()
+
 const guidedGlyphs = new Map([['R-shui', '水'], ['R-ri', '日'], ['R-yue', '月'], ['R-ni', '你'], ['R-mai', '买']])
 
+const traceLength = computed(() => {
+  const target = onboarding.guidedTraceTargetId ?? (onboarding.isWritingFreeInk ? 'R-shui' : null)
+
+  return target ? writing.unlockedStrokes.find(item => item.id === target)?.medians.length : undefined
+})
+const readyToCheck = computed(() => Boolean(traceLength.value && writing.draftStrokeCount >= traceLength.value))
+const strokeProgress = computed(() => traceLength.value ? ` · ${writing.draftStrokeCount} из ${traceLength.value}` : '')
 const activeCoach = computed<CoachConfig | null>(() => {
   if (props.isResourceLegendOpen)
     return null
@@ -57,22 +68,16 @@ const activeCoach = computed<CoachConfig | null>(() => {
       }
     }
 
-    return writing.draftStrokeCount >= 4
+    return readyToCheck.value
       ? {
           target: '[data-coach="writing-submit"]',
           title: `Проверьте ${guidedGlyph}`,
           text: 'Нажмите «Создать», чтобы получить таблички.',
           spotlight: false,
         }
-      : {
-          target: '[data-coach="writing-canvas"]',
-          title: `Напишите ${guidedGlyph}`,
-          text: onboarding.guidedTraceTablets === 3
-            ? 'Обведите черты по образцу. Получите три таблички для гостя, обмена и свитка.'
-            : 'Обведите черты по образцу. На эту учебную табличку тушь не тратится.',
-          placement: 'left',
-          spotlight: false,
-        }
+      : traceCoach(guidedGlyph, onboarding.guidedTraceTablets === 3
+          ? 'Обведите черты по образцу. Получите три таблички для гостя, обмена и свитка.'
+          : 'Обведите черты по образцу. На эту учебную табличку тушь не тратится.')
   }
 
   switch (onboarding.chapterZeroStep) {
@@ -93,35 +98,6 @@ const activeCoach = computed<CoachConfig | null>(() => {
         }
       }
 
-      if (!onboarding.hasSeenHint('ch0-writing-panel')) {
-        return {
-          target: '[data-writing-compendium], [data-coach="writing-compendium-toggle"]',
-          title: 'Прописи',
-          text: 'Это панель доступных иероглифов для написания.',
-          next: 'ch0-writing-panel',
-          placement: 'left',
-        }
-      }
-
-      if (!onboarding.hasSeenHint('ch0-writing-ink')) {
-        return {
-          target: '[data-coach="writing-ink"]',
-          title: 'Запас туши',
-          text: 'Тушь расходуется на письмо. Для первой таблички её хватит на сколько угодно попыток.',
-          next: 'ch0-writing-ink',
-          placement: 'right',
-        }
-      }
-
-      if (!onboarding.hasSeenHint('ch0-writing-canvas')) {
-        return {
-          target: '[data-coach="writing-canvas"]',
-          title: 'Лист для письма',
-          text: 'Здесь вы будете обводить черты знака по образцу.',
-          next: 'ch0-writing-canvas',
-        }
-      }
-
       if (writing.freeTargetId !== 'R-shui') {
         return {
           target: '[data-compendium-char="水"], [data-coach="writing-compendium-toggle"]',
@@ -134,20 +110,14 @@ const activeCoach = computed<CoachConfig | null>(() => {
       if (writing.isRecognizing)
         return null
 
-      return writing.draftStrokeCount >= 4
+      return readyToCheck.value
         ? {
             target: '[data-coach="writing-submit"]',
             title: 'Проверьте знак',
             text: 'Нажмите «Создать». Если черта пошла не туда, её можно стереть и попробовать ещё раз.',
             spotlight: false,
           }
-        : {
-            target: '[data-coach="writing-canvas"]',
-            title: 'Напишите 水',
-            text: 'Обведите четыре черты по порядку, показанному на трафарете.',
-            placement: 'left',
-            spotlight: false,
-          }
+        : traceCoach('水', 'Обведите черты по порядку. Первая табличка не расходует тушь.')
     case 'shelf':
       return {
         target: '[data-coach="shop-shelf"], [data-coach="shop-shelf-toggle"]',
@@ -202,7 +172,7 @@ const activeCoach = computed<CoachConfig | null>(() => {
       return {
         target: '[data-coach="shop-next-day"]',
         title: 'Первая смена завершена',
-        text: 'Откройте новый день. На рассвете станут доступны «Память» и «Повторение».',
+        text: 'Откройте новый день. На рассвете станут доступны письмо по памяти и карточки.',
         spotlight: false,
       }
     case 'memory':
@@ -216,8 +186,8 @@ const activeCoach = computed<CoachConfig | null>(() => {
     case 'review':
       return {
         target: '[data-coach="writing-mode-review"]',
-        title: 'Повторение',
-        text: 'Вспоминайте значения знаков, чтобы восстановить тушь. Дневную подборку можно пройти один раз. На рассвете обновятся задания обоих режимов.',
+        title: 'Карточки значений и слов',
+        text: 'За каждый верный ответ на первых пяти карточках дня вы получите до трёх капель туши. Потом можно продолжить или разобрать ошибки.',
         next: 'ch0-review',
         placement: 'bottom',
       }
@@ -408,12 +378,21 @@ watch(() => onboarding.chapterZeroStep, (step) => {
     void onboarding.markHintSeen('amulet-unlocked')
   }
 }, { immediate: true })
-
 watch([() => onboarding.chapterZeroStep, () => ui.currentScreen, () => onboarding.isMingGuidePending], ([step, screen, pending]) => {
   if ((pending || (step === 'ming-scroll' && screen === 'scroll')) && research.activeScroll?.id !== 'scroll-ming' && !research.isLoading)
     ui.openScroll('C-ming')
 }, { flush: 'post', immediate: true })
 
+function traceCoach(glyph: string, text: string): CoachConfig {
+  return {
+    target: '[data-coach="writing-canvas"]',
+    title: `Напишите ${glyph}${strokeProgress.value}`,
+    text: isShortLandscape.value ? '' : text,
+    align: 'start',
+    placement: 'left',
+    spotlight: false,
+  }
+}
 function advanceCoach() {
   const coach = activeCoach.value
 
@@ -451,6 +430,7 @@ function advanceCoach() {
     :title="activeCoach.title"
     :text="activeCoach.text"
     :placement="activeCoach.placement"
+    :align="activeCoach.align"
     :action-label="activeCoach.amulet ? 'В «Амулеты»' : (activeCoach.next || activeCoach.complete ? 'Понятно' : undefined)"
     :spotlight="activeCoach.spotlight ?? true"
     :dismiss-label="activeCoach.amulet ? 'Позже' : undefined"

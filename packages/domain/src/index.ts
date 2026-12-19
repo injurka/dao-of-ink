@@ -40,6 +40,7 @@ export * from './writing/services/character-recognizer'
 export * from './writing/services/meaning-review-service'
 export * from './writing/services/review-quiz-service'
 export * from './writing/services/srs-service'
+export * from './writing/services/study-history'
 export * from './writing/value-objects/stroke-point'
 export {
   fixedSlot,

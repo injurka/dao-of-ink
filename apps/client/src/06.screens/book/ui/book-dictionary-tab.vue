@@ -38,6 +38,8 @@ const entryHeading = useTemplateRef<HTMLElement>('entryHeading')
 const searchField = useTemplateRef<HTMLInputElement>('searchField')
 const { profiles: strokeProfiles, loadStrokeProfiles } = useStrokeProfiles()
 
+const short = useMediaQuery('(max-height: 540px)')
+const filtersOpen = ref(false)
 const showArticle = ref(false)
 const articleScroll = shallowRef<HTMLElement | null>(null)
 const indexScroll = shallowRef<HTMLElement | null>(null)
@@ -259,7 +261,7 @@ void loadStrokeProfiles()
   <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(15rem,21rem)_minmax(0,1fr)]">
     <!-- Left Column: Search + Unlocked Character List -->
     <div v-show="!compact || !showArticle" class="flex min-h-0 flex-col overflow-hidden border-white/8 md:border-r">
-      <div class="shrink-0 space-y-2 border-b border-white/8 bg-black/20 p-3">
+      <div class="max-h-[80%] shrink-0 space-y-2 overflow-y-auto border-b border-white/8 bg-black/20 p-3">
         <div class="relative">
           <span class="i-mdi-magnify pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-stone-400" aria-hidden="true" />
           <input
@@ -281,7 +283,21 @@ void loadStrokeProfiles()
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-1" role="group" aria-label="Фильтр словаря">
+        <button
+          v-if="short"
+          type="button"
+          class="w-full rounded-lg bg-white/8 p-1.5 text-xs text-amber-100"
+          :aria-expanded="filtersOpen"
+          @click="filtersOpen = !filtersOpen"
+        >
+          {{ filtersOpen ? 'Скрыть фильтры' : 'Фильтры' }} · {{ filteredEntries.length }}
+        </button>
+        <div
+          v-show="!short || filtersOpen"
+          class="flex flex-wrap gap-1"
+          role="group"
+          aria-label="Фильтр словаря"
+        >
           <button
             v-for="tab in filterTabs"
             :key="tab.id"
@@ -295,7 +311,12 @@ void loadStrokeProfiles()
             {{ tab.label }}
           </button>
         </div>
-        <KitSelect v-model="levelFilter" label="Уровень HSK в словаре" :options="levelOptions" />
+        <KitSelect
+          v-if="!short || filtersOpen"
+          v-model="levelFilter"
+          label="Уровень HSK в словаре"
+          :options="levelOptions"
+        />
       </div>
 
       <KitScrollbar variant="ink" class="min-h-0 flex-1" @ready="indexScroll = $event">

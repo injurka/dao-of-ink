@@ -130,7 +130,7 @@ const emit = defineEmits<{
           : 'border-rose-400/40 text-rose-200'"
       >
         <span class="i-mdi-water-outline shrink-0 text-[11px]" aria-hidden="true" />
-        <span class="leading-none">{{ inkCost }}</span>
+        <span class="leading-none">−{{ inkCost }} туши</span>
       </span>
     </button>
 

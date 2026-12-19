@@ -13,7 +13,7 @@ import { useShopStore } from '~/04.features/shop/model/shop.store'
 import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
 import shopBg from '../assets/shop-bg.webp'
 import shopCounterBg from '../assets/shop-counter-bg.webp'
-import { BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprites } from '../lib/npc-portraits'
+import { BAZAAR_GUEST_SPRITE, COURIER_SPRITE, getCustomerSprite, INSPECTOR_SPRITE, MERCHANT_SPRITE, preloadShopSprite } from '../lib/npc-portraits'
 import ShopCounter from './shop-counter.vue'
 import ShopShelf from './shop-shelf.vue'
 
@@ -163,6 +163,11 @@ const activeCharacterSprite = computed(() => {
   return null
 })
 
+watch(() => shop.currentVisitorEntry, (guest) => {
+  shelfSection.value = guest?.type === 'customer' && guest.customer.requestKind === 'amulet' && !guest.audioChallenge ? 'amulets' : 'signs'
+}, { immediate: true })
+watch(() => shop.visitors[shop.visitorIndex + (shop.currentVisitorEntry ? 1 : 0)], preloadShopSprite, { immediate: true })
+
 watch(showShelf, (visible) => {
   if (!visible)
     isShelfDrawerOpen.value = false
@@ -263,6 +268,9 @@ function handlePointerDownAmulet(event: PointerEvent, item: CraftedAmulet) {
 }
 
 function handleKeydown(event: KeyboardEvent) {
+  if (document.querySelector('dialog[open], [role="dialog"]') || (event.target instanceof HTMLElement && event.target.isContentEditable))
+    return
+
   if (uiStore.currentScreen !== 'shop')
     return
 
@@ -309,8 +317,6 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  preloadShopSprites()
-  void shop.initDay()
   window.addEventListener('keydown', handleKeydown)
 })
 onBeforeUnmount(() => {

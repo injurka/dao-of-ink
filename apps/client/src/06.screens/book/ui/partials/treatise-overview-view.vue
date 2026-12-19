@@ -8,6 +8,7 @@ import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
+import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import { writableCharacterIds } from '../../lib/writable-characters'
 import TreatiseBranchPath from './treatise-branch-path.vue'
 import TreatiseTierSteps from './treatise-tier-steps.vue'
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 const uiStore = useUiStore()
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
+const writing = useWritingStore()
 const stepsTitleId = useId()
 const roadmapTitleId = useId()
 const enrolling = ref(false)
@@ -114,7 +116,7 @@ async function enrollNextHskBatch() {
           </button>
 
           <button
-            v-if="onboarding.isMemoryWritingUnlocked && overview.dueCount > 0"
+            v-if="onboarding.isMemoryWritingUnlocked && writing.dueCharacterIds.length > 0"
             type="button"
             class="inline-flex items-center gap-2 rounded-lg border border-amber-200/30 bg-amber-200/10 px-2.5 py-1.5 text-xs font-semibold text-amber-100 transition-colors hover:border-amber-200/60 hover:bg-amber-200/16"
             @click="emit('goToReview')"
@@ -123,9 +125,9 @@ async function enrollNextHskBatch() {
               class="i-mdi-brain text-sm text-amber-200"
               aria-hidden="true"
             />
-            <span>К повторению</span>
+            <span>Письмо по памяти</span>
             <span class="rounded-full bg-amber-200/12 px-1.5 py-0.25 font-mono text-[11px] text-amber-100">
-              {{ overview.dueCount }}
+              {{ writing.dueCharacterIds.length }}
             </span>
           </button>
           <span
@@ -136,7 +138,7 @@ async function enrollNextHskBatch() {
               class="i-mdi-check-decagram-outline text-sm"
               aria-hidden="true"
             />
-            Повторения сделаны
+            {{ writing.isSrsExhausted ? 'Сердца восстановятся на рассвете' : 'Письмо по памяти выполнено' }}
           </span>
 
           <button

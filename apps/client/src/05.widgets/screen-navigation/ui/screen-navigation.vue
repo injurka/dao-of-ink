@@ -2,12 +2,12 @@
 import type { ScreenName } from '~/02.shared/stores/ui.store'
 import KitGameNavigationItem from '~/01.kit/kit-game-navigation/ui/kit-game-navigation-item.vue'
 import KitGameNavigation from '~/01.kit/kit-game-navigation/ui/kit-game-navigation.vue'
-import { useDayCycle } from '~/02.shared/composables/use-day-cycle'
 import { useWheelNavigation } from '~/02.shared/composables/use-wheel-navigation'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
+import { useDayCycle } from '~/05.widgets/day-cycle/lib/use-day-cycle'
 
 interface ScreenConfig {
   id: ScreenName
@@ -19,6 +19,7 @@ interface ScreenConfig {
 
 const uiStore = useUiStore()
 const onboarding = useOnboardingStore()
+const shop = useShopStore()
 const writing = useWritingStore()
 const { summary: dayCycle } = useDayCycle()
 
@@ -68,6 +69,9 @@ function getScreenBadge(screen: ScreenName): number | string | null {
     return dayCycle.value.dueReviewCount > 0 ? dayCycle.value.dueReviewCount : null
 
   if (screen === 'shop') {
+    if (shop.currentVisitor && uiStore.currentScreen !== 'shop' && !onboarding.isChapterZero)
+      return 'К гостю'
+
     if (dayCycle.value.shopWaitingCount > 0)
       return 'Гости'
 

@@ -42,6 +42,7 @@ defineProps<Props>()
     <!-- Subtle phase/activity badge -->
     <span
       v-if="badge !== undefined && badge !== null && badge !== '' && badge !== 0"
+      :data-text-badge="typeof badge === 'string' || undefined"
       class="game-nav-badge inline-flex min-w-[1.15rem] items-center justify-center rounded-full border px-1 py-0.25 font-mono text-[10px] font-bold leading-none transition-transform"
       :class="[
         badgeTone === 'vermilion'
@@ -69,7 +70,8 @@ defineProps<Props>()
   .game-nav-item {
     gap: 5px;
     padding: 4px 9px;
-    font-size: 9.35px;
+    min-height: 34px;
+    font-size: 10.5px;
     border-radius: 10px;
   }
 
@@ -90,12 +92,24 @@ defineProps<Props>()
     justify-content: center;
     gap: 0.125rem;
     padding: 0.35rem 0.2rem;
-    font-size: 0.531rem;
+    font-size: 0.65rem;
+    min-height: 40px;
     line-height: 1.1;
   }
 
   .game-nav-icon {
     font-size: 0.808rem;
+  }
+
+  .game-nav-item:has([data-text-badge]) .game-nav-icon {
+    display: none;
+  }
+
+  .game-nav-badge[data-text-badge] {
+    position: static;
+    order: -1;
+    min-height: 0.9rem;
+    font-size: 0.58rem;
   }
 
   .game-nav-label {

@@ -7,6 +7,7 @@ interface Props {
   title: string
   text: string
   placement?: CoachPlacement
+  align?: 'start' | 'center'
   actionLabel?: string
   dismissLabel?: string
   spotlight?: boolean
@@ -119,13 +120,9 @@ function updatePosition() {
   if (side === 'bottom') {
     top = rect.bottom + gap
   }
-  else if (side === 'left') {
-    left = rect.left - bubbleWidth - gap
-    top = rect.top + rect.height / 2 - bubbleHeight / 2
-  }
-  else if (side === 'right') {
-    left = rect.right + gap
-    top = rect.top + rect.height / 2 - bubbleHeight / 2
+  else if (side === 'left' || side === 'right') {
+    left = side === 'left' ? rect.left - bubbleWidth - gap : rect.right + gap
+    top = props.align === 'start' ? rect.top : rect.top + (rect.height - bubbleHeight) / 2
   }
 
   left = Math.max(margin, Math.min(vw - bubbleWidth - margin, left))
@@ -192,7 +189,7 @@ onBeforeUnmount(() => {
           <span class="i-mdi-creation text-sm text-amber-300" aria-hidden="true" />
           <span>{{ title }}</span>
         </div>
-        <p class="m-0 mt-0.5 text-[11px] leading-snug text-stone-200/95">
+        <p v-if="text" class="m-0 mt-0.5 text-[11px] leading-snug text-stone-200/95">
           {{ text }}
         </p>
         <div v-if="actionLabel || dismissLabel" class="mt-2 flex items-center justify-end gap-1.5">
