@@ -28,8 +28,11 @@ const isUnlocked = computed(() => props.node.slot.isUnlocked)
 const isVisible = computed(() => props.revealAll || isUnlocked.value)
 const isMastered = computed(() => props.node.slot.isMastered)
 const isDue = computed(() => props.node.slot.isDueForReview)
+const repeated = computed(() => {
+  const parts = props.node.character.components
 
-const glyph = computed(() => isVisible.value ? props.node.character.char : '？')
+  return isVisible.value && parts.length > 1 && parts.every(id => id === parts[0]) ? parts.length : 0
+})
 
 const description = computed(() => {
   const { character, slot, isOwn } = props.node
@@ -38,6 +41,9 @@ const description = computed(() => {
     return `Пустая страница: ${isOwn ? 'знак' : 'гость из другой ветви'} ступени ${character.tier}, состав не раскрыт. Выберите, чтобы узнать, как восстановить`
 
   const parts = [`${character.char} ${formatPinyin(character.pinyin)} — ${character.translation}`]
+
+  if (props.node.childCount)
+    parts.push(`Входит в другие знаки · ${props.node.childCount}`)
 
   if (!isOwn)
     parts.push('гость из другой ветви')
@@ -95,13 +101,18 @@ const stateClass = computed(() => {
     :aria-label="description"
     :data-node-id="node.character.id"
   >
+    <span v-if="!isVisible" aria-hidden="true" class="relative grid size-10 place-items-center">
+      <span class="i-mdi-ideogram-cjk absolute text-4xl text-amber-100/25 blur-[2px]" />
+      <span class="i-mdi-lock-outline relative text-lg text-stone-300" />
+    </span>
     <span
+      v-else
       class="leading-none"
       :class="node.isOwn ? 'text-[1.35rem]' : 'text-[1.1rem]'"
       lang="zh-Hans"
       aria-hidden="true"
     >
-      {{ glyph }}
+      {{ node.character.char }}
     </span>
 
     <span
@@ -114,6 +125,17 @@ const stateClass = computed(() => {
       {{ formatPinyin(node.character.pinyin) }}
     </span>
 
+    <span
+      v-if="repeated"
+      class="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 rounded bg-[#372615] px-0.5 font-mono text-[11px] leading-3 text-amber-200"
+    >×{{ repeated }}</span>
+    <span
+      v-if="isVisible && node.childCount"
+      class="absolute -bottom-2 -right-1 flex items-center rounded-md border border-[#906a37] bg-[#322312] px-1 text-[10px] font-semibold leading-4 text-amber-200"
+      aria-hidden="true"
+    >
+      <span class="i-mdi-source-branch text-[10px]" />{{ node.childCount }}
+    </span>
     <span
       v-if="isDue"
       class="treatise-node-pulse absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-[#161210] bg-amber-300"

@@ -2,7 +2,7 @@
 import type { TreatiseOverview } from '@dao-of-ink/domain'
 import type { TreatiseBranchNav } from '../model'
 import { allCharacters, legacyCharacters } from '@dao-of-ink/data'
-import { buildTreatiseBranchGraph, summarizeTreatiseSlots } from '@dao-of-ink/domain'
+import { indexTreatiseFamilies } from '@dao-of-ink/domain'
 import { useEventListener } from '@vueuse/core'
 import KitSelect from '~/01.kit/kit-select/ui/kit-select.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -35,38 +35,26 @@ const writingStore = useWritingStore()
 
 const activeBranchId = ref<string | null>(null)
 const selectedNodeId = ref<string | null>(null)
-const scope = ref('legacy')
-const scopeOptions = [{ value: 'legacy', label: 'Начальный свиток' }, ...hskLevelOptions, extraSignsOption]
+const scope = ref('all')
+const scopeOptions = [{ value: 'all', label: 'Все уровни' }, { value: 'legacy', label: 'Начальный свиток' }, ...hskLevelOptions, extraSignsOption]
 const showTree = ref(false)
 const legacyIds = new Set(legacyCharacters.map(character => character.id))
-const characterById = new Map(allCharacters.map(character => [character.id, character]))
 
 const pathItems = computed(() => getTreatiseBranchPath(props.overview.branches))
 const branchById = computed(() => new Map(props.overview.branches.map(branch => [branch.group.id, branch] as const)))
 const branchNameById = computed(() => new Map(props.overview.branches.map(branch => [branch.group.id, branch.group.name] as const)))
-const scopeIds = computed(() => scope.value === 'legacy'
-  ? legacyIds
-  : new Set(allCharacters
-      .filter(character => scope.value === String(character.hskLevel || 'extra'))
-      .map(character => character.id)))
+const scopeIds = computed(() => scope.value === 'all'
+  ? undefined
+  : scope.value === 'legacy'
+    ? legacyIds
+    : new Set(allCharacters
+        .filter(character => scope.value === String(character.hskLevel || 'extra'))
+        .map(character => character.id)))
 const fullBranch = computed(() => activeBranchId.value ? branchById.value.get(activeBranchId.value) ?? null : null)
-const activeBranch = computed(() => {
-  const branch = fullBranch.value
-
-  if (!branch)
-    return null
-
-  const slots = branch.slots.filter(slot => scopeIds.value.has(slot.character.id)
-    && (inventory.isCampaignComplete || slot.isUnlocked))
-  const summary = summarizeTreatiseSlots(slots)
-
-  return { ...branch, slots, ...summary, isRestored: slots.length > 0 && summary.unlockedCount === slots.length }
-})
-const activeGraph = computed(() => props.active && showTree.value && activeBranch.value
-  ? buildTreatiseBranchGraph(
-      activeBranch.value,
+const families = computed(() => props.active && showTree.value && fullBranch.value
+  ? indexTreatiseFamilies(
       props.overview,
-      allCharacters,
+      fullBranch.value,
       scopeIds.value,
       inventory.isCampaignComplete,
     )
@@ -116,10 +104,11 @@ function openBranch(groupId: string) {
 function closeBranch() {
   playUiSound('select')
   activeBranchId.value = null
+  scope.value = 'all'
   showTree.value = false
 }
 function openTree(level: string) {
-  scope.value = level === 'all' ? 'legacy' : level
+  scope.value = level
   showTree.value = true
   playUiSound('select')
 }
@@ -133,10 +122,8 @@ function selectNode(characterId: string | null) {
 }
 /** Гость открыт в своей ветви: переключаемся и сразу выделяем его там. */
 function goToBranch(groupId: string, characterId: string) {
-  if (!scopeIds.value.has(characterId)) {
-    const level = characterById.get(characterId)?.hskLevel
-    scope.value = scope.value === 'legacy' && legacyIds.has(characterId) ? 'legacy' : String(level || 'extra')
-  }
+  if (scopeIds.value && !scopeIds.value.has(characterId))
+    scope.value = 'all'
 
   activeBranchId.value = groupId
   selectedNodeId.value = characterId
@@ -184,14 +171,15 @@ useEventListener(window, 'keydown', onKeydown)
     />
 
     <TreatiseBranchGraph
-      v-if="activeGraph && activeBranch && fullBranch && activeBranchNav"
-      :graph="activeGraph"
-      :branch="activeBranch"
-      :full-branch="fullBranch"
+      v-if="families && fullBranch && activeBranchNav"
+      :families="families"
+      :branch="fullBranch"
+      :scope="scope"
       :nav="activeBranchNav"
       :selected-id="selectedNodeId"
       :reveal-all="inventory.isCampaignComplete"
       :branch-name-by-id="branchNameById"
+      @clear-filter="scope = 'all'"
       @back="closeBranch"
       @switch-branch="openBranch"
       @select="selectNode"
@@ -203,10 +191,11 @@ useEventListener(window, 'keydown', onKeydown)
       <template #scope>
         <button
           type="button"
+          aria-label="Знаки ветви"
           class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs text-amber-100 hover:bg-amber-300/20"
           @click="showCatalog"
         >
-          Знаки ветви
+          Знаки<span class="hidden sm:inline"> ветви</span>
         </button>
 
         <KitSelect
@@ -215,8 +204,8 @@ useEventListener(window, 'keydown', onKeydown)
           :options="scopeOptions"
           class="max-w-56"
         />
-        <span class="text-[11px] text-stone-400">
-          В разделе {{ inventory.isCampaignComplete ? activeBranch.totalCount : activeBranch.unlockedCount }}
+        <span v-if="scope !== 'all'" class="text-[11px] text-stone-400">
+          В разделе {{ families.entries.length }}
         </span>
       </template>
     </TreatiseBranchGraph>

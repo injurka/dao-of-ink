@@ -10,6 +10,7 @@ interface Props {
   character: CharacterData
   scroll: MysteryScrollData | null
   finished: boolean
+  canShuffle: boolean
   closable?: boolean
 }
 
@@ -19,6 +20,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   close: []
+  shuffle: []
 }>()
 
 const catalogById = new Map(allCharacters.map(c => [c.id, c] as const))
@@ -130,6 +132,15 @@ const structure = computed(() => resolveCharacterStructure(props.character, cata
           class="w-full justify-center border-amber-200/25 bg-amber-300/10 py-1.5 text-amber-100 hover:border-amber-200/45 hover:bg-amber-300/18"
         />
       </div>
+      <button
+        v-else-if="canShuffle"
+        type="button"
+        class="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200/30 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100 hover:bg-emerald-300/20"
+        @click="emit('shuffle')"
+      >
+        <span class="i-mdi-shuffle-variant text-sm" aria-hidden="true" />
+        Перемешать ключи
+      </button>
     </div>
   </section>
 </template>

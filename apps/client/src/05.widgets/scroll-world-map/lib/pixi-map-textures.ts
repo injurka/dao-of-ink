@@ -546,12 +546,40 @@ export function createSharedMapTextures(): SharedMapTextures {
 /**
  * 1:1 Screen-Space Regional Banner pill (baked at exact device DPR, zero mipmap blur).
  */
-export function createRegionBannerTexture(region: ScrollWorldRegion, dpr: number): SizedTexture {
+export function createRegionBannerTexture(region: ScrollWorldRegion, dpr: number, seal = false): SizedTexture {
+  if (seal) {
+    const side = 23
+    const { canvas, ctx } = createCanvas2d(Math.ceil(side * dpr), Math.ceil(side * dpr))
+
+    if (ctx) {
+      ctx.scale(dpr, dpr)
+      drawRoundedRectPath(
+        ctx,
+        1,
+        1,
+        side - 2,
+        side - 2,
+        5,
+      )
+      ctx.fillStyle = '#51291e'
+      ctx.fill()
+      ctx.strokeStyle = '#ecc789'
+      ctx.stroke()
+      ctx.fillStyle = '#fff2d6'
+      ctx.font = `600 14px ${FONT_FAMILY}`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(region.chineseNumeral, side / 2, side / 2)
+    }
+
+    return { texture: createScreenUiTexture(canvas), width: side, height: side }
+  }
+
   const padX = 14
   const gap = 8
   const height = 28
   const numeralText = region.chineseNumeral
-  const titleText = region.name.toUpperCase()
+  const titleText = region.name
   const countText = `${region.completedCount}/${region.totalCount}`
 
   const measure = createCanvas2d(4, 4).ctx
@@ -814,56 +842,43 @@ export function createGlimpseCaptionTexture(node: ScrollMapNodeView, isSelected:
 export function createIslandOverviewTexture(node: ScrollMapNodeView, isCompleted: boolean): Texture {
   const size = 512
   const half = size / 2
-  const { canvas, ctx } = createCanvas2d(size, size)
+  const { canvas, ctx } = createCanvas2d(half, half)
 
   if (ctx) {
-    if (isCompleted && node.solution) {
-      const hexSize = node.solution.hexSize
-      const worldToCanvas = (size / (node.radius * 2)) * 0.78
+    ctx.scale(0.5, 0.5)
 
-      ctx.save()
-      ctx.translate(half, half)
-      ctx.strokeStyle = 'rgba(58, 133, 92, 0.34)'
-      ctx.lineWidth = Math.max(4, 11 * worldToCanvas)
-      ctx.lineCap = 'round'
-
-      for (const conn of node.solution.connections) {
-        const seg = getHexConnectionSegment(conn, hexSize, 0.2)
-        ctx.beginPath()
-        ctx.moveTo(seg.x1 * worldToCanvas, seg.y1 * worldToCanvas)
-        ctx.lineTo(seg.x2 * worldToCanvas, seg.y2 * worldToCanvas)
-        ctx.stroke()
-      }
-
-      for (const cell of node.solution.nodes) {
-        if (!cell.character)
-          continue
-
-        const pos = getHexCenter(cell.q, cell.r, hexSize)
-        const dotR = (cell.type === 'target' ? 22 : 14) * worldToCanvas
-        ctx.fillStyle = cell.type === 'target' ? 'rgba(198, 147, 64, 0.36)' : 'rgba(74, 139, 102, 0.36)'
-        ctx.beginPath()
-        ctx.arc(
-          pos.x * worldToCanvas,
-          pos.y * worldToCanvas,
-          dotR,
-          0,
-          Math.PI * 2,
-        )
-        ctx.fill()
-      }
-
-      ctx.restore()
+    // В обзоре один крупный знак. Схема решения проявится при приближении.
+    if (isCompleted) {
+      const lacquer = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        size,
+      )
+      lacquer.addColorStop(0, '#2b5847')
+      lacquer.addColorStop(1, '#112e27')
+      ctx.beginPath()
+      ctx.arc(
+        half,
+        half,
+        half - 12,
+        0,
+        Math.PI * 2,
+      )
+      ctx.fillStyle = lacquer
+      ctx.fill()
+      ctx.lineWidth = 9
+      ctx.strokeStyle = '#d7b574'
+      ctx.stroke()
     }
 
-    // Crisp ink kanji without milky shadowBlur halo so downscaling stays sharp
     const fontPx = node.radius <= 240 ? 204 : 228
     ctx.save()
     ctx.font = `600 ${fontPx}px ${FONT_FAMILY}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = isCompleted
-      ? '#492611'
+      ? '#fff1cb'
       : node.status === 'missing-components'
         ? 'rgba(65, 79, 68, 0.85)'
         : '#23382b'
@@ -872,7 +887,7 @@ export function createIslandOverviewTexture(node: ScrollMapNodeView, isCompleted
 
     const badgeX = size - 74
     const badgeY = 74
-    const badgeR = 36
+    const badgeR = 43
 
     if (isCompleted || node.status === 'ready' || node.status === 'missing-components') {
       ctx.save()
@@ -1182,13 +1197,12 @@ function drawStaticHexBoard(
     const filled = Boolean(cell.character)
     const isComponentSlot = Boolean(cell.requiredCharacter)
     const isFinishedCell = isCompleted && (cell.type === 'anchor' || cell.type === 'target' || filled)
-    const isDimmed = isCompleted && cell.type === 'empty' && !filled
+
+    if (isCompleted && !filled)
+      continue
 
     ctx.save()
     ctx.translate(pos.x, pos.y)
-
-    if (isDimmed)
-      ctx.globalAlpha = 0.36
 
     if (cell.type === 'target') {
       drawRoundedRectPath(
@@ -1237,10 +1251,10 @@ function drawStaticHexBoard(
         cellH,
         7,
       )
-      ctx.fillStyle = isFinishedCell ? '#e4f2e5' : '#d7e5d9'
+      ctx.fillStyle = '#214e3f'
       ctx.fill()
-      ctx.strokeStyle = isFinishedCell ? '#4f7e62' : '#567661'
-      ctx.lineWidth = 1.6
+      ctx.strokeStyle = '#b39052'
+      ctx.lineWidth = 1.8
       ctx.stroke()
     }
     else if (filled) {
@@ -1282,18 +1296,18 @@ function drawStaticHexBoard(
       ctx.fillText('+', 0, 1)
     }
     else {
-      drawRoundedRectPath(
-        ctx,
-        -6,
-        -6,
-        12,
-        12,
-        3,
+      ctx.beginPath()
+      ctx.arc(
+        0,
+        0,
+        5,
+        0,
+        Math.PI * 2,
       )
-      ctx.fillStyle = '#a0b2a2'
+      ctx.fillStyle = '#f3edda99'
       ctx.fill()
-      ctx.strokeStyle = '#6a8271'
-      ctx.lineWidth = 1
+      ctx.strokeStyle = '#4d745f99'
+      ctx.lineWidth = 1.35
       ctx.stroke()
     }
 
@@ -1306,7 +1320,7 @@ function drawStaticHexBoard(
       ctx.fillStyle = cell.type === 'target'
         ? (isFinishedCell ? '#5a2b14' : 'rgba(116, 53, 30, 0.72)')
         : cell.type === 'anchor'
-          ? '#2b4a37'
+          ? '#fff3d6'
           : isFinishedCell
             ? '#294735'
             : '#293d30'

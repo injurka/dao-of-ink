@@ -167,6 +167,15 @@ export const useResearchStore = defineStore('research', () => {
 
   const pendingFallbackIds = new Set<string>()
   const pendingPreviewIds = new Set<string>()
+  const layouts = new Map<string, number>()
+
+  // Превью и открытое поле используют одну раскладку, даже если запросы идут одновременно.
+  function layoutFor(id: string) {
+    if (!layouts.has(id))
+      layouts.set(id, Math.floor(Math.random() * 1_000_000))
+
+    return layouts.get(id)!
+  }
 
   let revision = 0
 
@@ -240,7 +249,16 @@ export const useResearchStore = defineStore('research', () => {
 
       if (node.status === 'ready' && !node.previewBoard && !pendingPreviewIds.has(node.scrollId)) {
         pendingPreviewIds.add(node.scrollId)
-        void ensureRpc().createBoard(node.targetCharacterId, node.scroll.useComponentSlots ?? false, node.scroll.chapter).then((board) => {
+        const layout = layoutFor(node.targetCharacterId)
+        void ensureRpc().createBoard(
+          node.targetCharacterId,
+          node.scroll.useComponentSlots ?? false,
+          node.scroll.chapter,
+          layout,
+        ).then((board) => {
+          if (layouts.get(node.targetCharacterId) !== layout)
+            return
+
           boardPreviews.value = {
             ...boardPreviews.value,
             [node.scrollId]: board,
@@ -282,6 +300,15 @@ export const useResearchStore = defineStore('research', () => {
     return nodes.filter(node => node.type === 'empty' && node.character).map(node => characters.get(node.character!)!.id)
   }
 
+  const canShuffle = computed(() => !isFinished.value && !isEvaluating.value && !isLoading.value
+    && activeGrid.value.some(node => node.type === 'anchor')
+    && !activeGrid.value.some(node => node.type === 'empty' && node.character))
+
+  function shuffleBoard() {
+    if (canShuffle.value && activeTargetChar.value)
+      return loadCharacterScroll(activeTargetChar.value, activeScroll.value ?? undefined, { focus: false })
+  }
+
   watch(worldNodeViews, () => {
     if (inventory.isLoaded)
       hydrateVisibleMapBoards()
@@ -321,6 +348,23 @@ export const useResearchStore = defineStore('research', () => {
   })
 
   function clearGrid() {
+    if (activeTargetChar.value && !activeScroll.value?.useComponentSlots) {
+      const id = activeTargetChar.value.id
+      const radius = boardRadius.value
+      let next = Math.floor(Math.random() * 1_000_000)
+
+      if (next % radius === layoutFor(id) % radius)
+        next++
+
+      layouts.set(id, next)
+
+      if (activeScroll.value) {
+        const previews = { ...boardPreviews.value }
+        delete previews[activeScroll.value.id]
+        boardPreviews.value = previews
+      }
+    }
+
     inventory.release(reservationOwner)
     revision++
     activeScroll.value = null
@@ -345,9 +389,10 @@ export const useResearchStore = defineStore('research', () => {
     recentlyRevealedIds.value = []
     fallbackSolutions.value = {}
     boardPreviews.value = {}
+    layouts.clear()
   }
 
-  async function loadCharacterScroll(character: CharacterData, explicitScroll?: MysteryScrollData) {
+  async function loadCharacterScroll(character: CharacterData, explicitScroll?: MysteryScrollData, options?: { focus?: boolean }) {
     if (explicitScroll && explicitScroll.targetCharacterId !== character.id)
       return
 
@@ -360,13 +405,20 @@ export const useResearchStore = defineStore('research', () => {
 
     const targetNodeId = scroll ? scroll.id : SANCTUARY_NODE_ID
     selectedMapNodeId.value = targetNodeId
-    requestFocus(targetNodeId)
+
+    if (options?.focus !== false)
+      requestFocus(targetNodeId)
 
     const request = revision
     isLoading.value = true
 
     try {
-      const board = await ensureRpc().createBoard(character.id, scroll?.useComponentSlots ?? false, scroll?.chapter)
+      const board = await ensureRpc().createBoard(
+        character.id,
+        scroll?.useComponentSlots ?? false,
+        scroll?.chapter,
+        layoutFor(character.id),
+      )
 
       if (request !== revision)
         return
@@ -406,7 +458,7 @@ export const useResearchStore = defineStore('research', () => {
       return
 
     if (view.status === 'ready' && activeScroll.value?.id !== view.scrollId) {
-      await loadCharacterScroll(view.target, view.scroll)
+      await loadCharacterScroll(view.target, view.scroll, options)
 
       return
     }
@@ -475,22 +527,7 @@ export const useResearchStore = defineStore('research', () => {
   }
 
   function loadScroll(scroll: MysteryScrollData) {
-    const status = getScrollStatus(scroll)
-
-    if (status !== 'ready') {
-      const view = worldNodeById.value.get(scroll.id)
-
-      if (view && view.fogState !== 'hidden') {
-        selectedMapNodeId.value = view.id
-        requestFocus(view.id)
-      }
-
-      return Promise.resolve()
-    }
-
-    const character = characters.get(scroll.targetCharacterId)
-
-    return character ? loadCharacterScroll(character, scroll) : Promise.resolve()
+    return selectMapNode(scroll.id)
   }
 
   async function evaluate() {
@@ -637,6 +674,8 @@ export const useResearchStore = defineStore('research', () => {
     selectMapNode,
     requestFocus,
     loadCharacterScroll,
+    canShuffle,
+    shuffleBoard,
     openCharacterById,
     loadScroll,
     loadRandomScroll,

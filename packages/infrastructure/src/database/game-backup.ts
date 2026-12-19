@@ -1,4 +1,5 @@
 import type { GameState } from './dao-database'
+import { passTrials } from '@dao-of-ink/domain'
 
 type Snapshot = Omit<GameState, 'id' | 'revision'>
 type Row = Record<string, unknown>
@@ -100,6 +101,7 @@ function validSnapshot(s: unknown): s is Snapshot {
   if (!object(s) || !count(s.day) || s.day < 1 || !count(s.ink) || !count(s.inkCapacity) || s.ink > s.inkCapacity
     || !count(s.coins) || !count(s.reputation) || !count(s.writingHearts) || !counts(s.quantities)
     || !object(s.progression) || !strings(s.progression.completedActionIds) || !strings(s.progression.startedStepIds)
+    || (s.progression.passAnswers !== undefined && (!count(s.progression.passAnswers) || s.progression.passAnswers > passTrials.length))
     || !object(s.shopTraffic) || !count(s.shopTraffic.customerTarget) || !(s.shopTraffic.trend === 0 || s.shopTraffic.trend === 1 || s.shopTraffic.trend === -1)) {
     return false
   }

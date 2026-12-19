@@ -89,7 +89,12 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       || Boolean(a.themeGroupId && a.themeGroupId === b.themeGroupId)
   }
 
-  function createBoard(characterId: string, useComponentSlots = false, chapter?: number): ResearchBoard {
+  function createBoard(
+    characterId: string,
+    useComponentSlots = false,
+    chapter?: number,
+    layout = Math.floor(Math.random() * 1_000_000),
+  ): ResearchBoard {
     const target = bySymbol.get(characterId)
 
     if (!target)
@@ -143,8 +148,14 @@ export function createResearchService(characters: readonly ResearchCharacter[]) 
       }
     }
 
+    // У двух частей оставляем между ними от двух до трёх сторон кольца.
+    // Так обе дорожки до центра независимы, а ключи не лежат на одном диаметре.
+    const start = layout % perimeter.length
+    const gap = keys.length === 2
+      ? radius * 2 + Math.floor(layout / perimeter.length) % radius
+      : perimeter.length / keys.length
     const anchors = new Map<string, string>(keys.map((char, index) => {
-      const position = perimeter[Math.floor(index * perimeter.length / keys.length)]!
+      const position = perimeter[(start + Math.floor(index * gap)) % perimeter.length]!
 
       return [`${position.q},${position.r}`, char] as const
     }))

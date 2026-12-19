@@ -57,153 +57,149 @@ const REGION_META: readonly RegionMeta[] = [
   { id: 'region-10', chapter: 10, name: 'Созвездие Монаха', chineseNumeral: '十' },
 ]
 
-/**
- * Curated shan-shui constellation coordinates for all named scrolls.
- * Every pair maintains generous misty breathing room (>= 860 world units).
- */
-const CURATED_POSITIONS: Readonly<Record<string, { x: number, y: number }>> = {
-  // Region 1 — Долина Света (Origin & East-Northeast arc)
-  'scroll-ming': { x: 0, y: 0 },
-  'scroll-hsk-95ee': { x: 900, y: -240 }, // 问
-  'scroll-hsk-65e9': { x: 1780, y: -460 }, // 早
-  'scroll-hsk-661f': { x: 2680, y: -240 }, // 星
-  'scroll-hsk-95f4': { x: 3560, y: -520 }, // 间
-
-  // Region 2 — Нефритовая Заводь (East-Southeast arc)
-  'scroll-hao': { x: 760, y: 640 },
-  'scroll-hsk-6674': { x: 1660, y: 880 }, // 晴
-  'scroll-hsk-7406': { x: 2560, y: 660 }, // 理
-  'scroll-hsk-54cd': { x: 3460, y: 940 }, // 响
-  'scroll-hsk-613f': { x: 4360, y: 680 }, // 愿
-
-  // Region 3 — Тропа Путника (North-Northwest arc)
-  'scroll-cong': { x: -640, y: -680 },
-  'scroll-hsk-53e4': { x: 220, y: -1240 }, // 古
-  'scroll-hsk-6750': { x: 1140, y: -1480 }, // 材
-  'scroll-hsk-70df': { x: 2060, y: -1340 }, // 烟
-  'scroll-hsk-666f': { x: 2980, y: -1580 }, // 景
-
-  // Region 4 — Горный Родник (West arc)
-  'scroll-hsk-6cc9': { x: -1540, y: -460 }, // 泉
-  'scroll-hsk-677e': { x: -2440, y: -720 }, // 松
-  'scroll-hsk-68af': { x: -3340, y: -380 }, // 梯
-  'scroll-hsk-7cae': { x: -4220, y: -680 }, // 粮
-
-  // Region 5 — Ремесленный Посад (South arc, below Sanctuary)
-  'scroll-hsk-7fbd': { x: 120, y: 1980 }, // 羽
-  'scroll-hsk-70e4': { x: 1020, y: 2240 }, // 烤
-  'scroll-hsk-67dc': { x: 1920, y: 2000 }, // 柜
-  'scroll-hsk-95f2': { x: 2820, y: 2260 }, // 闲
-
-  // Region 6 — Храмовый Склон (High Northwest arc)
-  'scroll-hsk-5bfa': { x: -1460, y: -1380 }, // 寺
-  'scroll-hsk-58a8': { x: -2360, y: -1720 }, // 墨
-  'scroll-hsk-7089': { x: -1520, y: -2340 }, // 炉
-  'scroll-hsk-679d': { x: -580, y: -2240 }, // 枝
-
-  // Region 7 — Долина Стел (Far East crown)
-  'scroll-hsk-7891': { x: 4440, y: -240 }, // 碑
-  'scroll-hsk-5824': { x: 5340, y: -540 }, // 堤
-  'scroll-hsk-971c': { x: 5360, y: 420 }, // 霜
-  'scroll-hsk-68cb': { x: 6260, y: 120 }, // 棋
-
-  // Region 8 — Перевал Журавля (High North ridge)
-  'scroll-hsk-67cf': { x: 380, y: -2440 }, // 柏
-  'scroll-hsk-708a': { x: 1320, y: -2580 }, // 炊
-  'scroll-hsk-7aff': { x: 2280, y: -2420 }, // 竿
-  'scroll-hsk-9e3d': { x: 3240, y: -2660 }, // 鸽
-
-  // Region 9 — Туманные Пики (Far Southeast peaks)
-  'scroll-hsk-5ca9': { x: 3740, y: 1940 }, // 岩
-  'scroll-hsk-7076': { x: 4640, y: 1680 }, // 灶
-  'scroll-hsk-96fe': { x: 5540, y: 1460 }, // 雾
-  'scroll-hsk-8f74': { x: 6420, y: 1180 }, // 轴
-
-  // Region 10 — Созвездие Монаха (Ancient Western-Southwestern constellation)
-  'scroll-lin': { x: -960, y: 440 }, // 林
-  'scroll-sen': { x: -1900, y: 380 }, // 森
-  'scroll-fen': { x: -2820, y: 600 }, // 焚
-  'scroll-xiang': { x: -1780, y: 1220 }, // 相
-  'scroll-think': { x: -2700, y: 1460 }, // 想
-  'scroll-ji': { x: -920, y: 1360 }, // 吉
-  'scroll-zhe': { x: -1480, y: 2180 }, // 喆
-  'scroll-xi': { x: -2440, y: 2380 }, // 囍
+// Маршруты привязаны к знакам, чтобы порядок каталога и прогресс игрока
+// не сдвигали уже знакомые участки карты. Между долинами есть место для подписей.
+const ATLAS: Record<string, readonly [number, number]> = {
+  // Долина Света
+  明: [0, 0],
+  问: [930, -260],
+  早: [1900, -100],
+  星: [2810, -370],
+  间: [3630, -820],
+  休: [420, -1120],
+  杯: [890, -1980],
+  菜: [1820, -1770],
+  唱: [2630, -2210],
+  读: [2200, -1020],
+  // Нефритовая Заводь
+  好: [1060, 1290],
+  晴: [1830, 1840],
+  理: [2730, 1430],
+  响: [3640, 1760],
+  愿: [4050, 2640],
+  记: [1010, 2480],
+  笔: [1610, 3310],
+  等: [2530, 3630],
+  笑: [3310, 3170],
+  站: [2670, 2520],
+  // Тропа Путника
+  从: [-1090, -410],
+  古: [-1850, -1080],
+  材: [-2810, -890],
+  烟: [-3530, -230],
+  景: [-3830, -1170],
+  草: [-2010, -90],
+  灯: [-1190, -1900],
+  树: [-2240, -2170],
+  海: [-3150, -1910],
+  河: [-4040, -2250],
+  // Горный Родник
+  泉: [-5410, -900],
+  松: [-6180, -260],
+  梯: [-7080, -480],
+  粮: [-7950, -90],
+  晨: [-5860, -1810],
+  云: [-6770, -2150],
+  油: [-7550, -1680],
+  味: [-8280, -1060],
+  温: [-6690, -1250],
+  // Ремесленный Посад
+  羽: [5360, 2220],
+  烤: [6180, 1570],
+  柜: [7110, 1310],
+  闲: [7790, 2010],
+  湖: [6500, 2480],
+  墙: [5650, 3150],
+  架: [6600, 3560],
+  录: [7460, 3120],
+  配: [8410, 2870],
+  // Храмовый Склон
+  寺: [-4030, -4090],
+  墨: [-4910, -3710],
+  炉: [-5700, -4230],
+  枝: [-6500, -4820],
+  雷: [-4920, -4780],
+  潮: [-5790, -5390],
+  柴: [-4720, -5710],
+  珠: [-3820, -5330],
+  峰: [-3160, -4640],
+  // Долина Стел
+  碑: [3460, -4010],
+  堤: [4220, -4690],
+  霜: [4500, -3710],
+  棋: [5270, -4310],
+  苗: [3500, -5500],
+  谜: [4420, -5800],
+  陶: [5220, -5330],
+  雕: [6130, -4920],
+  灌: [6180, -3890],
+  // Перевал Журавля
+  柏: [-1660, -4560],
+  炊: [-770, -4140],
+  竿: [180, -3820],
+  鸽: [1060, -4310],
+  缘: [-1010, -5400],
+  雅: [-80, -5700],
+  槽: [810, -5290],
+  滨: [1690, -5540],
+  掩: [30, -4780],
+  // Туманные Пики
+  岩: [5060, -630],
+  灶: [5780, -20],
+  雾: [6740, -280],
+  轴: [7670, -40],
+  晓: [5400, -1610],
+  铭: [6230, -2090],
+  酿: [7160, -1900],
+  莲: [7940, -1390],
+  蕾: [6560, -1170],
+  // Созвездие Монаха
+  林: [-1090, 1180],
+  森: [-2070, 1540],
+  焚: [-3010, 1260],
+  相: [-2580, 2350],
+  想: [-3570, 2110],
+  吉: [-1240, 2310],
+  喆: [-1910, 3070],
+  囍: [-2950, 3250],
 }
 
-/**
- * Curated Qi trail connections forming a coherent world constellation graph.
- */
-const CURATED_EDGES: readonly (readonly [string, string])[] = [
-  // Region 1 trail from Origin
-  ['scroll-ming', 'scroll-hsk-95ee'],
-  ['scroll-hsk-95ee', 'scroll-hsk-65e9'],
-  ['scroll-hsk-65e9', 'scroll-hsk-661f'],
-  ['scroll-hsk-661f', 'scroll-hsk-95f4'],
-
-  // Region 2 trail from Origin
-  ['scroll-ming', 'scroll-hao'],
-  ['scroll-hao', 'scroll-hsk-6674'],
-  ['scroll-hsk-6674', 'scroll-hsk-7406'],
-  ['scroll-hsk-7406', 'scroll-hsk-54cd'],
-  ['scroll-hsk-54cd', 'scroll-hsk-613f'],
-
-  // Region 3 trail from Origin
-  ['scroll-ming', 'scroll-cong'],
-  ['scroll-cong', 'scroll-hsk-53e4'],
-  ['scroll-hsk-53e4', 'scroll-hsk-6750'],
-  ['scroll-hsk-6750', 'scroll-hsk-70df'],
-  ['scroll-hsk-70df', 'scroll-hsk-666f'],
-
-  // Region 4 trail from Region 3
-  ['scroll-cong', 'scroll-hsk-6cc9'],
-  ['scroll-hsk-6cc9', 'scroll-hsk-677e'],
-  ['scroll-hsk-677e', 'scroll-hsk-68af'],
-  ['scroll-hsk-68af', 'scroll-hsk-7cae'],
-
-  // Region 5 trail from Region 2
-  ['scroll-hao', 'scroll-hsk-7fbd'],
-  ['scroll-hsk-7fbd', 'scroll-hsk-70e4'],
-  ['scroll-hsk-70e4', 'scroll-hsk-67dc'],
-  ['scroll-hsk-67dc', 'scroll-hsk-95f2'],
-
-  // Region 6 trail from Region 3 & 4
-  ['scroll-hsk-6cc9', 'scroll-hsk-5bfa'],
-  ['scroll-hsk-5bfa', 'scroll-hsk-58a8'],
-  ['scroll-hsk-58a8', 'scroll-hsk-7089'],
-  ['scroll-hsk-7089', 'scroll-hsk-679d'],
-
-  // Region 7 trail from Regions 1 & 2
-  ['scroll-hsk-95f4', 'scroll-hsk-7891'],
-  ['scroll-hsk-613f', 'scroll-hsk-7891'],
-  ['scroll-hsk-7891', 'scroll-hsk-5824'],
-  ['scroll-hsk-7891', 'scroll-hsk-971c'],
-  ['scroll-hsk-5824', 'scroll-hsk-68cb'],
-  ['scroll-hsk-971c', 'scroll-hsk-68cb'],
-
-  // Region 8 trail from Regions 3 & 6
-  ['scroll-hsk-679d', 'scroll-hsk-67cf'],
-  ['scroll-hsk-67cf', 'scroll-hsk-708a'],
-  ['scroll-hsk-708a', 'scroll-hsk-7aff'],
-  ['scroll-hsk-7aff', 'scroll-hsk-9e3d'],
-  ['scroll-hsk-666f', 'scroll-hsk-9e3d'],
-
-  // Region 9 trail from Regions 5 & 7
-  ['scroll-hsk-95f2', 'scroll-hsk-5ca9'],
-  ['scroll-hsk-5ca9', 'scroll-hsk-7076'],
-  ['scroll-hsk-7076', 'scroll-hsk-96fe'],
-  ['scroll-hsk-96fe', 'scroll-hsk-8f74'],
-  ['scroll-hsk-971c', 'scroll-hsk-96fe'],
-
-  // Region 10 — Ancient Monk Constellation from Origin
-  ['scroll-ming', 'scroll-lin'],
-  ['scroll-lin', 'scroll-sen'],
-  ['scroll-sen', 'scroll-fen'],
-  ['scroll-lin', 'scroll-xiang'],
-  ['scroll-xiang', 'scroll-think'],
-  ['scroll-lin', 'scroll-ji'],
-  ['scroll-ji', 'scroll-zhe'],
-  ['scroll-zhe', 'scroll-xi'],
-  ['scroll-think', 'scroll-xi'],
+const TRAILS = [
+  '明问早星间',
+  '问休杯菜唱',
+  '菜读星',
+  '明好晴理响愿',
+  '晴记笔等笑愿',
+  '理站笑',
+  '明从古材烟景',
+  '从草烟',
+  '古灯树海河',
+  '材海',
+  '景泉松梯粮',
+  '泉晨云油味粮',
+  '云温梯',
+  '愿羽烤柜闲',
+  '烤湖墙架录配',
+  '湖录闲',
+  '河寺墨炉枝',
+  '寺雷潮柴珠峰',
+  '雷柴',
+  '寺峰',
+  '唱碑堤棋霜碑',
+  '堤苗谜陶雕灌棋',
+  '陶棋',
+  '峰柏炊竿鸽',
+  '柏缘雅槽滨',
+  '槽鸽',
+  '竿掩雅',
+  '间岩灶雾轴',
+  '岩晓铭酿莲轴',
+  '酿蕾雾',
+  '灌铭',
+  '明林森焚',
+  '相想囍',
+  '林吉喆囍',
+  '森相',
 ]
 
 function isRevealedStatus(status: ScrollMapStatus): boolean {
@@ -219,24 +215,20 @@ function getRegionMeta(chapter: number): RegionMeta {
   return REGION_META[REGION_META.length - 1]!
 }
 
-function findNonOverlappingPosition(existing: readonly { x: number, y: number }[], seedIndex: number): { x: number, y: number } {
-  const goldenAngle = 2.399963229728653
+// Дополнительные свитки растут от границы своей области, а не от общей спирали.
+function extendRegion(origin: { x: number, y: number }, occupied: readonly { x: number, y: number }[]) {
+  for (let ring = 1; ; ring++) {
+    const count = 6 * ring
 
-  for (let attempt = seedIndex; attempt < seedIndex + 400; attempt++) {
-    const distance = 2200 + attempt * 180
-    const angle = attempt * goldenAngle
-    const candidate = {
-      x: Math.round(Math.cos(angle) * distance),
-      y: Math.round(Math.sin(angle) * distance),
+    for (let i = 0; i < count; i++) {
+      const angle = 2 * Math.PI * i / count
+      const x = Math.round(origin.x + Math.cos(angle) * ring * 1000)
+      const y = Math.round(origin.y + Math.sin(angle) * ring * 1000)
+
+      if (occupied.every(p => Math.hypot(p.x - x, p.y - y) >= MIN_FALLBACK_SPACING))
+        return { x, y }
     }
-
-    const collides = existing.some(point => Math.hypot(point.x - candidate.x, point.y - candidate.y) < MIN_FALLBACK_SPACING)
-
-    if (!collides)
-      return candidate
   }
-
-  return { x: 7400 + seedIndex * MIN_FALLBACK_SPACING, y: 0 }
 }
 
 function resolveEdgeState(fromNode: ScrollWorldNode, toNode: ScrollWorldNode): ScrollWorldEdgeState {
@@ -294,22 +286,27 @@ export function buildScrollWorldMap(options: BuildScrollWorldMapOptions): Scroll
   ]
   const positionById = new Map<string, { x: number, y: number }>()
 
-  for (const [id, pos] of Object.entries(CURATED_POSITIONS)) {
-    positionById.set(id, pos)
-    occupied.push(pos)
-  }
-
-  const statusById = new Map<string, ScrollMapStatus>()
-  let fallbackSeed = 0
+  const idByGlyph = new Map(scrolls.map(s => [s.char, s.id]))
+  const statusById = new Map(scrolls.map(s => [s.id, getStatus(s)]))
 
   for (const scroll of scrolls) {
-    statusById.set(scroll.id, getStatus(scroll))
+    const point = ATLAS[scroll.char]
 
-    if (!positionById.has(scroll.id)) {
-      const pos = findNonOverlappingPosition(occupied, fallbackSeed++)
+    if (point) {
+      const pos = { x: point[0], y: point[1] }
       positionById.set(scroll.id, pos)
       occupied.push(pos)
     }
+  }
+
+  for (const scroll of scrolls) {
+    if (positionById.has(scroll.id))
+      continue
+
+    const neighbor = scrolls.find(s => s.chapter === scroll.chapter && positionById.has(s.id))
+    const pos = extendRegion(neighbor ? positionById.get(neighbor.id)! : { x: 0, y: 0 }, occupied)
+    positionById.set(scroll.id, pos)
+    occupied.push(pos)
   }
 
   const scrollIds = new Set(scrolls.map(scroll => scroll.id))
@@ -333,8 +330,18 @@ export function buildScrollWorldMap(options: BuildScrollWorldMapOptions): Scroll
     edgePairs.push([a, b])
   }
 
-  for (const [fromId, toId] of CURATED_EDGES)
-    connect(fromId, toId)
+  for (const trail of TRAILS) {
+    let last: string | undefined
+
+    for (const glyph of trail) {
+      const id = idByGlyph.get(glyph)
+
+      if (last && id)
+        connect(last, id)
+
+      last = id
+    }
+  }
 
   // Attach all remaining components to the constellation. Connecting each
   // isolated node to an arbitrary nearest neighbor can create detached pairs.
@@ -472,18 +479,21 @@ export function buildScrollWorldMap(options: BuildScrollWorldMapOptions): Scroll
 
       const revealedCount = regionNodes.filter(node => node.fogState === 'revealed').length
       const completedCount = regionNodes.filter(node => node.status === 'completed').length
-      const visible = regionNodes.some(node => node.fogState !== 'hidden')
-      const sumX = regionNodes.reduce((sum, node) => sum + node.x, 0)
-      const minY = regionNodes.reduce((min, node) => Math.min(min, node.y - node.radius), Number.POSITIVE_INFINITY)
+      const shown = regionNodes.filter(node => node.fogState === 'revealed')
+      // Не тянем название к скрытым свиткам на другом конце долины.
+      const source = shown.length ? shown : regionNodes
+      const left = Math.min(...source.map(n => n.x))
+      const right = Math.max(...source.map(n => n.x))
+      const top = Math.min(...source.map(n => n.y - n.radius))
 
       return {
         ...meta,
-        centerX: Math.round(sumX / regionNodes.length),
-        centerY: Math.round(minY - 84),
+        centerX: Math.round((left + right) / 2),
+        centerY: Math.round(top - 320),
         revealedCount,
         completedCount,
         totalCount: regionNodes.length,
-        visible,
+        visible: revealedCount > 0,
       }
     })
     .filter((region): region is ScrollWorldRegion => region !== null)
@@ -568,7 +578,14 @@ export function createFallbackScrollSolution(
   chapter?: number,
 ): CompletedScrollSolution {
   const service = createResearchService(characters)
-  const board = service.createBoard(characterId, useComponentSlots, chapter)
+  // У выданного без прохождения свитка рисунок остаётся одинаковым после перезагрузки.
+  const layout = Array.from(characterId).reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 0)
+  const board = service.createBoard(
+    characterId,
+    useComponentSlots,
+    chapter,
+    layout,
+  )
   const nodes: PuzzleNode[] = board.nodes.map(node => ({ ...node }))
 
   if (useComponentSlots) {

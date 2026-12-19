@@ -39,6 +39,7 @@ export interface WorldCameraOptions {
   viewport: Readonly<ShallowRef<HTMLElement | null>>
   insets: MaybeRefOrGetter<SafeViewportInsets>
   bounds: MaybeRefOrGetter<ScrollWorldBounds>
+  fitPadding: MaybeRefOrGetter<number>
   minScale?: number
   maxScale?: number
   initialScale?: number
@@ -122,7 +123,7 @@ export function computeVisibleWorldRect(
   viewportHeight: number,
   marginScreenPx = 380,
 ): WorldRect {
-  const safeScale = Math.max(0.05, scale)
+  const safeScale = Math.max(0.01, scale)
   const margin = marginScreenPx / safeScale
 
   return {
@@ -150,7 +151,6 @@ interface FlyAnimation {
  * zero per-frame Vue reactivity overhead.
  */
 export function useWorldCamera(options: WorldCameraOptions) {
-  const minScale = options.minScale ?? 0.11
   const maxScale = options.maxScale ?? 1.45
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
@@ -325,7 +325,7 @@ export function useWorldCamera(options: WorldCameraOptions) {
     durationMs = 480,
   ) {
     stopAnimations()
-    const goalScale = targetScale !== undefined ? clamp(targetScale, minScale, maxScale) : scale
+    const goalScale = targetScale !== undefined ? clamp(targetScale, getMinScale(), maxScale) : scale
     const clamped = clampPosition(worldX, worldY)
 
     if (reducedMotion.value || durationMs <= 0) {
@@ -349,13 +349,26 @@ export function useWorldCamera(options: WorldCameraOptions) {
     }
   }
 
-  function fitBounds(bounds: ScrollWorldBounds, paddingPx = 84, maxFitScale = 0.88) {
+  function getFitScale() {
+    const bounds = toValue(options.bounds)
+    const paddingPx = toValue(options.fitPadding)
     const safe = getSafeArea()
     const worldW = Math.max(460, bounds.maxX - bounds.minX)
     const worldH = Math.max(460, bounds.maxY - bounds.minY)
     const availW = Math.max(200, safe.width - paddingPx * 2)
     const availH = Math.max(180, safe.height - paddingPx * 2)
-    const nextScale = clamp(Math.min(availW / worldW, availH / worldH), minScale, maxFitScale)
+
+    return Math.min(availW / worldW, availH / worldH)
+  }
+
+  function getMinScale() {
+    return Math.max(0.01, Math.min(options.minScale ?? 0.11, getFitScale()))
+  }
+
+  function fitBounds(maxFitScale = 0.9) {
+    refreshViewportRect()
+    const bounds = toValue(options.bounds)
+    const nextScale = Math.min(getFitScale(), maxFitScale)
     const centerX = (bounds.minX + bounds.maxX) / 2
     const centerY = (bounds.minY + bounds.maxY) / 2
 
@@ -370,7 +383,7 @@ export function useWorldCamera(options: WorldCameraOptions) {
   function zoomAtScreenPoint(screenX: number, screenY: number, nextScaleRaw: number) {
     stopAnimations()
     const prevScale = scale
-    const nextScale = clamp(nextScaleRaw, minScale, maxScale)
+    const nextScale = clamp(nextScaleRaw, getMinScale(), maxScale)
 
     if (Math.abs(nextScale - prevScale) < 0.0005)
       return
@@ -390,17 +403,17 @@ export function useWorldCamera(options: WorldCameraOptions) {
     const baseScale = activeAnim ? activeAnim.goalScale : scale
     const baseX = activeAnim ? activeAnim.goalX : x
     const baseY = activeAnim ? activeAnim.goalY : y
-    const nextScale = clamp(baseScale * factor, minScale, maxScale)
 
     flyTo(
       baseX,
       baseY,
-      nextScale,
+      baseScale * factor,
       200,
     )
   }
 
   function getOptimalFocusScale(islandRadius: number): number {
+    refreshViewportRect()
     const safe = getSafeArea()
     const diameter = islandRadius * 2 + 120
     const fit = Math.min(safe.width / diameter, safe.height / diameter)
@@ -453,7 +466,7 @@ export function useWorldCamera(options: WorldCameraOptions) {
       dist,
       safe.centerX,
       safe.centerY,
-      minScale,
+      getMinScale(),
       maxScale,
     )
 

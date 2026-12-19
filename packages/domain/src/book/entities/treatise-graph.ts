@@ -8,6 +8,10 @@ export interface TreatiseGraphNode {
   isOwn: boolean
   /** Нет раскрытых связей: в древо не входит и показывается отдельным рядом. */
   isIsolated: boolean
+  /** Строка схемы, когда показаны также варианты одного ключа. */
+  row?: number
+  /** Число разных знаков с этим компонентом, включая его графические формы. */
+  childCount?: number
   /** Порядок слева направо внутри своего яруса. */
   order: number
   /** Позиция центра по горизонтали в ячейках (1 ячейка = шаг сетки). */
@@ -15,6 +19,8 @@ export interface TreatiseGraphNode {
 }
 
 export interface TreatiseGraphEdge {
+  /** Вариант написания не является ингредиентом рецепта. */
+  variant?: boolean
   id: string
   /** Составляющий знак (ярусом ниже). */
   fromId: string

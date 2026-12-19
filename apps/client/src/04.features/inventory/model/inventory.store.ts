@@ -12,6 +12,7 @@ import {
   currentProgressionShift,
   currentProgressionStep,
   exchangeCharacters,
+  finalGuest,
   FIRST_AMULET_CHARACTERS,
   FIRST_SCROLL_COMPLETION_REPUTATION,
   getCharacterLessonOfferIds,
@@ -27,7 +28,9 @@ import {
   markStepStarted,
   matchesLessonBarterTerms,
   openProgressionSections,
+  passTrials,
   recordCustomerMemory,
+  recordPassAnswer,
   recordProgressionAction,
   recordStudyAnswer,
   SPELL_FORMULAS,
@@ -431,8 +434,26 @@ export const useInventoryStore = defineStore('inventory', () => {
     return true
   }
 
+  async function answerPassTrial(index: number, choice: string) {
+    if (!isLoaded.value || error.value)
+      return false
+
+    const next = recordPassAnswer(progression.value, index, choice)
+
+    if (next === progression.value)
+      return false
+
+    progression.value = next
+    await save()
+
+    return true
+  }
+
   async function craftAmulet(amulet: CraftedAmulet, ingredientIds: string[], owner?: string) {
     await load()
+
+    if (craftedAmulets.value.some(item => item.id === amulet.id))
+      return false
 
     if (!ownedFormulaIds.value.includes(amulet.formulaId) || !consumeAvailableCharacters(ingredientIds, owner))
       return false
@@ -454,6 +475,9 @@ export const useInventoryStore = defineStore('inventory', () => {
     storyCustomerId?: string,
   ) {
     if (storyCustomerId && hasCompletedCampaignScene(completedOrderIds.value, storyCustomerId))
+      return false
+
+    if (storyCustomerId === finalGuest && (progression.value.passAnswers ?? 0) < passTrials.length)
       return false
 
     const exists = craftedAmulets.value.some(amulet => amulet.id === amuletId)
@@ -1032,6 +1056,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     sellCharacter,
     purchaseMerchantOffer,
     consumeAvailableCharacters,
+    answerPassTrial,
     craftAmulet,
     sellAmulet,
     ...reviews,

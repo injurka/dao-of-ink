@@ -86,6 +86,7 @@ const camera = useWorldCamera({
   viewport: viewportRef,
   insets: safeInsets,
   bounds: mapBounds,
+  fitPadding: () => props.isCompact ? 38 : 68,
   minScale: 0.11,
   maxScale: 1.45,
   initialScale: 0.9,
@@ -298,7 +299,7 @@ function handleFocusActive() {
 }
 function handleFitWorld() {
   playUiSound('select')
-  camera.fitBounds(mapBounds.value, props.isCompact ? 38 : 68, 0.9)
+  camera.fitBounds()
 }
 function handleOpenDictionary(characterId: string) {
   playUiSound('select')

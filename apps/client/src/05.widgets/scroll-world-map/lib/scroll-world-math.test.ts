@@ -77,6 +77,19 @@ describe('findHexNodeAtLocalPoint', () => {
 })
 
 describe('world camera math', () => {
+  it('keeps the edges of the whole map visible at phone overview scale', () => {
+    const rect = computeVisibleWorldRect(
+      422,
+      195,
+      0.02,
+      844,
+      390,
+      0,
+    )
+
+    expect(rect).toEqual({ minX: -21100, maxX: 21100, minY: -9750, maxY: 9750 })
+  })
+
   it('keeps the anchored world point fixed under the pinch midpoint during zoom', () => {
     const anchor = {
       startDistance: 100,

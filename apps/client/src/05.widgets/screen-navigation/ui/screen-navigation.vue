@@ -70,7 +70,7 @@ function getScreenBadge(screen: ScreenName): number | string | null {
 
   if (screen === 'shop') {
     if (shop.currentVisitor && uiStore.currentScreen !== 'shop' && !onboarding.isChapterZero)
-      return 'К гостю'
+      return 'Гости'
 
     if (dayCycle.value.shopWaitingCount > 0)
       return 'Гости'

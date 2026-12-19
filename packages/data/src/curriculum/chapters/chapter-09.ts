@@ -43,7 +43,7 @@ export const chapterNine: ProgressionStepData[] = [
   step(
     9,
     6,
-    '如果下雪我就不去 · Если пойдёт снег, я не пойду',
+    '如果下雪她就不走 · Если пойдёт снег, она не уйдёт',
     [],
     [requirement(visit('NPC-road-09-3').id)],
   ),

@@ -35,12 +35,14 @@ watch(() => props.ink, (ink, previous) => {
       +{{ gain }}
     </span>
     <div
-      class="ink-gauge relative h-28 w-10 overflow-hidden rounded-lg border border-sky-300/45 bg-[#081b30]/82 shadow-lg sm:h-36 sm:w-14"
+      class="ink-gauge relative h-28 w-10 overflow-hidden border border-sky-300/45 bg-[#081b30]/82 shadow-lg sm:h-36 sm:w-14"
       aria-hidden="true"
     >
-      <div class="ink-liquid" :style="{ height: level }">
-        <div v-if="ink || unlimited" class="ink-current" />
-        <div v-if="gain" :key="pulse" class="ink-flash" />
+      <div class="ink-reservoir">
+        <div class="ink-liquid" :style="{ height: level }">
+          <div v-if="ink || unlimited" class="ink-current" />
+          <div v-if="gain" :key="pulse" class="ink-flash" />
+        </div>
       </div>
       <span class="ink-ticks absolute inset-y-2.5 right-1.5 w-2 sm:w-2.5" />
       <span class="ink-major-ticks absolute inset-y-2.5 right-1.5 w-3.5 sm:w-4" />
@@ -51,17 +53,26 @@ watch(() => props.ink, (ink, previous) => {
 
 <style scoped>
 .ink-gauge {
+  --gauge-radius: 0.5rem;
+
+  border-radius: var(--gauge-radius);
   box-shadow:
     inset 0 0 0 2px #08182790,
     0 4px 14px #040e2355;
 }
 
+.ink-reservoir {
+  position: absolute;
+  inset: 2px;
+  overflow: hidden;
+  border-radius: calc(var(--gauge-radius) - 3px);
+}
+
 .ink-liquid {
   position: absolute;
-  inset: auto 2px 2px;
-  max-height: calc(100% - 4px);
+  inset: auto 0 0;
+  max-height: 100%;
   overflow: hidden;
-  border-radius: 2px;
   background: linear-gradient(170deg, #21cbff, #098cf0 38%, #1339a9);
   transition: height 600ms cubic-bezier(0.18, 0.75, 0.25, 1);
 }

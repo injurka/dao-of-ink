@@ -7,6 +7,7 @@ interface Props {
   lit?: boolean
   /** Составляющая не открыта — линия пунктирная. */
   dashed?: boolean
+  variant?: boolean
   /** Родословная подсвечена, а эта связь вне её. */
   dim?: boolean
   /** Древо растёт: связь прорисовывается снизу вверх. */
@@ -37,6 +38,7 @@ const props = withDefaults(defineProps<Props>(), {
       'treatise-link--entering': props.entering,
       'treatise-link--lit': props.lit,
       'treatise-link--dashed': props.dashed,
+      'treatise-link--variant': props.variant,
       'treatise-link--dim': props.dim,
     }"
     :style="props.lit ? undefined : { animationDelay: `${props.delay}ms` }"
@@ -78,6 +80,16 @@ const props = withDefaults(defineProps<Props>(), {
   opacity: 1;
   filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.55));
   animation: treatise-link-flow 0.9s linear infinite;
+}
+
+.treatise-link--variant {
+  stroke: #67e8d0;
+  stroke-dasharray: 0.1 0.07;
+  stroke-width: 2;
+  stroke-dashoffset: 0;
+  opacity: 1;
+  animation: none;
+  filter: none;
 }
 
 .treatise-link--dim {

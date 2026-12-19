@@ -1,7 +1,7 @@
 import type { CompletedScrollSolution, CompletedScrollSolutionsMap, CraftedAmulet, CustomerMemoryMap, MeaningReviewDays, MeaningReviewProgress, PhraseJournalEntry, ProgressionState, ShopTraffic, SrsProgressMap, TutorialStep } from '@dao-of-ink/domain'
 import type { GameState, ShopShift } from '@dao-of-ink/infrastructure'
 import { initialInventory } from '@dao-of-ink/data'
-import { createProgressionState, createStudyHistory, initialShopTraffic } from '@dao-of-ink/domain'
+import { createProgressionState, createStudyHistory, initialShopTraffic, passTrials } from '@dao-of-ink/domain'
 import { validateSlot } from '@dao-of-ink/infrastructure'
 import { ref, shallowRef } from 'vue'
 
@@ -103,7 +103,7 @@ export function useGameSlot() {
     }))
   }
 
-  function restoreState(state: Omit<GameState, 'id'>) {
+  function restoreState(state: Omit<GameState, 'id'> & { courtyard?: { trials?: number, garden?: { signs?: string[] } } }) {
     inkCapacity.value = state.inkCapacity
     ink.value = Math.min(state.ink, inkCapacity.value)
     coins.value = state.coins
@@ -130,10 +130,14 @@ export function useGameSlot() {
     completedScrollSolutions.value = cloneScrollSolutionsMap(state.completedScrollSolutions)
     revealedScrollMapIds.value = [...state.revealedScrollMapIds]
     ownedFormulaIds.value = [...state.ownedFormulaIds]
-    craftedAmulets.value = state.craftedAmulets.map(amulet => ({
-      ...amulet,
-      characterIds: [...amulet.characterIds],
-    }))
+    craftedAmulets.value = state.craftedAmulets.map((amulet) => {
+      const copy = { ...amulet, characterIds: [...amulet.characterIds] }
+
+      if ('thread' in copy)
+        delete copy.thread
+
+      return copy
+    })
     phraseJournal.value = clonePhraseJournal(state.phraseJournal)
     customerMemories.value = Object.fromEntries(Object.entries(state.customerMemories).map(([key, entry]) => [key, { ...entry }]))
     masterSealDay.value = state.masterSealDay
@@ -141,6 +145,21 @@ export function useGameSlot() {
     progression.value = {
       completedActionIds: [...state.progression.completedActionIds],
       startedStepIds: [...state.progression.startedStepIds],
+    }
+
+    // В старых сохранениях часть табличек была отложена, а ответы хранились отдельно.
+    const answers = state.progression.passAnswers ?? state.courtyard?.trials
+
+    if (answers && Number.isSafeInteger(answers) && answers > 0 && answers <= passTrials.length)
+      progression.value.passAnswers = answers
+
+    const signs = state.courtyard?.garden?.signs
+
+    if (Array.isArray(signs)) {
+      for (const [plot, id] of Object.entries({ shore: 'R-shui', lamp: 'R-yue', tree: 'R-mu' })) {
+        if (signs.includes(plot))
+          quantities.value[id] = (quantities.value[id] ?? 0) + 1
+      }
     }
   }
 
@@ -182,6 +201,7 @@ export function useGameSlot() {
       masterSealDay: masterSealDay.value,
       passedExamDays: [...passedExamDays.value],
       progression: {
+        ...(progression.value.passAnswers && { passAnswers: progression.value.passAnswers }),
         completedActionIds: [...progression.value.completedActionIds],
         startedStepIds: [...progression.value.startedStepIds],
       },

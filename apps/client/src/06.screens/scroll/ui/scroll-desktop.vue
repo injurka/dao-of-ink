@@ -85,6 +85,7 @@ const inspectedGlimpseNode = computed(() => {
 })
 
 const hasLeftCard = computed(() => Boolean(inspectedStudyTarget.value || inspectedGlimpseNode.value))
+const canShuffle = computed(() => store.canShuffle && inspectedStudyTarget.value?.character.id === store.activeTargetChar?.id)
 
 watch(isSceneReady, (ready) => {
   if (ready)
@@ -200,6 +201,12 @@ function handleScrollNodeDrop(item: CharacterData, node: PuzzleNode): boolean {
 
 function toggleRightDrawer() {
   activeDrawer.value = activeDrawer.value === 'right' ? null : 'right'
+}
+
+function shuffleBoard() {
+  playUiSound('select')
+  activeDrawer.value = null
+  void store.shuffleBoard()
 }
 
 function toggleDesktopSidebar() {
@@ -382,7 +389,9 @@ onBeforeUnmount(() => {
             :character="inspectedStudyTarget.character"
             :scroll="inspectedStudyTarget.scroll"
             :finished="inspectedStudyTarget.finished"
+            :can-shuffle="canShuffle"
             closable
+            @shuffle="shuffleBoard"
             @close="closeLeftCard"
           />
           <ScrollGlimpseCard
@@ -456,8 +465,10 @@ onBeforeUnmount(() => {
               :character="inspectedStudyTarget.character"
               :scroll="inspectedStudyTarget.scroll"
               :finished="inspectedStudyTarget.finished"
+              :can-shuffle="canShuffle"
               closable
               class="bg-[#18130e]/94! backdrop-blur-none!"
+              @shuffle="shuffleBoard"
               @close="activeDrawer = null"
             />
             <ScrollGlimpseCard

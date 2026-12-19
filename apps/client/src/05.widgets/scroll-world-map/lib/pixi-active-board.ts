@@ -253,7 +253,7 @@ export class PixiActiveBoard {
           : node.type === 'target'
             ? (isFinishedCell ? '#5a2b14' : 'rgba(116, 53, 30, 0.75)')
             : node.type === 'anchor'
-              ? '#2b4a37'
+              ? '#fff3d6'
               : isFinishedCell
                 ? '#294735'
                 : '#293d30'
@@ -312,7 +312,7 @@ export class PixiActiveBoard {
       isSelectedTarget,
     } = params
     g.clear()
-    g.alpha = isDimmed ? 0.36 : 1
+    g.alpha = isDimmed ? 0 : 1
 
     const halfW = cellW / 2
     const halfH = cellH / 2
@@ -384,8 +384,8 @@ export class PixiActiveBoard {
         cellH,
         7,
       )
-        .fill({ color: isFinishedCell ? 0xE4F2E5 : 0xD7E5D9 })
-        .stroke({ width: 1.7, color: isFinishedCell ? 0x4F7E62 : 0x567661 })
+        .fill({ color: 0x214E3F })
+        .stroke({ width: 1.8, color: 0xB39052 })
 
       return
     }
@@ -483,15 +483,9 @@ export class PixiActiveBoard {
       return
     }
 
-    g.roundRect(
-      -6,
-      -6,
-      12,
-      12,
-      3,
-    )
-      .fill({ color: 0xA0B2A2 })
-      .stroke({ width: 1, color: 0x6A8271 })
+    g.circle(0, 0, 5)
+      .fill({ color: 0xF3EDDA, alpha: 0.6 })
+      .stroke({ width: 1.35, color: 0x4D745F, alpha: 0.6 })
   }
 
   public invalidateGlyphTextures() {

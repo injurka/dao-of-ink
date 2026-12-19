@@ -733,21 +733,24 @@ onBeforeUnmount(() => {
 
     <div
       class="relative grid h-full min-h-0 w-full grid-rows-[minmax(0,1fr)] items-center"
-      :class="isCompact && !isShortLandscape && !isReviewOpen
-        ? 'grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] gap-x-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] sm:gap-x-4'
-        : 'grid-cols-[minmax(0,1fr)]'"
+      :class="isReviewOpen && (isCompact || isShortLandscape)
+        ? 'grid-cols-[auto_minmax(0,1fr)] gap-x-2 sm:gap-x-4'
+        : isCompact && !isShortLandscape
+          ? 'grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] gap-x-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] sm:gap-x-4'
+          : 'grid-cols-[minmax(0,1fr)]'"
     >
       <WritingInkGauge
-        v-if="!isShortLandscape && !isReviewOpen"
+        v-if="!isShortLandscape || isReviewOpen"
         data-coach="writing-ink"
-        :unlimited="writingStore.isGuidedFreeWriting"
+        :unlimited="!isReviewOpen && writingStore.isGuidedFreeWriting"
         :ink="inventoryStore.ink"
         :capacity="inventoryStore.inkCapacity"
-        :class="isCompact ? 'relative col-start-1 row-start-1' : 'absolute right-full top-1/2 mr-4 -translate-y-1/2'"
+        :class="isCompact || isShortLandscape ? 'relative col-start-1 row-start-1' : 'absolute right-full top-1/2 mr-4 -translate-y-1/2'"
       />
       <WritingReview
         v-if="isReviewOpen"
-        class="col-start-1 row-start-1"
+        class="row-start-1"
+        :class="isCompact || isShortLandscape ? 'col-start-2' : 'col-start-1'"
         :continue-label="writingStore.reviewContinuation.label"
         @continue="continueAfterReview"
         @practice="practiceMistake"

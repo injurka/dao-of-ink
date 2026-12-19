@@ -103,6 +103,7 @@ interface GlimpseVisual {
 
 interface SanctuaryVisual {
   root: Container
+  seal: Sprite
   selectedHalo: Sprite
   disc: Sprite
   dashedRing: Sprite
@@ -123,8 +124,8 @@ const LOD_FADE_END = 0.56
 const GLIMPSE_CAPTION_FADE_START = 0.31
 const GLIMPSE_CAPTION_FADE_END = 0.45
 /** Zoom threshold where non-active island nameplates smoothly fade in via opacity. */
-const ISLAND_NAMEPLATE_FADE_START = 0.2
-const ISLAND_NAMEPLATE_FADE_END = 0.31
+const ISLAND_NAMEPLATE_FADE_START = 0.32
+const ISLAND_NAMEPLATE_FADE_END = 0.42
 const ACTIVE_NAMEPLATE_FADE_START = 0.15
 const ACTIVE_NAMEPLATE_FADE_END = 0.24
 
@@ -723,9 +724,9 @@ export class ScrollWorldEngine {
       }
 
       const solutionStamp = node.solution ? `${node.solution.nodes.length}:${node.solution.connections.length}:${node.solution.completedAt ?? 0}` : '0'
-      const previewStamp = node.previewBoard ? `${node.previewBoard.nodes.length}:${node.previewBoard.hexSize}` : '0'
+      const previewStamp = node.previewBoard?.nodes.filter(cell => cell.type === 'anchor').map(cell => cell.id).join(';') ?? '0'
       const nextDetailSig = `${node.status}|${isCompleted ? 1 : 0}|${node.isActive ? 1 : 0}|${solutionStamp}|${previewStamp}`
-      const nextOverviewSig = `${node.status}|${isCompleted ? 1 : 0}|${solutionStamp}|${node.target.char}`
+      const nextOverviewSig = `${node.status}|${isCompleted ? 1 : 0}|${node.target.char}`
       const nextPlateSig = `${node.status}|${isCompleted ? 1 : 0}|${node.isActive ? 1 : 0}|${node.isSelected ? 1 : 0}|${node.scroll.title}`
 
       if (entry.detailSignature !== nextDetailSig) {
@@ -884,6 +885,8 @@ export class ScrollWorldEngine {
     dashedRing.anchor.set(0.5)
     const idleSprite = new Sprite()
     idleSprite.anchor.set(0.5)
+    const seal = new Sprite(createGlimpseSealTexture(false, true))
+    seal.anchor.set(0.5)
     const nameplate = new Sprite({ roundPixels: true })
     nameplate.anchor.set(0.5)
     nameplate.visible = false
@@ -893,10 +896,12 @@ export class ScrollWorldEngine {
       disc,
       dashedRing,
       idleSprite,
+      seal,
     )
 
     return {
       root,
+      seal,
       selectedHalo,
       disc,
       dashedRing,
@@ -939,6 +944,7 @@ export class ScrollWorldEngine {
     vis.selectedHalo.setSize(discSpriteSize * 1.04, discSpriteSize * 1.04)
 
     vis.disc.setSize(discSpriteSize, discSpriteSize)
+    vis.seal.setSize(s.radius * 2.45, s.radius * 2.45)
     vis.dashedRing.setSize(discSpriteSize, discSpriteSize)
     vis.dashedRing.tint = snap.isSanctuaryActive && snap.isFinished ? 0xC89B4B : 0xB28D4F
 
@@ -997,6 +1003,8 @@ export class ScrollWorldEngine {
     const rect = cam.visibleWorldRect
     const snap = this.snapshot
     let bakesRemaining = MAX_BAKES_PER_FRAME
+    // У маленьких печатей своя очередь, чтобы загрузка карточек не оставляла пустые круги.
+    let overviewBudget = 12
 
     if (this.activeBoard) {
       this.activeBoard.update(deltaMs, this.reducedMotion)
@@ -1041,14 +1049,14 @@ export class ScrollWorldEngine {
         bakesRemaining--
       }
 
-      if (lodDetail < 0.99 && !entry.overviewBuilt && bakesRemaining > 0) {
+      if (lodDetail < 0.99 && !entry.overviewBuilt && overviewBudget > 0) {
         entry.ownedOverviewTex?.destroy(true)
         const tex = createIslandOverviewTexture(node, isCompleted)
         entry.ownedOverviewTex = tex
         entry.overviewSprite.texture = tex
         entry.overviewSprite.setSize(node.radius * 2, node.radius * 2)
         entry.overviewBuilt = true
-        bakesRemaining--
+        overviewBudget--
       }
 
       const plateAlpha = (node.isActive || node.isSelected) ? activePlateFade : islandPlateFade
@@ -1068,7 +1076,7 @@ export class ScrollWorldEngine {
       const overviewOpacity = 1 - lodDetail
       entry.detailSprite.visible = !hasActiveLiveBoard && entry.detailBuilt && detailOpacity > 0.01
       entry.detailSprite.alpha = detailOpacity
-      entry.overviewSprite.visible = entry.overviewBuilt && overviewOpacity > 0.01
+      entry.overviewSprite.visible = Boolean(entry.ownedOverviewTex) && overviewOpacity > 0.01
       entry.overviewSprite.alpha = overviewOpacity
 
       // Position 1:1 Retina nameplate right below the disc in screen space
@@ -1167,6 +1175,9 @@ export class ScrollWorldEngine {
         || (s.x + pad >= rect.minX && s.x - pad <= rect.maxX && s.y + pad >= rect.minY && s.y - pad <= rect.maxY)
 
       this.sanctuaryVisual.root.visible = inView
+      this.sanctuaryVisual.seal.visible = !snap.isSanctuaryActive && lodDetail < 0.99
+      this.sanctuaryVisual.seal.alpha = 1 - lodDetail
+      this.sanctuaryVisual.idleSprite.alpha = lodDetail
       const plateAlpha = (snap.isSanctuaryActive || snap.isSanctuarySelected) ? activePlateFade : islandPlateFade
 
       if (inView && plateAlpha > 0.01) {
@@ -1250,6 +1261,7 @@ export class ScrollWorldEngine {
 
     if (this.sanctuaryVisual) {
       this.sanctuaryVisual.ownedIdleTex?.destroy(true)
+      this.sanctuaryVisual.seal.texture.destroy(true)
       this.sanctuaryVisual.ownedNameplateTex?.destroy(true)
     }
 

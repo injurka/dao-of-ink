@@ -104,13 +104,19 @@ describe('scroll research rules', () => {
         .every(scroll => allCharacters.find(character => character.id === scroll.targetCharacterId)?.hskLevel === level)).toBe(true)
 
       for (const scroll of scrolls) {
-        const { nodes: board, radius } = game.createBoard(scroll.targetCharacterId, false, scroll.chapter)
+        const { nodes: board, radius } = game.createBoard(
+          scroll.targetCharacterId,
+          false,
+          scroll.chapter,
+          0,
+        )
         const pool = allCharacters
           .filter(c => c.hskLevel && c.hskLevel <= level && c.id !== scroll.targetCharacterId)
           .map(c => c.char)
-        const start = board.find(node => node.q === 0 && node.r === -radius)?.character
+        const anchors = board.filter(node => node.type === 'anchor')
+        const start = anchors[0]?.character
+        const end = anchors[1]?.character
         const centerTarget = board.find(node => node.q === 0 && node.r === 0)
-        const end = board.find(node => node.q === 0 && node.r === radius)?.character
         const minDistinct = scroll.studyUnlock!.minDistinctTablets
         const stepsPerSide = radius - 1
 
@@ -168,18 +174,40 @@ describe('scroll research rules', () => {
         expect(upperChain, scroll.id).not.toBeNull()
         expect(lowerChain, scroll.id).not.toBeNull()
 
-        const pathByR = new Map<number, string>()
+        // Проверяем каждую пару поворота и угла на настоящем рецепте главы.
+        const patterns = new Set<string>()
 
-        for (let step = 0; step < stepsPerSide; step++) {
-          pathByR.set(-radius + 1 + step, upperChain![step]!)
-          pathByR.set(1 + step, lowerChain![step]!)
+        for (let layout = 0; layout < 6 * radius * radius; layout++) {
+          const { nodes } = game.createBoard(
+            scroll.targetCharacterId,
+            false,
+            scroll.chapter,
+            layout,
+          )
+          const parts = nodes.filter(cell => cell.type === 'anchor')
+          const first = parts.find(cell => cell.character === start)!
+          const last = parts.find(cell => cell !== first)!
+          patterns.add(parts.map(n => n.id).join('/'))
+          expect(first.q * last.r).not.toBe(first.r * last.q)
+          const distance = (n: PuzzleNode) => Math.max(Math.abs(n.q), Math.abs(n.r), Math.abs(n.q + n.r))
+
+          function place(from: PuzzleNode, glyphs: string[]) {
+            let prev = from
+
+            for (const glyph of glyphs) {
+              const next = nodes.find(n => !n.character && distance(n) === distance(prev) - 1
+                && Math.max(Math.abs(n.q - prev.q), Math.abs(n.r - prev.r), Math.abs(n.q + n.r - prev.q - prev.r)) === 1)!
+              next.character = glyph
+              prev = next
+            }
+          }
+
+          place(first, upperChain!)
+          place(last, [...lowerChain!].reverse())
+          expect(game.evaluate(nodes, minDistinct).isFinished, scroll.id).toBe(true)
         }
 
-        const solution = board.map(node => node.q === 0 && node.type === 'empty'
-          ? { ...node, character: pathByR.get(node.r) }
-          : node)
-
-        expect(game.evaluate(solution, minDistinct).isFinished).toBe(true)
+        expect(patterns.size).toBe(6 * radius * radius)
       }
     }
   })

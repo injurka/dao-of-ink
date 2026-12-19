@@ -32,7 +32,8 @@ const branchLesson = computed<StudyLesson>(() => ({
   category: 'Ветвь Трактата',
   intro: props.branch.group.description,
   sections: [
-    { title: 'Как читать древо', text: 'Линия показывает, что один знак входит в состав другого. Выберите составной знак, чтобы увидеть его части и родственные страницы.' },
+    { title: 'Как читать древо', text: 'Золотые линии ведут от частей к составным знакам. Бирюзовый пунктир соединяет формы одного ключа. Число у знака показывает, сколько других знаков содержат его или его формы в выбранном разделе.' },
+    { title: 'Как исследовать ветвь', text: 'Выберите знак, чтобы раскрыть его состав и все сочетания. Большие семейства можно прокручивать. Нажмите на прицел рядом с сочетанием, чтобы найти его на схеме. Масштаб меняется кнопками или двумя пальцами.' },
     { title: 'Что искать в знаке', text: 'Знакомая часть может подсказать значение или звучание. В словаре можно проверить чтение знака и посмотреть, как он употребляется.' },
   ],
 }))
@@ -59,7 +60,7 @@ function addBranchExamples(lesson: StudyLesson): StudyLesson {
 </script>
 
 <template>
-  <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/8 bg-black/22 px-3 py-2 sm:gap-3 sm:px-4">
+  <header class="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 border-b border-white/8 bg-black/22 px-3 py-2 sm:gap-3 sm:px-4">
     <button
       v-if="detailOpen"
       type="button"
@@ -86,7 +87,7 @@ function addBranchExamples(lesson: StudyLesson): StudyLesson {
       <span>К ветвям</span>
     </button>
 
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <div class="flex min-w-0 grow basis-[65%] items-center gap-2 sm:basis-72">
       <div
         class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-300/30 bg-[#251b12] text-base text-amber-300 sm:flex"
         aria-hidden="true"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TreatiseBranchGraph, TreatiseBranchProgress, TreatiseGraphNode } from '@dao-of-ink/domain'
+import type { TreatiseBranchProgress, TreatiseFamilyGraph, TreatiseGraphNode } from '@dao-of-ink/domain'
 import type { TreatiseCompositionPart } from '../../model'
 import { mysteryScrolls } from '@dao-of-ink/data'
 import { formatHskLevel, formatTierStep } from '@dao-of-ink/domain'
@@ -12,7 +12,7 @@ import { getBranchIconClass } from '../../lib/branch-icons'
 
 interface Props {
   node: TreatiseGraphNode | null
-  graph: TreatiseBranchGraph
+  graph: TreatiseFamilyGraph
   revealAll: boolean
   /** Ветвь, чьё древо показано: без выбранного знака карточка рассказывает о ней. */
   branch: TreatiseBranchProgress
@@ -28,6 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (event: 'select', characterId: string): void
+  (event: 'locate', index: number): void
   (event: 'close'): void
   (event: 'inspect', characterId: string): void
   (event: 'goToBranch', groupId: string, characterId: string): void
@@ -63,14 +64,17 @@ const parts = computed<TreatiseCompositionPart[]>(() => {
   })
 })
 
-const children = computed(() => {
-  if (!props.node)
-    return []
+const forms = computed(() => {
+  const id = props.node?.character.id
 
-  return props.graph.edges
-    .filter(edge => edge.fromId === props.node!.character.id)
-    .map(edge => ({ edge, node: props.graph.nodes.find(item => item.character.id === edge.toId) ?? null }))
-    .filter((item): item is { edge: TreatiseBranchGraph['edges'][number], node: TreatiseGraphNode } => item.node !== null)
+  return props.graph.edges.filter(edge => edge.variant && (edge.fromId === id || edge.toId === id))
+    .map(edge => props.graph.nodes.find(item => item.character.id === (edge.fromId === id ? edge.toId : edge.fromId))!)
+})
+
+const children = computed(() => {
+  const byId = new Map(props.graph.nodes.map(n => [n.character.id, n]))
+
+  return props.graph.childIds.map(id => byId.get(id)!)
 })
 
 const homeBranchName = computed(() => {
@@ -250,27 +254,51 @@ const memoryClass = computed(() => {
         </div>
       </div>
 
+      <div v-if="forms.length" class="mt-3 flex flex-wrap items-center gap-2 text-xs text-teal-200">
+        Формы ключа
+        <button
+          v-for="form in forms"
+          :key="form.character.id"
+          type="button"
+          class="rounded-lg border border-dashed border-teal-200/50 px-2 py-1 text-base"
+          @click="emit('select', form.character.id)"
+        >
+          {{ revealAll || form.slot.isUnlocked ? form.character.char : '？' }}
+        </button>
+      </div>
+
       <div
         v-if="children.length > 0"
         class="mt-3"
       >
         <h5 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-          Выросло из знака
+          Все сочетания · {{ children.length }}
         </h5>
-        <div class="mt-1.5 flex flex-wrap items-center gap-1">
-          <button
-            v-for="item in children"
-            :key="item.edge.id"
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-black/25 px-2 py-1 text-xs text-stone-100 transition-colors hover:border-amber-300/50 hover:text-amber-100"
-            @click="emit('select', item.node.character.id)"
+        <div class="mt-1.5 grid max-h-52 grid-cols-1 gap-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#916b41_transparent]" role="list" aria-label="Все сочетания">
+          <div
+            v-for="(item, index) in children"
+            :key="item.character.id"
+            role="listitem"
+            class="flex min-w-0 items-center rounded-lg border border-white/12 bg-black/25"
           >
-            <span
-              class="text-base leading-none"
-              lang="zh-Hans"
-            >{{ item.node.character.char }}</span>
-            <span class="text-[11px] text-stone-400">{{ item.node.character.translation }}</span>
-          </button>
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-stone-100 hover:bg-amber-400/10"
+              @click="emit('select', item.character.id)"
+            >
+              <span class="text-lg text-amber-100" lang="zh-Hans">{{ revealAll || item.slot.isUnlocked ? item.character.char : '？' }}</span>
+              <span class="truncate text-[11px] text-stone-300" :title="revealAll || item.slot.isUnlocked ? item.character.translation : undefined">{{ revealAll || item.slot.isUnlocked ? item.character.translation : 'Скрытый знак' }}</span>
+            </button>
+            <button
+              type="button"
+              title="Найти на схеме"
+              :aria-label="`Найти на схеме ${revealAll || item.slot.isUnlocked ? item.character.char : 'скрытый знак'}`"
+              class="grid size-8 shrink-0 place-items-center rounded-lg text-amber-200/80 hover:bg-amber-400/10"
+              @click="emit('locate', index)"
+            >
+              <span class="i-mdi-target" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -400,7 +428,7 @@ const memoryClass = computed(() => {
 
       <p class="m-0 mt-3 border-t border-white/8 pt-3 text-[11px] leading-relaxed text-stone-400">
         <template v-if="graph.layers.length > 0">
-          Наведите на знак в древе, чтобы подсветить родословную, или выберите его для подробностей.
+          Выберите знак на схеме или в списке ниже, чтобы увидеть его семейство. Перетаскивайте схему мышью и меняйте масштаб колёсиком или двумя пальцами.
         </template>
         <template v-else>
           Выберите страницу, чтобы увидеть её состояние и способ восстановления.

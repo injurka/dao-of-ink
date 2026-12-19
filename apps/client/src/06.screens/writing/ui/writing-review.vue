@@ -522,9 +522,7 @@ useResizeObserver(promptRow, fitPrompt)
                   </span>
                   <span v-if="saveFailed" class="text-xs text-[#efb8ca]">Ошибка сохранения</span>
                   <span v-else-if="earned" class="text-xs text-[#aee4ef]">+{{ earned }} туши</span>
-                  <span v-else-if="answer === question.quiz.correctChoice && !question.isFreePractice && inventory.ink >= inventory.inkCapacity" class="text-xs text-[#c6dce9]">Флакон полон</span>
                 </template>
-                <span v-else-if="inventory.ink >= inventory.inkCapacity" class="rounded-md bg-sky-950/90 px-2 py-0.5 text-xs text-sky-100">Флакон полон</span>
               </p>
               <div class="mt-1 flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug" :class="{ invisible: answer === undefined }">
                 <span v-if="question.quiz.promptLang !== 'zh'" lang="zh-Hans" class="font-mono text-base">{{ question.quiz.item.char }}</span>

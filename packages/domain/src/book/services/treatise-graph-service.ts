@@ -105,7 +105,16 @@ export function buildTreatiseBranchGraph(
     .filter(node => node.isOwn && node.isIsolated && usedAsComponent.has(node.character.id))
     .length
 
-  const tiers = [...new Set(connected.map(node => node.character.tier))].sort((a, b) => a - b)
+  return {
+    ...positionTree(connected, edges),
+    group: branch.group,
+    nodes: [...nodeById.values()],
+    pendingLinkCount,
+  }
+}
+
+export function positionTree(connected: TreatiseGraphNode[], edges: TreatiseGraphEdge[]) {
+  const tiers = [...new Set(connected.map(node => node.row ?? node.character.tier))].sort((a, b) => a - b)
   const layout = layoutTreatiseTree(connected, edges, new Map(tiers.map((tier, index) => [tier, index] as const)))
 
   for (const node of connected) {
@@ -117,15 +126,12 @@ export function buildTreatiseBranchGraph(
     edge.via = layout.viaByEdge.get(edge.id) ?? []
 
   return {
-    group: branch.group,
-    nodes: [...nodeById.values()],
     layers: tiers.map(tier => ({
       tier,
-      nodes: connected.filter(node => node.character.tier === tier).sort((a, b) => a.x - b.x),
+      nodes: connected.filter(node => (node.row ?? node.character.tier) === tier).sort((a, b) => a.x - b.x),
     })),
     edges,
     width: connected.length > 0 ? layout.width : 0,
-    pendingLinkCount,
   }
 }
 

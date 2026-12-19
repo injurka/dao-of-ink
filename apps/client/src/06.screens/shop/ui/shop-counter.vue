@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InspectionSubmission } from '@dao-of-ink/domain'
 import { meaningTags } from '@dao-of-ink/data'
-import { getSpellFormulaById, MASTER_SEAL_BONUS_PERCENT } from '@dao-of-ink/domain'
+import { finalGuest, getSpellFormulaById, MASTER_SEAL_BONUS_PERCENT, passTrials } from '@dao-of-ink/domain'
 import KitPanelScroll from '~/01.kit/kit-panel-scroll/ui/kit-panel-scroll.vue'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
@@ -11,6 +11,7 @@ import { useShopStore } from '~/04.features/shop/model/shop.store'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import DictionaryLink from '~/05.widgets/dictionary-link/ui/dictionary-link.vue'
 import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
+import PassExam from './pass-exam.vue'
 import ShopAudioGuest from './shop-audio-guest.vue'
 import ShopDaySummary from './shop-day-summary.vue'
 import ShopGuestPause from './shop-guest-pause.vue'
@@ -28,6 +29,7 @@ interface Props {
 
 defineProps<Props>()
 
+const exam = useTemplateRef('exam')
 const inventory = useInventoryStore()
 const writing = useWritingStore()
 const ui = useUiStore()
@@ -128,6 +130,12 @@ function handleClearScales() {
   playUiSound('remove')
 }
 async function handleDeliver() {
+  if (shop.currentVisitor?.id === finalGuest && shop.counterAmulet?.text === shop.currentVisitor.studyLine?.target && (inventory.progression.passAnswers ?? 0) < passTrials.length) {
+    exam.value?.open()
+
+    return
+  }
+
   const feedback = await shop.deliverOffer()
 
   if (!feedback)
@@ -174,6 +182,7 @@ function disableLeavingPanel(element: Element) {
 
 <template>
   <div class="parchment-scroll-wrap relative flex max-h-full min-h-0 w-full flex-col">
+    <PassExam v-if="shop.currentVisitor?.id === finalGuest" ref="exam" @deliver="handleDeliver" />
     <Transition
       name="counter-panel"
       mode="out-in"

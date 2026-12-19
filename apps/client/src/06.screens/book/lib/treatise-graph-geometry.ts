@@ -44,7 +44,7 @@ const PADDING = { top: 0.22, bottom: 0.18 }
 export const TREATISE_GRAPH_SIDE_PADDING = 0.3
 
 /** Дистанция между ярусами: под подпись с пиньинем и дугу связи. */
-const LAYER_GAP = 1.5
+const LAYER_GAP = 1.78
 
 const EDGE_INSET = 0.08
 
@@ -119,7 +119,7 @@ export function createTreatiseGraphGeometry(graph: TreatiseBranchGraph, unit: nu
 
     const fromBox = nodeBoxById.get(edge.fromId)!
     const toBox = nodeBoxById.get(edge.toId)!
-    const fromLayer = layerIndexByTier.get(from.character.tier)!
+    const fromLayer = layerIndexByTier.get(from.row ?? from.character.tier)!
     const points: Point[] = [{ x: fromBox.x + fromBox.width / 2, y: fromBox.y - EDGE_INSET * unit }]
 
     edge.via.forEach((cellX, step) => {

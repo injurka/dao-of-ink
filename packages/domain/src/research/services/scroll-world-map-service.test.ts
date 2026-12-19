@@ -66,6 +66,43 @@ describe('scroll world map layout and fog of war', () => {
     expect(visible[0]?.fogState).toBe('glimpse')
   })
 
+  test('keeps the scrolls of each chapter together and its title above revealed islands', () => {
+    const map = buildScrollWorldMap({ scrolls: mysteryScrolls, getStatus: () => 'completed' })
+
+    for (const region of map.regions) {
+      const islands = map.nodes.filter(n => n.regionId === region.id)
+      const ids = new Set(islands.map(n => n.id))
+      const connected = new Set([islands[0]!.id])
+
+      for (let step = 0; step < islands.length; step++) {
+        for (const { fromId, toId } of map.edges) {
+          if (!ids.has(fromId) || !ids.has(toId))
+            continue
+
+          if (connected.has(fromId) || connected.has(toId))
+            connected.add(fromId).add(toId)
+        }
+      }
+
+      expect(connected).toEqual(ids)
+
+      for (const node of islands) {
+        expect(Math.abs(node.x - region.centerX)).toBeLessThan(2000)
+        expect(node.y - node.radius).toBeGreaterThan(region.centerY)
+        expect(node.y - region.centerY).toBeLessThan(3200)
+      }
+    }
+
+    const intro = buildScrollWorldMap({
+      scrolls: mysteryScrolls,
+      getStatus: scroll => scroll.id === ORIGIN_SCROLL_ID ? 'completed' : 'locked-study',
+    })
+    const titles = intro.regions.filter(r => r.visible)
+    expect(titles).toHaveLength(1)
+    expect(titles[0]?.centerX).toBe(0)
+    expect(intro.nodes.map(n => [n.x, n.y])).toEqual(map.nodes.map(n => [n.x, n.y]))
+  })
+
   test('reveals origin scroll cleanly and expands glimpses once completed', () => {
     const mapBeforeCompletion = buildScrollWorldMap({
       scrolls: mysteryScrolls,

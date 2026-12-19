@@ -270,25 +270,25 @@ function orderHeuristically(component: LayoutComponent): void {
   const updateSlots = (layer: readonly LayoutNode[]) => layer.forEach((node, slot) => slots.set(node, slot))
   const slotOf = (node: LayoutNode) => slots.get(node)!
 
-  for (const layer of component.layers)
-    updateSlots(layer)
+  // Перед упорядочиванием ярусов стягиваем связанные группы вместе.
+  // Так общая часть нескольких знаков не растягивает ветку через весь лист.
+  const neighbors = new Map<LayoutNode, LayoutNode[]>()
 
-  function sortBy(layer: LayoutNode[], anchorsOf: ReadonlyMap<LayoutNode, LayoutNode[]>) {
-    const ranks = new Map(layer.map((node) => {
-      const anchors = anchorsOf.get(node)
-
-      return [node, anchors?.length ? mean(anchors.map(slotOf)) : slotOf(node)]
-    }))
-    layer.sort((a, b) => ranks.get(a)! - ranks.get(b)! || compareSortKey(a, b))
-    updateSlots(layer)
+  for (const layer of component.layers) {
+    layer.forEach((node, slot) => {
+      node.x = (slot + 0.5) / layer.length
+      neighbors.set(node, [...parentsOf.get(node) ?? [], ...childrenOf.get(node) ?? []])
+    })
   }
 
-  for (let sweep = 0; sweep < 4; sweep += 1) {
-    for (let index = 1; index < component.layers.length; index += 1)
-      sortBy(component.layers[index]!, parentsOf)
+  for (let round = 0; round < 64; round++) {
+    for (const [node, group] of neighbors)
+      node.x = group.reduce((sum, other) => sum + other.x, 0) / group.length
+  }
 
-    for (let index = component.layers.length - 2; index >= 0; index -= 1)
-      sortBy(component.layers[index]!, childrenOf)
+  for (const layer of component.layers) {
+    layer.sort((a, b) => a.x - b.x)
+    updateSlots(layer)
   }
 
   function crossingDelta(a: readonly LayoutNode[], b: readonly LayoutNode[]) {
@@ -376,7 +376,7 @@ export function layoutTreatiseTree(nodes: readonly TreatiseGraphNode[], edges: r
     realByKey.set(node.character.id, {
       key: node.character.id,
       node,
-      layer: layerOfTier.get(node.character.tier)!,
+      layer: layerOfTier.get(node.row ?? node.character.tier)!,
       sortKey: [node.isOwn ? 0 : 1, node.character.strokeCount, node.character.id],
       x: 0,
     })

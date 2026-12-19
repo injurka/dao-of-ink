@@ -82,3 +82,22 @@ it('round trips the learning maps, solutions, shift, phrases and mistakes throug
   expect(() => parseBackup(exportGame({ ...state, studyHistory: { ...state.studyHistory!, correct: 100 } }))).toThrow()
   expect(() => parseBackup(exportGame({ ...state, coins: -1 }))).toThrow()
 })
+
+it('returns reserved tablets once and keeps the final exam progress in a legacy save', () => {
+  const slot = useGameSlot()
+  const state = {
+    ...createInitialGameState(),
+    quantities: { 'R-shui': 2 },
+    craftedAmulets: tutorialSkipAmulets().map(item => ({ ...item, thread: 'tide' })),
+    courtyard: { trials: 3, garden: { signs: ['shore', 'lamp', 'tree'] } },
+  }
+  slot.restoreState(parseBackup(exportGame(state)))
+  const copy = slot.snapshot()
+  expect(copy).not.toHaveProperty('courtyard')
+  expect(copy.craftedAmulets).toEqual(tutorialSkipAmulets())
+  expect(copy.quantities).toEqual({ 'R-shui': 3, 'R-yue': 1, 'R-mu': 1 })
+  expect(copy.progression.passAnswers).toBe(3)
+  slot.restoreState(parseBackup(exportGame(copy)))
+  expect(slot.snapshot()).toEqual(copy)
+  expect(() => parseBackup(exportGame({ ...copy, progression: { ...copy.progression, passAnswers: 6 } }))).toThrow()
+})

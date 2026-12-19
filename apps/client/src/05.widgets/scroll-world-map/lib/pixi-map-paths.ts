@@ -26,8 +26,8 @@ interface BannerEntry {
   signature: string
   region: ScrollWorldRegion
   sprite: Sprite
-  width: number
-  height: number
+  full: ReturnType<typeof createRegionBannerTexture>
+  seal: ReturnType<typeof createRegionBannerTexture>
 }
 
 function drawDashedCircle(
@@ -193,6 +193,7 @@ export class PixiMapPaths {
 
   private readonly cartographyGraphics = new Graphics({ label: 'cartography-rings' })
   private readonly edgesGraphics = new Graphics({ label: 'constellation-edges' })
+  private readonly distantPaths = new Graphics({ label: 'distant-trails' })
   private readonly pulsesContainer = new Container({ label: 'qi-pulses' })
 
   private readonly sharedTextures: SharedMapTextures
@@ -201,11 +202,18 @@ export class PixiMapPaths {
   private readonly bannerMap = new Map<string, BannerEntry>()
   private animatedCurves: AnimatedEdgeCurve[] = []
   private lastEdgesSignature = ''
+  private bannerCamera: CameraSnapshot | null = null
+  private obstacles: { x: number, y: number, radius: number }[] = []
 
   constructor(sharedTextures: SharedMapTextures, uiDpr: number) {
     this.sharedTextures = sharedTextures
     this.uiDpr = uiDpr
-    this.container.addChild(this.cartographyGraphics, this.edgesGraphics, this.pulsesContainer)
+    this.container.addChild(
+      this.cartographyGraphics,
+      this.distantPaths,
+      this.edgesGraphics,
+      this.pulsesContainer,
+    )
     this.buildCartographyBackdrop()
   }
 
@@ -261,6 +269,12 @@ export class PixiMapPaths {
     sanctuaryPosition: { x: number, y: number, radius: number },
     showSanctuary: boolean,
   ) {
+    this.bannerCamera = null
+    this.obstacles = nodes.filter(node => node.fogState !== 'hidden')
+
+    if (showSanctuary)
+      this.obstacles.push(sanctuaryPosition)
+
     this.syncEdges(
       nodes,
       edges,
@@ -286,6 +300,7 @@ export class PixiMapPaths {
     this.lastEdgesSignature = sig
     const g = this.edgesGraphics
     g.clear()
+    this.distantPaths.clear()
     this.animatedCurves = []
 
     if (showSanctuary) {
@@ -337,7 +352,7 @@ export class PixiMapPaths {
           to.x,
           to.y,
         )
-        g.stroke({ width: 16, color: 0xD7AE62, alpha: 0.16, cap: 'round' })
+        g.stroke({ width: 14, color: 0x372912, alpha: 0.34, cap: 'round' })
 
         g.moveTo(from.x, from.y)
         g.quadraticCurveTo(
@@ -346,7 +361,13 @@ export class PixiMapPaths {
           to.x,
           to.y,
         )
-        g.stroke({ width: 5.4, color: 0xE6C47C, alpha: 0.82, cap: 'round' })
+        g.stroke({ width: 5.5, color: 0xEDD092, alpha: 0.94, cap: 'round' })
+        this.distantPaths.moveTo(from.x, from.y).quadraticCurveTo(
+          cx,
+          cy,
+          to.x,
+          to.y,
+        ).stroke({ width: from.regionId === to.regionId ? 23 : 15, color: 0xEDD092, alpha: 0.78, cap: 'round' })
 
         this.animatedCurves.push({
           fromX: from.x,
@@ -373,13 +394,19 @@ export class PixiMapPaths {
           cy,
           to.x,
           to.y,
-          16,
-          12,
+          24,
+          14,
           0x71B48E,
-          5.2,
+          6,
           0.72,
           0.72,
         )
+        this.distantPaths.moveTo(from.x, from.y).quadraticCurveTo(
+          cx,
+          cy,
+          to.x,
+          to.y,
+        ).stroke({ width: 18, color: 0x80D7A6, alpha: 0.7, cap: 'round' })
 
         this.animatedCurves.push({
           fromX: from.x,
@@ -451,7 +478,8 @@ export class PixiMapPaths {
       }
 
       if (existing) {
-        existing.sprite.texture.destroy(true)
+        existing.full.texture.destroy(true)
+        existing.seal.texture.destroy(true)
         this.bannersContainer.removeChild(existing.sprite)
         existing.sprite.destroy()
       }
@@ -466,8 +494,8 @@ export class PixiMapPaths {
         signature: sig,
         region,
         sprite,
-        width: baked.width,
-        height: baked.height,
+        full: baked,
+        seal: createRegionBannerTexture(region, this.uiDpr, true),
       })
     }
 
@@ -475,7 +503,8 @@ export class PixiMapPaths {
       if (activeIds.has(id))
         continue
 
-      entry.sprite.texture.destroy(true)
+      entry.full.texture.destroy(true)
+      entry.seal.texture.destroy(true)
       this.bannersContainer.removeChild(entry.sprite)
       entry.sprite.destroy()
       this.bannerMap.delete(id)
@@ -483,13 +512,16 @@ export class PixiMapPaths {
   }
 
   public invalidateTextTextures() {
+    this.bannerCamera = null
+
     for (const [id, entry] of this.bannerMap) {
-      entry.sprite.texture.destroy(true)
+      entry.full.texture.destroy(true)
+      entry.seal.texture.destroy(true)
       const baked = createRegionBannerTexture(entry.region, this.uiDpr)
+      entry.full = baked
+      entry.seal = createRegionBannerTexture(entry.region, this.uiDpr, true)
       entry.sprite.texture = baked.texture
       entry.sprite.setSize(baked.width, baked.height)
-      entry.width = baked.width
-      entry.height = baked.height
       this.bannerMap.set(id, entry)
     }
   }
@@ -497,6 +529,7 @@ export class PixiMapPaths {
   public update(timeSec: number, cam: CameraSnapshot, reducedMotion: boolean) {
     const visibleRect: WorldRect = cam.visibleWorldRect
     const cameraScale = cam.scale
+    this.distantPaths.alpha = Math.max(0, Math.min(1, (0.18 - cameraScale) / 0.1))
 
     // Update Qi trail flow orbs
     const pulsesPerEdge = 2
@@ -548,36 +581,66 @@ export class PixiMapPaths {
       }
     }
 
-    // Update 1:1 Retina screen-space regional banners (sharp at every zoom level!)
-    const bannerAlpha = cameraScale <= 0.5
-      ? 0.96
-      : cameraScale >= 0.8
-        ? 0.32
-        : 0.96 - ((cameraScale - 0.5) / 0.3) * 0.64
+    const previous = this.bannerCamera
+
+    if (previous && previous.scale === cameraScale && previous.offsetX === cam.offsetX && previous.offsetY === cam.offsetY
+      && previous.viewportWidth === cam.viewportWidth && previous.viewportHeight === cam.viewportHeight) {
+      return
+    }
+
+    this.bannerCamera = cam
+    // На общем плане оставляем печати глав. При приближении уступаем место карточкам знаков.
+    const compact = cameraScale < 0.045
+    const scale = compact ? Math.min(1, cameraScale * 36) : Math.min(1, cameraScale / 0.065)
+    const alpha = Math.min(1, (0.31 - cameraScale) / 0.1)
+    const placed: { x: number, y: number, w: number, h: number }[] = []
 
     for (const entry of this.bannerMap.values()) {
-      const sx = entry.region.centerX * cameraScale + cam.offsetX
-      const sy = (entry.region.centerY - 48) * cameraScale + cam.offsetY
-      const halfW = entry.width / 2
-      const halfH = entry.height / 2
-      const inView = sx + halfW >= -20
-        && sx - halfW <= cam.viewportWidth + 20
-        && sy + halfH >= -20
-        && sy - halfH <= cam.viewportHeight + 20
+      const { sprite, region } = entry
+      const { width, height, texture } = compact ? entry.seal : entry.full
+      const w = width * scale / 2
+      const h = height * scale / 2
+      const center = region.centerX * cameraScale + cam.offsetX
+      const y = region.centerY * cameraScale + cam.offsetY - Math.max(0, h + (compact ? 1 : 5) - 320 * cameraScale)
 
-      entry.sprite.visible = inView
+      sprite.visible = false
 
-      if (!inView)
+      if (alpha <= 0 || center + w < 0 || center - w > cam.viewportWidth || y + h < 0 || y - h > cam.viewportHeight)
         continue
 
-      entry.sprite.position.set(sx, sy)
-      entry.sprite.alpha = bannerAlpha
+      // На маленьком экране печать может сдвинуться в зазор между соседними свитками.
+      const offsets = compact ? [0, -w, w, -2 * w, 2 * w] : [0]
+      const shift = offsets.find((offset) => {
+        const x = center + offset
+
+        if (placed.some(p => Math.abs(x - p.x) < w + p.w + 6 && Math.abs(y - p.y) < h + p.h + 4))
+          return false
+
+        return !this.obstacles.some((p) => {
+          const dx = Math.max(0, Math.abs(x - (p.x * cameraScale + cam.offsetX)) - w)
+          const dy = Math.max(0, Math.abs(y - (p.y * cameraScale + cam.offsetY)) - h)
+
+          return dx * dx + dy * dy < (p.radius * cameraScale + (compact ? 0.5 : 3)) ** 2
+        })
+      })
+
+      if (shift === undefined)
+        continue
+
+      const x = center + shift
+      placed.push({ x, y, w, h })
+      sprite.visible = true
+      sprite.texture = texture
+      sprite.setSize(w * 2, h * 2)
+      sprite.position.set(x, y)
+      sprite.alpha = alpha
     }
   }
 
   public destroy() {
     for (const entry of this.bannerMap.values()) {
-      entry.sprite.texture.destroy(true)
+      entry.full.texture.destroy(true)
+      entry.seal.texture.destroy(true)
       entry.sprite.destroy()
     }
 
