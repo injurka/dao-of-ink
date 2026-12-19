@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { progressionPlan } from '@dao-of-ink/data'
 import { buildTreatiseOverview } from '@dao-of-ink/domain'
+import KitSceneAir from '~/01.kit/kit-scene-background/ui/kit-scene-air.vue'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
@@ -83,7 +84,7 @@ function setTab(tab: BookTab) {
     return
 
   activeTab.value = tab
-  playUiSound('select')
+  playUiSound('page')
 }
 function handleInspectCharacter(characterId: string) {
   if (isBookGuide.value && characterId === 'R-shui')
@@ -133,6 +134,7 @@ function returnToActivity() {
       <div
         class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,115,45,0.16),transparent_60%),linear-gradient(180deg,rgba(14,10,7,0.58)_0%,rgba(14,10,7,0.34)_35%,rgba(12,8,5,0.68)_100%)]"
       />
+      <KitSceneAir scene="book" />
     </div>
 
     <div class="book-shell relative z-10 mx-auto flex min-h-0 w-full max-w-[74rem] flex-1 flex-col gap-3">
@@ -148,7 +150,7 @@ function returnToActivity() {
       <!-- Main Book Folio Card -->
       <section
         aria-label="Книга Дао"
-        class="game-panel-surface flex min-h-0 flex-1 flex-col bg-[#18130e]/84"
+        class="book-folio relative game-panel-surface flex min-h-0 flex-1 flex-col bg-[#18130e]/84"
         :class="activeTab === 'treatise' && 'has-[.treatise-overview]:flex-[0_1_auto]'"
       >
         <!-- Book Top Bar: Tabs + Treatise Progress Meter -->
@@ -338,6 +340,16 @@ function returnToActivity() {
 </template>
 
 <style scoped>
+.book-folio {
+  isolation: isolate;
+  background-image: linear-gradient(115deg, #d98c2e0e, transparent 16%, transparent 84%, #cc88220d);
+}
+.book-folio [role='tab'][aria-selected='true'] {
+  box-shadow:
+    inset 0 -2px #e6b454,
+    inset 0 0 10px #dda33024;
+}
+
 .book-shell {
   --book-edge-x: 0.75rem;
   padding-left: max(var(--book-edge-x), calc(env(safe-area-inset-left, 0px) + 0.5rem));

@@ -107,6 +107,7 @@ const rows = computed(() => {
         :data-mastery="amulet.lastSealedAmulet?.withoutStencil || undefined"
         :data-stamping="stamping || undefined"
       >
+        <KitBrassInlay />
         <div
           :key="amulet.selectedFormulaId ?? 'freehand'"
           class="sheet relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg px-3 py-3 ring-1 ring-amber-950/60 sm:px-4 sm:py-4"
@@ -306,7 +307,10 @@ const rows = computed(() => {
 
 .sheet {
   color: var(--ink);
-  background: radial-gradient(ellipse at 50% 38%, #fbf5e7 0%, #f1e6cf 62%, #e4d4b4 100%);
+  background:
+    url('~/01.kit/kit-scene-background/assets/rice-paper.svg'),
+    radial-gradient(ellipse at 50% 38%, #fbf5e7 0%, #f1e6cf 62%, #e4d4b4 100%);
+  background-blend-mode: soft-light;
   box-shadow: inset 0 0 24px rgb(68 42 16 / 0.22);
   transform-origin: 50% 0;
   animation: hang-paper 380ms ease-out both;

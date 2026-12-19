@@ -1,5 +1,7 @@
 precision highp float;
 uniform float uTime;
+uniform float uPulse;
+uniform vec3 uFlow;
 uniform vec3 uColorDeep;
 uniform vec3 uColorDark;
 uniform vec3 uColorMid;
@@ -7,51 +9,51 @@ uniform vec3 uColorHighlight;
 varying vec2 vUv;
 
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453123);
+    vec3 h = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+    h += dot(h, h.yzx + 33.33);
+    return fract((h.x + h.y) * h.z);
 }
 
 float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    return mix(
+        mix(hash(i), hash(i + vec2(1., 0.)), f.x),
+        mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x),
+        f.y
+    );
 }
 
-float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    mat2 rot = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5));
-    for (int i = 0; i < 5; ++i) {
-        v += a * noise(p);
-        p = rot * p * 2.0 + vec2(100.0);
-        a *= 0.5;
-    }
-    return v;
+// Three octaves per layer. Rotate the grain to break up the grid.
+float wash(vec2 p) {
+    const mat2 turn = mat2(1.6, 1.2, -1.2, 1.6);
+    float v = noise(p) * 0.57;
+    p = turn * p + 7.1;
+    v += noise(p) * 0.29;
+    return v + noise(turn * p) * 0.14;
 }
 
 void main() {
-    vec2 uv = vUv * 2.0; // scale up the pattern
-    
-    vec2 q = vec2(0.0);
-    q.x = fbm(uv + 0.05 * uTime);
-    q.y = fbm(uv + vec2(1.0));
+    float t = uTime * 0.055;
+    vec2 p = vUv * vec2(3.2, 4.1);
+    float back = wash(p * 0.78 + vec2(-t, 0.32 * t));
+    float wind = wash(p + vec2(t * 0.65, back * 1.8 - t)) - 0.5;
+    float silk = wash(p * vec2(1.0, 1.9) + vec2(wind, 2.6 * wind) - t * 1.5);
+    float height = uFlow.x + (vUv.x - 0.5) * uFlow.y;
+    float d = (vUv.y - height) / uFlow.z + wind * 1.8 + (back - 0.5);
+    float banks = 1.0 - smoothstep(0.08, 1.6, abs(d));
+    float veil = banks * smoothstep(0.08, 0.92, silk);
+    float thread = 1.0 - smoothstep(0.0, 0.12, abs(d + silk - 0.55));
 
-    vec2 r = vec2(0.0);
-    r.x = fbm(uv + 1.0 * q + vec2(1.7, 9.2) + 0.1 * uTime);
-    r.y = fbm(uv + 1.0 * q + vec2(8.3, 2.8) + 0.08 * uTime);
+    // A soft wave travelling outwards after a brush stroke or a placed tablet.
+    float pulse = sin(uPulse * 3.141593);
+    float radius = length((vUv - 0.5) * vec2(1.45, 1.0));
+    float wave = pulse * (1.0 - smoothstep(0.0, 0.24, abs(radius - (0.25 + 0.55 * (1.0 - uPulse)))));
 
-    float f = fbm(uv + r);
-    
-    // Daoist Qi mist palette
-    vec3 color = mix(uColorDeep, uColorDark, clamp((f * f) * 3.0, 0.0, 1.0));
-    color = mix(color, uColorMid, clamp(length(q), 0.0, 1.0));
-    color = mix(color, uColorHighlight, clamp(length(r.x) * 1.5, 0.0, 1.0));
-
-    // Premultiplied alpha keeps the background visible through the moving Qi.
-    float alpha = 0.18 + smoothstep(0.2, 0.75, f) * 0.62;
-    gl_FragColor = vec4(color * f * 1.5 * alpha, alpha);
+    vec3 ink = mix(uColorDeep, uColorDark, 0.44 + 0.54 * back);
+    vec3 mist = mix(uColorMid, uColorHighlight, clamp(0.24 + 0.66 * silk + 0.26 * wave, 0.0, 1.0));
+    float light = clamp(0.14 * back + 0.76 * veil + 0.16 * thread + wave * 0.28, 0.0, 1.0);
+    float alpha = 0.48 + 0.13 * wind + 0.1 * veil;
+    gl_FragColor = vec4(mix(ink, mist, light) * alpha, alpha);
 }

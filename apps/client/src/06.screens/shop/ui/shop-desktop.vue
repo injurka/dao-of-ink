@@ -2,6 +2,7 @@
 import type { CharacterData } from '@dao-of-ink/data'
 import type { CraftedAmulet } from '@dao-of-ink/domain'
 import { useMediaQuery } from '@vueuse/core'
+import KitSceneAir from '~/01.kit/kit-scene-background/ui/kit-scene-air.vue'
 import KitSectionHeader from '~/01.kit/kit-section-header/ui/kit-section-header.vue'
 import { getElementCenter, useVfx } from '~/01.kit/kit-vfx'
 import { useCardDrag } from '~/02.shared/composables/use-card-drag'
@@ -10,6 +11,7 @@ import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import { usePavilion } from '~/04.features/shop/model/use-pavilion'
 import DictionaryText from '~/05.widgets/dictionary-link/ui/dictionary-text.vue'
 import shopBg from '../assets/shop-bg.webp'
 import shopCounterBg from '../assets/shop-counter-bg.webp'
@@ -28,9 +30,12 @@ const uiStore = useUiStore()
 const onboarding = useOnboardingStore()
 const inventory = useInventoryStore()
 const shop = useShopStore()
+const { weather, light } = usePavilion()
 const vfx = useVfx()
 const isWideShelf = useMediaQuery('(min-width: 48rem)')
+
 const isShelfDrawerOpen = ref(false)
+
 const drag = useCardDrag<ShopDragItem>({
   vfxTone: 'paper',
   allowTouch: true,
@@ -61,6 +66,7 @@ const drag = useCardDrag<ShopDragItem>({
     return placed
   },
 })
+
 const shelfSection = ref<'signs' | 'amulets'>('signs')
 const announcedStoryKey = ref<string | null>(null)
 
@@ -69,7 +75,6 @@ const hasShelfItems = computed(() => inventory.entries.length > 0
 const isShelfHidden = computed(() => shop.isCounterCheckActive)
 const hideShelfHints = computed(() => Boolean(shop.currentCustomerEntry?.audioChallenge))
 const showShelf = computed(() => hasShelfItems.value && !isShelfHidden.value)
-
 const headerSubtitle = computed(() => {
   if (shop.visitResult)
     return ''
@@ -167,12 +172,10 @@ watch(() => shop.currentVisitorEntry, (guest) => {
   shelfSection.value = guest?.type === 'customer' && guest.customer.requestKind === 'amulet' && !guest.audioChallenge ? 'amulets' : 'signs'
 }, { immediate: true })
 watch(() => shop.visitors[shop.visitorIndex + (shop.currentVisitorEntry ? 1 : 0)], preloadShopSprite, { immediate: true })
-
 watch(showShelf, (visible) => {
   if (!visible)
     isShelfDrawerOpen.value = false
 })
-
 watch(() => [shop.activeStoryVisitor?.id ?? null, shop.visitorIndex, uiStore.currentScreen] as const, async ([storyId, index, screen]) => {
   if (!storyId || screen !== 'shop')
     return
@@ -262,11 +265,9 @@ function getBarterSlot(element: Element | null): number | undefined {
 function handlePointerDownTablet(event: PointerEvent, item: CharacterData) {
   drag.onPointerDown(event, { kind: 'tablet', id: item.id, char: item.char, pinyin: item.pinyin })
 }
-
 function handlePointerDownAmulet(event: PointerEvent, item: CraftedAmulet) {
   drag.onPointerDown(event, { kind: 'amulet', id: item.id, char: item.text, pinyin: item.pinyin })
 }
-
 function handleKeydown(event: KeyboardEvent) {
   if (document.querySelector('dialog[open], [role="dialog"]') || (event.target instanceof HTMLElement && event.target.isContentEditable))
     return
@@ -325,7 +326,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="shop-scene relative flex h-full w-full flex-col overflow-hidden bg-[#1a1008] select-none">
+  <div :data-light="light" :data-weather="weather" class="shop-scene relative flex h-full w-full flex-col overflow-hidden bg-[#1a1008] select-none">
     <!-- LAYER 0: Full-Viewport Illustrated Pavilion Background -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0">
       <img
@@ -333,19 +334,8 @@ onBeforeUnmount(() => {
         alt=""
         class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom"
       >
-      <div
-        class="absolute inset-0"
-        style="background: linear-gradient(180deg, rgba(22, 11, 4, 0.56) 0%, rgba(22, 11, 4, 0.08) 22%, rgba(22, 11, 4, 0) 68%, rgba(16, 8, 3, 0.52) 100%);"
-      />
-    </div>
-
-    <!-- LAYER 1: Ambient Floating Golden Sunbeams -->
-    <div aria-hidden="true" class="ambient-motes pointer-events-none absolute inset-0 z-[2] overflow-hidden">
-      <span class="mote mote-1" />
-      <span class="mote mote-2" />
-      <span class="mote mote-3" />
-      <span class="mote mote-4" />
-      <span class="mote mote-5" />
+      <div class="sky" />
+      <KitSceneAir scene="shop" :weather="weather" />
     </div>
 
     <!-- LAYER 2: Living Illustrated NPC Character (Buyer or Wandering Monk) standing BEHIND the wooden counter -->
@@ -375,6 +365,8 @@ onBeforeUnmount(() => {
         class="shop-bg-img absolute inset-0 h-full w-full object-cover object-bottom"
       >
     </div>
+
+    <div aria-hidden="true" class="counter-light pointer-events-none absolute inset-0 z-[9]" />
 
     <!-- LAYER 5: Unified Section Header + Mobile Shelf Toggle -->
     <div class="shop-topbar relative z-30 flex shrink-0 flex-col items-center">
@@ -527,44 +519,74 @@ onBeforeUnmount(() => {
   animation: npc-breathe 5.2s ease-in-out infinite;
 }
 
-.mote {
+.sky,
+.sky::before,
+.sky::after {
   position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 245, 198, 0.9) 0%, rgba(255, 210, 110, 0) 70%);
-  animation: mote-drift 11s ease-in-out infinite;
+  inset: 0;
+}
+.sky {
+  background:
+    linear-gradient(180deg, #190f07a8, #31170408 24%, transparent 64%, #1b0c05a1),
+    radial-gradient(ellipse at 34% 20%, #ffdaa14d, transparent 48%);
+}
+.sky::before,
+.sky::after {
+  content: '';
+  opacity: 0;
+}
+.sky::before {
+  background:
+    linear-gradient(158deg, #732c3f91, #ffae474f 37%, #79232066 72%),
+    radial-gradient(ellipse at 46% 31%, #ffdb78, transparent 37%);
+}
+.sky::after {
+  background: linear-gradient(#0b173eda, #35325891 42%, #171432ba);
+}
+.counter-light {
+  background:
+    linear-gradient(180deg, transparent 68%, #39130428), radial-gradient(ellipse at 23% 86%, #ffcb5845, transparent 31%);
+}
+.shop-scene[data-weather] {
+  --sun: 0.15;
+}
+.shop-scene[data-weather] .sky {
+  background: linear-gradient(#1b223b96, #34465c60 40%, #53607950 68%, #1b0c05a1);
+}
+.shop-scene[data-light='noon'] .sky::before {
+  opacity: 0.25;
+}
+.shop-scene[data-light='sunset'] .sky::before,
+.shop-scene[data-light='dusk'] .sky::after {
+  opacity: 1;
+}
+.shop-scene[data-light='sunset'] .counter-light {
   opacity: 0.65;
 }
+.shop-scene[data-light='dusk'] .counter-light {
+  opacity: 0.1;
+}
+.shop-scene[data-light='dusk'] .shop-bg-img {
+  filter: brightness(0.68) saturate(0.8);
+}
+.shop-scene[data-light='dusk'] {
+  --sun: 0;
+}
+.shop-scene[data-light='sunset'] {
+  --sun: 0.55;
+}
 
-.mote-1 {
-  left: 14%;
-  top: 28%;
-  animation-delay: 0s;
+.sky::before,
+.sky::after,
+.counter-light,
+.shop-bg-img {
+  transition:
+    opacity var(--light-time, 0s),
+    filter var(--light-time, 0s);
 }
-.mote-2 {
-  left: 34%;
-  top: 18%;
-  animation-delay: -2.4s;
-  animation-duration: 13s;
-}
-.mote-3 {
-  left: 52%;
-  top: 32%;
-  animation-delay: -5.1s;
-  animation-duration: 9.5s;
-}
-.mote-4 {
-  left: 24%;
-  top: 52%;
-  animation-delay: -7.2s;
-  animation-duration: 12s;
-}
-.mote-5 {
-  left: 68%;
-  top: 22%;
-  animation-delay: -3.8s;
-  animation-duration: 14s;
+.npc-sprite-regular,
+.npc-sprite-large {
+  animation-play-state: var(--scene-play, running);
 }
 
 @keyframes npc-breathe {
@@ -574,18 +596,6 @@ onBeforeUnmount(() => {
   }
   50% {
     transform: translateY(-4px);
-  }
-}
-
-@keyframes mote-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.9);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translate3d(18px, -24px, 0) scale(1.25);
-    opacity: 0.85;
   }
 }
 
@@ -683,8 +693,7 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .npc-sprite-regular,
-  .npc-sprite-large,
-  .mote {
+  .npc-sprite-large {
     animation: none;
   }
 }

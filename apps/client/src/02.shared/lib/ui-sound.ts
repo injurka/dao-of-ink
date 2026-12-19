@@ -1,9 +1,16 @@
-import { preferences } from './game-preferences'
+import { tone } from './soundscape/voices'
 
-type UiSound = 'select' | 'place' | 'remove' | 'wood' | 'seal' | 'ink-drop' | 'ink-grind' | 'ink-dip' | 'ink-brush' | 'ink-wipe'
+type UiSound = 'page' | 'select' | 'place' | 'remove' | 'wood' | 'seal' | 'ink-drop' | 'ink-grind' | 'ink-dip' | 'ink-brush' | 'ink-wipe'
 
 const soundPresets: Record<UiSound, { from: number, to: number, duration: number, volume: number, wave?: OscillatorType }> = {
-  'select': { from: 720, to: 960, duration: 0.1, volume: 0.035 },
+  'page': { from: 1250, to: 3600, duration: 0.26, volume: 0.075 },
+  'select': {
+    from: 790,
+    to: 455,
+    duration: 0.072,
+    volume: 0.046,
+    wave: 'triangle',
+  },
   'place': { from: 490, to: 740, duration: 0.16, volume: 0.045 },
   'remove': { from: 460, to: 280, duration: 0.13, volume: 0.035 },
   'wood': {
@@ -52,17 +59,48 @@ const soundPresets: Record<UiSound, { from: number, to: number, duration: number
   },
 }
 
-let audioContext: AudioContext | undefined
-let frictionBuffer: AudioBuffer | undefined
+interface UiOutput {
+  ctx: AudioContext
+  actions: GainNode
+  noise: AudioBuffer
+}
 
-export function playUiSound(sound: UiSound) {
-  if (typeof window === 'undefined' || !window.AudioContext || !preferences.value.sound)
+let output: UiOutput | null = null
+
+export function setUiOutput(value: UiOutput | null) {
+  output = value
+}
+
+export function playUiSound(sound: UiSound | 'coins') {
+  if (!output)
     return
 
-  audioContext ??= new window.AudioContext()
+  const { ctx: audioContext, actions, noise } = output
 
-  if (audioContext.state === 'suspended')
-    void audioContext.resume().catch(() => {})
+  if (sound === 'coins') {
+    for (const [delay, hz] of [[0, 1130], [0.07, 1480], [0.154, 1270]]) {
+      tone(
+        actions,
+        audioContext.currentTime + delay,
+        hz,
+        hz,
+        0.035,
+        0.38,
+        0.002,
+      )
+      tone(
+        actions,
+        audioContext.currentTime + delay,
+        hz * 2.45,
+        hz * 2.45,
+        0.013,
+        0.21,
+        0.002,
+      )
+    }
+
+    return
+  }
 
   const preset = soundPresets[sound]
   const startAt = audioContext.currentTime
@@ -72,10 +110,15 @@ export function playUiSound(sound: UiSound) {
   gain.gain.exponentialRampToValueAtTime(preset.volume, startAt + 0.012)
   gain.gain.exponentialRampToValueAtTime(0.0001, startAt + preset.duration)
 
-  gain.connect(audioContext.destination)
+  gain.connect(actions)
 
-  if (sound === 'ink-grind' || sound === 'ink-brush' || sound === 'ink-wipe') {
-    playFriction(audioContext, gain, preset)
+  if (sound === 'page' || sound === 'ink-grind' || sound === 'ink-brush' || sound === 'ink-wipe') {
+    playFriction(
+      audioContext,
+      gain,
+      noise,
+      preset,
+    )
 
     return
   }
@@ -89,15 +132,12 @@ export function playUiSound(sound: UiSound) {
   oscillator.stop(startAt + preset.duration + 0.01)
 }
 
-function playFriction(context: AudioContext, gain: GainNode, preset: typeof soundPresets[UiSound]) {
-  if (!frictionBuffer) {
-    frictionBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate)
-    const samples = frictionBuffer.getChannelData(0)
-
-    for (let i = 0; i < samples.length; i++)
-      samples[i] = Math.random() * 2 - 1
-  }
-
+function playFriction(
+  context: AudioContext,
+  gain: GainNode,
+  frictionBuffer: AudioBuffer,
+  preset: typeof soundPresets[UiSound],
+) {
   const source = context.createBufferSource()
   const filter = context.createBiquadFilter()
   const start = context.currentTime
@@ -106,5 +146,5 @@ function playFriction(context: AudioContext, gain: GainNode, preset: typeof soun
   filter.frequency.setValueAtTime(preset.from, start)
   filter.frequency.exponentialRampToValueAtTime(preset.to, start + preset.duration)
   source.connect(filter).connect(gain)
-  source.start(start, Math.random() * 0.6, preset.duration + 0.01)
+  source.start(start, Math.random() * (frictionBuffer.duration - preset.duration), preset.duration + 0.01)
 }

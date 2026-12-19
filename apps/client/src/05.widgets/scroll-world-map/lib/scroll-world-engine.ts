@@ -214,7 +214,6 @@ export class ScrollWorldEngine {
       return
 
     this.isCoarsePointer = window.matchMedia('(pointer: coarse)').matches
-    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     this.uiDpr = Math.min(window.devicePixelRatio || 1, 2)
     this.detailCanvasSize = this.isCoarsePointer ? 768 : 1024
 
@@ -295,6 +294,10 @@ export class ScrollWorldEngine {
 
     if (!this.isActiveScreen)
       app.stop()
+  }
+
+  public setReducedMotion(reduced: boolean) {
+    this.reducedMotion = reduced
   }
 
   public setActive(active: boolean) {

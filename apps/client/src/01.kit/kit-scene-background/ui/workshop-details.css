@@ -1,0 +1,136 @@
+[data-art='writing'] {
+  --glow: #a4efff;
+  --wind: -6cqw;
+}
+[data-art='writing'] .light {
+  background:
+    radial-gradient(ellipse at 27% 32%, #96e5ff29, transparent 46%),
+    radial-gradient(ellipse at center, transparent 44%, #05112e47);
+}
+[data-art='writing'] .shafts {
+  background: linear-gradient(
+    116deg,
+    transparent 16%,
+    #a9eaff36 21%,
+    transparent 23%,
+    #96eaff2b 25%,
+    transparent 31%,
+    #a9eaff1f 32%,
+    transparent 37%
+  );
+}
+[data-art='writing'] .leaves i {
+  background: linear-gradient(135deg, #fff3e8, #ec998e 62%, #bc5264);
+  border-radius: 75% 30% 75% 40%;
+  scale: 0.75;
+}
+[data-art='amulet'] .light {
+  background: radial-gradient(ellipse at 50% 56%, #ffc14933, transparent 52%, #34090552);
+}
+.incense {
+  position: absolute;
+  bottom: 30%;
+  left: 6.8%;
+  width: 12%;
+  stroke: #ffe9c9;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 165 260;
+  filter: blur(2px);
+  mask-image: linear-gradient(transparent, #000b 60%, #000);
+}
+.incense path {
+  animation: wisp 9s linear infinite;
+}
+.incense path + path {
+  animation-delay: -4s;
+  stroke-width: 3;
+}
+@keyframes wisp {
+  from {
+    stroke-dashoffset: 120;
+    opacity: 0;
+  }
+  20%,
+  55% {
+    opacity: 0.72;
+  }
+  to {
+    stroke-dashoffset: -300;
+    opacity: 0;
+  }
+}
+
+[data-art='scroll'] {
+  --glow: #e6ff97;
+  --lift: -9cqh;
+}
+[data-art='scroll'] .light {
+  background: radial-gradient(ellipse at 56% 2%, #fee9a31a, transparent 62%);
+}
+.reflections {
+  position: absolute;
+  left: 79%;
+  width: 6%;
+  top: 90%;
+  height: 10%;
+}
+.reflections i {
+  position: absolute;
+  left: 23%;
+  top: calc(var(--i) * 11%);
+  width: calc(44% - var(--i) * 2%);
+  height: 1.2%;
+  border-radius: 60%;
+  background: #ffdd89;
+  box-shadow: 0 0 4px #ffb53b;
+  animation: shimmer 3.6s calc(-0.73s * var(--i)) ease-in-out infinite alternate;
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.1;
+    transform: translateX(-16%) scaleX(0.24);
+  }
+  to {
+    opacity: 0.46;
+    transform: translateX(14%) scaleX(1);
+  }
+}
+[data-art='book'] .light {
+  background: radial-gradient(ellipse at 50% 0%, #fff6cf28, transparent 25%);
+}
+[data-art='book'] .shafts {
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse at 50% 2%, #000, transparent 55%);
+}
+
+/* In portrait the lamps painted at the outer edges of the plate are cropped. */
+@container (aspect-ratio < 1 / 1) {
+  :is([data-art='shop'], [data-art='amulet']) .light::before,
+  [data-art='amulet'] .light::after {
+    content: '';
+    position: absolute;
+    top: -1%;
+    width: min(14cqw, 7cqh);
+    aspect-ratio: 70 / 250;
+    left: 3%;
+    background: url('../assets/lantern.svg') center / contain no-repeat;
+    transform-origin: 50% 0;
+    filter: drop-shadow(0 3px 4px #320f0866) drop-shadow(0 0 13px #ff992b8f);
+    animation: sway 5.2s ease-in-out infinite alternate;
+  }
+  [data-art='amulet'] .light::after {
+    left: auto;
+    right: 3%;
+    top: 2%;
+    animation-delay: -3.1s;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(3deg);
+  }
+  to {
+    transform: rotate(-4deg);
+  }
+}

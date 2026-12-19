@@ -4,11 +4,15 @@ import type { ScreenName } from '~/02.shared/stores/ui.store'
 import { useEventListener } from '@vueuse/core'
 import KitCursor from '~/01.kit/kit-cursor/ui/kit-cursor.vue'
 import KitVfxStage from '~/01.kit/kit-vfx/ui/kit-vfx-stage.vue'
+import { useSceneMotion } from '~/02.shared/composables/use-scene-motion'
+import { provideSoundscape } from '~/02.shared/composables/use-soundscape'
 import { preferences } from '~/02.shared/lib/game-preferences'
+import { soundScene } from '~/02.shared/lib/soundscape/scenes'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import { useShopStore } from '~/04.features/shop/model/shop.store'
+import { usePavilion } from '~/04.features/shop/model/use-pavilion'
 import { useWritingStore } from '~/04.features/writing/model/writing.store'
 import DictionaryCharacterPopover from '~/05.widgets/dictionary-link/ui/dictionary-character-popover.vue'
 import SaveManager from '~/05.widgets/settings/ui/save-manager.vue'
@@ -16,10 +20,12 @@ import SettingsMenu from '~/05.widgets/settings/ui/settings-menu.vue'
 import shopIllustration from '~/06.screens/shop/assets/shop-bg.webp'
 import ShopDesktop from '~/06.screens/shop/ui/shop-desktop.vue'
 
+const { atmosphere, motion } = useSceneMotion()
 const inventoryStore = useInventoryStore()
 const shopStore = useShopStore()
 const writingStore = useWritingStore()
 const uiStore = useUiStore()
+const { weather, light } = usePavilion()
 const storageErrorDialog = useTemplateRef<HTMLDialogElement>('storageErrorDialog')
 const screenStage = useTemplateRef('screenStage')
 
@@ -114,6 +120,7 @@ function updateScreenFade(screen: ScreenName, animate: boolean) {
   }
 }
 
+provideSoundscape(computed(() => soundScene(uiStore.currentScreen, weather.value, light.value === 'dusk')))
 useOnboardingStore()
 useEventListener(reducedMotion, 'change', () => {
   if (reducedMotion.matches)
@@ -126,7 +133,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="game-container relative w-full bg-black text-white" :class="{ 'normal-cursor': isDevMenuOpen }">
+  <div :data-atmosphere="atmosphere" class="game-container relative w-full bg-black text-white" :class="{ 'normal-cursor': isDevMenuOpen }">
     <!-- Custom Ink Cursor (Dot + Ring Outline) -->
     <KitCursor v-if="!isDevMenuOpen" />
 
@@ -147,7 +154,7 @@ onMounted(() => {
     <ScreenNavigation />
     <SettingsMenu />
     <OnboardingCoach :is-resource-legend-open="isResourceLegendOpen" :shop-illustration="shopIllustration" />
-    <KitVfxStage v-if="preferences.effects" />
+    <KitVfxStage v-if="preferences.effects && motion" />
     <div id="game-overlays" class="pointer-events-none fixed inset-0 z-[80]" />
     <DictionaryCharacterPopover />
     <dialog
@@ -185,6 +192,15 @@ onMounted(() => {
 .game-screen {
   /* Add the fading layers without darkening the image where they overlap. */
   mix-blend-mode: plus-lighter;
+}
+
+.game-container[data-atmosphere='true'] {
+  --light-time: 2.4s;
+}
+
+.game-container[data-atmosphere='false'],
+.game-screen[inert] {
+  --scene-play: paused;
 }
 
 .game-screen[inert] {

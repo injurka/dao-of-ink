@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
 import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
+import { useSceneMotion } from '~/02.shared/composables/use-scene-motion'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import amuletBg from '../assets/amulet-bg.webp'
 
+const amulet = useAmuletStore()
 const ui = useUiStore()
+const { atmosphere } = useSceneMotion()
 </script>
 
 <template>
   <KitSceneBackground
     class="amulet-background"
     :image="amuletBg"
-    :active="ui.currentScreen === 'amulet'"
+    scene="amulet"
+    :pulse="amulet.slots.filter(Boolean).length"
+    :active="atmosphere && ui.currentScreen === 'amulet'"
     :palette="QI_FOG_PALETTES.cinnabar"
   />
 </template>

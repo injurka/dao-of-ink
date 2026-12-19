@@ -6,6 +6,7 @@ import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useInventoryStore } from '~/04.features/inventory/model/inventory.store'
 import { useOnboardingStore } from '~/04.features/onboarding/model/onboarding.store'
 import SaveManager from './save-manager.vue'
+import SoundSettings from './sound-settings.vue'
 
 const inventory = useInventoryStore()
 const onboarding = useOnboardingStore()
@@ -138,25 +139,15 @@ useEventListener(document, 'fullscreenchange', () => {
         </p>
       </div>
 
-      <section class="mt-4 grid gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
+      <SoundSettings v-if="isOpen" />
+      <section class="mt-3 grid gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
         <label class="flex items-center justify-between gap-3 py-1">
-          Звуки игры
-          <input v-model="preferences.sound" class="size-5 accent-amber-400" type="checkbox">
+          Живые фоны
+          <input v-model="preferences.atmosphere" class="size-5 accent-amber-400" type="checkbox">
         </label>
         <label class="flex items-center justify-between gap-3 py-1">
           Эффекты над интерфейсом
           <input v-model="preferences.effects" class="size-5 accent-amber-400" type="checkbox">
-        </label>
-        <label class="grid gap-1">
-          Громкость произношения · {{ preferences.speechVolume }}%
-          <input
-            v-model.number="preferences.speechVolume"
-            type="range"
-            min="5"
-            max="100"
-            step="5"
-            class="w-full accent-amber-400"
-          >
         </label>
       </section>
       <SaveManager v-if="isOpen && inventory.isLoaded" />

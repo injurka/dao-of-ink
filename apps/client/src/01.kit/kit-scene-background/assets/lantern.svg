@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="250" viewBox="0 0 70 250">
+  <defs>
+    <radialGradient id="silk">
+      <stop stop-color="#fff5c3"/><stop offset=".48" stop-color="#ffce69"/>
+      <stop offset=".85" stop-color="#ec7631"/><stop offset="1" stop-color="#942e1c"/>
+    </radialGradient>
+    <linearGradient id="bar">
+      <stop stop-color="#451b0e"/><stop offset=".3" stop-color="#c7803e"/>
+      <stop offset=".5" stop-color="#ffc56b"/><stop offset=".84" stop-color="#713319"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#3b1a10" stroke-linejoin="round" stroke-width="2">
+    <path d="M35 0V94M23 104l12-15 12 15M35 177v26" fill="none"/>
+    <path d="M35 72l7 7-7 7-7-7z" fill="#b23422"/>
+    <path d="M35 206q-7 2-8 39l7-1 2-13 1 13 6 1q-2-36-8-39z" fill="#b83d22"/>
+    <circle cx="35" cy="204" r="5" fill="#ca8b3c"/>
+    <rect x="7" y="106" width="56" height="69" rx="19" fill="url(#silk)"/>
+    <path d="M30 107q-20 32 0 67M40 107q20 32 0 67M21 109q-23 32 0 63M49 109q23 32 0 63M35 107v67" stroke="#98451d" stroke-width="1" opacity=".57" fill="none"/>
+    <path d="M12 114q23 5 46 0M12 167q23-5 46 0" fill="none" stroke="#a64721"/>
+    <path d="M19 101h32v7H19zM19 173h32v7H19zM24 180h22l-5 5H29z" fill="url(#bar)"/>
+  </g>
+</svg>

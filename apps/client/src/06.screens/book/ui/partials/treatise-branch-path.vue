@@ -50,7 +50,7 @@ function select(groupId: string) {
 <template>
   <section
     :aria-labelledby="titleId"
-    class="rounded-2xl border border-amber-200/18 bg-[radial-gradient(ellipse_at_50%_0%,#3b2b1d,#1c1510_78%)] p-3 sm:p-5 lg:px-7 lg:py-6"
+    class="branch-landscape relative isolate rounded-2xl border border-amber-200/18 bg-[radial-gradient(ellipse_at_50%_0%,#3b2b1d,#1c1510_78%)] p-3 sm:p-5 lg:px-7 lg:py-6"
   >
     <header class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 md:mb-5">
       <h3 :id="titleId" class="m-0 text-base font-semibold tracking-wide text-amber-100 sm:text-lg">
@@ -154,6 +154,38 @@ function select(groupId: string) {
 </template>
 
 <style scoped>
+.branch-landscape::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: url('../../assets/mountains.svg') center bottom / 100% auto no-repeat;
+  opacity: 0.25;
+  z-index: -1;
+}
+
+.treatise-branch button > span:first-child {
+  transition:
+    box-shadow 0.25s,
+    border-color 0.25s;
+}
+.treatise-branch button:is(:hover, :focus-visible) > span:first-child {
+  border-color: currentColor;
+  box-shadow:
+    inset 0 0 16px #f7ae4240,
+    0 0 22px #ffc66336;
+}
+
+@media (max-width: 48rem) {
+  .branch-landscape::before {
+    background-position: right bottom;
+    background-size: auto 65%;
+    mask-image: linear-gradient(90deg, transparent 10%, #000 90%);
+    opacity: 0.32;
+  }
+}
+
 @media (min-width: 48rem) {
   .treatise-path {
     grid-template-columns: repeat(var(--branch-count), minmax(0, 1fr));

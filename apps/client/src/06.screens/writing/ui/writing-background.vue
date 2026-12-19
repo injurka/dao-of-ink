@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
 import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
+import { useSceneMotion } from '~/02.shared/composables/use-scene-motion'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import writingBg from '../assets/writing-bg.webp'
 
 const ui = useUiStore()
+const { atmosphere } = useSceneMotion()
 </script>
 
 <template>
   <KitSceneBackground
     class="writing-background"
     :image="writingBg"
-    :active="ui.currentScreen === 'writing'"
+    scene="writing"
+    :active="atmosphere && ui.currentScreen === 'writing'"
     :palette="QI_FOG_PALETTES.azure"
   />
 </template>

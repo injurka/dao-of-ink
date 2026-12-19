@@ -151,6 +151,37 @@ test('сбой записи не списывает амулет и не сдв�
   assert.equal(slot.shopShift!.dayStats.servedCount, 0)
 })
 
+test('микшер сохраняет уровни и отдельные каналы при отключении звука игры', async (t) => {
+  const page = await fresh(t)
+  await skip(page)
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true })
+  const master = page.getByLabel('Звуки игры')
+  const music = page.getByLabel('Музыка', { exact: true })
+  const ambience = page.getByLabel('Громкость · Окружение')
+  const voice = page.getByLabel('Громкость произношения')
+  await settings.click()
+  await page.getByText('Дождь по черепице · капли').waitFor()
+  await ambience.press('End')
+  await ambience.press('ArrowLeft')
+  await music.uncheck()
+  assert.equal(await page.getByLabel('Громкость · Музыка').isDisabled(), true)
+  await master.uncheck()
+  assert.equal(await ambience.isDisabled(), true)
+  await voice.press('Home')
+  await page.reload()
+  await settings.click()
+  assert.equal(await master.isChecked(), false)
+  assert.equal(await voice.inputValue(), '5')
+  await master.check()
+  assert.equal(await ambience.inputValue(), '95')
+  assert.equal(await music.isChecked(), false)
+  assert.equal(await page.getByLabel('Действия', { exact: true }).isChecked(), true)
+  await page.keyboard.press('Escape')
+  await page.locator('[data-coach="nav-amulet"]').click()
+  await settings.click()
+  await page.getByText('Тлеющие угли · звон бронзы').waitFor()
+})
+
 test('копия восстанавливает смену, неверный формат отклоняется', async (t) => {
   const page = await fresh(t)
   await skip(page)
@@ -488,4 +519,57 @@ test('срочный заказ блокирует переходы и запи�
   assert.equal(settled.shopShift?.visitorIndex, 1)
   assert.equal(settled.shopShift?.dayStats.dismissedCount, 1)
   assert.equal(settled.reputation, state.reputation - 1)
+})
+
+test('живые фоны останавливаются на скрытом экране, в настройках и при сокращении движения', async (t) => {
+  const page = await fresh(t)
+  await skip(page)
+  await page.locator('.shop-scene[data-weather="rain"] .rain').waitFor()
+  const shop = page.locator('[data-art="shop"] .lamp')
+  const animationState = () => shop.evaluate(el => getComputedStyle(el).animationPlayState)
+  assert.equal(await animationState(), 'running')
+
+  // Count actual WebGL draws, including any running under a hidden screen.
+  await page.evaluate(() => {
+    const proto = WebGL2RenderingContext.prototype
+    const draw = proto.drawElements
+    proto.drawElements = function (...args) {
+      if (this.canvas instanceof HTMLCanvasElement && this.canvas.closest('.scene-background-fog'))
+        this.canvas.dataset.draws = String(Number(this.canvas.dataset.draws ?? 0) + 1)
+
+      draw.apply(this, args)
+    }
+  })
+  await page.locator('[data-coach=nav-writing]').click()
+  const fog = page.locator('[data-screen="writing"] .scene-background-fog canvas')
+  const draws = () => fog.getAttribute('data-draws')
+  await page.waitForFunction(() => Number(document.querySelector<HTMLCanvasElement>('.scene-background-fog canvas')?.dataset.draws) > 2)
+  assert.equal(await animationState(), 'paused')
+
+  async function checkStill() {
+    await page.waitForTimeout(200)
+    const frame = await draws()
+    await page.waitForTimeout(320)
+    assert.equal(await draws(), frame)
+  }
+
+  await page.locator('[data-coach=nav-shop]').click()
+  await checkStill()
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true })
+  await settings.click()
+  await page.getByLabel('Живые фоны').uncheck()
+  await page.keyboard.press('Escape')
+  assert.equal(await animationState(), 'paused')
+  await page.locator('[data-coach=nav-writing]').click()
+  await checkStill()
+  await settings.click()
+  await page.getByLabel('Живые фоны').check()
+  await page.keyboard.press('Escape')
+  const frame = await draws()
+  await page.waitForFunction(prev => document.querySelector<HTMLCanvasElement>('.scene-background-fog canvas')?.dataset.draws !== prev, frame)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await checkStill()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('[data-coach=nav-shop]').click()
+  assert.equal(await animationState(), 'running')
 })

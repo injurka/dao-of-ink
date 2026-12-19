@@ -1,0 +1,137 @@
+.dust i {
+  position: absolute;
+  width: clamp(2px, 0.23cqw, 4px);
+  aspect-ratio: 1;
+  background: #fffce7;
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px 1px var(--glow),
+    0 0 10px 2px var(--glow);
+  animation: drift linear infinite;
+}
+.dust i:nth-child(3n) {
+  --wind: -4cqw;
+  width: 2px;
+}
+.dust i:nth-child(2n) {
+  --lift: -11cqh;
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  27% {
+    opacity: 0.86;
+  }
+  46% {
+    opacity: 0.26;
+    transform: translate(calc(var(--wind) * 0.19), calc(var(--lift) * 0.53)) scale(0.72);
+  }
+  70% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--wind), var(--lift)) scale(0.48);
+  }
+}
+
+.leaves i {
+  position: absolute;
+  left: var(--offset);
+  top: -4%;
+  width: clamp(7px, 1cqw, 16px);
+  aspect-ratio: 1.58;
+  border-radius: 95% 0 95% 0;
+  background: linear-gradient(145deg, #fed278 18%, #bb5424 51%, #ffb336 54%, #ca551d);
+  box-shadow: inset 0 0 1px #772d14;
+  animation: fall var(--fall) calc(var(--i) * -4.13s) linear infinite;
+}
+.leaves i:nth-child(odd) {
+  scale: 0.66;
+}
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-30deg);
+  }
+  14% {
+    opacity: 0.9;
+  }
+  29% {
+    transform: translate(-6cqw, 17cqh) rotate(110deg) rotateX(68deg);
+  }
+  52% {
+    transform: translate(-2cqw, 33cqh) rotate(160deg) rotateX(170deg);
+  }
+  74% {
+    opacity: 0.8;
+    transform: translate(-9cqw, 55cqh) rotate(280deg) rotateX(250deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6cqw, 79cqh) rotate(440deg) rotateX(340deg);
+  }
+}
+
+.swallows {
+  position: absolute;
+  left: 21%;
+  top: 28%;
+  width: 8%;
+  height: 7%;
+  animation: flight 33s linear infinite;
+}
+.swallows i {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 2.8;
+  animation: glide 2.3s ease-in-out infinite alternate;
+}
+.swallows i:nth-child(2) {
+  left: 36%;
+  top: 28%;
+  scale: 0.78;
+  animation-delay: -0.6s;
+}
+.swallows i:nth-child(3) {
+  left: 65%;
+  top: -12%;
+  scale: 0.6;
+  animation-delay: -1.3s;
+}
+.swallows i::before,
+.swallows i::after {
+  content: '';
+  position: absolute;
+  width: 56%;
+  height: 85%;
+  border-top: 1.5px solid #402a21;
+  border-radius: 50%;
+  rotate: 28deg;
+}
+.swallows i::after {
+  left: 44%;
+  rotate: -28deg;
+}
+@keyframes glide {
+  to {
+    transform: scaleY(0.35) rotate(12deg);
+  }
+}
+@keyframes flight {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  45% {
+    opacity: 0.8;
+  }
+  55%,
+  100% {
+    transform: translate(480%, -240%);
+  }
+}

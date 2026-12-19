@@ -5,6 +5,8 @@ import vertexSource from '../shaders/qi-shader.vert?raw'
 
 export function createQiFogMesh(palette: QiFogPalette) {
   const uniforms = new UniformGroup({
+    uPulse: { value: 0, type: 'f32' },
+    uFlow: { value: new Float32Array(palette.flow), type: 'vec3<f32>' },
     uTime: { value: 0, type: 'f32' },
     uColorDeep: { value: new Float32Array(palette.deep), type: 'vec3<f32>' },
     uColorDark: { value: new Float32Array(palette.dark), type: 'vec3<f32>' },

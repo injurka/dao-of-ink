@@ -18,6 +18,8 @@ export interface SpeakChineseOptions {
 const pronunciationFiles = new Set(Object.keys(import.meta.glob('/public/audio/pronunciation/*.mp3')))
 const characterPronunciationKey = new Map(allCharacters.map(character => [character.char, getPronunciationKey(character)]))
 
+export const speechActive = shallowRef(false)
+let playbackId = 0
 let stopAudioClip: (() => void) | undefined
 let cachedVoice: SpeechSynthesisVoice | null | undefined
 
@@ -71,6 +73,8 @@ export function isChineseSpeechSupported(text: string, pinyin?: string): boolean
 }
 
 export function stopChineseSpeech() {
+  playbackId++
+  speechActive.value = false
   stopAudioClip?.()
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window)
@@ -119,7 +123,29 @@ export async function speakChinese(text: string, options: SpeakChineseOptions = 
   const clipUrl = pronunciationClipUrl(cleanText, options.pinyin)
 
   stopChineseSpeech()
+  const id = playbackId
+  speechActive.value = true
 
+  try {
+    return await playSpeech(
+      cleanText,
+      clipUrl,
+      rate,
+      options.pitch,
+    )
+  }
+  finally {
+    if (playbackId === id)
+      speechActive.value = false
+  }
+}
+
+async function playSpeech(
+  cleanText: string,
+  clipUrl: string | undefined,
+  rate: number,
+  pitch?: number,
+): Promise<boolean> {
   if (clipUrl && typeof Audio !== 'undefined')
     return playAudioClip(clipUrl, rate)
 
@@ -131,7 +157,7 @@ export async function speakChinese(text: string, options: SpeakChineseOptions = 
     utterance.volume = preferences.value.speechVolume / 100
     utterance.lang = 'zh-CN'
     utterance.rate = rate
-    utterance.pitch = options.pitch ?? 1
+    utterance.pitch = pitch ?? 1
 
     const voice = cachedVoice === undefined ? pickChineseVoice() : cachedVoice
 

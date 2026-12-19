@@ -88,6 +88,7 @@ declare global {
   const useInventoryStore: typeof import('./src/04.features/inventory/model/inventory.store').useInventoryStore
   const useModel: typeof import('vue').useModel
   const useOnboardingStore: typeof import('./src/04.features/onboarding/model/onboarding.store').useOnboardingStore
+  const usePavilion: typeof import('./src/04.features/shop/model/use-pavilion').usePavilion
   const useResearchStore: typeof import('./src/04.features/research/model/research.store').useResearchStore
   const useShopCounter: typeof import('./src/04.features/shop/model/shop-counter').useShopCounter
   const useShopEncounters: typeof import('./src/04.features/shop/model/shop-encounters').useShopEncounters
@@ -220,6 +221,7 @@ declare module 'vue' {
     readonly useInventoryStore: UnwrapRef<typeof import('./src/04.features/inventory/model/inventory.store')['useInventoryStore']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useOnboardingStore: UnwrapRef<typeof import('./src/04.features/onboarding/model/onboarding.store')['useOnboardingStore']>
+    readonly usePavilion: UnwrapRef<typeof import('./src/04.features/shop/model/use-pavilion')['usePavilion']>
     readonly useResearchStore: UnwrapRef<typeof import('./src/04.features/research/model/research.store')['useResearchStore']>
     readonly useShopCounter: UnwrapRef<typeof import('./src/04.features/shop/model/shop-counter')['useShopCounter']>
     readonly useShopEncounters: UnwrapRef<typeof import('./src/04.features/shop/model/shop-encounters')['useShopEncounters']>

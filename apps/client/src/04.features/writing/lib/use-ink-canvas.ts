@@ -4,6 +4,7 @@ const PAPER_CENTER = '#f6efe0'
 const PAPER_EDGE = '#e8dcc3'
 const PAPER_BORDER = 'rgba(154, 72, 44, 0.28)'
 const INK_COLOR = '#18130d'
+const INK_BLEED_COLOR = 'rgba(80, 52, 29, 0.19)'
 const GUIDE_COLOR = 'rgba(138, 76, 36, 0.17)'
 const STENCIL_COLOR = 'rgba(168, 52, 34, 0.14)'
 const STENCIL_ACTIVE_COLOR = 'rgba(196, 52, 34, 0.34)'
@@ -257,6 +258,42 @@ export function useInkCanvas(options: InkCanvasOptions = {}) {
     ctx.fillStyle = INK_COLOR
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
+
+    // У завершённых штрихов тушь слегка проступает за краем на бумаге.
+    // Рисуем край одним проходом, чтобы стыки сегментов не темнели.
+    ctx.strokeStyle = INK_BLEED_COLOR
+    ctx.lineWidth = baseWidth * 1.24
+
+    for (const stroke of strokes.value) {
+      const first = stroke[0]
+
+      if (!first)
+        continue
+
+      ctx.beginPath()
+      ctx.moveTo(first.x, first.y)
+
+      if (stroke.length === 1)
+        ctx.lineTo(first.x + 0.01, first.y)
+
+      let previous = first
+
+      for (let i = 1; i < stroke.length; i++) {
+        const point = stroke[i]
+        ctx.quadraticCurveTo(
+          previous.x,
+          previous.y,
+          (previous.x + point.x) / 2,
+          (previous.y + point.y) / 2,
+        )
+        previous = point
+      }
+
+      ctx.lineTo(previous.x, previous.y)
+      ctx.stroke()
+    }
+
+    ctx.strokeStyle = INK_COLOR
 
     for (const stroke of strokes.value) {
       strokePath(ctx, stroke, baseWidth)

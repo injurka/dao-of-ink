@@ -322,6 +322,9 @@ function handlePointerDown(e: PointerEvent) {
 
   writingStore.clearOutcome()
   onPointerDown(e)
+
+  if (isDrawing.value)
+    playUiSound('ink-brush')
 }
 function handleUndo() {
   if (strokes.value.length === 0)
@@ -821,6 +824,7 @@ onBeforeUnmount(() => {
                   ? 'border-amber-300/45 shadow-[0_0_26px_rgba(246,196,91,0.18),0_22px_54px_rgba(0,0,0,0.72)]'
                   : 'border-amber-300/24'"
           >
+            <KitBrassInlay />
             <div
               ref="containerRef"
               class="relative h-full w-full overflow-hidden rounded-lg shadow-[inset_0_0_24px_rgba(68,42,16,0.22)] ring-1 ring-amber-950/60"

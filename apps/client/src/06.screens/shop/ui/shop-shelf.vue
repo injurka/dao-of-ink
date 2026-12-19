@@ -164,6 +164,10 @@ function handleClickAmulet(amulet: CraftedAmulet) {
 </template>
 
 <style scoped>
+.game-side-panel {
+  background: linear-gradient(120deg, #332113e8, #18110df2 70%);
+}
+
 .shop-shelf-header + .shop-shelf-picker :deep(.picker-header) {
   padding-top: 0.4rem;
   background: none;

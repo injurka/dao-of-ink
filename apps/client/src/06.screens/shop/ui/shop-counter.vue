@@ -133,7 +133,7 @@ async function handleDeliver() {
   if (!feedback)
     return
 
-  playUiSound(feedback.kind === 'sale' ? 'place' : 'remove')
+  playUiSound(feedback.kind === 'sale' ? 'coins' : 'remove')
 }
 async function handleToneCheckAnswer(pinyin: string) {
   const feedback = await shop.answerToneCheck(pinyin)
@@ -141,7 +141,7 @@ async function handleToneCheckAnswer(pinyin: string) {
   if (!feedback)
     return
 
-  playUiSound(feedback.kind === 'sale' ? 'place' : 'remove')
+  playUiSound(feedback.kind === 'sale' ? 'coins' : 'remove')
 }
 async function handleStartHaggle() {
   playUiSound('select')
@@ -161,7 +161,7 @@ async function handleInspectionSubmit(submission: InspectionSubmission) {
   if (!feedback)
     return
 
-  playUiSound(feedback.kind === 'sale' ? 'place' : 'remove')
+  playUiSound(feedback.kind === 'sale' ? 'coins' : 'remove')
 }
 function handleDismiss() {
   shop.dismissVisitor()
@@ -262,7 +262,7 @@ function disableLeavingPanel(element: Element) {
         <!-- Decorative Red Chinese Seal mounted at top center -->
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded border-2 border-[#4d2911] bg-[#b93324] text-xs font-bold text-[#fce8c0] shadow-md"
+          class="order-seal pointer-events-none absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded border-2 border-[#4d2911] bg-[#b93324] text-xs font-bold text-[#fce8c0] shadow-md"
         >
           印
         </span>
@@ -573,6 +573,46 @@ function disableLeavingPanel(element: Element) {
 </template>
 
 <style scoped>
+[data-coach='shop-customer']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: url('~/01.kit/kit-scene-background/assets/rice-paper.svg') repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.18;
+  box-shadow: inset 0 0 22px #93441955;
+}
+.order-seal {
+  box-shadow:
+    0 3px 6px #4e0e0255,
+    inset 0 0 0 1px #ffdc8a8c;
+  rotate: -6deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .order-seal {
+    animation: stamp-order 470ms cubic-bezier(0.22, 0.7, 0.33, 1) both;
+  }
+}
+@keyframes stamp-order {
+  0%,
+  28% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.89);
+  }
+  82% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* The stage owns the available height; the panel body owns its overflow. */
 .parchment-scroll-wrap > :deep(.shop-interactive-panel) {
   flex: 0 1 auto;

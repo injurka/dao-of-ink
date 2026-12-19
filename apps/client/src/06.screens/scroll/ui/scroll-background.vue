@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { QI_FOG_PALETTES } from '~/01.kit/kit-scene-background/model/qi-fog-palettes'
 import KitSceneBackground from '~/01.kit/kit-scene-background/ui/kit-scene-background.vue'
+import { useSceneMotion } from '~/02.shared/composables/use-scene-motion'
 import { useUiStore } from '~/02.shared/stores/ui.store'
 import scrollBg from '../assets/background.webp'
 
@@ -9,13 +10,15 @@ const emit = defineEmits<{
 }>()
 
 const ui = useUiStore()
+const { atmosphere } = useSceneMotion()
 </script>
 
 <template>
   <KitSceneBackground
     class="scroll-background"
     :image="scrollBg"
-    :active="ui.currentScreen === 'scroll'"
+    scene="scroll"
+    :active="atmosphere && ui.currentScreen === 'scroll'"
     :palette="QI_FOG_PALETTES.sage"
     :fog-quality="{ resolution: 0.35, maxFps: 30 }"
     @settled="emit('settled')"
@@ -24,11 +27,11 @@ const ui = useUiStore()
 
 <style scoped>
 .scroll-background :deep(.scene-background-plate) {
-  filter: brightness(0.5) saturate(0.55);
+  filter: brightness(0.66) saturate(0.65);
 }
 
 .scroll-background :deep(.scene-background-far) {
-  opacity: 0.48;
+  opacity: 0.62;
 }
 
 .scroll-background :deep(.scene-background-near) {

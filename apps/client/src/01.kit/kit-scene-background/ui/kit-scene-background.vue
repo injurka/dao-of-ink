@@ -2,14 +2,18 @@
 import type { UseQiFogOptions } from '../lib/use-qi-fog'
 import type { QiFogPalette } from '../model/qi-fog-palettes'
 import { useQiFog } from '../lib/use-qi-fog'
+import KitSceneAir from './kit-scene-air.vue'
 
-const props = defineProps<{
+interface Props {
+  scene: 'amulet' | 'writing' | 'scroll'
+  pulse?: number
   image: string
   active: boolean
   palette: QiFogPalette
   fogQuality?: UseQiFogOptions['quality']
-}>()
+}
 
+const props = defineProps<Props>()
 const emit = defineEmits<{
   settled: []
 }>()
@@ -18,6 +22,7 @@ const fogHost = useTemplateRef<HTMLElement>('fogHost')
 
 const { isReady, error } = useQiFog(fogHost, {
   isActive: () => props.active,
+  pulse: () => props.pulse ?? 0,
   palette: props.palette,
   quality: props.fogQuality,
 })
@@ -48,6 +53,7 @@ watch([isReady, error], ([ready, failure]) => {
       class="scene-background-plate scene-background-near"
     >
     <div class="scene-background-vignette" />
+    <KitSceneAir :scene="scene" />
   </div>
 </template>
 

@@ -5,6 +5,7 @@ import { FIRST_SCROLL_COMPLETION_REPUTATION, ORIGIN_SCROLL_ID } from '@dao-of-in
 import { useEventListener } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useVfx } from '~/01.kit/kit-vfx'
+import { useSceneMotion } from '~/02.shared/composables/use-scene-motion'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { playUiSound } from '~/02.shared/lib/ui-sound'
 import { useUiStore } from '~/02.shared/stores/ui.store'
@@ -39,6 +40,7 @@ const viewportRef = useTemplateRef<HTMLDivElement>('viewport')
 const canvasHostRef = useTemplateRef<HTMLDivElement>('canvasHost')
 const badgeRef = useTemplateRef<HTMLDivElement>('badgeEl')
 const store = useResearchStore()
+const { atmosphere } = useSceneMotion()
 const uiStore = useUiStore()
 const vfx = useVfx()
 
@@ -125,6 +127,7 @@ const engineSnapshot = computed<ScrollWorldEngineSnapshot>(() => ({
   dragHoveredNodeId: store.hoveredNodeId,
 }))
 
+watch(atmosphere, active => engine?.setReducedMotion(!active))
 watch(engineSnapshot, (snapshot) => {
   engine?.syncState(snapshot)
 }, { deep: true })
@@ -339,6 +342,7 @@ onMounted(() => {
 
   if (host) {
     engine = new ScrollWorldEngine(camera, updateBadgeAnchor)
+    engine.setReducedMotion(!atmosphere.value)
     engine.setActive(uiStore.currentScreen === 'scroll')
     engine.syncState(engineSnapshot.value)
     void engine.mount(host)

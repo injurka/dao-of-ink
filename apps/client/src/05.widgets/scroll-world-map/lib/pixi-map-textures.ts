@@ -3,6 +3,7 @@ import type { GridConnection, PuzzleNode, ScrollMapNodeView, ScrollWorldRegion }
 import { CanvasSource, Texture } from 'pixi.js'
 import { formatPinyin } from '~/02.shared/lib/format-pinyin'
 import { getHexCenter, getHexConnectionSegment } from './hex-geometry'
+import { paintMedallion } from './paint-medallion'
 
 const FONT_FAMILY = '"Maple Mono CN", monospace'
 
@@ -293,6 +294,8 @@ function createParchmentDiscTexture(palette: ParchmentPalette): Texture {
       Math.PI * 2,
     )
     ctx.fill()
+
+    paintMedallion(ctx, innerR, palette.outerBorder)
 
     const insetGrad = ctx.createRadialGradient(
       half,

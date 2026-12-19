@@ -1,0 +1,53 @@
+/* Clip to the courtyard between the eaves and counter. Translate by a whole tile. */
+.weather {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(8% 18%, 23% 18%, 27% 0, 68% 0, 67% 71%, 8% 71%);
+  mask-image: linear-gradient(90deg, transparent 12%, #000 21%, #000 63%, transparent 68%);
+  --tile: url('../assets/rain.svg');
+  --period: 0.55s;
+}
+.weather::before,
+.weather::after {
+  content: '';
+  position: absolute;
+  inset: -280px 18% 0 -12%;
+  background: var(--tile) repeat;
+  opacity: 0.43;
+  transform-origin: center bottom;
+  animation: shower var(--period) linear infinite;
+}
+.weather::after {
+  background-size: 107px 107px;
+  opacity: 0.25;
+  animation-duration: calc(var(--period) * 1.65);
+  --step: 107px;
+}
+.weather.snow {
+  --tile: url('../assets/snow.svg');
+  --period: 4.5s;
+}
+.snow::before,
+.snow::after {
+  opacity: 0.77;
+  animation-name: snowfall;
+}
+@keyframes shower {
+  from {
+    transform: skewX(-11deg);
+  }
+  to {
+    transform: skewX(-11deg) translateY(var(--step, 160px));
+  }
+}
+@keyframes snowfall {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(17px, calc(var(--step, 160px) / 2));
+  }
+  100% {
+    transform: translate(0, var(--step, 160px));
+  }
+}
